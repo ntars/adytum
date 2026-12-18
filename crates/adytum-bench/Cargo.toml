@@ -1,0 +1,19 @@
+[package]
+name = "adytum-bench"
+description = "Executable benchmark harness and corpus manifest tooling for Adytum."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+adytum-core.workspace = true
+adytum-syntax.workspace = true
+adytum-vm.workspace = true
+adytum-linalg.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

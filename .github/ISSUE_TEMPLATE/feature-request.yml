@@ -1,0 +1,32 @@
+name: Feature request
+description: Propose a language feature, builtin or tooling improvement
+title: "[feature] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What `.m` code cannot run today and why it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Syntax/semantics expected, with a small `.m` example.
+      render: matlab
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Suggested milestone
+      options: [M1 syntax, M2 core VM, M3 builtins/program, M4 linalg, M5 JIT, M6+ deferred, unsure]
+    validations:
+      required: true
+  - type: textarea
+    id: oracle
+    attributes:
+      label: Oracle evidence
+      description: If you ran the example on GNU Octave locally, record the output and version (do not paste Octave source or test files).

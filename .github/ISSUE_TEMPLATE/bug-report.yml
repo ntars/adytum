@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a wrong result, crash or incompatibility with MATLAB/Octave
+title: "[bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not paste code or documentation text from GNU Octave, Scilab
+        or MathWorks. Describe the observed behaviour in your own words.
+  - type: input
+    id: version
+    attributes:
+      label: Adytum version
+      description: Output of `adytum --version`
+      placeholder: "adytum 1.0.0-alpha.1"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      placeholder: "macOS 15 arm64"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: A self-contained `.m` snippet or command line.
+      render: matlab
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What MATLAB or the local Octave oracle produced (value, class, size, error).
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What Adytum produced, including full stderr.
+    validations:
+      required: true

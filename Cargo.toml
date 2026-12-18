@@ -1,0 +1,41 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/adytum-core",
+    "crates/adytum-syntax",
+    "crates/adytum-ir",
+    "crates/adytum-vm",
+    "crates/adytum-builtins",
+    "crates/adytum-linalg",
+    "crates/adytum-bench",
+    "crates/adytum-cli",
+]
+default-members = ["crates/adytum-cli"]
+
+[workspace.package]
+version = "1.0.0-alpha.1"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/ntars/adytum"
+authors = ["Adytum contributors"]
+
+[workspace.dependencies]
+adytum-core = { path = "crates/adytum-core", version = "1.0.0-alpha.1" }
+adytum-syntax = { path = "crates/adytum-syntax", version = "1.0.0-alpha.1" }
+adytum-vm = { path = "crates/adytum-vm", version = "1.0.0-alpha.1" }
+adytum-linalg = { path = "crates/adytum-linalg", version = "1.0.0-alpha.1" }
+adytum-bench = { path = "crates/adytum-bench", version = "1.0.0-alpha.1" }
+serde_json = "1.0.157"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

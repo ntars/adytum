@@ -1,0 +1,8 @@
+/target
+/corpus/files
+/corpus/cache
+**/*.rs.bk
+.DS_Store
+fuzz/target
+fuzz/artifacts
+.env*

@@ -1,0 +1,20 @@
+{
+  "schema": "adytum.corpus.sources/v1",
+  "note": "External corpus sources are registered only. Their files are not vendored because of license (GPL/CeCILL/BSL); they are used locally as oracle or stress input and never enter git.",
+  "sources": [
+    {
+      "name": "GNU Octave test suite",
+      "url": "https://github.com/gnu-octave/octave",
+      "license": "GPL-3.0-or-later",
+      "usage": "local oracle / parse-rate sampling only",
+      "vendored": false
+    },
+    {
+      "name": "Open-source .m toolboxes",
+      "url": "https://www.mathworks.com/matlabcentral/fileexchange/",
+      "license": "varies (check per package; permissive only)",
+      "usage": "parse-rate sampling only when the package license is permissive",
+      "vendored": false
+    }
+  ]
+}

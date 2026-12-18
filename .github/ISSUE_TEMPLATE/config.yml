@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/ntars/adytum/security/advisories/new
+    about: Report vulnerabilities privately instead of opening a public issue.
+  - name: Usage questions
+    url: https://github.com/ntars/adytum/discussions
+    about: Ask questions about using Adytum here.
