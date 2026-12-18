@@ -6,51 +6,182 @@
 
 **用 Rust 写的 MATLAB 兼容运行时：MIT 许可、单一二进制、与 Octave 逐值对拍。**
 
-洞渊（Adytum）是一个自包含的 `.m` 运行时——词法、语法、字节码 VM 与线性代数
-内核同在一个仓库、一个二进制里；不需要 MATLAB 许可，不链接 GPL 代码，不依赖
-Python。MIT 许可允许闭源宿主嵌入。
+[English](./README.md) | **简体中文**
 
-> 当前状态：`1.0.0-alpha.1`（M0 骨架）。语言能力按里程碑逐步落地，已通过
-> 实测的兼容项见 [docs/compat.md](docs/compat.md)。
+状态：`1.0.0-alpha.1`（M0 骨架；语法层推进中） · 维护：活跃 · 许可：MIT
 
-## 快速开始
+---
 
-```sh
-cargo build --release
-target/release/adytum --version
-target/release/adytum bench --suite smoke --json
-```
+## 1. 项目名称与定位
 
-## 命令
+**洞渊（Adytum）** 是一个自包含的 `.m` 运行时——词法、语法、字节码 VM 与线性代数内核同在一个仓库、一个二进制里；不需要 MATLAB 许可，不链接 GPL 代码，不依赖 Python。
 
-| 命令 | 里程碑 | 用途 |
-|---|---|---|
-| `adytum --version` | M0 | 输出 `adytum <版本>` |
-| `adytum bench --suite smoke --json` | M0 | 输出单行 `adytum.bench/v1` 报告 |
-| `adytum parse <file.m> --json` | M1 | 解析 `.m` 并报告诊断 |
-| `adytum run <file.m>` / `adytum eval "<code>"` | M2 | 求值 `.m` 代码 |
-| `adytum repl` | M2 | 交互式会话 |
-| `adytum oracle run --suite <name> --json` | M3 | Track T 差分套件 |
+- 面向需要在没有 MATLAB 许可的情况下运行或嵌入 `.m` 代码的工程师。
+- 采用 MIT 许可，可嵌入闭源宿主。
+- 当前已实测的兼容项以 [docs/compat.md](./docs/compat.md) 为唯一记录。
+
+## 2. 项目简介
+
+MATLAB 语言在工程与科研中广泛使用，但运行时闭源且绑定许可；现有开源运行时有 copyleft 或嵌入能力不足。洞渊把核心做小、做可审计：手写词法与语法分析器、字节码 VM、列主序并按 MATLAB 类型规则处理的数组，以及一条差分测试线（Track T）——预期结果来自作为外部 oracle 运行的 GNU Octave。
+
+**适用场景**：运行 `.m` 脚本、在 Rust 或 C 宿主中嵌入 `.m` 求值、与 Octave 做逐值对拍。**不适用场景**：Simulink 模型执行、专有工具箱、图形界面应用。
+
+**优势**：全仓库 MIT；单一二进制；语义由 Octave 对拍钉住。**局限**：处于 M0 骨架，多数语言特性尚未实现；规避方式是只以 `docs/compat.md` 为准，并用 `adytum bench --suite smoke --json` 确认构建可用。
+
+## 3. 核心功能
+
+| 功能 | 触发方式 | 结果 |
+| --- | --- | --- |
+| 版本与帮助契约 | `adytum --version`、`adytum --help` | 输出 `adytum <版本>` 与命令帮助；退出码 0 |
+| 冒烟基准 | `adytum bench --suite smoke --json` | 单行 `adytum.bench/v1` JSON 报告，含机器信息与用例结果 |
+| 解析 `.m` | `adytum parse <file.m> [--json]` | 输出 `adytum.parse/v1` 报告与诊断（`A1xx`/`A2xx`） |
+| 检查 `.m` | `adytum check <file.m>` | 只报解析诊断，不执行代码 |
+| 求值 `.m`（M2） | `adytum run <file.m>` / `adytum eval "<code>"` | 计划中；M2 前返回 `not yet available`，退出码 1 |
+| 差分 oracle 套件（M3） | `adytum oracle run --suite <name> --json` | 计划中；Track T 与本地 Octave 对比并报告逐用例一致性 |
 
 退出码：`0` 成功；`1` 运行时错误 / 尚未实现；`2` 用法错误；`3` 校验门禁未过。
 
-## 分数表
+## 4. 核心特性
 
-2026-12-19 实测（见 [bench/README.md](bench/README.md)）：
+| 特性 | 证据 |
+| --- | --- |
+| 单一二进制、零运行时依赖 | `cargo build --release` 产出 `target/release/adytum`；无 Python、JVM、MATLAB |
+| 许可干净的嵌入 | MIT [LICENSE](./LICENSE)；`deny.toml` 拦截 copyleft 依赖 |
+| 语义由差分测试钉死 | Track T 用例比较值、class、size、报错行为与显示文本，对照 GNU Octave |
+| 列主序值模型 | `adytum-core` 定义 `Dims` 与列主序 `NumericArray` |
 
-| 套件 | 通过 / 总数 | 通过率 | 用时 |
-|---|---|---|---|
-| `smoke` | 6 / 6 | 1.000 | 见 bench/README.md |
+## 5. 设计细节与工程取舍
 
-## 一句话设计
+- **先字节码 VM，后 JIT**（[ADR 0003](./docs/adr/0003-bytecode-vm-first.md)）：先到语义覆盖，可选的 Cranelift JIT 留作后续性能台阶。
+- **列主序值**（[ADR 0004](./docs/adr/0004-column-major-values.md)）：对齐 MATLAB 内存布局，`size` 与索引规则自然一致。
+- **Rust**（[ADR 0001](./docs/adr/0001-rust.md)）：无 GC 的内存安全，并提供干净的 C ABI 供嵌入。
+- **MIT**（[ADR 0002](./docs/adr/0002-mit-license.md)）：嵌入闭源宿主是目的，因此不链接 copyleft 源码。
+- **Octave 只作外部 oracle，绝不链接**：GNU Octave 是 GPL，只在本地以独立进程运行供 Track T 对拍；Octave 的源码与测试文件不进入仓库。
 
-值模型是列主序数组，class 规则对齐 MATLAB（`double`、`logical`、`char`、
-`cell`、`struct`、函数句柄）。语义由 Track T 钉死：每个语义点写自包含的 `.m`
-用例，在本机 GNU Octave（外部 oracle，不链接进产品）与 Adytum 上各跑一次，
-比较值、class、size、是否报错和显示文本。性能按阶梯推进：字节码 VM →
-写时复制数组内核 → 可选 Cranelift JIT。
+## 6. 技术栈与依赖清单
 
-## 许可
+| 层 | 选择 | 约束 |
+| --- | --- | --- |
+| 语言 | Rust | Edition 2024，MSRV 1.85（`Cargo.toml`） |
+| 构建 | Cargo workspace，resolver 3 | `cargo build --release` |
+| 检查与策略 | `rustfmt`、`clippy -D warnings`、`cargo-deny` | `Makefile`、`clippy.toml`、`deny.toml` |
+| 运行时依赖 | `serde_json`（bench/CLI JSON） | 见 [THIRD-PARTY.md](./THIRD-PARTY.md) |
+| 外部测试 oracle | GNU Octave | 仅本地运行，不链接、不再分发 |
 
-MIT——见 [LICENSE](LICENSE) 与 [THIRD-PARTY.md](THIRD-PARTY.md)。
-本项目与 MathWorks 无关联，也不受其背书。
+精确版本见 `Cargo.lock`；许可清单见 [THIRD-PARTY.md](./THIRD-PARTY.md)。
+
+## 7. 安装与部署
+
+环境要求：Rust 1.85+（stable）、`cargo`、`git`。M0 骨架不依赖系统库。
+
+```sh
+git clone https://github.com/ntars/adytum.git
+cd adytum
+cargo build --release --locked
+./target/release/adytum --version
+```
+
+预期输出：`adytum 1.0.0-alpha.1`。升级：`git pull && cargo build --release --locked`；卸载：`cargo clean` 并删除克隆目录。M0 不提供容器镜像或包管理器发布。
+
+## 8. 快速开始
+
+```sh
+cargo run --release -p adytum-cli -- bench --suite smoke --json
+```
+
+预期输出（单行 JSON，字段有删节）：
+
+```text
+{"schema":"adytum.bench/v1","suite":"smoke","cases":[{"name":"...","passed":true}],"metrics":[...]}
+```
+
+## 9. 配置说明
+
+M0 不读取配置文件，也不读取环境变量；行为完全由命令行参数决定，`--json` 切换为机器可读输出。未知参数以退出码 `2` 结束。
+
+## 10. API 与模块说明
+
+完整 API 参考见 [docs/api.md](./docs/api.md)，各 crate 的文档注释同步描述 CLI 与报告模式。
+
+| crate | 职责 |
+| --- | --- |
+| `adytum-core` | `Dims`、列主序 `NumericArray`、共享 `AdytumError` |
+| `adytum-syntax` | 词法、语法、AST、诊断（`A1xx`/`A2xx`） |
+| `adytum-ir` | VM 消费的中间表示 |
+| `adytum-vm` | 字节码虚拟机与值模型 |
+| `adytum-builtins` | 内置函数与常量 |
+| `adytum-linalg` | 矩阵与线性代数内核 |
+| `adytum-bench` | 基准框架（`adytum.bench/v1`） |
+| `adytum-cli` | `adytum` 二进制与集成测试 |
+
+## 11. 目录结构
+
+```text
+crates/            第 10 节列出的八个工作区 crate
+docs/              架构、API、兼容性、命名、发布与 ADR
+bench/             基准框架说明与记录
+corpus/            输入语料清单与哈希
+.github/           CI 工作流、Issue 与 PR 模板、CODEOWNERS
+CHANGELOG.md       面向使用者的变更记录
+```
+
+## 12. 性能表现
+
+2026-12-19 实测（`bench/README.md`）：`smoke` 套件通过 **6 / 6** 用例。这是正确性门禁，不是性能声明；延迟与吞吐数字会随里程碑记入 `bench/README.md` 并附机器信息。
+
+## 13. 安全与隐私
+
+洞渊完全本地运行：不建立网络连接、不收集遥测、不上传文件。解析器与 VM 使用安全 Rust 编写（工作区设置 `unsafe_code = "forbid"`）。漏洞请按 [SECURITY.md](./SECURITY.md) 通过 GitHub Security Advisories 私下报告。
+
+## 14. 兼容性说明
+
+| 平台 | 状态 |
+| --- | --- |
+| Linux x86_64 / aarch64 | CI 构建并测试 |
+| macOS x86_64 / aarch64 | CI 构建并测试 |
+| Windows x86_64 | CI 构建并测试 |
+
+不支持：32 位目标、大端目标、GPU、MATLAB 专有工具箱。对 `.m` 文件的运行兼容性逐项记录在 [docs/compat.md](./docs/compat.md)。
+
+## 15. 已知问题与限制
+
+- 当前状态为 **1.0.0-alpha.1（M0 骨架）**：求值（`run`/`eval`/`repl`）与 Track T oracle 套件尚未实现。
+- 语法支持范围以 `CHANGELOG.md` 记录为准；未覆盖语法返回 `A1xx`/`A2xx` 诊断或以退出码 `1` 结束。
+- 除 `docs/compat.md` 列出的用例外，不声称与 MATLAB 或 Octave 兼容。
+
+## 16. 更新日志
+
+见 [CHANGELOG.md](./CHANGELOG.md)。版本遵循语义化版本；标签不带 `v` 前缀；`1.0.0-alpha.2` 这类预发布标签使用附注标签。
+
+## 17. 后续路线图
+
+> 以下为计划项，不构成承诺。
+
+| 里程碑 | 范围 | 状态 |
+| --- | --- | --- |
+| M1 | 词法/语法、`.m` 语法语料、`parse` 报告 | 推进中 |
+| M2 | 值模型、字节码 VM、`run` / `eval` / `repl` | 计划 |
+| M3 | 内置库与 Track T 差分套件（对照 Octave） | 计划 |
+| M4 | 线性代数与数组内核 | 计划 |
+| M5 | 写时复制内核、可选 Cranelift JIT、基准门禁 | 计划 |
+
+## 18. 参与贡献
+
+开发环境搭建、分支模型、提交规范（Conventional Commits）与 PR 要求见 [CONTRIBUTING.md](./CONTRIBUTING.md)；社区行为准则见 [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)；Issue 使用 `.github/ISSUE_TEMPLATE/` 下的模板。
+
+## 19. 版权与许可
+
+Copyright © 2026 Adytum contributors。采用 MIT 许可（SPDX：`MIT`），全文见 [LICENSE](./LICENSE)。本项目与 MathWorks 无关联，也不受其背书。
+
+## 20. THIRD-PARTY.md 合规声明
+
+第三方依赖、许可与 Octave oracle 的边界见 [THIRD-PARTY.md](./THIRD-PARTY.md)。
+
+## 相关文件
+
+- [README.md](./README.md) — 英文版
+- [docs/architecture.md](./docs/architecture.md) — 架构与 crate 边界
+- [docs/api.md](./docs/api.md) — API 与 CLI 参考
+- [docs/compat.md](./docs/compat.md) — 已实测兼容记录
+- [docs/naming.md](./docs/naming.md) · [docs/release.md](./docs/release.md)
+- [CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
