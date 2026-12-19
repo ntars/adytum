@@ -18,6 +18,16 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Corpus manifest and oracle metadata tooling.
 - Project documentation, CI workflow, `deny.toml` license allowlist and
   release Makefile.
+- `adytum-syntax`: hand-written lexer (numbers incl. hex/imaginary, strings,
+  transpose disambiguation, `...` continuations, `%` / `%{ %}` comments,
+  whitespace-aware tokens) and recursive-descent parser (assignments,
+  control flow, functions, anonymous handles, matrix/cell literals,
+  command syntax, `arguments` / `classdef` opaque blocks) with `A1xx`/`A2xx`
+  diagnostics and statement-boundary recovery.
+- `adytum parse <file.m> [--json]` / `adytum check <file.m>` emitting the
+  `adytum.parse/v1` report.
+- Syntax corpus: 25 valid and 7 error cases under `corpus/cases/syntax*`,
+  registered with SHA-256 hashes in `corpus/manifest.json`.
 
 ## [1.0.0-alpha.1] - 2026-12-19
 

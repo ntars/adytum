@@ -26,6 +26,8 @@ version = "1.0.0-alpha.1"
 dependencies = [
  "adytum-bench",
  "adytum-core",
+ "adytum-syntax",
+ "serde_json",
 ]
 
 [[package]]
@@ -49,9 +51,6 @@ dependencies = [
 [[package]]
 name = "adytum-syntax"
 version = "1.0.0-alpha.1"
-dependencies = [
- "adytum-core",
-]
 
 [[package]]
 name = "adytum-vm"

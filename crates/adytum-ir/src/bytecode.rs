@@ -1,0 +1,224 @@
+//! Bytecode representation: instructions, functions and compiled units.
+
+use adytum_core::Value;
+
+/// Binary numeric / comparison / logical operators evaluated by the VM.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BinOp {
+    /// Matrix/vector multiply `*` (elementwise when either side is scalar).
+    Mul,
+    /// Right division `a / b`.
+    Div,
+    /// Left division `a \ b`.
+    Ldiv,
+    /// Matrix power `^`.
+    Pow,
+    /// Elementwise `.*`.
+    ElemMul,
+    /// Elementwise `./`.
+    ElemDiv,
+    /// Elementwise `.\`.
+    ElemLdiv,
+    /// Elementwise `.^`.
+    ElemPow,
+    /// `+`
+    Add,
+    /// `-`
+    Sub,
+    /// `==`
+    Eq,
+    /// `~=`
+    Ne,
+    /// `<`
+    Lt,
+    /// `<=`
+    Le,
+    /// `>`
+    Gt,
+    /// `>=`
+    Ge,
+    /// Elementwise `&`.
+    And,
+    /// Elementwise `|`.
+    Or,
+    /// Two-operand colon `a:b`.
+    Colon,
+}
+
+/// Unary operators.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnOp {
+    /// Unary `+`.
+    Plus,
+    /// Unary `-`.
+    Neg,
+    /// Logical / elementwise `~`.
+    Not,
+    /// Conjugate transpose `'`.
+    Ctranspose,
+    /// Non-conjugating transpose `.'`.
+    Transpose,
+}
+
+/// One stack-machine instruction.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Insn {
+    /// Push a compile-time constant.
+    Const(Value),
+    /// Push a variable (local, global or persistent).
+    Load(String),
+    /// Pop into a variable.
+    Store(String),
+    /// Discard the top value.
+    Pop,
+    /// Duplicate the top value.
+    Dup,
+    /// Copy the value `depth` slots from the top to the top (1 = top).
+    Pick(usize),
+    /// Pop two operands, apply a binary operator.
+    Bin(BinOp),
+    /// Pop stop, step, start and build the three-operand colon vector.
+    Colon3,
+    /// Pop one operand, apply a unary operator.
+    Un(UnOp),
+    /// Short-circuit `&&` entry: jump to the fixup target when the top is false.
+    ShortAnd(usize),
+    /// Short-circuit `&&` join point (converts the remaining operand).
+    ShortAndEnd,
+    /// Short-circuit `||` entry: jump to the fixup target when the top is true.
+    ShortOr(usize),
+    /// Short-circuit `||` join point.
+    ShortOrEnd,
+    /// Push the current index target onto the `end` context stack.
+    EndPush,
+    /// Push `end` for dimension `dim` (`usize::MAX` for linear indexing).
+    EndVal(usize),
+    /// Pop `count` index args and the target; push the indexed value.
+    IndexRead {
+        /// `true` for cell `{}` indexing.
+        brace: bool,
+        /// Number of index arguments.
+        count: usize,
+    },
+    /// Pop the value, `count` index args and the target; push the updated target.
+    IndexWrite {
+        /// `true` for cell `{}` assignment.
+        brace: bool,
+        /// Number of index arguments.
+        count: usize,
+    },
+    /// Pop a struct and push field `name`.
+    FieldRead(String),
+    /// Pop a struct and a value; push the struct with the field set.
+    FieldWrite(String),
+    /// Pop a field-name value and a struct; push the dynamic field.
+    DynFieldRead,
+    /// Pop a value, a field-name value and a struct; push the updated struct.
+    DynFieldWrite,
+    /// Call a named function (user, builtin) with `nargs` args and `nout` outputs.
+    Call {
+        /// Function name.
+        name: String,
+        /// Argument count.
+        nargs: usize,
+        /// Requested output count.
+        nout: usize,
+    },
+    /// Call-or-index: the target value is on the stack; call it when it is a
+    /// function handle, otherwise index it with `nargs` arguments.
+    CallOrIndex {
+        /// Argument count.
+        nargs: usize,
+        /// Requested output count.
+        nout: usize,
+    },
+    /// Push a named function handle.
+    HandleRef(String),
+    /// Build an anonymous handle from function `index`, capturing `captured`.
+    AnonFunc {
+        /// Function-table index of the compiled body.
+        index: usize,
+        /// Parameter names.
+        params: Vec<String>,
+        /// Captured variable names.
+        captured: Vec<String>,
+    },
+    /// Build a matrix/cell literal from `rows.len()` rows with the given widths.
+    BuildMatrix {
+        /// Width of each row, in order.
+        rows: Vec<usize>,
+        /// `true` for `{}` cell literals.
+        brace: bool,
+    },
+    /// Expand a cell value into its elements (cs-list).
+    CellExpand,
+    /// Unconditional jump.
+    Jump(usize),
+    /// Pop a condition; jump when false (or not logical-true).
+    JumpIfFalse(usize),
+    /// Start a `for` loop: pop the iterator value and bind the first column.
+    LoopInit {
+        /// Loop variable name.
+        var: String,
+    },
+    /// Advance the loop; jump back to `target` when a column remains.
+    LoopNext {
+        /// Loop variable name.
+        var: String,
+        /// Loop body start (instruction index).
+        target: usize,
+    },
+    /// Install a `try` handler at `handler` for the following region.
+    TryPush(usize),
+    /// Leave the current `try` region.
+    TryPop,
+    /// Format the top value for display, record output and assign `ans`.
+    Display,
+    /// Format the top value as `name = ...`, record output and assign `name`.
+    DisplayVar(String),
+    /// Remove the top `count` values.
+    PopN(usize),
+    /// Pop into temporary slot `slot`.
+    StoreTemp(usize),
+    /// Push temporary slot `slot`.
+    LoadTemp(usize),
+    /// Stop execution of the current function.
+    Halt,
+}
+
+/// Compiled body of one function (or a script's main body).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FunctionCode {
+    /// Function name (`""` for scripts).
+    pub name: String,
+    /// Declared output names in order.
+    pub outputs: Vec<String>,
+    /// Declared parameter names in order.
+    pub params: Vec<String>,
+    /// Instruction stream.
+    pub code: Vec<Insn>,
+    /// True when this is a `function` definition (false for script bodies).
+    pub is_function: bool,
+}
+
+/// File kind of a compiled unit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileKind {
+    /// Script file (statements run in the caller workspace).
+    Script,
+    /// Function file (primary function plus local functions).
+    Function,
+}
+
+/// A compiled `.m` unit: one main body plus local / anonymous functions.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Unit {
+    /// File stem used for function-file resolution.
+    pub name: String,
+    /// Script or function file.
+    pub kind: FileKind,
+    /// Primary body: the script statements or the primary function.
+    pub main: FunctionCode,
+    /// Local and anonymous functions.
+    pub functions: Vec<FunctionCode>,
+}

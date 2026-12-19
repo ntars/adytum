@@ -1,11 +1,12 @@
 //! Command-line entry point for the Adytum runtime.
 //!
-//! Exit codes: `0` success, `1` runtime / not-yet-available, `2` usage error,
-//! `3` validation or benchmark gate failure.
+//! Exit codes: `0` success, `1` runtime / syntax error or not-yet-available,
+//! `2` usage error, `3` validation or benchmark gate failure.
 
 use std::process::ExitCode;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+const PARSE_SCHEMA: &str = "adytum.parse/v1";
 
 const USAGE: &str = "\
 adytum — MATLAB-compatible runtime (MIT)
@@ -19,7 +20,7 @@ Commands:
   repl                        Interactive session (M2)
   parse <file.m> [--json]     Parse a .m file and report diagnostics (M1)
   check <file.m>              Parse and report without executing (M1)
-  oracle run --suite <name>   Run the differential truth-line harness (M3)
+  oracle run --suite <name>   Run the differential truth-line harness (M2)
   bench --suite <name> --json Run a benchmark suite and print metrics
   version                     Print the version
   help                        Print this help
@@ -29,15 +30,22 @@ Options:
   -V, --version               Print version
 ";
 
+const PARSE_USAGE: &str = "\
+Usage: adytum parse <file.m> [--json]
+       adytum check <file.m>
+
+  --json    Print an adytum.parse/v1 report on one line
+
+Exit codes: 0 parsed cleanly, 1 diagnostics reported, 2 usage error.
+";
+
 /// Subcommand registry: names that exist in the target CLI but are not
-/// implemented in the M0 skeleton, with the milestone that delivers them.
+/// implemented yet, with the milestone that delivers them.
 const STUBS: &[(&str, &str)] = &[
     ("run", "M2"),
     ("eval", "M2"),
     ("repl", "M2"),
-    ("parse", "M1"),
-    ("check", "M1"),
-    ("oracle", "M3"),
+    ("oracle", "M2"),
 ];
 
 fn main() -> ExitCode {
@@ -60,6 +68,8 @@ fn run(args: &[String]) -> u8 {
             0
         }
         "bench" => bench(&args[1..]),
+        "parse" => parse_command(&args[1..], false),
+        "check" => parse_command(&args[1..], true),
         other => {
             if let Some((_, milestone)) = STUBS.iter().find(|(name, _)| *name == other) {
                 if args[1..].iter().any(|a| a == "-h" || a == "--help") {
@@ -139,6 +149,84 @@ fn bench(args: &[String]) -> u8 {
     }
 }
 
+/// Handles `adytum parse` and `adytum check`.
+fn parse_command(args: &[String], check: bool) -> u8 {
+    let mut file: Option<&str> = None;
+    let mut json = false;
+    for arg in args {
+        match arg.as_str() {
+            "-h" | "--help" => {
+                print!("{PARSE_USAGE}");
+                return 0;
+            }
+            "--json" => json = true,
+            other if other.starts_with('-') => {
+                eprintln!("adytum parse: unknown option '{other}'");
+                return 2;
+            }
+            other => {
+                if file.is_some() {
+                    eprintln!("adytum parse: unexpected extra argument '{other}'");
+                    return 2;
+                }
+                file = Some(other);
+            }
+        }
+    }
+    let Some(file) = file else {
+        eprintln!("adytum parse: missing input file\n\n{PARSE_USAGE}");
+        return 2;
+    };
+    let source = match std::fs::read_to_string(file) {
+        Ok(source) => source,
+        Err(error) => {
+            eprintln!("adytum parse: cannot read '{file}': {error}");
+            return 1;
+        }
+    };
+    let result = adytum_syntax::parse(&source);
+    if json {
+        println!("{}", parse_report_json(file, &result));
+    } else if check {
+        if result.ast_ok() {
+            println!("ok: {file}");
+        } else {
+            print_diagnostics(file, &result);
+        }
+    } else {
+        print_diagnostics(file, &result);
+    }
+    if result.ast_ok() { 0 } else { 1 }
+}
+
+fn parse_report_json(file: &str, result: &adytum_syntax::ParseResult) -> String {
+    let diagnostics: Vec<serde_json::Value> = result
+        .diagnostics
+        .iter()
+        .map(|d| {
+            serde_json::json!({
+                "offset": d.offset,
+                "length": d.length,
+                "code": d.code,
+                "message": d.message,
+            })
+        })
+        .collect();
+    let report = serde_json::json!({
+        "schema": PARSE_SCHEMA,
+        "file": file,
+        "ast_ok": result.ast_ok(),
+        "diagnostics": diagnostics,
+    });
+    report.to_string()
+}
+
+fn print_diagnostics(file: &str, result: &adytum_syntax::ParseResult) {
+    for d in &result.diagnostics {
+        println!("{file}:{}: {}: {}", d.offset, d.code, d.message);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,6 +266,20 @@ mod tests {
                 "--json".to_string()
             ]),
             0
+        );
+    }
+
+    #[test]
+    fn parse_without_file_is_usage_error() {
+        assert_eq!(run(&["parse".to_string()]), 2);
+        assert_eq!(run(&["check".to_string()]), 2);
+    }
+
+    #[test]
+    fn parse_missing_file_is_runtime_error() {
+        assert_eq!(
+            run(&["parse".to_string(), "/nonexistent/file.m".to_string()]),
+            1
         );
     }
 }

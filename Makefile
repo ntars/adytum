@@ -18,7 +18,7 @@ test:
 	$(CARGO) test --workspace
 
 deny:
-	$(CARGO) deny check
+	$(CARGO) deny --offline check
 
 bench:
 	$(CARGO) run -q -p adytum-cli -- bench --suite smoke --json

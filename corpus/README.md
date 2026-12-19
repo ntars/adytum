@@ -33,10 +33,21 @@ corpus/
   "license": "MIT",
   "origin": "self-authored",
   "entries": [
-    { "path": "cases/...", "suite": "core", "topic": "...", "sha256": "<hex>", "license": "MIT", "origin": "self-authored" }
+    {
+      "path": "cases/syntax/01_assignment.m",
+      "suite": "syntax",
+      "topic": "assignment",
+      "expect": "ok",
+      "sha256": "<hex>",
+      "license": "MIT",
+      "origin": "self-authored"
+    }
   ]
 }
 ```
 
-Add or regenerate entries with the manifest tool in `adytum-bench`
-(`adytum_corpus_manifest` test witnesses hash stability).
+`expect` is `"ok"` (must parse with zero diagnostics) or `"error"` (must
+produce at least one diagnostic). `adytum-bench` provides `sha256_hex` and
+`verify_manifest` so the manifest stays honest; a test in that crate checks
+every entry against the files on disk.
+

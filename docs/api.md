@@ -31,17 +31,24 @@ This file tracks the stable public surface of each crate. APIs marked
   `Runtime { id, message }`, `Io { message }`
 - `kind() -> &'static str` — `"unimplemented" | "syntax" | "runtime" | "io"`
 
-## `adytum-syntax` (M1 — planned)
+## `adytum-syntax` (M1)
 
-- `lex(source) -> Vec<Token>`
-- `parse(source) -> ParseResult` with CST/AST, spans and diagnostics
-- `adytum.parse/v1` JSON schema (see `docs/architecture.md`)
+- `lex(source) -> LexResult { tokens, diagnostics }`
+- `parse(source) -> ParseResult { program, diagnostics }`; `ast_ok()`
+- `token`: `Span`, `Keyword`, `Op`, `NumberLit`, `TokenKind`, `Token`
+- `ast`: `Program`, `Stmt`, `StmtKind`, `FunctionDef`, `Expr`, `ExprKind`
+- `Diagnostic { offset, length, code, message }`; codes `A1xx` lexical,
+  `A2xx` syntax
+- CLI: `adytum parse <file.m> [--json]` emits `adytum.parse/v1`:
+  `{schema, file, ast_ok, diagnostics:[{offset,length,code,message}]}`
 
 ## `adytum-bench` (M0)
 
 - `SCHEMA = "adytum.bench/v1"`
 - `SUITES`, `run_suite(&str) -> Result<String, AdytumError>`
-- `ORACLE_SCHEMA = "adytum.oracle/v1"` (field contract fixed in M0)
+- `ORACLE_SCHEMA = "adytum.oracle/v1"`, `oracle_report(suite, oracle, cases)`
+- `CORPUS_SCHEMA = "adytum.corpus/v1"`, `validate_manifest`, `verify_manifest`,
+  `sha256_hex`
 
 ## `adytum-cli`
 

@@ -1,0 +1,66 @@
+Program {
+    body: [
+        Stmt {
+            kind: Function(
+                FunctionDef {
+                    name: "f",
+                    outputs: [
+                        "y",
+                    ],
+                    params: [
+                        "x",
+                    ],
+                    body: [
+                        Stmt {
+                            kind: Assign {
+                                targets: [
+                                    Expr {
+                                        kind: Ident(
+                                            "y",
+                                        ),
+                                        span: Span {
+                                            start: 18,
+                                            end: 19,
+                                        },
+                                    },
+                                ],
+                                value: Expr {
+                                    kind: Transpose {
+                                        non_conjugating: false,
+                                        expr: Expr {
+                                            kind: Ident(
+                                                "x",
+                                            ),
+                                            span: Span {
+                                                start: 22,
+                                                end: 23,
+                                            },
+                                        },
+                                    },
+                                    span: Span {
+                                        start: 22,
+                                        end: 24,
+                                    },
+                                },
+                            },
+                            span: Span {
+                                start: 18,
+                                end: 24,
+                            },
+                            suppressed: true,
+                        },
+                    ],
+                },
+            ),
+            span: Span {
+                start: 0,
+                end: 29,
+            },
+            suppressed: false,
+        },
+    ],
+    span: Span {
+        start: 0,
+        end: 30,
+    },
+}

@@ -1,42 +1,21 @@
 //! Lexer, parser and diagnostics for MATLAB/Octave `.m` source.
 //!
-//! M0 only fixes the public stand-in; the real tokenizer and parser land in M1.
+//! M1 provides a hand-written lexer (`lex`) and a recursive-descent parser
+//! (`parse`) for the statement, expression, function, control-flow, matrix
+//! and cell syntax of `.m` files. The parser recovers at statement boundaries
+//! and reports diagnostics with `A1xx` (lexical) and `A2xx` (syntax) codes.
+//!
+//! `classdef` and `arguments` blocks are recognised and kept opaque at M1;
+//! their semantics belong to later milestones.
 
-use adytum_core::AdytumError;
+pub mod ast;
+pub mod diagnostic;
+pub mod lexer;
+pub mod parser;
+pub mod token;
 
-/// Byte range in a UTF-8 source file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Span {
-    /// Inclusive start byte offset.
-    pub start: usize,
-    /// Exclusive end byte offset.
-    pub end: usize,
-}
-
-/// Placeholder for parsing `.m` source into an AST.
-///
-/// M1 replaces this stub with `lex` + `parse` returning a spanned AST and a
-/// list of recoverable diagnostics.
-pub fn parse(_source: &str) -> Result<(), AdytumError> {
-    Err(AdytumError::Unimplemented {
-        feature: "adytum-syntax::parse",
-        milestone: "M1",
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parse_reports_m1_stub() {
-        let error = parse("x = 1;").unwrap_err();
-        assert_eq!(
-            error,
-            AdytumError::Unimplemented {
-                feature: "adytum-syntax::parse",
-                milestone: "M1"
-            }
-        );
-    }
-}
+pub use ast::{Expr, ExprKind, FunctionDef, Program, Stmt, StmtKind};
+pub use diagnostic::Diagnostic;
+pub use lexer::{LexResult, lex};
+pub use parser::{ParseResult, parse};
+pub use token::{Keyword, NumberLit, Op, Span, Token, TokenKind};

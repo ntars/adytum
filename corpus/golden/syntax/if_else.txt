@@ -1,0 +1,104 @@
+Program {
+    body: [
+        Stmt {
+            kind: If {
+                branches: [
+                    (
+                        Expr {
+                            kind: Ident(
+                                "x",
+                            ),
+                            span: Span {
+                                start: 3,
+                                end: 4,
+                            },
+                        },
+                        [
+                            Stmt {
+                                kind: Assign {
+                                    targets: [
+                                        Expr {
+                                            kind: Ident(
+                                                "y",
+                                            ),
+                                            span: Span {
+                                                start: 6,
+                                                end: 7,
+                                            },
+                                        },
+                                    ],
+                                    value: Expr {
+                                        kind: Number(
+                                            NumberLit {
+                                                raw: "1",
+                                                value: 1.0,
+                                                imaginary: false,
+                                                hex: false,
+                                            },
+                                        ),
+                                        span: Span {
+                                            start: 10,
+                                            end: 11,
+                                        },
+                                    },
+                                },
+                                span: Span {
+                                    start: 6,
+                                    end: 11,
+                                },
+                                suppressed: true,
+                            },
+                        ],
+                    ),
+                ],
+                else_body: Some(
+                    [
+                        Stmt {
+                            kind: Assign {
+                                targets: [
+                                    Expr {
+                                        kind: Ident(
+                                            "y",
+                                        ),
+                                        span: Span {
+                                            start: 19,
+                                            end: 20,
+                                        },
+                                    },
+                                ],
+                                value: Expr {
+                                    kind: Number(
+                                        NumberLit {
+                                            raw: "0",
+                                            value: 0.0,
+                                            imaginary: false,
+                                            hex: false,
+                                        },
+                                    ),
+                                    span: Span {
+                                        start: 23,
+                                        end: 24,
+                                    },
+                                },
+                            },
+                            span: Span {
+                                start: 19,
+                                end: 24,
+                            },
+                            suppressed: true,
+                        },
+                    ],
+                ),
+            },
+            span: Span {
+                start: 0,
+                end: 29,
+            },
+            suppressed: false,
+        },
+    ],
+    span: Span {
+        start: 0,
+        end: 30,
+    },
+}

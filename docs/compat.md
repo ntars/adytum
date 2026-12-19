@@ -18,19 +18,19 @@ Status tags: `match` — agrees with the oracle; `diff` — deliberate differenc
 
 | Topic | MATLAB / Octave | Adytum | Status | Date |
 |---|---|---|---|---|
-| Underscores in numeric literals | MATLAB rejects (`1_000` is an error); Octave rejects | Not accepted; lexer rejects | open (verify vs oracle) | — |
-| Double-quoted strings | MATLAB R2017a+ `string`; Octave treats `"..."` as char with escapes | M6 前按 char 处理 (decided M1) | diff (decided) | 2026-12-19 |
-| `#` line comments | Octave accepts; MATLAB rejects | Not accepted: `#` is a syntax error | diff (decided) | 2026-12-19 |
-| `%{ ... %}` block comments | Must occupy their own lines | Same | open | — |
-| `1i` / `2.5j` imaginary literals | Accepted | Accepted in lexer | open | — |
+| Underscores in numeric literals | MATLAB rejects (`1_000` is an error); Octave rejects | Not accepted; `1_000` lexes as number `1` followed by identifier `_000` and fails with A103 (invalid numeric literal) | diff (lexer-enforced) | 2026-12-19 |
+| Double-quoted strings | MATLAB R2017a+ `string`; Octave treats `"..."` as char with escapes | Lexer accepts `"..."` with `""` escapes and the parser builds a char literal (M6 前按 char 处理) | diff (decided) | 2026-12-19 |
+| `#` line comments | Octave accepts; MATLAB rejects | Not accepted: lexer emits diagnostic A101 and an error token | diff (decided) | 2026-12-19 |
+| `%{ ... %}` block comments | Must occupy their own lines | Only recognised when alone on the line; otherwise the `%` starts a line comment. Unterminated block reports A104 | match (implemented M1) | 2026-12-19 |
+| `1i` / `2.5j` imaginary literals | Accepted | Accepted in lexer (`0x1F` hexadecimal too) | match (lexer, M1) | 2026-12-19 |
 
 ## Operators and matrix whitespace
 
 | Topic | MATLAB / Octave | Adytum | Status | Date |
 |---|---|---|---|---|
-| `-2^2` | `-4` (`^` binds tighter than unary minus) | Same planned | open | — |
-| `[1 -2]` vs `[1 - 2]` | Matrix-literal whitespace is significant: first is two elements, second one | Same planned | open | — |
-| `[a' b]` vs `[a ' b']` | Space before `'` changes meaning (transpose vs char start) | Same planned | open | — |
+| `-2^2` | `-4` (`^` binds tighter than unary minus) | Same: parser gives `^` higher binding power than unary minus | match (parser, M1) | 2026-12-19 |
+| `[1 -2]` vs `[1 - 2]` | Matrix-literal whitespace is significant: first is two elements, second one | Same: parser breaks the element on a spaced `+`/`-` followed tightly by its operand (token `space_before` flags) | match (parser, M1) | 2026-12-19 |
+| `[a' b]` vs `[a ' b']` | Space before `'` changes meaning (transpose vs char start) | Same: adjacency to a value-ending token selects transpose, otherwise the `'` starts a char literal | match (lexer, M1) | 2026-12-19 |
 
 ## Numeric semantics
 

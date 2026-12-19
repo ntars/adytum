@@ -33,10 +33,14 @@ cargo run -q -p adytum-cli -- bench --suite smoke --json
 | `cases_total` | 6 |
 | `cases_passed` | 6 |
 | `pass_rate` | 1.000 |
-| `duration_ms` | 0.018 (debug build) |
+| `duration_ms` | ~0.11 (debug build; varies run to run) |
 
 Cases: `core.scalar_dims`, `core.zeros_numel`, `core.column_major`,
-`syntax.parse_stub_m1`, `vm.eval_stub_m2`, `linalg.solve_stub_m4`.
+`syntax.parse_function`, `vm.eval_stub_m2`, `linalg.solve_stub_m4`.
+
+Record 2 (2026-12-19, after M1 syntax landing): `syntax.parse_stub_m1` was
+replaced by `syntax.parse_function` verifying `adytum-syntax::parse` on a
+function file; pass rate 1.000, `duration_ms` ~0.11 (debug, varies run to run).
 
 Regression rule: a milestone's suite must not regress more than 10% against
 this record (bench gate) and pass rates follow the milestone gates in the

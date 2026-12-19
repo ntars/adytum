@@ -1,0 +1,154 @@
+Program {
+    body: [
+        Stmt {
+            kind: Assign {
+                targets: [
+                    Expr {
+                        kind: Ident(
+                            "x",
+                        ),
+                        span: Span {
+                            start: 0,
+                            end: 1,
+                        },
+                    },
+                ],
+                value: Expr {
+                    kind: Unary {
+                        op: Minus,
+                        expr: Expr {
+                            kind: Binary {
+                                op: Caret,
+                                lhs: Expr {
+                                    kind: Number(
+                                        NumberLit {
+                                            raw: "2",
+                                            value: 2.0,
+                                            imaginary: false,
+                                            hex: false,
+                                        },
+                                    ),
+                                    span: Span {
+                                        start: 5,
+                                        end: 6,
+                                    },
+                                },
+                                rhs: Expr {
+                                    kind: Number(
+                                        NumberLit {
+                                            raw: "2",
+                                            value: 2.0,
+                                            imaginary: false,
+                                            hex: false,
+                                        },
+                                    ),
+                                    span: Span {
+                                        start: 7,
+                                        end: 8,
+                                    },
+                                },
+                            },
+                            span: Span {
+                                start: 5,
+                                end: 8,
+                            },
+                        },
+                    },
+                    span: Span {
+                        start: 4,
+                        end: 8,
+                    },
+                },
+            },
+            span: Span {
+                start: 0,
+                end: 8,
+            },
+            suppressed: true,
+        },
+        Stmt {
+            kind: Assign {
+                targets: [
+                    Expr {
+                        kind: Ident(
+                            "y",
+                        ),
+                        span: Span {
+                            start: 10,
+                            end: 11,
+                        },
+                    },
+                ],
+                value: Expr {
+                    kind: Binary {
+                        op: Caret,
+                        lhs: Expr {
+                            kind: Number(
+                                NumberLit {
+                                    raw: "2",
+                                    value: 2.0,
+                                    imaginary: false,
+                                    hex: false,
+                                },
+                            ),
+                            span: Span {
+                                start: 14,
+                                end: 15,
+                            },
+                        },
+                        rhs: Expr {
+                            kind: Binary {
+                                op: Caret,
+                                lhs: Expr {
+                                    kind: Number(
+                                        NumberLit {
+                                            raw: "3",
+                                            value: 3.0,
+                                            imaginary: false,
+                                            hex: false,
+                                        },
+                                    ),
+                                    span: Span {
+                                        start: 16,
+                                        end: 17,
+                                    },
+                                },
+                                rhs: Expr {
+                                    kind: Number(
+                                        NumberLit {
+                                            raw: "2",
+                                            value: 2.0,
+                                            imaginary: false,
+                                            hex: false,
+                                        },
+                                    ),
+                                    span: Span {
+                                        start: 18,
+                                        end: 19,
+                                    },
+                                },
+                            },
+                            span: Span {
+                                start: 16,
+                                end: 19,
+                            },
+                        },
+                    },
+                    span: Span {
+                        start: 14,
+                        end: 19,
+                    },
+                },
+            },
+            span: Span {
+                start: 10,
+                end: 19,
+            },
+            suppressed: true,
+        },
+    ],
+    span: Span {
+        start: 0,
+        end: 21,
+    },
+}
