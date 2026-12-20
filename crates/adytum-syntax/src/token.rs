@@ -291,6 +291,8 @@ pub enum TokenKind {
     Number(NumberLit),
     /// Character literal contents (decoded, without quotes).
     String(String),
+    /// Double-quoted string literal contents (decoded, MIT-level string class).
+    DqString(String),
     /// Operator or punctuation.
     Op(Op),
     /// `(`
@@ -324,7 +326,7 @@ impl TokenKind {
             Self::Ident(name) => name.clone(),
             Self::Keyword(keyword) => keyword.as_str().to_string(),
             Self::Number(number) => number.raw.clone(),
-            Self::String(value) => value.clone(),
+            Self::String(value) | Self::DqString(value) => value.clone(),
             Self::Op(op) => op.as_str().to_string(),
             Self::LParen => "(".into(),
             Self::RParen => ")".into(),
@@ -346,7 +348,8 @@ impl TokenKind {
             Self::Ident(name) => format!("identifier '{name}'"),
             Self::Keyword(keyword) => format!("'{}'", keyword.as_str()),
             Self::Number(number) => format!("number '{}'", number.raw),
-            Self::String(_) => "string literal".into(),
+            Self::String(_) => "char literal".into(),
+            Self::DqString(_) => "string literal".into(),
             Self::Op(op) => format!("'{}'", op.as_str()),
             Self::LParen => "'('".into(),
             Self::RParen => "')'".into(),

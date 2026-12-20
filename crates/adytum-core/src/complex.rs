@@ -42,12 +42,18 @@ impl Complex {
 
     /// Complex conjugate.
     pub fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
+        Self {
+            re: self.re,
+            im: -self.im,
+        }
     }
 
     /// Euclidean division by a scalar magnitude, zero-safe.
     pub fn scale(self, factor: f64) -> Self {
-        Self { re: self.re * factor, im: self.im * factor }
+        Self {
+            re: self.re * factor,
+            im: self.im * factor,
+        }
     }
 
     /// Multiplicative inverse, `None` for zero.
@@ -56,13 +62,19 @@ impl Complex {
         if m == 0.0 || !m.is_finite() {
             return None;
         }
-        Some(Self { re: self.re / m, im: -self.im / m })
+        Some(Self {
+            re: self.re / m,
+            im: -self.im / m,
+        })
     }
 
     /// Complex exponential.
     pub fn exp(self) -> Self {
         let e = self.re.exp();
-        Self { re: e * self.im.cos(), im: e * self.im.sin() }
+        Self {
+            re: e * self.im.cos(),
+            im: e * self.im.sin(),
+        }
     }
 
     /// Principal square root.
@@ -72,21 +84,30 @@ impl Complex {
         }
         let m = self.abs().sqrt();
         let a = self.arg() / 2.0;
-        Self { re: m * a.cos(), im: m * a.sin() }
+        Self {
+            re: m * a.cos(),
+            im: m * a.sin(),
+        }
     }
 }
 
 impl Add for Complex {
     type Output = Self;
     fn add(self, rhs: Self) -> Self {
-        Self { re: self.re + rhs.re, im: self.im + rhs.im }
+        Self {
+            re: self.re + rhs.re,
+            im: self.im + rhs.im,
+        }
     }
 }
 
 impl Sub for Complex {
     type Output = Self;
     fn sub(self, rhs: Self) -> Self {
-        Self { re: self.re - rhs.re, im: self.im - rhs.im }
+        Self {
+            re: self.re - rhs.re,
+            im: self.im - rhs.im,
+        }
     }
 }
 
@@ -103,9 +124,16 @@ impl Mul for Complex {
 impl Div for Complex {
     type Output = Self;
     fn div(self, rhs: Self) -> Self {
-        match rhs.inv() {
-            Some(inv) => self * inv,
-            None => Self { re: f64::NAN, im: f64::NAN },
+        let denom = rhs.re * rhs.re + rhs.im * rhs.im;
+        if denom == 0.0 || !denom.is_finite() {
+            return Self {
+                re: f64::NAN,
+                im: f64::NAN,
+            };
+        }
+        Self {
+            re: (self.re * rhs.re + self.im * rhs.im) / denom,
+            im: (self.im * rhs.re - self.re * rhs.im) / denom,
         }
     }
 }
@@ -113,7 +141,10 @@ impl Div for Complex {
 impl Neg for Complex {
     type Output = Self;
     fn neg(self) -> Self {
-        Self { re: -self.re, im: -self.im }
+        Self {
+            re: -self.re,
+            im: -self.im,
+        }
     }
 }
 

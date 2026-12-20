@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/builtins/24_rot90.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[2,2],"value":{"kind":"numeric","re":[2,1,4,3],"im":[0,0,0,0]}}

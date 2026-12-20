@@ -4,6 +4,8 @@
 //! only exercises the workspace skeleton (core value model + milestone stubs)
 //! and emits one `adytum.bench/v1` JSON report.
 
+pub mod oracle;
+
 use adytum_core::{AdytumError, Dims, NumericArray};
 use std::time::Instant;
 
@@ -14,7 +16,7 @@ pub const SCHEMA: &str = "adytum.bench/v1";
 pub const ORACLE_SCHEMA: &str = "adytum.oracle/v1";
 
 /// Registered benchmark suites.
-pub const SUITES: &[&str] = &["smoke"];
+pub const SUITES: &[&str] = &["smoke", "perf"];
 
 /// Schema identifier of the in-repository corpus manifest.
 pub const CORPUS_SCHEMA: &str = "adytum.corpus/v1";
@@ -275,27 +277,140 @@ fn check_syntax_parse() -> Result<(), AdytumError> {
     }
 }
 
-fn check_vm_stub() -> Result<(), AdytumError> {
-    match adytum_vm::eval("1 + 1") {
-        Err(AdytumError::Unimplemented {
-            milestone: "M2", ..
-        }) => Ok(()),
-        other => Err(AdytumError::Runtime {
+fn check_vm_eval() -> Result<(), AdytumError> {
+    let value = adytum_vm::eval("x = 0; for k = 1:10; x = x + k; end; x")?;
+    if value.as_f64() == Some(55.0) {
+        Ok(())
+    } else {
+        Err(AdytumError::Runtime {
             id: "Adytum:BenchFailed".into(),
-            message: format!("vm stub returned {other:?}"),
-        }),
+            message: format!("vm eval returned {value:?}"),
+        })
     }
 }
 
-fn check_linalg_stub() -> Result<(), AdytumError> {
-    let a = NumericArray::zeros(Dims::scalar());
-    match adytum_linalg::solve(&a, &a) {
-        Err(AdytumError::Unimplemented {
-            milestone: "M4", ..
-        }) => Ok(()),
+fn check_linalg_solve() -> Result<(), AdytumError> {
+    let a = adytum_core::NumericArray::from_column_major(
+        adytum_core::Dims::matrix(2, 2),
+        vec![2.0, 1.0, 1.0, 3.0],
+    );
+    let b = adytum_core::NumericArray::from_column_major(
+        adytum_core::Dims::matrix(2, 1),
+        vec![5.0, 10.0],
+    );
+    let x = adytum_linalg::solve(&a, &b)?;
+    if x.numel() == 2 && (x.data()[0] - 1.0).abs() < 1e-12 && (x.data()[1] - 3.0).abs() < 1e-12 {
+        Ok(())
+    } else {
+        Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: format!("linalg solve returned {:?}", x.data()),
+        })
+    }
+}
+
+/// Performance suite (M5): six VM benchmarks measured with `Instant`.
+fn run_perf_suite() -> Result<String, AdytumError> {
+    let cases: Vec<(&'static str, &'static str, &'static str)> = vec![
+        (
+            "perf.scalar_loop_1e7",
+            "k = 0; s = 0; while k < 10000000; k = k + 1; s = s + k; end",
+            "s",
+        ),
+        (
+            "perf.vec_index_inc",
+            "A = zeros(1, 100000); for i = 1:100000; A(i) = A(i) + 1; end",
+            "A",
+        ),
+        (
+            "perf.fibonacci_recursive",
+            "result = fib(22);\nfunction r = fib(n)\nif n < 2\nr = n;\nelse\nr = fib(n-1) + fib(n-2);\nend\nend\n",
+            "result",
+        ),
+        (
+            "perf.matmul_1000x1000",
+            "A = ones(1000, 1000); B = ones(1000, 1000); C = A * B;",
+            "C",
+        ),
+        (
+            "perf.sum_vector_1e6",
+            "v = ones(1, 1000000); s = sum(v);",
+            "s",
+        ),
+        (
+            "perf.string_concat",
+            "s = ''; for k = 1:200; s = [s 'ab']; end",
+            "s",
+        ),
+    ];
+    let start = Instant::now();
+    let mut results = Vec::new();
+    let mut passed = 0usize;
+    for (name, source, var) in &cases {
+        let t0 = Instant::now();
+        let ok = adytum_vm::eval_capture(source, name, var).is_ok();
+        let ms = round_ms(t0.elapsed().as_secs_f64() * 1000.0);
+        if ok {
+            passed += 1;
+        }
+        results.push(serde_json::json!({
+            "name": name,
+            "passed": ok,
+            "duration_ms": ms,
+        }));
+    }
+    let total_ms = round_ms(start.elapsed().as_secs_f64() * 1000.0);
+    let total = cases.len() as f64;
+    let report = serde_json::json!({
+        "schema": SCHEMA,
+        "suite": "perf",
+        "tool": { "name": "adytum", "version": env!("CARGO_PKG_VERSION") },
+        "machine": {
+            "arch": std::env::consts::ARCH,
+            "os": std::env::consts::OS,
+            "family": std::env::consts::FAMILY,
+            "cpus": cpu_count(),
+        },
+        "metrics": [
+            { "name": "cases_total", "unit": "cases", "value": total },
+            { "name": "cases_passed", "unit": "cases", "value": passed as f64 },
+            { "name": "pass_rate", "unit": "ratio", "value": passed as f64 / total },
+            { "name": "duration_ms", "unit": "ms", "value": total_ms },
+        ],
+        "cases": results,
+    });
+    serde_json::to_string(&report).map_err(|e| AdytumError::Runtime {
+        id: "Adytum:BenchSerialize".into(),
+        message: e.to_string(),
+    })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn check_jit_scalar_chain() -> Result<(), AdytumError> {
+    let source = "a = 2; b = 3; c = a * b + 1;";
+    let parsed = adytum_syntax::parse(source);
+    if !parsed.ast_ok() {
+        return Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: "jit source did not parse".into(),
+        });
+    }
+    let unit = adytum_ir::lower(&parsed.program, "jit");
+    let vm_value = adytum_vm::eval_capture(source, "jit", "c")?;
+    let jit_value = match adytum_jit::compile(&unit.main, "c")? {
+        adytum_jit::JitResult::Compiled(compiled) => compiled.run(),
+        adytum_jit::JitResult::NotEligible(reason) => {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: format!("jit rejected eligible body: {reason}"),
+            });
+        }
+    };
+    match vm_value.as_f64() {
+        Some(expected) if expected == jit_value && expected == 7.0 => Ok(()),
         other => Err(AdytumError::Runtime {
             id: "Adytum:BenchFailed".into(),
-            message: format!("linalg stub returned {other:?}"),
+            message: format!("vm {other:?} vs jit {jit_value}"),
         }),
     }
 }
@@ -331,16 +446,22 @@ pub fn run_suite(suite: &str) -> Result<String, AdytumError> {
             message: format!("unknown suite '{suite}' (available: {})", SUITES.join(", ")),
         });
     }
+    if suite == "perf" {
+        return run_perf_suite();
+    }
 
     let start = Instant::now();
-    let cases = [
+    #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+    let mut cases = vec![
         run_case("core.scalar_dims", check_scalar_dims),
         run_case("core.zeros_numel", check_zeros_numel),
         run_case("core.column_major", check_column_major),
         run_case("syntax.parse_function", check_syntax_parse),
-        run_case("vm.eval_stub_m2", check_vm_stub),
-        run_case("linalg.solve_stub_m4", check_linalg_stub),
+        run_case("vm.eval_sum", check_vm_eval),
+        run_case("linalg.solve_2x2", check_linalg_solve),
     ];
+    #[cfg(not(target_arch = "wasm32"))]
+    cases.push(run_case("jit.scalar_chain", check_jit_scalar_chain));
     let total_ms = round_ms(start.elapsed().as_secs_f64() * 1000.0);
 
     let total = cases.len() as f64;
@@ -387,7 +508,7 @@ mod tests {
         assert_eq!(parsed["schema"], "adytum.bench/v1");
         assert_eq!(parsed["suite"], "smoke");
         assert_eq!(parsed["metrics"][2]["value"], 1.0);
-        assert_eq!(parsed["cases"].as_array().unwrap().len(), 6);
+        assert_eq!(parsed["cases"].as_array().unwrap().len(), 7);
         assert!(!json.contains('\n'));
     }
 

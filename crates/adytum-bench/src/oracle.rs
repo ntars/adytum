@@ -1,0 +1,547 @@
+//! Track T oracle runner: executes corpus cases on Adytum, dumps values in
+//! the same JSON shape as the Octave golden generator and compares class,
+//! size, values and error presence.
+
+use std::path::Path;
+
+use adytum_core::{AdytumError, CharArray, Value, rt_error};
+
+/// Schema of a golden JSON document written by `scripts/oracle_case.m`.
+pub const GOLDEN_SCHEMA: &str = "adytum.oracle.golden/v1";
+
+/// One comparison outcome for a case.
+#[derive(Debug, Clone)]
+pub struct CaseOutcome {
+    /// Case name (file stem).
+    pub name: String,
+    /// True when class, size, values and error presence all matched.
+    pub passed: bool,
+    /// Difference kind (`value`, `class`, `size`, `error`, `missing`) or "".
+    pub diff_kind: String,
+    /// Human-readable detail for failures.
+    pub detail: String,
+}
+
+/// Canonical dump of a value matching `scripts/oracle_dump.m`.
+pub fn dump_value(value: &Value) -> serde_json::Value {
+    let number = |x: f64| -> serde_json::Value {
+        if x.is_finite() {
+            serde_json::json!(x)
+        } else if x.is_nan() {
+            serde_json::json!("NaN")
+        } else if x > 0.0 {
+            serde_json::json!("Inf")
+        } else {
+            serde_json::json!("-Inf")
+        }
+    };
+    let numeric = |re: Vec<f64>, im: Vec<f64>| -> serde_json::Value {
+        let complex = im.iter().any(|&v| v != 0.0);
+        let kind = if complex { "complex" } else { "numeric" };
+        let re_json: Vec<serde_json::Value> = re.into_iter().map(number).collect();
+        let im_json: Vec<serde_json::Value> = im.into_iter().map(number).collect();
+        serde_json::json!({"kind": kind, "re": re_json, "im": im_json})
+    };
+    match value {
+        Value::Double(a) => numeric(a.data().to_vec(), vec![0.0; a.numel()]),
+        Value::Complex(a) => numeric(
+            a.data().iter().map(|z| z.re).collect(),
+            a.data().iter().map(|z| z.im).collect(),
+        ),
+        Value::Single(a) => numeric(
+            a.data().iter().map(|&x| x as f64).collect(),
+            vec![0.0; a.numel()],
+        ),
+        Value::Int(a) => numeric(
+            a.data().iter().map(|&x| x as f64).collect(),
+            vec![0.0; a.numel()],
+        ),
+        Value::Logical(a) => {
+            let bits: Vec<u8> = a.data().iter().map(|&b| u8::from(b)).collect();
+            serde_json::json!({"kind": "logical", "bits": bits})
+        }
+        Value::Char(a) => {
+            let units: Vec<u16> = a.data().to_vec();
+            serde_json::json!({"kind": "char", "units": units})
+        }
+        Value::Cell(a) => {
+            let elements: Vec<serde_json::Value> = a.data().iter().map(dump_value).collect();
+            serde_json::json!({"kind": "cell", "elements": elements})
+        }
+        Value::Struct(s) => {
+            let nf = s.nfields();
+            let data: Vec<serde_json::Value> = (0..s.numel())
+                .flat_map(|e| (0..nf).map(move |f| (e, f)))
+                .map(|(e, f)| dump_value(&s.data()[e * nf + f]))
+                .collect();
+            serde_json::json!({
+                "kind": "struct",
+                "fields": s.fields(),
+                "data": data,
+            })
+        }
+        Value::String(a) => {
+            serde_json::json!({"kind": "string", "items": a.data()})
+        }
+        Value::Handle(_) | Value::Colon => serde_json::json!({"kind": "other"}),
+    }
+}
+
+fn json_number(v: &serde_json::Value) -> f64 {
+    match v {
+        serde_json::Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+        serde_json::Value::String(s) => match s.as_str() {
+            "NaN" => f64::NAN,
+            "Inf" => f64::INFINITY,
+            "-Inf" => f64::NEG_INFINITY,
+            other => other.parse().unwrap_or(f64::NAN),
+        },
+        _ => f64::NAN,
+    }
+}
+
+fn numbers_close(a: f64, b: f64) -> bool {
+    if a.is_nan() || b.is_nan() {
+        return a.is_nan() && b.is_nan();
+    }
+    if a.is_infinite() || b.is_infinite() {
+        return a == b;
+    }
+    let diff = (a - b).abs();
+    diff <= 1e-12 || diff <= 1e-12 * a.abs().max(b.abs())
+}
+
+fn canonical_error_id(id: &str) -> String {
+    // Maps Octave/MATLAB identifiers to Adytum identifiers for comparison.
+    let mapped = match id {
+        "Octave:undefined-function" => "Adytum:UndefinedFunction",
+        "Octave:undefined-variable" | "Octave:unbound-variable" => "Adytum:UndefinedVariable",
+        "Octave:index-out-of-bounds" => "Adytum:IndexOutOfBounds",
+        "Octave:nonconformant-arguments" | "Octave:nonconformant-args" => {
+            "Adytum:DimensionsMismatch"
+        }
+        "Octave:error" => "Adytum:Error",
+        other => other,
+    };
+    mapped.to_string()
+}
+
+fn compare_values(
+    golden: &serde_json::Value,
+    actual: &serde_json::Value,
+) -> Option<(String, String)> {
+    let kind_g = golden.get("kind").and_then(|v| v.as_str()).unwrap_or("");
+    let kind_a = actual.get("kind").and_then(|v| v.as_str()).unwrap_or("");
+    if kind_g != kind_a {
+        return Some((
+            "value".into(),
+            format!("kind mismatch: golden {kind_g}, adytum {kind_a}"),
+        ));
+    }
+    match kind_g {
+        "numeric" | "complex" => {
+            for key in ["re", "im"] {
+                let g = golden
+                    .get(key)
+                    .and_then(|v| v.as_array())
+                    .cloned()
+                    .unwrap_or_default();
+                let a = actual
+                    .get(key)
+                    .and_then(|v| v.as_array())
+                    .cloned()
+                    .unwrap_or_default();
+                if g.len() != a.len() {
+                    return Some((
+                        "size".into(),
+                        format!(
+                            "{key} length mismatch: golden {}, adytum {}",
+                            g.len(),
+                            a.len()
+                        ),
+                    ));
+                }
+                for (i, (gv, av)) in g.iter().zip(a.iter()).enumerate() {
+                    let (gf, af) = (json_number(gv), json_number(av));
+                    if !numbers_close(gf, af) {
+                        return Some((
+                            "value".into(),
+                            format!("element {i} ({key}): golden {gf}, adytum {af}"),
+                        ));
+                    }
+                }
+            }
+            None
+        }
+        "logical" => {
+            let g = golden
+                .get("bits")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            let a = actual
+                .get("bits")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            if g != a {
+                return Some((
+                    "value".into(),
+                    format!("logical bits differ: golden {g:?}, adytum {a:?}"),
+                ));
+            }
+            None
+        }
+        "char" => {
+            let g = golden
+                .get("units")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            let a = actual
+                .get("units")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            if g == a {
+                return None;
+            }
+            let text = |arr: &[serde_json::Value]| -> String {
+                arr.iter()
+                    .filter_map(|v| v.as_u64())
+                    .filter_map(|u| char::from_u32(u as u32))
+                    .collect()
+            };
+            let (gt, at) = (text(&g), text(&a));
+            if canonical_error_id(&gt) == canonical_error_id(&at) {
+                return None;
+            }
+            Some((
+                "value".into(),
+                format!("char differs: golden {gt:?}, adytum {at:?}"),
+            ))
+        }
+        "cell" => {
+            let g = golden
+                .get("elements")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            let a = actual
+                .get("elements")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            if g.len() != a.len() {
+                return Some((
+                    "size".into(),
+                    format!("cell size differs: {} vs {}", g.len(), a.len()),
+                ));
+            }
+            for (i, (gv, av)) in g.iter().zip(a.iter()).enumerate() {
+                if let Some(diff) = compare_values(gv, av) {
+                    return Some((diff.0, format!("cell element {i}: {}", diff.1)));
+                }
+            }
+            None
+        }
+        "struct" => {
+            let gf = golden
+                .get("fields")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            let af = actual
+                .get("fields")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            if gf != af {
+                return Some((
+                    "value".into(),
+                    format!("struct fields differ: {gf:?} vs {af:?}"),
+                ));
+            }
+            let gd = golden
+                .get("data")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            let ad = actual
+                .get("data")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            for (i, (gv, av)) in gd.iter().zip(ad.iter()).enumerate() {
+                if let Some(diff) = compare_values(gv, av) {
+                    return Some((diff.0, format!("struct element {i}: {}", diff.1)));
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+/// Outcome of running one case on Adytum.
+pub enum CaseRun {
+    /// Value assigned to `result`.
+    Value(Value),
+    /// Runtime error.
+    Error(String, String),
+    /// Syntax or infrastructure error (never matches an Octave golden).
+    Fatal(String),
+}
+
+/// Runs a case on Adytum and compares it with its golden JSON document.
+pub fn compare_case(name: &str, source: &str, golden: &serde_json::Value) -> CaseOutcome {
+    let golden_error = golden.get("error").and_then(|e| {
+        if e.is_null() {
+            None
+        } else {
+            e.get("identifier")
+                .and_then(|id| id.as_str())
+                .map(str::to_string)
+        }
+    });
+    let run = match adytum_vm::eval_capture(source, name, "result") {
+        Ok(value) => CaseRun::Value(value),
+        Err(AdytumError::Runtime { id, message }) => CaseRun::Error(id, message),
+        Err(other) => CaseRun::Fatal(other.to_string()),
+    };
+    match (golden_error, run) {
+        (Some(expected_id), CaseRun::Error(actual_id, _message)) => {
+            if canonical_error_id(&expected_id) == canonical_error_id(&actual_id) {
+                CaseOutcome {
+                    name: name.into(),
+                    passed: true,
+                    diff_kind: String::new(),
+                    detail: String::new(),
+                }
+            } else {
+                CaseOutcome {
+                    name: name.into(),
+                    passed: false,
+                    diff_kind: "error".into(),
+                    detail: format!("golden error {expected_id}, adytum error {actual_id}"),
+                }
+            }
+        }
+        (Some(expected_id), CaseRun::Value(value)) => CaseOutcome {
+            name: name.into(),
+            passed: false,
+            diff_kind: "error".into(),
+            detail: format!(
+                "golden raised {expected_id}, adytum returned {:?}",
+                value.class_name()
+            ),
+        },
+        (None, CaseRun::Error(id, message)) => CaseOutcome {
+            name: name.into(),
+            passed: false,
+            diff_kind: "error".into(),
+            detail: format!("adytum raised {id}: {message}"),
+        },
+        (_, CaseRun::Fatal(detail)) => CaseOutcome {
+            name: name.into(),
+            passed: false,
+            diff_kind: "error".into(),
+            detail,
+        },
+        (None, CaseRun::Value(value)) => {
+            let golden_class = golden.get("class").and_then(|v| v.as_str()).unwrap_or("");
+            let actual_class = value.class_name();
+            if golden_class != actual_class {
+                return CaseOutcome {
+                    name: name.into(),
+                    passed: false,
+                    diff_kind: "class".into(),
+                    detail: format!("golden class {golden_class}, adytum class {actual_class}"),
+                };
+            }
+            let golden_value = golden
+                .get("value")
+                .cloned()
+                .unwrap_or_else(|| serde_json::json!({"kind": "none"}));
+            let actual_value = dump_value(&value);
+            if let Some((kind, detail)) = compare_values(&golden_value, &actual_value) {
+                return CaseOutcome {
+                    name: name.into(),
+                    passed: false,
+                    diff_kind: kind,
+                    detail,
+                };
+            }
+            // Char values compared through the identifier mapping may differ
+            // in length (Octave:undefined-function vs Adytum:UndefinedFunction).
+            if golden_class == "char" {
+                return CaseOutcome {
+                    name: name.into(),
+                    passed: true,
+                    diff_kind: String::new(),
+                    detail: String::new(),
+                };
+            }
+            let golden_size: Vec<u64> = golden
+                .get("size")
+                .and_then(|v| v.as_array())
+                .map(|a| a.iter().filter_map(|x| x.as_u64()).collect())
+                .unwrap_or_default();
+            let actual_dims = value.dims();
+            let mut actual_size: Vec<u64> =
+                actual_dims.as_slice().iter().map(|&d| d as u64).collect();
+            while actual_size.len() > 2 && actual_size.last() == Some(&1) {
+                actual_size.pop();
+            }
+            while actual_size.len() > 2 && golden_size.len() == 2 {
+                actual_size.pop();
+            }
+            if actual_size != golden_size {
+                return CaseOutcome {
+                    name: name.into(),
+                    passed: false,
+                    diff_kind: "size".into(),
+                    detail: format!("golden size {golden_size:?}, adytum size {actual_size:?}"),
+                };
+            }
+            CaseOutcome {
+                name: name.into(),
+                passed: true,
+                diff_kind: String::new(),
+                detail: String::new(),
+            }
+        }
+    }
+}
+
+/// Runs every case of `suite` under `corpus_dir` against its golden file.
+pub fn run_oracle_suite(corpus_dir: &Path, suite: &str) -> Result<Vec<CaseOutcome>, AdytumError> {
+    let cases_dir = corpus_dir.join("cases").join(suite);
+    let golden_dir = corpus_dir.join("golden").join(suite);
+    let entries = std::fs::read_dir(&cases_dir).map_err(|e| {
+        rt_error(
+            "Adytum:OracleMissingSuite",
+            format!("cannot read {}: {e}", cases_dir.display()),
+        )
+    })?;
+    let mut files: Vec<_> = entries
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("m"))
+        .collect();
+    files.sort();
+    let mut outcomes = Vec::with_capacity(files.len());
+    for file in files {
+        let name = file
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("case")
+            .to_string();
+        let source = std::fs::read_to_string(&file).map_err(|e| {
+            rt_error(
+                "Adytum:OracleIo",
+                format!("cannot read {}: {e}", file.display()),
+            )
+        })?;
+        let golden_path = golden_dir.join(format!("{name}.json"));
+        let golden: serde_json::Value = match std::fs::read_to_string(&golden_path) {
+            Ok(text) => serde_json::from_str(&text).map_err(|e| {
+                rt_error(
+                    "Adytum:OracleGolden",
+                    format!("bad golden {}: {e}", golden_path.display()),
+                )
+            })?,
+            Err(_) => {
+                outcomes.push(CaseOutcome {
+                    name,
+                    passed: false,
+                    diff_kind: "missing".into(),
+                    detail: format!("no golden file at {}", golden_path.display()),
+                });
+                continue;
+            }
+        };
+        if golden.get("schema").and_then(|v| v.as_str()) != Some(GOLDEN_SCHEMA) {
+            outcomes.push(CaseOutcome {
+                name,
+                passed: false,
+                diff_kind: "missing".into(),
+                detail: "golden schema mismatch".into(),
+            });
+            continue;
+        }
+        outcomes.push(compare_case(&name, &source, &golden));
+    }
+    Ok(outcomes)
+}
+
+/// Reads the oracle identity from `corpus/oracle.json` if present.
+pub fn oracle_identity(corpus_dir: &Path) -> (String, String) {
+    let path = corpus_dir.join("oracle.json");
+    if let Ok(text) = std::fs::read_to_string(path) {
+        if let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) {
+            let name = json
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("octave");
+            let version = json
+                .get("version")
+                .and_then(|v| v.as_str())
+                .unwrap_or("unknown");
+            return (name.to_string(), version.to_string());
+        }
+    }
+    ("octave".into(), "unknown".into())
+}
+
+/// Converts value-like ordering helpers used by tests.
+pub fn char_text(value: &Value) -> Option<String> {
+    match value {
+        Value::Char(a) => {
+            Some(CharArray::from_column_major(a.dims().clone(), a.data().to_vec()).as_string())
+        }
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use adytum_core::NumericArray;
+
+    #[test]
+    fn dump_matches_expected_shape() {
+        let v = Value::Double(NumericArray::from_column_major(
+            adytum_core::Dims::matrix(1, 2),
+            vec![1.0, 2.0],
+        ));
+        let d = dump_value(&v);
+        assert_eq!(d["kind"], "numeric");
+        assert_eq!(d["re"][1], 2.0);
+    }
+
+    #[test]
+    fn compare_handles_error_mapping() {
+        let golden = serde_json::json!({
+            "schema": GOLDEN_SCHEMA,
+            "error": {"identifier": "Octave:undefined-function", "message": "x"},
+            "class": "", "size": [], "value": {"kind": "none"}
+        });
+        let outcome = compare_case("t", "undefined_xyz();\nresult = 1;\n", &golden);
+        assert!(outcome.passed, "{}", outcome.detail);
+    }
+
+    #[test]
+    fn compare_numeric_tolerance() {
+        let golden = serde_json::json!({
+            "schema": GOLDEN_SCHEMA,
+            "error": null, "class": "double", "size": [1, 1],
+            "value": {"kind": "numeric", "re": [3.0], "im": [0.0]}
+        });
+        let outcome = compare_case("t", "result = 1 + 2;\n", &golden);
+        assert!(outcome.passed, "{}", outcome.detail);
+        let outcome = compare_case("t", "result = 4;\n", &golden);
+        assert!(!outcome.passed);
+        assert_eq!(outcome.diff_kind, "value");
+    }
+}

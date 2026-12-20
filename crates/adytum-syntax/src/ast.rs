@@ -25,7 +25,11 @@ pub struct Stmt {
 impl Stmt {
     /// Creates a statement with output suppression off.
     pub fn new(kind: StmtKind, span: Span) -> Self {
-        Self { kind, span, suppressed: false }
+        Self {
+            kind,
+            span,
+            suppressed: false,
+        }
     }
 }
 
@@ -109,10 +113,29 @@ pub enum StmtKind {
     },
     /// Function definition.
     Function(FunctionDef),
-    /// `arguments` block, kept opaque in M1.
-    ArgumentsBlock,
+    /// `arguments` block: positional parameter defaults and class checks.
+    ArgumentsBlock(ArgumentsBlock),
     /// `classdef` block, kept opaque in M1 (full parsing is M6).
     Classdef,
+}
+
+/// One entry of an `arguments` block.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArgEntry {
+    /// Parameter name.
+    pub name: String,
+    /// Optional default-value expression.
+    pub default: Option<Expr>,
+    /// Optional class name (`double`, `char`, `numeric`, ...).
+    pub class: Option<String>,
+}
+
+/// Parsed `arguments` block (positional parameters; name-value structs are
+/// recognised and skipped for now).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArgumentsBlock {
+    /// Entries in declaration order.
+    pub entries: Vec<ArgEntry>,
 }
 
 /// Function definition (`function ... end`, or implicit end at EOF / next `function`).
@@ -144,6 +167,8 @@ pub enum ExprKind {
     Number(NumberLit),
     /// Character literal (decoded contents).
     String(String),
+    /// Double-quoted string literal (decoded contents).
+    DqString(String),
     /// Identifier reference.
     Ident(String),
     /// `end` used inside an index expression.
@@ -220,6 +245,9 @@ pub enum ExprKind {
         params: Vec<String>,
         /// Body expression.
         body: Box<Expr>,
+        /// Original source text of the anonymous function (`func2str` uses
+        /// it; whitespace is preserved as written).
+        text: String,
     },
     /// Named function handle `@name` or `@pkg.name`.
     FunctionHandle {

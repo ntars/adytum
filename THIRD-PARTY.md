@@ -34,3 +34,26 @@ bundled or required at runtime.
 
 No third-party source code is vendored in this repository. All `.m` corpus
 cases are written by Adytum contributors and released under MIT.
+
+## M4/M5/M6 dependency additions
+
+All are on the `deny.toml` allowlist; `cargo deny check licenses/bans/sources`
+passes.
+
+### Cranelift JIT stack (used by `adytum-jit`)
+
+| Crate family | License | Purpose |
+|---|---|---|
+| `cranelift`, `cranelift-jit`, `cranelift-module`, `cranelift-native`, `cranelift-codegen` (+ `-meta`, `-shared`, `-entity`, `-frontend`, `-isle`, `-bforest`, `-bitset`, `-control`, `-srcgen`), `cranelift-assembler-x64` (+ `-meta`), `regalloc2` | Apache-2.0 WITH LLVM-exception | code generation and register allocation for the optional JIT |
+| `target-lexicon`, `gimli`, `object`, `wasmtime-*`-free helpers, `anyhow`, `bitflags`, `log`, `memmap2`, `libm`, `region`, `rustc-hash`, `hashbrown`, `indexmap`, `equivalent`, `foldhash`, `heck`, `libc`, `mach2`, `allocator-api2`, `bumpalo`, `simd-adler32`, `arbitrary` | MIT / Apache-2.0 / Zlib / BSD-2-Clause / MIT (individually dual-licensed) | supporting crates pulled in by Cranelift |
+
+### `.mat` zlib decoding (used by `adytum-mat`)
+
+| Crate | License | Purpose |
+|---|---|---|
+| `flate2` (features `rust_backend`) | MIT OR Apache-2.0 | inflate for `miCOMPRESSED` MAT elements |
+| `miniz_oxide`, `adler2`, `simd-adler32`, `crc32fast`, `cfg-if` | MIT / Zlib / 0BSD / Apache-2.0 (dual/triple-licensed) | pure-Rust deflate backend of `flate2` |
+
+`cargo deny check` is the authoritative allowlist check; the exact versions
+are pinned by `Cargo.lock`. Any further dependency must update this file and
+pass the allowlist in the same change.

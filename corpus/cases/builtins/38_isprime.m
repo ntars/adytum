@@ -1,0 +1,1 @@
+result = isprime([2 4 7 9 11]);

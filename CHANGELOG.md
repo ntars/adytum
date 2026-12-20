@@ -9,6 +9,95 @@ and versions follow Semantic Versioning without a `v` prefix.
 
 ### Added
 
+- M3 builtins bulk: sets/sorting (`sort sortrows unique ismember setdiff union
+  intersect any all nnz`), number theory (`factorial nchoosek primes isprime
+  gcd lcm`), extra math/trig, shape ops (`cat horzcat vertcat flip fliplr
+  flipud rot90 circshift permute squeeze tril triu logspace meshgrid ndgrid`),
+  strings (`strcmp* strcat strrep strfind strsplit strjoin strtrim blanks
+  deblank upper lower isspace isletter isdigit str2double str2num mat2str
+  dec2bin bin2dec dec2hex hex2dec`), cells/structs (`cell num2cell cell2mat
+  struct fieldnames isfield getfield setfield rmfield orderfields cell2struct
+  struct2cell`), `magic` (Siamese / doubly-even / Kraitchik singly-even),
+  environment helpers (`exist pwd cd filesep fullfile which path addpath
+  rmpath`), `inf`/`nan` aliases.
+- VM: `varargin`/`varargout`, frame variables `nargin`/`nargout`/`mfilename`,
+  `feval`, `eval`/`evalin`/`assignin`, `warning`/`assert`/`input`, file table
+  with `fopen/fclose/fgetl/fgets/fread/fwrite/fprintf(fid,...)`, uniform
+  `cellfun`/`arrayfun`/`structfun` output with `'UniformOutput', false`,
+  `\`/`/`/`^` routing to linalg, typed concatenation (char/Int/Single/logical).
+- M4 `adytum-linalg`: LU (partial pivot), Householder QR + least squares,
+  Cholesky, one-sided Jacobi SVD, Hermitian Jacobi eig, Hessenberg + shifted
+  QR general eig with inverse iteration vectors, `inv det rank trace norm
+  cond pinv null orth kron` and `matrix_power`; complex throughout.
+- Track T harness: `scripts/oracle_dump.m`, `scripts/oracle_case.m`,
+  `scripts/generate_golden.py`, `corpus/oracle.json` (GNU Octave 11.3.0),
+  `corpus/cases/{core,builtins,linalg}` + `corpus/golden/*` (193 cases),
+  `adytum-bench::oracle` runner and `adytum oracle run --suite <name> [--json]`
+  (exit 0 only when every case matches, `adytum.oracle/v1` report).
+- `scripts/parse_rate.py --skip-octave-dialect` and external sampling notes
+  in `docs/compat.md`.
+- `docs/builtins.md` coverage table v1; Track T compatibility tables with
+  verified rows in `docs/compat.md`.
+- M5 `adytum-jit` (Cranelift 0.138): JIT fast path for straight-line scalar
+  double bodies, VM/JIT equality checked in bench smoke (`jit.scalar_chain`),
+  ADR 0007 documents the single allowed `unsafe` boundary.
+- `adytum bench --suite perf --json`: six benchmarks (scalar loop 1e7,
+  `A(i)=A(i)+1`, Fibonacci recursion, 1000×1000 matmul, `sum`, string
+  concat); record vs Octave 11.3.0 in `bench/README.md`.
+- Fixed empty-array concatenation filter (`[s 'ab']` with `s=''`).
+- M5: `adytum-ir::opt` constant-folding peephole pass (to fixpoint, branch
+  remap) wired into `lower()`; `adytum-jit` parameterised functions
+  (`run_with`), function-level call-count trigger in the VM
+  (`jit.function_trigger` covered by unit test), `Session::jit_compiled_count`.
+- rand/rng: MT19937 (`Vm::rng`, ADR 0008), `rand/randn/randi/rng`,
+  `rng('default'|'shuffle'|seed)`, `randn` Box-Muller cache.
+- Path and package resolution in the VM: `addpath/rmpath/path/genpath/which/
+  exist` (real), external `.m` loading + cache, dotted `pkg.fn` calls,
+  `import pkg.*`/`pkg.fn`, nested `+a/+b/fn.m`, `private/`; ADR 0009.
+- VM builtins: `narginchk/nargoutchk/rethrow/throw/throwAsCaller/lasterr/
+  printf/isa`; error-path Track T cases core 81–84.
+- Fuzz: `crates/adytum-vm/examples/vm_fuzz.rs` (parse→lower→VM).
+- Function handles: anonymous handles keep their source text; `func2str`
+  (named → `@name`, anonymous → source text) and `str2func('@(x) ...')`
+  (VM compiles the expression in the caller frame).
+- cs-list: struct-field expansion `Insn::FieldReadAll` in call arguments,
+  matrix/cell literals and multi-output assignment RHS; multi-assignment now
+  uses stack marks (`StackMark`/`PickBottom`/`StackUnwind`) so a cs-list
+  with more values than targets assigns positionally like Octave
+  (`[a,b] = s.a`); `varargout{:}` forwarding verified. Track T core/87.
+- cs-list expansion: `c{:}` / `C{:,j}` emit `CellExpand` so `f(c{:})`,
+  `[c{:}]`, `{c{:}, x}` expand elements across call arguments and matrix/cell
+  construction; anonymous-function captures are snapshotted by the VM from
+  the frame (free names resolving to functions such as `sin` no longer break
+  `@(x) sin(x)`); concat of an unexpanded cell is a clean error instead of a
+  panic. Track T cases core/85, core/86.
+- M6 start: `adytum-mat` MAT Level 5 (v5/v6 uncompressed) reader/writer
+  (double/complex/single/int*/uint*/logical/char/cell/struct, small+standard
+  tags, UTF-8/16/32 char payloads on read); VM `save`/`load`/`clear`/`whos`;
+  CLI `adytum mat ls`; cross-verified both directions with Octave 11.3.0
+  (`save -v6`). Reading zlib `miCOMPRESSED` elements (`-mat7-binary` / `-v7`)
+  is supported (flate2 rust_backend); `-v7.3` HDF5 remains open.
+- C ABI (`adytum-capi` → `libadytum` cdylib + `include/adytum.h`): opaque
+  session handle, eval with console output/error strings, workspace length,
+  version, string free; C smoke program `examples/capi/smoke.c`, Makefile
+  `capi-smoke` target and CI job; ADR 0010.
+- WASM target: JIT dependency cfg-gated off wasm (VM-only backend), CI check
+  `cargo check --workspace --exclude adytum-jit --target wasm32-unknown-unknown`
+  passes, release `adytum.wasm` size report in `docs/wasm.md` (23,125 bytes).
+- Copy-on-write array buffers: all `adytum-core` array types store their
+  data in `Arc<Vec<T>>`; cloning a `Value` shares storage and mutation goes
+  through `Arc::make_mut` (value semantics preserved, cheaper copies).
+- Nested function definitions compile into the unit function table (callable
+  by name; parent-workspace sharing not yet implemented, documented in
+  `docs/compat.md`).
+- CI: `fuzz-nightly.yml` runs the lexer/parser and lowering/VM in-process
+  fuzzers for one hour each nightly (`workflow_dispatch` supported).
+- `arguments` blocks: structured parse (`ArgEntry`: name, class, default),
+  bytecode prologue with `ParamMissing` guards and `CheckClass` runtime
+  validation, `FunctionCode::min_args` for required-argument counts;
+  name-value struct entries and size validators are recognised but not
+  enforced yet (documented in `docs/compat.md`).
+
 - Workspace skeleton with eight crates (`adytum-core`, `adytum-syntax`,
   `adytum-ir`, `adytum-vm`, `adytum-builtins`, `adytum-linalg`,
   `adytum-bench`, `adytum-cli`).
@@ -28,6 +117,31 @@ and versions follow Semantic Versioning without a `v` prefix.
   `adytum.parse/v1` report.
 - Syntax corpus: 25 valid and 7 error cases under `corpus/cases/syntax*`,
   registered with SHA-256 hashes in `corpus/manifest.json`.
+- `adytum-core` value model expansion: `Complex` + complex arrays,
+  `SingleArray`, integer arrays with all eight `IntKind` saturating kinds,
+  `LogicalArray`, `CharArray` (UTF-16), `CellArray`, `StructArray` with ordered
+  fields, `FunctionHandle` (named + anonymous captures), `MException`,
+  `promote_binary` MATLAB promotion rules, and the `Colon` index marker.
+- `adytum-ir`: stack-machine bytecode, AST lowering with variable-first scope
+  analysis, constant pool in instructions, function table for local/anonymous
+  functions, loop fixups for `break`/`continue`, `try/catch` regions,
+  short-circuit conditions, multi-output calls, chained lvalue write-back via
+  temp slots, `shift_anonymous` for session merging.
+- `adytum-vm`: bytecode interpreter with frames, global/persistent
+  workspaces, recursion limit 500, runtime variable-first fallback,
+  `try/catch` via MException struct, indexing read/write (linear, 2-D, `end`,
+  colon, logical masks, growth, deletion), implicit expansion and matrix
+  multiply, matrix/cell construction with concatenation, anonymous handles,
+  display with `ans` capture. `Session` provides a persistent REPL workspace.
+- `adytum-builtins`: first builtin table slice (constructors, queries,
+  elementwise math, reductions, string formatting, casts, error) and display
+  formatting (`format short`/`format long`, `disp`). Coverage in
+  `docs/builtins.md`.
+- CLI: `adytum eval "<code>"`, `adytum run <file.m>`, `adytum repl` are live;
+  `oracle` remains the only registered stub. New contract tests for eval, run
+  and repl.
+- Bench smoke: `vm.eval_stub_m2` replaced by `vm.eval_sum` executing
+  `x = 0; for k = 1:10; x = x + k; end; x` → 55.
 
 ## [1.0.0-alpha.1] - 2026-12-19
 

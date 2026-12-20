@@ -7,8 +7,11 @@ members = [
     "crates/adytum-vm",
     "crates/adytum-builtins",
     "crates/adytum-linalg",
+    "crates/adytum-mat",
     "crates/adytum-bench",
+    "crates/adytum-jit",
     "crates/adytum-cli",
+    "crates/adytum-capi",
 ]
 default-members = ["crates/adytum-cli"]
 
@@ -23,8 +26,12 @@ authors = ["Adytum contributors"]
 [workspace.dependencies]
 adytum-core = { path = "crates/adytum-core", version = "1.0.0-alpha.1" }
 adytum-syntax = { path = "crates/adytum-syntax", version = "1.0.0-alpha.1" }
+adytum-ir = { path = "crates/adytum-ir", version = "1.0.0-alpha.1" }
 adytum-vm = { path = "crates/adytum-vm", version = "1.0.0-alpha.1" }
+adytum-builtins = { path = "crates/adytum-builtins", version = "1.0.0-alpha.1" }
 adytum-linalg = { path = "crates/adytum-linalg", version = "1.0.0-alpha.1" }
+adytum-mat = { path = "crates/adytum-mat", version = "1.0.0-alpha.1" }
+adytum-jit = { path = "crates/adytum-jit", version = "1.0.0-alpha.1" }
 adytum-bench = { path = "crates/adytum-bench", version = "1.0.0-alpha.1" }
 serde_json = "1.0.157"
 

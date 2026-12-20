@@ -1,30 +1,13 @@
 //! Name resolution and bytecode representation for Adytum.
 //!
-//! M0 only fixes the public stand-in; lowering lands in M2.
+//! The IR translates the spanned AST from `adytum-syntax` into a stack-machine
+//! bytecode with a constant pool embedded in instructions, function tables
+//! for local and anonymous functions, and resolved jump targets.
 
-use adytum_core::AdytumError;
+pub mod bytecode;
+pub mod lower;
+pub mod opt;
 
-/// Placeholder for lowering `.m` source to bytecode.
-pub fn compile(_source: &str) -> Result<(), AdytumError> {
-    Err(AdytumError::Unimplemented {
-        feature: "adytum-ir::compile",
-        milestone: "M2",
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn compile_reports_m2_stub() {
-        let error = compile("x = 1;").unwrap_err();
-        assert_eq!(
-            error,
-            AdytumError::Unimplemented {
-                feature: "adytum-ir::compile",
-                milestone: "M2"
-            }
-        );
-    }
-}
+pub use bytecode::{BinOp, FileKind, FunctionCode, Insn, UnOp, Unit, shift_anonymous};
+pub use lower::lower;
+pub use opt::{fold_code, fold_unit};

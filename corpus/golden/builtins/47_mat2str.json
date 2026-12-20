@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/builtins/47_mat2str.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"char","size":[1,9],"value":{"kind":"char","units":[91,49,32,50,59,51,32,52,93]}}

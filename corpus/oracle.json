@@ -1,0 +1,7 @@
+{
+  "name": "octave",
+  "version": "11.3.0",
+  "platform": "aarch64-apple-darwin27.0.0",
+  "generated": "2026-12-20",
+  "note": "GNU Octave is installed locally as an external oracle only; never vendored or linked."
+}

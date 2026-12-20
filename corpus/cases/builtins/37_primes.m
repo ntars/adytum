@@ -1,0 +1,1 @@
+result = primes(20);

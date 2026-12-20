@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/core/36_colon_assign.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[2,2],"value":{"kind":"numeric","re":[5,5,5,5],"im":[0,0,0,0]}}

@@ -69,12 +69,22 @@ pub enum Insn {
     Load(String),
     /// Pop into a variable.
     Store(String),
+    /// Push a variable, or an empty `0x0` double when it is not yet defined
+    /// (used for lvalue base containers that may grow on assignment).
+    LoadOrEmpty(String),
     /// Discard the top value.
     Pop,
     /// Duplicate the top value.
     Dup,
     /// Copy the value `depth` slots from the top to the top (1 = top).
     Pick(usize),
+    /// Push the current stack length onto the frame's stack-mark stack
+    /// (base marker for cs-list-aware multi-assignment).
+    StackMark,
+    /// Copy the value at `index` slots above the latest stack mark to the top.
+    PickBottom(usize),
+    /// Truncate the stack back to the latest stack mark and drop the mark.
+    StackUnwind,
     /// Pop two operands, apply a binary operator.
     Bin(BinOp),
     /// Pop stop, step, start and build the three-operand colon vector.
@@ -109,6 +119,9 @@ pub enum Insn {
     },
     /// Pop a struct and push field `name`.
     FieldRead(String),
+    /// Pop a struct and push field `name`, expanding a struct-array field
+    /// into a cs-list (used in call arguments and matrix/cell literals).
+    FieldReadAll(String),
     /// Pop a struct and a value; push the struct with the field set.
     FieldWrite(String),
     /// Pop a field-name value and a struct; push the dynamic field.
@@ -142,6 +155,8 @@ pub enum Insn {
         params: Vec<String>,
         /// Captured variable names.
         captured: Vec<String>,
+        /// Original source text (`func2str`).
+        text: String,
     },
     /// Build a matrix/cell literal from `rows.len()` rows with the given widths.
     BuildMatrix {
@@ -160,6 +175,9 @@ pub enum Insn {
     LoopInit {
         /// Loop variable name.
         var: String,
+        /// Instruction index after the loop (jumped to when there are no
+        /// columns to iterate).
+        exit: usize,
     },
     /// Advance the loop; jump back to `target` when a column remains.
     LoopNext {
@@ -182,6 +200,17 @@ pub enum Insn {
     StoreTemp(usize),
     /// Push temporary slot `slot`.
     LoadTemp(usize),
+    /// Push logical `true` when fewer than `index + 1` arguments were
+    /// supplied to the current call (arguments-block default guard).
+    ParamMissing(usize),
+    /// Verify the runtime class of variable `name` against `class`
+    /// (`arguments` block validation).
+    CheckClass {
+        /// Variable name.
+        name: String,
+        /// Expected class name.
+        class: String,
+    },
     /// Stop execution of the current function.
     Halt,
 }
@@ -195,10 +224,17 @@ pub struct FunctionCode {
     pub outputs: Vec<String>,
     /// Declared parameter names in order.
     pub params: Vec<String>,
+    /// Minimum number of positional arguments required (parameters before the
+    /// first one with a default value from an `arguments` block).
+    pub min_args: usize,
     /// Instruction stream.
     pub code: Vec<Insn>,
     /// True when this is a `function` definition (false for script bodies).
     pub is_function: bool,
+    /// Names declared `global` in this body.
+    pub globals: Vec<String>,
+    /// Names declared `persistent` in this body.
+    pub persistents: Vec<String>,
 }
 
 /// File kind of a compiled unit.
@@ -221,4 +257,24 @@ pub struct Unit {
     pub main: FunctionCode,
     /// Local and anonymous functions.
     pub functions: Vec<FunctionCode>,
+}
+
+/// Rewrites every [`Insn::AnonFunc`] body index in a unit by `offset` and
+/// appends `offset` to function-table indices, so a unit compiled separately
+/// can be merged into a larger function table (interactive sessions).
+pub fn shift_anonymous(unit: &mut Unit, offset: usize) {
+    if offset == 0 {
+        return;
+    }
+    let shift_code = |code: &mut Vec<Insn>| {
+        for insn in code.iter_mut() {
+            if let Insn::AnonFunc { index, .. } = insn {
+                *index += offset;
+            }
+        }
+    };
+    shift_code(&mut unit.main.code);
+    for func in unit.functions.iter_mut() {
+        shift_code(&mut func.code);
+    }
 }

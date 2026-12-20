@@ -1,0 +1,25 @@
+[package]
+name = "adytum-capi"
+description = "C ABI (libadytum) for embedding the Adytum runtime in host programs (M6)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "adytum"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+adytum-core.workspace = true
+adytum-vm.workspace = true
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "allow"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

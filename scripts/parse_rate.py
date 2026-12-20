@@ -15,8 +15,24 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import re
 import subprocess
 import sys
+
+_OCTAVE_DIALECT = re.compile(
+    r"(^\s*#)"                                  # # line comment
+    r"|(\bendif\b|\bendfunction\b|\bendfor\b|\bendwhile\b|\bendswitch\b"
+    r"|\bend_try_catch\b|\bend_unwind_protect\b)"
+    r"|(!=|\+=|-=|\*=|/=|\*\*)"
+)
+
+
+def uses_octave_dialect(source: str) -> bool:
+    """True when the file relies on Octave-only syntax (not valid MATLAB)."""
+    for line in source.splitlines():
+        if _OCTAVE_DIALECT.search(line):
+            return True
+    return False
 
 
 def collect(paths: list[str]) -> list[pathlib.Path]:
@@ -35,9 +51,23 @@ def main() -> int:
     parser.add_argument("paths", nargs="+", help=".m files or directories")
     parser.add_argument("--binary", default="target/release/adytum")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--skip-octave-dialect", action="store_true",
+                        help="skip files using Octave-only syntax (# comments, endif, !=, ...)")
     args = parser.parse_args()
 
     files = collect(args.paths)
+    skipped_dialect = 0
+    if args.skip_octave_dialect:
+        kept = []
+        for f in files:
+            try:
+                if uses_octave_dialect(f.read_text(errors="replace")):
+                    skipped_dialect += 1
+                    continue
+            except OSError:
+                pass
+            kept.append(f)
+        files = kept
     if not files:
         print("parse_rate: no .m files found", file=sys.stderr)
         return 2
@@ -73,7 +103,8 @@ def main() -> int:
         "files_total": total,
         "files_parsed": ok,
         "parse_rate": rate,
-        "failures": failures[:50],
+        "dialect_skipped": skipped_dialect,
+        "failures": failures[:1000],
     }
     if args.json:
         print(json.dumps(summary))

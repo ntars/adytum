@@ -10,6 +10,7 @@ authors.workspace = true
 
 [dependencies]
 adytum-core.workspace = true
+adytum-syntax.workspace = true
 
 [lints]
 workspace = true

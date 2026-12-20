@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/linalg/29_svd_rect.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[2,1],"value":{"kind":"numeric","re":[9.525518091565106,0.5143005806586433],"im":[0,0]}}

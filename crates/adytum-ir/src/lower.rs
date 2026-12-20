@@ -11,7 +11,7 @@ use adytum_core::{CharArray, Complex, Value};
 use adytum_syntax::ast::{Expr, ExprKind, FunctionDef, Program, Stmt, StmtKind};
 use adytum_syntax::token::{NumberLit, Op};
 
-use crate::bytecode::{BinOp, FileKind, FunctionCode, Insn, Unit, UnOp};
+use crate::bytecode::{BinOp, FileKind, FunctionCode, Insn, UnOp, Unit};
 
 /// Temporary-slot allocation for assignment lowering.
 #[derive(Default)]
@@ -68,20 +68,31 @@ pub fn lower(program: &Program, unit_name: &str) -> Unit {
     let mut main_stmts = Vec::new();
     for stmt in &program.body {
         if let StmtKind::Function(def) = &stmt.kind {
-            functions.push(compile_function(def, true, &mut functions));
+            let compiled = compile_function(def, true, &mut functions);
+            functions.push(compiled);
         } else {
-            main_stmts.push(stmt);
+            main_stmts.push(stmt.clone());
         }
     }
     let mut main = FunctionCode {
         name: String::new(),
         outputs: Vec::new(),
         params: Vec::new(),
+        min_args: 0,
         code: Vec::new(),
         is_function: false,
+        globals: Vec::new(),
+        persistents: Vec::new(),
     };
-    compile_body(main_stmts, &[], &mut main, &mut functions);
-    Unit { name: unit_name.to_string(), kind: FileKind::Script, main, functions }
+    compile_body(&main_stmts, &[], &mut main, &mut functions);
+    let mut unit = Unit {
+        name: unit_name.to_string(),
+        kind: FileKind::Script,
+        main,
+        functions,
+    };
+    crate::opt::fold_unit(&mut unit);
+    unit
 }
 
 fn compile_function(
@@ -92,11 +103,32 @@ fn compile_function(
     let _ = is_local;
     let mut code = FunctionCode {
         name: def.name.clone(),
-        outputs: def.outputs.iter().filter(|n| n.as_str() != "~").cloned().collect(),
+        outputs: def
+            .outputs
+            .iter()
+            .filter(|n| n.as_str() != "~")
+            .cloned()
+            .collect(),
         params: def.params.clone(),
+        min_args: def
+            .params
+            .iter()
+            .filter(|p| p.as_str() != "varargin")
+            .count(),
         code: Vec::new(),
         is_function: true,
+        globals: Vec::new(),
+        persistents: Vec::new(),
     };
+    // Nested function definitions (`function` inside a function body) are
+    // compiled into the unit's function table so calls resolve; they do not
+    // yet share the parent workspace (documented in docs/compat.md).
+    for stmt in &def.body {
+        if let StmtKind::Function(inner) = &stmt.kind {
+            let nested = compile_function(inner, true, functions);
+            functions.push(nested);
+        }
+    }
     compile_body(&def.body, &def.params, &mut code, functions);
     code
 }
@@ -104,7 +136,7 @@ fn compile_function(
 /// Compiles one function/script body: scope analysis, statement lowering,
 /// anonymous-function registration.
 fn compile_body(
-    stmts: &[&Stmt],
+    stmts: &[Stmt],
     params: &[String],
     out: &mut FunctionCode,
     functions: &mut Vec<FunctionCode>,
@@ -118,11 +150,55 @@ fn compile_body(
             scope.assigned.insert(output.clone());
         }
     }
-    collect_locals_stmts(stmts, &mut scope.assigned, &mut scope.globals, &mut scope.persistents);
+    collect_locals_stmts_owned(
+        stmts,
+        &mut scope.assigned,
+        &mut scope.globals,
+        &mut scope.persistents,
+    );
+    out.globals = scope.globals.iter().cloned().collect();
+    out.persistents = scope.persistents.iter().cloned().collect();
     let mut loops: Vec<LoopCtx> = Vec::new();
     let mut temps = Temps::default();
+    // `arguments` block prologue: defaults for missing positional parameters
+    // and runtime class checks, emitted before the function body.
+    if let Some(StmtKind::ArgumentsBlock(block)) = stmts.first().map(|s| &s.kind) {
+        let mut min_args = params.iter().filter(|p| p.as_str() != "varargin").count();
+        for (idx, entry) in block.entries.iter().enumerate() {
+            let Some(param_index) = params.iter().position(|p| p == &entry.name) else {
+                continue;
+            };
+            if entry.default.is_some() {
+                min_args = min_args.min(param_index);
+            }
+            if let Some(default) = &entry.default {
+                out.code.push(Insn::ParamMissing(param_index));
+                let guard = out.code.len();
+                out.code.push(Insn::JumpIfFalse(usize::MAX));
+                lower_expr(default, &mut out.code, &scope, functions, &mut temps);
+                out.code.push(Insn::Store(entry.name.clone()));
+                let end = out.code.len();
+                out.code[guard] = Insn::JumpIfFalse(end);
+            }
+            if let Some(class) = &entry.class {
+                out.code.push(Insn::CheckClass {
+                    name: entry.name.clone(),
+                    class: class.clone(),
+                });
+            }
+            let _ = idx;
+        }
+        out.min_args = min_args.min(out.min_args);
+    }
     for stmt in stmts {
-        lower_stmt(stmt, &mut out.code, &scope, functions, &mut loops, &mut temps);
+        lower_stmt(
+            stmt,
+            &mut out.code,
+            &scope,
+            functions,
+            &mut loops,
+            &mut temps,
+        );
     }
     out.code.push(Insn::Halt);
 }
@@ -135,17 +211,6 @@ struct Scope {
     globals: HashSet<String>,
     /// Names declared `persistent`.
     persistents: HashSet<String>,
-}
-
-fn collect_locals_stmts(
-    stmts: &[&Stmt],
-    assigned: &mut HashSet<String>,
-    globals: &mut HashSet<String>,
-    persistents: &mut HashSet<String>,
-) {
-    for stmt in stmts {
-        collect_locals_one(stmt, assigned, globals, persistents);
-    }
 }
 
 fn collect_locals_stmts_owned(
@@ -190,7 +255,10 @@ fn collect_locals_one(
         StmtKind::While { body, .. } => {
             collect_locals_stmts_owned(body, assigned, globals, persistents);
         }
-        StmtKind::If { branches, else_body } => {
+        StmtKind::If {
+            branches,
+            else_body,
+        } => {
             for (_, body) in branches {
                 collect_locals_stmts_owned(body, assigned, globals, persistents);
             }
@@ -198,7 +266,9 @@ fn collect_locals_one(
                 collect_locals_stmts_owned(body, assigned, globals, persistents);
             }
         }
-        StmtKind::Switch { cases, otherwise, .. } => {
+        StmtKind::Switch {
+            cases, otherwise, ..
+        } => {
             for (_, body) in cases {
                 collect_locals_stmts_owned(body, assigned, globals, persistents);
             }
@@ -206,7 +276,11 @@ fn collect_locals_one(
                 collect_locals_stmts_owned(body, assigned, globals, persistents);
             }
         }
-        StmtKind::Try { body, catch_var, catch_body } => {
+        StmtKind::Try {
+            body,
+            catch_var,
+            catch_body,
+        } => {
             collect_locals_stmts_owned(body, assigned, globals, persistents);
             if let Some(var) = catch_var {
                 assigned.insert(var.clone());
@@ -247,7 +321,15 @@ fn lower_stmt(
 ) {
     match &stmt.kind {
         StmtKind::Assign { targets, value } => {
-            lower_assignment(targets, value, stmt.suppressed, code, scope, functions, temps);
+            lower_assignment(
+                targets,
+                value,
+                stmt.suppressed,
+                code,
+                scope,
+                functions,
+                temps,
+            );
         }
         StmtKind::Expr(expr) => {
             lower_expr(expr, code, scope, functions, temps);
@@ -261,9 +343,16 @@ fn lower_stmt(
             for arg in args {
                 code.push(Insn::Const(Value::Char(CharArray::row(arg))));
             }
-            code.push(Insn::Call { name: name.clone(), nargs: args.len(), nout: 0 });
+            code.push(Insn::Call {
+                name: name.clone(),
+                nargs: args.len(),
+                nout: 0,
+            });
         }
-        StmtKind::If { branches, else_body } => {
+        StmtKind::If {
+            branches,
+            else_body,
+        } => {
             let mut jumps = Vec::new();
             for (index, (cond, body)) in branches.iter().enumerate() {
                 lower_expr(cond, code, scope, functions, temps);
@@ -289,10 +378,15 @@ fn lower_stmt(
                 code[at] = Insn::Jump(end);
             }
         }
-        StmtKind::For { var, iter, body, .. } => {
+        StmtKind::For {
+            var, iter, body, ..
+        } => {
             lower_expr(iter, code, scope, functions, temps);
             let init_pc = code.len();
-            code.push(Insn::LoopInit { var: var.clone(), exit: usize::MAX });
+            code.push(Insn::LoopInit {
+                var: var.clone(),
+                exit: usize::MAX,
+            });
             let target = code.len();
             let mut ctx = LoopCtx::default();
             loops.push(std::mem::take(&mut ctx));
@@ -300,9 +394,15 @@ fn lower_stmt(
                 lower_stmt(s, code, scope, functions, loops, temps);
             }
             let ctx = loops.pop().unwrap_or_default();
-            code.push(Insn::LoopNext { var: var.clone(), target });
+            code.push(Insn::LoopNext {
+                var: var.clone(),
+                target,
+            });
             let exit = code.len();
-            code[init_pc] = Insn::LoopInit { var: var.clone(), exit };
+            code[init_pc] = Insn::LoopInit {
+                var: var.clone(),
+                exit,
+            };
             for at in ctx.breaks {
                 code[at] = Insn::Jump(exit);
             }
@@ -331,7 +431,11 @@ fn lower_stmt(
                 code[at] = Insn::Jump(target);
             }
         }
-        StmtKind::Switch { expr, cases, otherwise } => {
+        StmtKind::Switch {
+            expr,
+            cases,
+            otherwise,
+        } => {
             lower_expr(expr, code, scope, functions, temps);
             let mut jumps = Vec::new();
             for (case_expr, body) in cases {
@@ -347,7 +451,6 @@ fn lower_stmt(
                                 code.push(Insn::Bin(BinOp::Eq));
                                 let slot = temps.alloc();
                                 code.push(Insn::StoreTemp(slot));
-                                code.push(Insn::Pop); // pop duplicated switch value
                                 match_temps.push(slot);
                             }
                         }
@@ -392,7 +495,11 @@ fn lower_stmt(
                 code[at] = Insn::Jump(end);
             }
         }
-        StmtKind::Try { body, catch_var, catch_body } => {
+        StmtKind::Try {
+            body,
+            catch_var,
+            catch_body,
+        } => {
             let try_push = code.len();
             code.push(Insn::TryPush(usize::MAX));
             for s in body {
@@ -438,7 +545,7 @@ fn lower_stmt(
         StmtKind::Function(_) => {
             // Local functions are compiled into the unit table.
         }
-        StmtKind::ArgumentsBlock | StmtKind::Classdef => {
+        StmtKind::ArgumentsBlock(_) | StmtKind::Classdef => {
             // Opaque at M2.
         }
     }
@@ -467,36 +574,48 @@ fn lower_assignment(
 
     // Multi-output: the value must be a function call evaluated with nout.
     let nout = targets.len();
+    // Mark the stack base so a cs-list RHS with more values than targets
+    // (e.g. Octave-lenient `[a, b] = s.a` on a 3-element struct array) can
+    // be assigned positionally and unwound cleanly.
+    code.push(Insn::StackMark);
     match &value.kind {
-        ExprKind::Index { target, args, brace: false }
-            if matches!(target.kind, ExprKind::Ident(name) if !scope.assigned.contains(name_as_str(name))) =>
-        {
-            if let ExprKind::Ident(name) = target.kind {
+        ExprKind::Index {
+            target,
+            args,
+            brace: false,
+        } if matches!(&target.kind, ExprKind::Ident(name) if !scope.assigned.contains(name)) => {
+            if let ExprKind::Ident(name) = &target.kind {
                 for arg in args {
-                    lower_expr(arg, code, scope, functions, temps);
+                    lower_expandable_arg(arg, code, scope, functions, temps);
                 }
-                code.push(Insn::Call { name, nargs: args.len(), nout });
+                code.push(Insn::Call {
+                    name: name.clone(),
+                    nargs: args.len(),
+                    nout,
+                });
             }
         }
         ExprKind::Ident(name) if !scope.assigned.contains(name) => {
-            code.push(Insn::Call { name: name.clone(), nargs: 0, nout });
+            code.push(Insn::Call {
+                name: name.clone(),
+                nargs: 0,
+                nout,
+            });
         }
         _ => {
-            lower_expr(value, code, scope, functions, temps);
+            // cs-list RHS: `[a, b] = c{:}` / `[a, b] = s.a` expands values.
+            lower_expandable_arg(value, code, scope, functions, temps);
         }
     }
     for (index, target) in targets.iter().enumerate() {
         if matches!(target.kind, ExprKind::Placeholder) {
             continue;
         }
-        code.push(Insn::Pick(nout - index));
+        code.push(Insn::PickBottom(index));
         lower_assign_value_on_stack(target, code, scope, functions, temps);
     }
-    code.push(Insn::PopN(nout));
-}
-
-fn name_as_str(name: &String) -> &str {
-    name
+    code.push(Insn::StackUnwind);
+    let _ = nout;
 }
 
 /// Emits code assigning the top-of-stack value into the lvalue `target`,
@@ -515,31 +634,51 @@ fn lower_assign_value_on_stack(
         ExprKind::Placeholder => {
             code.push(Insn::Pop);
         }
-        ExprKind::Index { target: inner, args, brace } => {
+        ExprKind::Index {
+            target: inner,
+            args,
+            brace,
+        } => {
             let slot = temps.alloc();
             code.push(Insn::StoreTemp(slot));
-            lower_expr(inner, code, scope, functions, temps);
+            lower_container_read(inner, code, scope, functions, temps);
             let linear = args.len() == 1;
             code.push(Insn::EndPush);
             for (index, arg) in args.iter().enumerate() {
-                lower_index_arg(arg, if linear { usize::MAX } else { index }, code, scope, functions, temps);
+                lower_index_arg(
+                    arg,
+                    if linear { usize::MAX } else { index },
+                    code,
+                    scope,
+                    functions,
+                    temps,
+                );
             }
             code.push(Insn::LoadTemp(slot));
-            code.push(Insn::IndexWrite { brace: *brace, count: args.len() });
+            code.push(Insn::IndexWrite {
+                brace: *brace,
+                count: args.len(),
+            });
             lower_store_container(inner, code, scope, functions, temps);
         }
-        ExprKind::Field { target: inner, name } => {
+        ExprKind::Field {
+            target: inner,
+            name,
+        } => {
             let slot = temps.alloc();
             code.push(Insn::StoreTemp(slot));
-            lower_expr(inner, code, scope, functions, temps);
+            lower_container_read(inner, code, scope, functions, temps);
             code.push(Insn::LoadTemp(slot));
             code.push(Insn::FieldWrite(name.clone()));
             lower_store_container(inner, code, scope, functions, temps);
         }
-        ExprKind::DynField { target: inner, name } => {
+        ExprKind::DynField {
+            target: inner,
+            name,
+        } => {
             let slot = temps.alloc();
             code.push(Insn::StoreTemp(slot));
-            lower_expr(inner, code, scope, functions, temps);
+            lower_container_read(inner, code, scope, functions, temps);
             lower_expr(name, code, scope, functions, temps);
             code.push(Insn::LoadTemp(slot));
             code.push(Insn::DynFieldWrite);
@@ -548,6 +687,59 @@ fn lower_assign_value_on_stack(
         _ => {
             code.push(Insn::Pop);
         }
+    }
+}
+
+/// Reads the container of an lvalue chain; an undefined base name starts as
+/// an empty `0x0` double so assignment can create it.
+fn lower_container_read(
+    target: &Expr,
+    code: &mut Vec<Insn>,
+    scope: &Scope,
+    functions: &mut Vec<FunctionCode>,
+    temps: &mut Temps,
+) {
+    match &target.kind {
+        ExprKind::Ident(name) => code.push(Insn::LoadOrEmpty(name.clone())),
+        ExprKind::Field {
+            target: inner,
+            name,
+        } => {
+            lower_container_read(inner, code, scope, functions, temps);
+            code.push(Insn::FieldRead(name.clone()));
+        }
+        ExprKind::DynField {
+            target: inner,
+            name,
+        } => {
+            lower_container_read(inner, code, scope, functions, temps);
+            lower_expr(name, code, scope, functions, temps);
+            code.push(Insn::DynFieldRead);
+        }
+        ExprKind::Index {
+            target: inner,
+            args,
+            brace,
+        } => {
+            lower_container_read(inner, code, scope, functions, temps);
+            let linear = args.len() == 1;
+            code.push(Insn::EndPush);
+            for (index, arg) in args.iter().enumerate() {
+                lower_index_arg(
+                    arg,
+                    if linear { usize::MAX } else { index },
+                    code,
+                    scope,
+                    functions,
+                    temps,
+                );
+            }
+            code.push(Insn::IndexRead {
+                brace: *brace,
+                count: args.len(),
+            });
+        }
+        _ => lower_expr(target, code, scope, functions, temps),
     }
 }
 
@@ -560,32 +752,52 @@ fn lower_store_container(
     temps: &mut Temps,
 ) {
     match &target.kind {
-        ExprKind::Ident(_) => {}
-        ExprKind::Index { target: inner, args, brace } => {
+        ExprKind::Ident(name) => code.push(Insn::Store(name.clone())),
+        ExprKind::Index {
+            target: inner,
+            args,
+            brace,
+        } => {
             let slot = temps.alloc();
             code.push(Insn::StoreTemp(slot));
-            lower_expr(inner, code, scope, functions, temps);
+            lower_container_read(inner, code, scope, functions, temps);
             let linear = args.len() == 1;
             code.push(Insn::EndPush);
             for (index, arg) in args.iter().enumerate() {
-                lower_index_arg(arg, if linear { usize::MAX } else { index }, code, scope, functions, temps);
+                lower_index_arg(
+                    arg,
+                    if linear { usize::MAX } else { index },
+                    code,
+                    scope,
+                    functions,
+                    temps,
+                );
             }
             code.push(Insn::LoadTemp(slot));
-            code.push(Insn::IndexWrite { brace: *brace, count: args.len() });
+            code.push(Insn::IndexWrite {
+                brace: *brace,
+                count: args.len(),
+            });
             lower_store_container(inner, code, scope, functions, temps);
         }
-        ExprKind::Field { target: inner, name } => {
+        ExprKind::Field {
+            target: inner,
+            name,
+        } => {
             let slot = temps.alloc();
             code.push(Insn::StoreTemp(slot));
-            lower_expr(inner, code, scope, functions, temps);
+            lower_container_read(inner, code, scope, functions, temps);
             code.push(Insn::LoadTemp(slot));
             code.push(Insn::FieldWrite(name.clone()));
             lower_store_container(inner, code, scope, functions, temps);
         }
-        ExprKind::DynField { target: inner, name } => {
+        ExprKind::DynField {
+            target: inner,
+            name,
+        } => {
             let slot = temps.alloc();
             code.push(Insn::StoreTemp(slot));
-            lower_expr(inner, code, scope, functions, temps);
+            lower_container_read(inner, code, scope, functions, temps);
             lower_expr(name, code, scope, functions, temps);
             code.push(Insn::LoadTemp(slot));
             code.push(Insn::DynFieldWrite);
@@ -609,27 +821,56 @@ fn lower_expr(
         ExprKind::String(text) => {
             code.push(Insn::Const(Value::Char(CharArray::row(text))));
         }
+        ExprKind::DqString(text) => {
+            code.push(Insn::Const(Value::String(
+                adytum_core::StringArray::scalar(text.clone()),
+            )));
+        }
         ExprKind::Ident(name) => {
             if scope.assigned.contains(name) {
                 code.push(Insn::Load(name.clone()));
             } else {
-                code.push(Insn::Call { name: name.clone(), nargs: 0, nout: 1 });
+                code.push(Insn::Call {
+                    name: name.clone(),
+                    nargs: 0,
+                    nout: 1,
+                });
             }
         }
         ExprKind::Colon => code.push(Insn::Const(Value::Colon)),
         ExprKind::Colon3 { start, step, stop } => {
-            lower_expr(stop, code, scope, functions, temps);
-            lower_expr(step, code, scope, functions, temps);
             lower_expr(start, code, scope, functions, temps);
+            lower_expr(step, code, scope, functions, temps);
+            lower_expr(stop, code, scope, functions, temps);
             code.push(Insn::Colon3);
         }
         ExprKind::End => code.push(Insn::EndVal(usize::MAX)),
         ExprKind::Placeholder => code.push(Insn::Const(Value::scalar(0.0))),
-        ExprKind::Binary { op, lhs, rhs } => {
-            lower_expr(lhs, code, scope, functions, temps);
-            lower_expr(rhs, code, scope, functions, temps);
-            code.push(Insn::Bin(bin_op(*op)));
-        }
+        ExprKind::Binary { op, lhs, rhs } => match op {
+            Op::ShortAnd => {
+                lower_expr(lhs, code, scope, functions, temps);
+                let patch = code.len();
+                code.push(Insn::ShortAnd(usize::MAX));
+                lower_expr(rhs, code, scope, functions, temps);
+                code.push(Insn::ShortAndEnd);
+                let end = code.len();
+                code[patch] = Insn::ShortAnd(end);
+            }
+            Op::ShortOr => {
+                lower_expr(lhs, code, scope, functions, temps);
+                let patch = code.len();
+                code.push(Insn::ShortOr(usize::MAX));
+                lower_expr(rhs, code, scope, functions, temps);
+                code.push(Insn::ShortOrEnd);
+                let end = code.len();
+                code[patch] = Insn::ShortOr(end);
+            }
+            _ => {
+                lower_expr(lhs, code, scope, functions, temps);
+                lower_expr(rhs, code, scope, functions, temps);
+                code.push(Insn::Bin(bin_op(*op)));
+            }
+        },
         ExprKind::Unary { op, expr: inner } => {
             lower_expr(inner, code, scope, functions, temps);
             code.push(Insn::Un(match op {
@@ -639,7 +880,10 @@ fn lower_expr(
                 _ => UnOp::Plus,
             }));
         }
-        ExprKind::Transpose { non_conjugating, expr: inner } => {
+        ExprKind::Transpose {
+            non_conjugating,
+            expr: inner,
+        } => {
             lower_expr(inner, code, scope, functions, temps);
             code.push(Insn::Un(if *non_conjugating {
                 UnOp::Transpose
@@ -647,12 +891,16 @@ fn lower_expr(
                 UnOp::Ctranspose
             }));
         }
-        ExprKind::Index { target, args, brace } => {
+        ExprKind::Index {
+            target,
+            args,
+            brace,
+        } => {
             match &target.kind {
                 ExprKind::Ident(name) if !scope.assigned.contains(name) => {
                     // `f(x)` where f is not a variable: a function call.
                     for arg in args {
-                        lower_expr(arg, code, scope, functions, temps);
+                        lower_expandable_arg(arg, code, scope, functions, temps);
                     }
                     code.push(Insn::Call {
                         name: name.clone(),
@@ -675,9 +923,36 @@ fn lower_expr(
                             temps,
                         );
                     }
-                    code.push(Insn::CallOrIndex { nargs: args.len(), nout: 1 });
+                    if *brace {
+                        code.push(Insn::IndexRead {
+                            brace: true,
+                            count: args.len(),
+                        });
+                        if args.iter().any(|a| matches!(a.kind, ExprKind::Colon)) {
+                            // `c{:}` / `C{:, j}` produces a cs-list.
+                            code.push(Insn::CellExpand);
+                        }
+                    } else {
+                        code.push(Insn::CallOrIndex {
+                            nargs: args.len(),
+                            nout: 1,
+                        });
+                    }
                 }
                 _ => {
+                    // `pkg.fn(...)` where `pkg` is not a variable: a dotted
+                    // package function call.
+                    if let Some(dotted) = dotted_call_name(target, scope) {
+                        for arg in args {
+                            lower_expandable_arg(arg, code, scope, functions, temps);
+                        }
+                        code.push(Insn::Call {
+                            name: dotted,
+                            nargs: args.len(),
+                            nout: 1,
+                        });
+                        return;
+                    }
                     lower_expr(target, code, scope, functions, temps);
                     let linear = args.len() == 1;
                     code.push(Insn::EndPush);
@@ -691,7 +966,13 @@ fn lower_expr(
                             temps,
                         );
                     }
-                    code.push(Insn::IndexRead { brace: *brace, count: args.len() });
+                    code.push(Insn::IndexRead {
+                        brace: *brace,
+                        count: args.len(),
+                    });
+                    if *brace && args.iter().any(|a| matches!(a.kind, ExprKind::Colon)) {
+                        code.push(Insn::CellExpand);
+                    }
                 }
             }
         }
@@ -707,7 +988,7 @@ fn lower_expr(
         ExprKind::Matrix { rows, brace } => {
             lower_matrix(rows, *brace, code, scope, functions, temps);
         }
-        ExprKind::AnonFunc { params, body } => {
+        ExprKind::AnonFunc { params, body, text } => {
             let mut captured = Vec::new();
             collect_free_vars(body, params, &mut captured);
             let index = functions.len();
@@ -715,25 +996,41 @@ fn lower_expr(
                 name: "anonymous".into(),
                 outputs: vec!["__anon__".into()],
                 params: params.clone(),
+                min_args: params.len(),
                 code: Vec::new(),
                 is_function: true,
+                globals: Vec::new(),
+                persistents: Vec::new(),
             };
             let mut anon_scope = Scope::default();
             for param in params {
                 anon_scope.assigned.insert(param.clone());
             }
-            for name in &captured {
-                anon_scope.assigned.insert(name.clone());
-            }
+            // Captured names are NOT forced into `assigned`: inside the body
+            // a captured variable or a function name compiles to `Call`, and
+            // the VM's dynamic variable-first resolution picks the captured
+            // value when present (so `@(x) sin(x)` and captured handles both
+            // work). The closure snapshots captured names at AnonFunc time.
             let mut anon_temps = Temps::default();
-            lower_expr(body, &mut anon.code, &anon_scope, functions, &mut anon_temps);
+            lower_expr(
+                body,
+                &mut anon.code,
+                &anon_scope,
+                functions,
+                &mut anon_temps,
+            );
             anon.code.push(Insn::Store("__anon__".into()));
             anon.code.push(Insn::Halt);
             functions.push(anon);
-            for name in &captured {
-                code.push(Insn::Load(name.clone()));
-            }
-            code.push(Insn::AnonFunc { index, params: params.clone(), captured });
+            // Captured values are snapshotted by the VM from the current
+            // frame at AnonFunc time; names that do not name a variable
+            // (e.g. builtin functions used in the body) are skipped.
+            code.push(Insn::AnonFunc {
+                index,
+                params: params.clone(),
+                captured,
+                text: text.clone(),
+            });
         }
         ExprKind::FunctionHandle { name } => {
             code.push(Insn::HandleRef(name.clone()));
@@ -744,7 +1041,40 @@ fn lower_expr(
     }
 }
 
+/// Lowers a call argument or literal element: a struct field access on a
+/// struct array expands into a cs-list (`f(s.a)`, `[s.a]`).
+fn lower_expandable_arg(
+    arg: &Expr,
+    code: &mut Vec<Insn>,
+    scope: &Scope,
+    functions: &mut Vec<FunctionCode>,
+    temps: &mut Temps,
+) {
+    if let ExprKind::Field { target, name } = &arg.kind {
+        lower_expr(target, code, scope, functions, temps);
+        code.push(Insn::FieldReadAll(name.clone()));
+    } else {
+        lower_expr(arg, code, scope, functions, temps);
+    }
+}
+
 /// Lowers one index argument, patching its `end` markers to the dimension.
+/// Returns `Some("pkg.fn")` when `target` is a dotted name chain rooted at an
+/// identifier that is not a variable in this scope (package function call).
+fn dotted_call_name(target: &Expr, scope: &Scope) -> Option<String> {
+    fn walk(expr: &Expr, scope: &Scope) -> Option<String> {
+        match &expr.kind {
+            ExprKind::Ident(name) if !scope.assigned.contains(name) => Some(name.clone()),
+            ExprKind::Field { target, name } => {
+                let base = walk(target, scope)?;
+                Some(format!("{base}.{name}"))
+            }
+            _ => None,
+        }
+    }
+    walk(target, scope)
+}
+
 fn lower_index_arg(
     arg: &Expr,
     dim: usize,
@@ -758,7 +1088,7 @@ fn lower_index_arg(
         return;
     }
     let start = code.len();
-    lower_expr(arg, code, scope, functions, temps);
+    lower_expandable_arg(arg, code, scope, functions, temps);
     for insn in &mut code[start..] {
         if let Insn::EndVal(d) = insn {
             if *d == usize::MAX {
@@ -779,10 +1109,13 @@ fn lower_matrix(
     let widths: Vec<usize> = rows.iter().map(|row| row.len()).collect();
     for row in rows {
         for element in row {
-            lower_expr(element, code, scope, functions, temps);
+            lower_expandable_arg(element, code, scope, functions, temps);
         }
     }
-    code.push(Insn::BuildMatrix { rows: widths, brace });
+    code.push(Insn::BuildMatrix {
+        rows: widths,
+        brace,
+    });
 }
 
 /// Collects the free identifiers of an expression (used for anon captures).
@@ -860,11 +1193,7 @@ mod tests {
 
     fn compile(source: &str) -> Unit {
         let program = parse(source);
-        assert!(
-            program.ast_ok(),
-            "diagnostics: {:?}",
-            program.diagnostics
-        );
+        assert!(program.ast_ok(), "diagnostics: {:?}", program.diagnostics);
         lower(&program.program, "test")
     }
 
@@ -887,8 +1216,18 @@ mod tests {
     fn variable_first_rule() {
         let unit = compile("sin = 3;\nx = sin + 1;\ny = cos(0);\n");
         // `sin` is assigned so it must Load, `cos` must Call.
-        assert!(unit.main.code.iter().any(|i| matches!(i, Insn::Load(n) if n == "sin")));
-        assert!(unit.main.code.iter().any(|i| matches!(i, Insn::Call { name, .. } if name == "cos")));
+        assert!(
+            unit.main
+                .code
+                .iter()
+                .any(|i| matches!(i, Insn::Load(n) if n == "sin"))
+        );
+        assert!(
+            unit.main
+                .code
+                .iter()
+                .any(|i| matches!(i, Insn::Call { name, .. } if name == "cos"))
+        );
     }
 
     #[test]

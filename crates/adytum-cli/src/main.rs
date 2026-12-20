@@ -15,9 +15,9 @@ Usage:
   adytum <command> [options]
 
 Commands:
-  run <file.m> [-- args...]   Run a script or function file (M2)
-  eval \"<code>\"               Evaluate code and print the result (M2)
-  repl                        Interactive session (M2)
+  run <file.m> [-- args...]   Run a script or function file
+  eval \"<code>\"               Evaluate code and print the result
+  repl                        Interactive session
   parse <file.m> [--json]     Parse a .m file and report diagnostics (M1)
   check <file.m>              Parse and report without executing (M1)
   oracle run --suite <name>   Run the differential truth-line harness (M2)
@@ -41,12 +41,7 @@ Exit codes: 0 parsed cleanly, 1 diagnostics reported, 2 usage error.
 
 /// Subcommand registry: names that exist in the target CLI but are not
 /// implemented yet, with the milestone that delivers them.
-const STUBS: &[(&str, &str)] = &[
-    ("run", "M2"),
-    ("eval", "M2"),
-    ("repl", "M2"),
-    ("oracle", "M2"),
-];
+const STUBS: &[(&str, &str)] = &[];
 
 fn main() -> ExitCode {
     ExitCode::from(run(&std::env::args().skip(1).collect::<Vec<_>>()))
@@ -70,6 +65,11 @@ fn run(args: &[String]) -> u8 {
         "bench" => bench(&args[1..]),
         "parse" => parse_command(&args[1..], false),
         "check" => parse_command(&args[1..], true),
+        "eval" => eval_command(&args[1..]),
+        "run" => run_command(&args[1..]),
+        "repl" => repl_command(),
+        "oracle" => oracle_command(&args[1..]),
+        "mat" => mat_command(&args[1..]),
         other => {
             if let Some((_, milestone)) = STUBS.iter().find(|(name, _)| *name == other) {
                 if args[1..].iter().any(|a| a == "-h" || a == "--help") {
@@ -199,6 +199,270 @@ fn parse_command(args: &[String], check: bool) -> u8 {
     if result.ast_ok() { 0 } else { 1 }
 }
 
+/// Runs `eval` / `run` / `repl` through the VM.
+fn run_source_command(source: &str, name: &str) -> u8 {
+    match adytum_vm::run(source, name) {
+        Ok(result) => {
+            print!("{}", result.output);
+            0
+        }
+        Err(error) => {
+            eprintln!("adytum: {error}");
+            1
+        }
+    }
+}
+
+fn eval_command(args: &[String]) -> u8 {
+    match args {
+        [] => {
+            eprintln!("adytum eval: missing code argument\n\nUsage: adytum eval \"<code>\"");
+            2
+        }
+        [code] => run_source_command(code, "eval"),
+        [flag, ..] if flag == "-h" || flag == "--help" => {
+            println!(
+                "Usage: adytum eval \"<code>\"\n\nEvaluate a code fragment and print the result."
+            );
+            0
+        }
+        _ => {
+            eprintln!("adytum eval: expected a single code argument");
+            2
+        }
+    }
+}
+
+fn run_command(args: &[String]) -> u8 {
+    let Some(file) = args.first() else {
+        eprintln!("adytum run: missing file argument\n\nUsage: adytum run <file.m> [-- args...]");
+        return 2;
+    };
+    if file == "-h" || file == "--help" {
+        println!("Usage: adytum run <file.m> [-- args...]\n\nRun a .m script or function file.");
+        return 0;
+    }
+    let source = match std::fs::read_to_string(file) {
+        Ok(source) => source,
+        Err(error) => {
+            eprintln!("adytum run: cannot read '{file}': {error}");
+            return 1;
+        }
+    };
+    let name = std::path::Path::new(file)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("script");
+    run_source_command(&source, name)
+}
+
+fn repl_command() -> u8 {
+    use std::io::{BufRead, Write};
+    let stdin = std::io::stdin();
+    let mut session = adytum_vm::Session::new();
+    let mut buffer = String::new();
+    let mut out = std::io::stdout();
+    loop {
+        let prompt = if buffer.is_empty() { ">> " } else { "... " };
+        print!("{prompt}");
+        let _ = out.flush();
+        let mut line = String::new();
+        let read = stdin.lock().read_line(&mut line);
+        match read {
+            Ok(0) => break,
+            Ok(_) => {}
+            Err(error) => {
+                eprintln!("adytum repl: {error}");
+                return 1;
+            }
+        }
+        let trimmed = line.trim();
+        if buffer.is_empty() && (trimmed == "quit" || trimmed == "exit") {
+            break;
+        }
+        buffer.push_str(&line);
+        // Keep reading when the fragment is syntactically incomplete.
+        let parsed = adytum_syntax::parse(&buffer);
+        let incomplete = parsed
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "A203" || d.code == "A206" || d.code == "A104" || d.code == "A102");
+        if incomplete && !line.is_empty() {
+            continue;
+        }
+        let fragment = std::mem::take(&mut buffer);
+        if fragment.trim().is_empty() {
+            continue;
+        }
+        match session.eval(&fragment) {
+            Ok(result) => print!("{}", result.output),
+            Err(error) => eprintln!("adytum: {error}"),
+        }
+        let _ = out.flush();
+    }
+    if !buffer.trim().is_empty() {
+        match session.eval(&buffer) {
+            Ok(result) => print!("{}", result.output),
+            Err(error) => eprintln!("adytum: {error}"),
+        }
+    }
+    0
+}
+
+/// `adytum oracle run --suite <name> [--json]`: Track T differential runner.
+fn oracle_command(args: &[String]) -> u8 {
+    let usage = "Usage: adytum oracle run --suite <name> [--json]\n\nSuites live in corpus/cases/<suite>/ with goldens in corpus/golden/<suite>/.";
+    if args.is_empty() {
+        eprintln!("adytum oracle: missing subcommand\n\n{usage}");
+        return 2;
+    }
+    if args[0] == "-h" || args[0] == "--help" {
+        println!("{usage}");
+        return 0;
+    }
+    if args[0] != "run" {
+        eprintln!("adytum oracle: unknown subcommand '{}'\n\n{usage}", args[0]);
+        return 2;
+    }
+    let mut suite: Option<&str> = None;
+    let mut json = false;
+    let mut corpus = match std::env::var("ADYTUM_CORPUS") {
+        Ok(value) => value,
+        Err(_) => {
+            if std::path::Path::new("corpus/cases").is_dir() {
+                "corpus".to_string()
+            } else {
+                concat!(env!("CARGO_MANIFEST_DIR"), "/../../corpus").to_string()
+            }
+        }
+    };
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--json" => json = true,
+            "--suite" => {
+                i += 1;
+                match args.get(i) {
+                    Some(value) => suite = Some(value.as_str()),
+                    None => {
+                        eprintln!("adytum oracle: --suite requires a value");
+                        return 2;
+                    }
+                }
+            }
+            "--corpus" => {
+                i += 1;
+                match args.get(i) {
+                    Some(value) => corpus = value.clone(),
+                    None => {
+                        eprintln!("adytum oracle: --corpus requires a value");
+                        return 2;
+                    }
+                }
+            }
+            other => {
+                eprintln!("adytum oracle: unexpected argument '{other}'");
+                return 2;
+            }
+        }
+        i += 1;
+    }
+    let Some(suite) = suite else {
+        eprintln!("adytum oracle: missing --suite <name>");
+        return 2;
+    };
+    let corpus_dir = std::path::PathBuf::from(&corpus);
+    let outcomes = match adytum_bench::oracle::run_oracle_suite(&corpus_dir, suite) {
+        Ok(outcomes) => outcomes,
+        Err(error) => {
+            eprintln!("adytum oracle: {error}");
+            return 1;
+        }
+    };
+    if outcomes.is_empty() {
+        eprintln!("adytum oracle: suite '{suite}' has no cases");
+        return 2;
+    }
+    let (oracle_name, oracle_version) = adytum_bench::oracle::oracle_identity(&corpus_dir);
+    let oracle = adytum_bench::OracleInfo {
+        name: oracle_name,
+        version: oracle_version,
+    };
+    let cases: Vec<adytum_bench::OracleCase> = outcomes
+        .iter()
+        .map(|o| adytum_bench::OracleCase {
+            name: o.name.clone(),
+            passed: o.passed,
+            diff_kind: o.diff_kind.clone(),
+            detail: o.detail.clone(),
+        })
+        .collect();
+    match adytum_bench::oracle_report(suite, &oracle, &cases) {
+        Ok(report) => {
+            if json {
+                println!("{report}");
+            } else {
+                let passed = outcomes.iter().filter(|o| o.passed).count();
+                println!("suite {suite}: {passed}/{} cases matched", outcomes.len());
+                for o in outcomes.iter().filter(|o| !o.passed) {
+                    println!("  FAIL {} [{}] {}", o.name, o.diff_kind, o.detail);
+                }
+            }
+            if outcomes.iter().all(|o| o.passed) {
+                0
+            } else {
+                1
+            }
+        }
+        Err(error) => {
+            eprintln!("adytum oracle: {error}");
+            1
+        }
+    }
+}
+
+/// `adytum mat ls <file.mat>`: lists variables in a Level 5 `.mat` file.
+fn mat_command(args: &[String]) -> u8 {
+    let usage = "Usage: adytum mat ls <file.mat>\n\nLists variables (name, size, class) in MAT Level 5 (v5/v6 uncompressed) files.";
+    let Some(sub) = args.first() else {
+        eprintln!("adytum mat: missing subcommand\n\n{usage}");
+        return 2;
+    };
+    if sub == "-h" || sub == "--help" {
+        println!("{usage}");
+        return 0;
+    }
+    if sub != "ls" {
+        eprintln!("adytum mat: unknown subcommand '{sub}'\n\n{usage}");
+        return 2;
+    }
+    let Some(file) = args.get(1) else {
+        eprintln!("adytum mat ls: missing file\n\n{usage}");
+        return 2;
+    };
+    let path = std::path::Path::new(file);
+    match adytum_mat::read_mat(path) {
+        Ok(vars) => {
+            println!("{:<16} {:<10} {:<12} Name", "Size", "Class", "Bytes");
+            for (name, value) in &vars {
+                let d = value.dims();
+                println!(
+                    "{:<16} {:<10} {:<12} {}",
+                    format!("{}x{}", d.rows(), d.cols()),
+                    value.class_name(),
+                    value.numel() * 8,
+                    name
+                );
+            }
+            0
+        }
+        Err(error) => {
+            eprintln!("adytum mat: {error}");
+            1
+        }
+    }
+}
+
 fn parse_report_json(file: &str, result: &adytum_syntax::ParseResult) -> String {
     let diagnostics: Vec<serde_json::Value> = result
         .diagnostics
@@ -247,8 +511,13 @@ mod tests {
     }
 
     #[test]
-    fn known_stub_reports_runtime_exit_code() {
-        assert_eq!(run(&["run".to_string(), "a.m".to_string()]), 1);
+    fn oracle_missing_suite_is_usage_error() {
+        assert_eq!(run(&["oracle".to_string(), "run".to_string()]), 2);
+    }
+
+    #[test]
+    fn eval_missing_code_is_usage_error() {
+        assert_eq!(run(&["eval".to_string()]), 2);
     }
 
     #[test]

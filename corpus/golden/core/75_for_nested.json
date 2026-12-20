@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/core/75_for_nested.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,1],"value":{"kind":"numeric","re":[18],"im":[0]}}

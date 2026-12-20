@@ -1,4 +1,10 @@
 //! Typed, column-major arrays backing the [`Value`](crate::Value) model.
+//!
+//! Buffers are stored behind `Arc<Vec<T>>`: cloning a value (assignment,
+//! argument passing, capture) shares the buffer, and mutation through
+//! `data_mut` or `set` goes through `Arc::make_mut` (copy-on-write).
+
+use std::sync::Arc;
 
 use crate::complex::Complex;
 use crate::dims::Dims;
@@ -8,20 +14,26 @@ use crate::value::Value;
 #[derive(Debug, Clone, PartialEq)]
 pub struct NumericArray {
     dims: Dims,
-    data: Vec<f64>,
+    data: Arc<Vec<f64>>,
 }
 
 impl NumericArray {
     /// Allocates an array filled with zeros.
     pub fn zeros(dims: Dims) -> Self {
         let len = dims.numel();
-        Self { dims, data: vec![0.0; len] }
+        Self {
+            dims,
+            data: Arc::new(vec![0.0; len]),
+        }
     }
 
     /// Allocates an array filled with one value.
     pub fn filled(dims: Dims, value: f64) -> Self {
         let len = dims.numel();
-        Self { dims, data: vec![value; len] }
+        Self {
+            dims,
+            data: Arc::new(vec![value; len]),
+        }
     }
 
     /// Builds an array from column-major data.
@@ -30,8 +42,15 @@ impl NumericArray {
     ///
     /// Panics if `data.len()` differs from the number of elements in `dims`.
     pub fn from_column_major(dims: Dims, data: Vec<f64>) -> Self {
-        assert_eq!(dims.numel(), data.len(), "column-major data length must equal numel");
-        Self { dims, data }
+        assert_eq!(
+            dims.numel(),
+            data.len(),
+            "column-major data length must equal numel"
+        );
+        Self {
+            dims,
+            data: Arc::new(data),
+        }
     }
 
     /// Dimensions of the array.
@@ -51,12 +70,12 @@ impl NumericArray {
 
     /// Read-only access to the column-major buffer.
     pub fn data(&self) -> &[f64] {
-        &self.data
+        self.data.as_slice()
     }
 
     /// Mutable access to the column-major buffer.
     pub fn data_mut(&mut self) -> &mut [f64] {
-        &mut self.data
+        Arc::make_mut(&mut self.data).as_mut_slice()
     }
 
     /// Linear (column-major) read of one element, `None` when out of bounds.
@@ -76,7 +95,7 @@ impl NumericArray {
     /// Sets the element at 0-based `(row, col)`.
     pub fn set(&mut self, row: usize, col: usize, value: f64) {
         if row < self.dims.rows() && col < self.dims.cols() {
-            self.data[col * self.dims.rows() + row] = value;
+            Arc::make_mut(&mut self.data)[col * self.dims.rows() + row] = value;
         }
     }
 
@@ -90,7 +109,7 @@ impl NumericArray {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ComplexArray {
     dims: Dims,
-    data: Vec<Complex>,
+    data: Arc<Vec<Complex>>,
 }
 
 impl ComplexArray {
@@ -101,7 +120,10 @@ impl ComplexArray {
     /// Panics when `data.len()` differs from `dims.numel()`.
     pub fn from_column_major(dims: Dims, data: Vec<Complex>) -> Self {
         assert_eq!(dims.numel(), data.len());
-        Self { dims, data }
+        Self {
+            dims,
+            data: Arc::new(data),
+        }
     }
 
     /// Dimensions.
@@ -116,12 +138,12 @@ impl ComplexArray {
 
     /// Buffer access.
     pub fn data(&self) -> &[Complex] {
-        &self.data
+        self.data.as_slice()
     }
 
     /// Mutable buffer access.
     pub fn data_mut(&mut self) -> &mut [Complex] {
-        &mut self.data
+        Arc::make_mut(&mut self.data).as_mut_slice()
     }
 }
 
@@ -129,7 +151,7 @@ impl ComplexArray {
 #[derive(Debug, Clone, PartialEq)]
 pub struct SingleArray {
     dims: Dims,
-    data: Vec<f32>,
+    data: Arc<Vec<f32>>,
 }
 
 impl SingleArray {
@@ -140,7 +162,10 @@ impl SingleArray {
     /// Panics when `data.len()` differs from `dims.numel()`.
     pub fn from_column_major(dims: Dims, data: Vec<f32>) -> Self {
         assert_eq!(dims.numel(), data.len());
-        Self { dims, data }
+        Self {
+            dims,
+            data: Arc::new(data),
+        }
     }
 
     /// Dimensions.
@@ -155,7 +180,7 @@ impl SingleArray {
 
     /// Buffer access.
     pub fn data(&self) -> &[f32] {
-        &self.data
+        self.data.as_slice()
     }
 }
 
@@ -245,7 +270,7 @@ impl IntKind {
 pub struct IntArray {
     kind: IntKind,
     dims: Dims,
-    data: Vec<i64>,
+    data: Arc<Vec<i64>>,
 }
 
 impl IntArray {
@@ -256,7 +281,11 @@ impl IntArray {
     /// Panics when `data.len()` differs from `dims.numel()`.
     pub fn from_column_major_saturating(kind: IntKind, dims: Dims, data: Vec<i64>) -> Self {
         assert_eq!(dims.numel(), data.len());
-        Self { kind, dims, data: data.iter().map(|&v| kind.saturate(v)).collect() }
+        Self {
+            kind,
+            dims,
+            data: Arc::new(data.iter().map(|&v| kind.saturate(v)).collect()),
+        }
     }
 
     /// Integer kind.
@@ -276,7 +305,7 @@ impl IntArray {
 
     /// Buffer access.
     pub fn data(&self) -> &[i64] {
-        &self.data
+        self.data.as_slice()
     }
 }
 
@@ -284,7 +313,7 @@ impl IntArray {
 #[derive(Debug, Clone, PartialEq)]
 pub struct LogicalArray {
     dims: Dims,
-    data: Vec<bool>,
+    data: Arc<Vec<bool>>,
 }
 
 impl LogicalArray {
@@ -295,7 +324,10 @@ impl LogicalArray {
     /// Panics when `data.len()` differs from `dims.numel()`.
     pub fn from_column_major(dims: Dims, data: Vec<bool>) -> Self {
         assert_eq!(dims.numel(), data.len());
-        Self { dims, data }
+        Self {
+            dims,
+            data: Arc::new(data),
+        }
     }
 
     /// Dimensions.
@@ -310,7 +342,7 @@ impl LogicalArray {
 
     /// Buffer access.
     pub fn data(&self) -> &[bool] {
-        &self.data
+        self.data.as_slice()
     }
 }
 
@@ -318,7 +350,7 @@ impl LogicalArray {
 #[derive(Debug, Clone, PartialEq)]
 pub struct CharArray {
     dims: Dims,
-    data: Vec<u16>,
+    data: Arc<Vec<u16>>,
 }
 
 impl CharArray {
@@ -329,12 +361,22 @@ impl CharArray {
     /// Panics when `data.len()` differs from `dims.numel()`.
     pub fn from_column_major(dims: Dims, data: Vec<u16>) -> Self {
         assert_eq!(dims.numel(), data.len());
-        Self { dims, data }
+        Self {
+            dims,
+            data: Arc::new(data),
+        }
     }
 
-    /// Builds a `1 x n` row vector from a Rust string.
+    /// Builds a `1 x n` row vector from a Rust string; the empty string
+    /// yields the `0 x 0` char array like MATLAB/Octave `''`.
     pub fn row(text: &str) -> Self {
         let units: Vec<u16> = text.encode_utf16().collect();
+        if units.is_empty() {
+            return Self {
+                dims: Dims::empty(),
+                data: Arc::new(Vec::new()),
+            };
+        }
         let n = units.len();
         Self::from_column_major(Dims::matrix(1, n), units)
     }
@@ -351,7 +393,7 @@ impl CharArray {
 
     /// UTF-16 units access.
     pub fn data(&self) -> &[u16] {
-        &self.data
+        self.data.as_slice()
     }
 
     /// Lossy conversion back to a Rust string (row-wise for 1 x n arrays).
@@ -360,11 +402,67 @@ impl CharArray {
     }
 }
 
+/// String array (MATLAB `string` class): each element is a Rust `String`
+/// stored in column-major order.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StringArray {
+    dims: Dims,
+    data: Vec<String>,
+}
+
+impl StringArray {
+    /// Builds a string array from column-major data.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `data.len()` differs from `dims.numel()`.
+    pub fn from_column_major(dims: Dims, data: Vec<String>) -> Self {
+        assert_eq!(dims.numel(), data.len());
+        Self { dims, data }
+    }
+
+    /// Builds a `1 x 1` string scalar.
+    pub fn scalar(text: impl Into<String>) -> Self {
+        Self {
+            dims: Dims::scalar(),
+            data: vec![text.into()],
+        }
+    }
+
+    /// Builds a `1 x n` string row vector.
+    pub fn row(text: &str) -> Self {
+        Self {
+            dims: Dims::matrix(1, 1),
+            data: vec![text.to_string()],
+        }
+    }
+
+    /// Dimensions.
+    pub fn dims(&self) -> &Dims {
+        &self.dims
+    }
+
+    /// Element count.
+    pub fn numel(&self) -> usize {
+        self.data.len()
+    }
+
+    /// Elements.
+    pub fn data(&self) -> &[String] {
+        &self.data
+    }
+
+    /// Mutable elements.
+    pub fn data_mut(&mut self) -> &mut [String] {
+        &mut self.data
+    }
+}
+
 /// Cell array holding arbitrary [`Value`]s.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CellArray {
     dims: Dims,
-    data: Vec<Value>,
+    data: Arc<Vec<Value>>,
 }
 
 impl CellArray {
@@ -375,7 +473,10 @@ impl CellArray {
     /// Panics when `data.len()` differs from `dims.numel()`.
     pub fn from_column_major(dims: Dims, data: Vec<Value>) -> Self {
         assert_eq!(dims.numel(), data.len());
-        Self { dims, data }
+        Self {
+            dims,
+            data: Arc::new(data),
+        }
     }
 
     /// Dimensions.
@@ -390,12 +491,12 @@ impl CellArray {
 
     /// Elements access.
     pub fn data(&self) -> &[Value] {
-        &self.data
+        self.data.as_slice()
     }
 
     /// Mutable elements access.
     pub fn data_mut(&mut self) -> &mut [Value] {
-        &mut self.data
+        Arc::make_mut(&mut self.data).as_mut_slice()
     }
 }
 
@@ -404,7 +505,7 @@ impl CellArray {
 pub struct StructArray {
     dims: Dims,
     fields: Vec<String>,
-    data: Vec<Value>,
+    data: Arc<Vec<Value>>,
 }
 
 impl StructArray {
@@ -416,7 +517,11 @@ impl StructArray {
     /// Panics when `data.len()` differs from `dims.numel() * fields.len()`.
     pub fn from_column_major(dims: Dims, fields: Vec<String>, data: Vec<Value>) -> Self {
         assert_eq!(data.len(), dims.numel() * fields.len());
-        Self { dims, fields, data }
+        Self {
+            dims,
+            fields,
+            data: Arc::new(data),
+        }
     }
 
     /// Dimensions.
@@ -436,7 +541,7 @@ impl StructArray {
         }
         self.fields.push(name.to_string());
         let new_slot = self.fields.len() - 1;
-        self.data.resize(numel * self.fields.len(), Value::empty_double());
+        Arc::make_mut(&mut self.data).resize(numel * self.fields.len(), Value::empty_double());
         new_slot
     }
 
@@ -457,12 +562,12 @@ impl StructArray {
 
     /// Raw slot data access.
     pub fn data(&self) -> &[Value] {
-        &self.data
+        self.data.as_slice()
     }
 
     /// Raw slot data access.
     pub fn data_mut(&mut self) -> &mut [Value] {
-        &mut self.data
+        Arc::make_mut(&mut self.data).as_mut_slice()
     }
 }
 
@@ -473,8 +578,7 @@ mod tests {
     #[test]
     fn numeric_array_is_column_major() {
         let dims = Dims::matrix(2, 3);
-        let mut array =
-            NumericArray::from_column_major(dims, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+        let mut array = NumericArray::from_column_major(dims, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
         assert_eq!(array.numel(), 6);
         assert_eq!(array.get(0, 0), Some(1.0));
         assert_eq!(array.get(1, 0), Some(2.0));
@@ -489,14 +593,47 @@ mod tests {
 
     #[test]
     fn int_saturates() {
-        let array = IntArray::from_column_major_saturating(
-            IntKind::U8,
-            Dims::matrix(1, 2),
-            vec![300, -5],
-        );
+        let array =
+            IntArray::from_column_major_saturating(IntKind::U8, Dims::matrix(1, 2), vec![300, -5]);
         let data = array.data();
         assert_eq!(data[0], 255);
         assert_eq!(data[1], 0);
+    }
+
+    #[test]
+    fn copy_on_write_isolates_clones() {
+        // Clones share the buffer; mutating one copy never affects the other.
+        let original =
+            NumericArray::from_column_major(Dims::matrix(2, 2), vec![1.0, 2.0, 3.0, 4.0]);
+        let mut copy = original.clone();
+        copy.data_mut()[0] = 99.0;
+        copy.set(0, 1, -1.0);
+        assert_eq!(original.data(), &[1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(copy.data(), &[99.0, 2.0, -1.0, 4.0]);
+
+        // Same for Value-level clones (assignment / capture semantics).
+        let v = Value::Double(NumericArray::filled(Dims::matrix(1, 3), 5.0));
+        let mut w = v.clone();
+        if let Value::Double(arr) = &mut w {
+            arr.data_mut()[1] = 0.0;
+        }
+        if let Value::Double(arr) = &v {
+            assert_eq!(arr.data(), &[5.0, 5.0, 5.0]);
+        } else {
+            panic!("expected double");
+        }
+
+        // Struct field growth clones the data on write as well.
+        let s0 = StructArray::from_column_major(
+            Dims::scalar(),
+            vec!["a".into()],
+            vec![Value::scalar(1.0)],
+        );
+        let mut s1 = s0.clone();
+        let slot = s1.field_slot("b", 1);
+        s1.data_mut()[slot] = Value::scalar(2.0);
+        assert_eq!(s0.nfields(), 1);
+        assert_eq!(s1.nfields(), 2);
     }
 
     #[test]

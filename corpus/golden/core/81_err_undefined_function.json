@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/core/81_err_undefined_function.m","oracle":{"name":"octave","version":"11.3.0"},"error":{"identifier":"Octave:undefined-function","message":"'no_such_fn_xyz' undefined near line 1, column 10"},"class":"","size":[],"value":{"kind":"none"}}

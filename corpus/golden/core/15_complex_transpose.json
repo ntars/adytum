@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/core/15_complex_transpose.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[2,2],"value":{"kind":"complex","re":[1,0,3,4],"im":[0,-2,0,-1]}}

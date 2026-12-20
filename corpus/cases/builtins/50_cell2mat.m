@@ -1,0 +1,1 @@
+result = cell2mat({[1 2], [3 4]});

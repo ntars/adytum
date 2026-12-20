@@ -1,0 +1,44 @@
+name: Fuzz (nightly)
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lexer-parser:
+    name: lexer/parser fuzz (1h)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build -p adytum-syntax --example fuzz
+      - name: Run 1 hour in-process fuzz
+        run: ./target/debug/examples/fuzz 3600 0x9e3779b97f4a7c15 | tee fuzz-lexer-parser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fuzz-lexer-parser
+          path: fuzz-lexer-parser.log
+
+  lowering-vm:
+    name: lowering/VM fuzz (1h)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build -p adytum-vm --example vm_fuzz
+      - name: Run 1 hour in-process fuzz
+        run: ./target/debug/examples/vm_fuzz 3600 0xabcdef1234567890 | tee fuzz-vm.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fuzz-vm
+          path: fuzz-vm.log

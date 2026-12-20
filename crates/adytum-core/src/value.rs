@@ -1,8 +1,8 @@
 //! Runtime value model: the top-level [`Value`] enum and promotion rules.
 
 use crate::arrays::{
-    CellArray, CharArray, ComplexArray, IntArray, IntKind, LogicalArray, NumericArray,
-    SingleArray, StructArray,
+    CellArray, CharArray, ComplexArray, IntArray, IntKind, LogicalArray, NumericArray, SingleArray,
+    StringArray, StructArray,
 };
 use crate::complex::Complex;
 use crate::dims::Dims;
@@ -24,6 +24,8 @@ pub enum FunctionHandle {
         captured: Vec<(String, Value)>,
         /// Index into the owning unit's function table.
         body: usize,
+        /// Source text as written (used by `func2str`).
+        text: String,
     },
 }
 
@@ -47,6 +49,8 @@ pub enum Value {
     Cell(CellArray),
     /// Struct array.
     Struct(StructArray),
+    /// String array (MATLAB `string` class, double-quoted literals).
+    String(StringArray),
     /// Function handle.
     Handle(FunctionHandle),
     /// The `:` all-elements marker used only inside index expressions.
@@ -88,6 +92,7 @@ impl Value {
             Self::Int(array) => array.kind().class_name(),
             Self::Logical(_) => "logical",
             Self::Char(_) => "char",
+            Self::String(_) => "string",
             Self::Cell(_) => "cell",
             Self::Struct(_) => "struct",
             Self::Handle(_) => "function_handle",
@@ -104,6 +109,7 @@ impl Value {
             Self::Int(a) => a.dims().clone(),
             Self::Logical(a) => a.dims().clone(),
             Self::Char(a) => a.dims().clone(),
+            Self::String(a) => a.dims().clone(),
             Self::Cell(a) => a.dims().clone(),
             Self::Struct(a) => a.dims().clone(),
             Self::Handle(_) => Dims::scalar(),
@@ -132,7 +138,10 @@ impl Value {
 
     /// True for `Double`, `Complex`, `Single` and `Int`.
     pub fn is_numeric(&self) -> bool {
-        matches!(self, Self::Double(_) | Self::Complex(_) | Self::Single(_) | Self::Int(_))
+        matches!(
+            self,
+            Self::Double(_) | Self::Complex(_) | Self::Single(_) | Self::Int(_)
+        )
     }
 
     /// Scalar double read when the value is a real numeric scalar.
@@ -153,9 +162,10 @@ impl Value {
             Self::Complex(a) => a.data().first().copied(),
             Self::Single(a) => a.data().first().map(|&v| Complex::new(v as f64, 0.0)),
             Self::Int(a) => a.data().first().map(|&v| Complex::new(v as f64, 0.0)),
-            Self::Logical(a) => {
-                a.data().first().map(|&v| Complex::new(if v { 1.0 } else { 0.0 }, 0.0))
-            }
+            Self::Logical(a) => a
+                .data()
+                .first()
+                .map(|&v| Complex::new(if v { 1.0 } else { 0.0 }, 0.0)),
             _ => None,
         }
     }
@@ -205,7 +215,11 @@ pub fn promote_binary(lhs: &Value, rhs: &Value) -> Promoted {
     };
     match (int_kind(lhs), int_kind(rhs)) {
         (Some(a), Some(b)) => {
-            return if a == b { Promoted::Int(a) } else { Promoted::Invalid };
+            return if a == b {
+                Promoted::Int(a)
+            } else {
+                Promoted::Invalid
+            };
         }
         (Some(_), None) | (None, Some(_)) => {
             let other = if int_kind(lhs).is_some() { rhs } else { lhs };
@@ -251,7 +265,14 @@ mod tests {
 
     #[test]
     fn class_names_match_matlab() {
-        assert_eq!(Value::Complex(ComplexArray::from_column_major(Dims::scalar(), vec![Complex::I])).class_name(), "double");
+        assert_eq!(
+            Value::Complex(ComplexArray::from_column_major(
+                Dims::scalar(),
+                vec![Complex::I]
+            ))
+            .class_name(),
+            "double"
+        );
         assert_eq!(Value::logical_scalar(true).class_name(), "logical");
         assert_eq!(Value::Char(CharArray::row("ab")).class_name(), "char");
         let int = Value::Int(IntArray::from_column_major_saturating(
@@ -268,7 +289,10 @@ mod tests {
         assert_eq!(Value::logical_scalar(true).as_f64(), Some(1.0));
         assert_eq!(Value::logical_scalar(false).as_bool(), Some(false));
         assert_eq!(Value::scalar(0.0).as_bool(), Some(false));
-        assert_eq!(Value::scalar(2.0).as_complex(), Some(Complex::new(2.0, 0.0)));
+        assert_eq!(
+            Value::scalar(2.0).as_complex(),
+            Some(Complex::new(2.0, 0.0))
+        );
         assert_eq!(Value::char_scalar(b'a' as u16).as_char(), Some('a'));
     }
 

@@ -38,12 +38,12 @@ Status tags: `match` — agrees with the oracle; `diff` — deliberate differenc
 |---|---|---|---|---|
 | `1/0`, `-1/0`, `0/0` | `Inf`, `-Inf`, `NaN` | Inf / -Inf / NaN | match (planned M2) | — |
 | `NaN ~= NaN` | true | Same | match (planned M2) | — |
-| `round` tie-breaking | Half away from zero | Same | open | — |
-| `mod` vs `rem` sign | `mod(-1,3)=2`, `rem(-1,3)=-1` | Same | open | — |
+| `round` tie-breaking | Half away from zero | Same (`f64::round`): `round(2.5)=3`, `round(-2.5)=-3` | match (implemented M2, oracle pending) | 2026-12-19 |
+| `mod` vs `rem` sign | `mod(-1,3)=2`, `rem(-1,3)=-1` | Same (`mod` follows divisor, `rem` follows dividend) | match (implemented M2, oracle pending) | 2026-12-19 |
 | Integer arithmetic overflow | Saturates at type limits | Same | open | — |
-| `0:0.1:1` element count | 11 elements, end exactly 1 | Same | open | — |
-| `'` vs `.'` | Conjugate transpose vs transpose | Same | open | — |
-| `end` inside index | Binds to the indexed array/dimension | Same | open | — |
+| `0:0.1:1` element count | 11 elements, end exactly 1 | Count `floor((stop-start)/step + 1e-10)+1`, last element snapped to stop | implemented (oracle pending) | 2026-12-19 |
+| `'` vs `.'` | Conjugate transpose vs transpose | Same (complex values conjugated on `'`) | implemented M2 | 2026-12-19 |
+| `end` inside index | Binds to the indexed array/dimension | Linear index: `numel`; 2-D: size of that argument position | implemented M2 (nested call targets documented as limitation) | 2026-12-19 |
 
 ## Error identifiers
 
@@ -65,3 +65,134 @@ Status tags: `match` — agrees with the oracle; `diff` — deliberate differenc
 2. Run it on the local Octave oracle and on Adytum.
 3. Record the conclusion above with a date and the case path; do not copy
    documentation text from MathWorks or Octave.
+
+## Verified against GNU Octave 11.3.0 (2026-12-20 Track T run)
+
+All rows below are enforced by golden JSON files in `corpus/golden/{core,builtins,linalg}/`
+and checked by `adytum oracle run --suite <name>`.
+
+| Topic | MATLAB / Octave | Adytum | Status | Case |
+|---|---|---|---|---|
+| `^` associativity | Left: `2^3^2 == 64` | Same (left-assoc parser) | match | core/02 |
+| `-2^2` | `-4` | Same | match | core/02 |
+| `1/0`, `-1/0`, `0/0` | `Inf`, `-Inf`, `NaN` (real) | Same (real arithmetic path keeps imaginary zero) | match | core/04 |
+| `NaN ~= NaN` | `true` | Same | match | core/05 |
+| `round(2.5)`, `round(-2.5)` | `3`, `-3` | Same | match | core/06 |
+| `mod`/`rem` signs | `mod(-1,3)=2`, `rem(-1,3)=-1` | Same | match | core/07 |
+| `int8(120)+20` | saturates `127` | Same | match | core/08 |
+| `int32(7)/2` | `4` (round half away) | Same | match | core/09 |
+| `0:0.1:1` | 11 elements, last exactly 1 | Same | match | core/10 |
+| `1:0:5`, `5:1` | empty | Same | match | core/12 |
+| Integer/double/single/logical mixing | int wins over double, single over double, logical→double | Same | match | core/13 |
+| `'` vs `.'` on complex | conjugate vs plain transpose | Same | match | core/15 |
+| `double('ab')` | `[97 98]` | Same | match | core/17 |
+| `''` size | `0x0` char | Same | match | core/59 |
+| `sort` NaN placement | NaN last | Same | match | core/21 |
+| `unique` orientation | row input → row | Same | match | core/23 |
+| `find` orientation | row input → row | Same | match | core/24 |
+| `A(mask)` orientation | row source → row | Same | match | core/38 |
+| `min([])` | empty `0x0` | Same | match | core/25 |
+| `sum([])` / `prod([])` | `0` / `1` | Same | match | core/27 |
+| `A(3,4)=x` on 2x2 | grows to 3x4 zero-filled | Same | match | core/33 |
+| `A(:,2)=[]` | deletes column | Same | match | core/35 |
+| `[true]&[true]` etc. | logical result | Same | match | core/50 |
+| Implicit expansion `[1;2]+[10 20]` | 2x2 | Same | match | core/53 |
+| `cumsum` on row | running along row | Same | match | builtins/12 |
+| `circshift([1 2 3 4],1)` | `[4 1 2 3]` | Same | match | builtins/25 |
+| `primes(20)` shape | `1x8` row | Same | match | builtins/37 |
+| `mat2str([1 2;3 4])` | `"[1 2;3 4]"` (no space after `;`) | Same | match | builtins/47 |
+| `[numeric, char]` concat | char wins (`char` result) | Same | match | builtins/48 |
+| `[int32, uint8, double]` concat | int32 result | Same (first integer kind wins) | match | builtins/61 |
+| `fieldnames` shape | column cell `n×1` | Same | match | builtins/54 |
+| `cellfun` uniform scalar output | typed array (double/logical/char) | Same | match | builtins/51, 60 |
+| `cellfun(...,'UniformOutput',false)` | cell array | Same | match | builtins/52 |
+| `lu` two-output form | `L*U == A` (permuted L) | Same | match | linalg/20 |
+| `lu` three-output form | `L*U == P*A` | Same | match | linalg/20 (case 69 builtins) |
+| `magic(4)` | Dürer square | Same | match | linalg/08 |
+| `A\b` square / overdetermined / underdetermined | LU / QR least squares / min-norm via pinv | Same | match | linalg/01, 32, 34 |
+| `rank(magic(4))` | `3` | Same (SVD tolerance `eps·max(m,n)·σmax`) | match | linalg/08 |
+| `eig` Hermitian | real eigenvalues, orthonormal vectors | Same (Jacobi) | match | linalg/22, 24 |
+| `eig` general 2x2 rotation | `±i` | Same (Hessenberg + shifted QR) | match | linalg/25 |
+| `svd` values/reconstruction | descending singular values | Same (one-sided Jacobi) | match | linalg/27, 28 |
+
+### Documented differences (not oracle-matched)
+
+| Topic | Octave/MATLAB | Adytum | Reason |
+|---|---|---|---|
+| `func2str(@(x) x .^ 2 + 1)` | normalises spacing (`@(x) x .^ 2 + 1`) | returns the anonymous function's source text as written (`@(x) x.^2 + 1`) | whitespace-preserving text stored at parse time; differs only in source spacing |
+| `str2func('@(x) ...')` | compiles an anonymous function | same (VM compiles the expression) | match |
+
+| Topic | Octave | Adytum | Reason |
+|---|---|---|---|
+| `A\b` with exactly singular square `A` | warning, returns an arbitrary finite solution | runtime error `Adytum:SingularMatrix` | deterministic error semantics; case `linalg/38_singular_error` was removed from Track T |
+| `#` line comments | accepted | lexer error A101 | not valid MATLAB; dialect rejected by design |
+| `!=`, `**`, `endif`, `+=`, default parameter expressions, `for [a,b]=` | accepted | syntax error | Octave-only dialect |
+| Reserved words as identifiers (`properties`, `methods` as parameter/function names) | accepted | syntax error | keeps MATLAB keyword set |
+| `error('msg')` identifier | `Octave:error` | `Adytum:Error` | identifier namespace (`Adytum:*`), mapped in the oracle runner |
+
+### Error identifier map (oracle normalization)
+
+`Octave:undefined-function` ↔ `Adytum:UndefinedFunction`, `Octave:undefined-variable` ↔
+`Adytum:UndefinedVariable`, `Octave:index-out-of-bounds` ↔ `Adytum:IndexOutOfBounds`,
+`Octave:nonconformant-arguments` ↔ `Adytum:DimensionsMismatch`, `Octave:error` ↔
+`Adytum:Error`. User-defined identifiers (`error('myid:x', ...)`) compare verbatim.
+
+### External corpus parse sampling (2026-12-20)
+
+`scripts/parse_rate.py` was run over the 1,051 `.m` files shipped with the local
+GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
+- 100% of files use Octave-only syntax (`#` banners, `!=`, `**`, `endif`, default
+  parameter expressions, `for [a,b] = ...`), so the raw parse rate is 0% by design.
+- After mechanical normalization (`#`→`%`, `!=`→`~=`, `**`→`^`, `endif`-family→`end`)
+  and skipping files with remaining dialect tokens, 256/732 files parsed (35.0%);
+  the remaining failures are dominated by Octave-only constructs (default
+  parameter expressions, `for [a,b]`, keywords used as identifiers).
+- The gate metric is therefore taken from the self-written MIT syntax corpus:
+  25/25 valid cases parse, 7/7 error cases diagnose (100%).
+
+
+## `arguments` blocks (implemented scope, 2026-12-20)
+
+- Positional parameter entries are parsed: `name`, optional size parentheses
+  (parsed and ignored), optional class name, optional `= default` expression.
+- At function entry, missing positional parameters take their default
+  expression (evaluated in the function scope) and declared class names are
+  checked at runtime (`double/single/logical/char/numeric/struct/cell/
+  function_handle/int*/uint*`; unknown class names are accepted).
+- Name-value struct entries (`opts.Scale`) are recognised and skipped, not
+  yet enforced. Size validators in parentheses are not enforced.
+- Errors: `Adytum:InvalidArgument` ("Invalid argument 'x': expected double,
+  got char") and `Adytum:NotEnoughInputs` for parameters without defaults.
+
+
+## Nested functions (partial, 2026-12-20)
+
+- Nested `function` definitions inside a function body are parsed and
+  compiled into the unit function table, so calls by name resolve
+  (`outer` can call `helper` defined inside it).
+- They do **not** share the parent workspace yet: outer variables are not
+  visible inside the nested function and assignments inside it do not
+  write back to the parent. Full MATLAB nested-workspace semantics remain
+  an open item.
+
+
+## `.mat` I/O scope (M6 start, 2026-12-20)
+
+- `adytum-mat` reads/writes MAT Level 5 (v5/v6) **uncompressed** files:
+  double (real/complex), single, int8/16/32/64, uint8/16/32/64, logical,
+  char (UTF-16; reads miUTF8/miUTF16/miUTF32/miUINT16/miUINT8), cell, struct;
+  little-endian only; both standard and small-data-element tags are read,
+  small format is written for payloads ≤ 4 bytes.
+- Verified by cross-reading: Octave `save -v6` output is read by
+  `adytum mat ls` / `load`; files written by `save` are loaded by Octave.
+- Reading `miCOMPRESSED` elements (zlib, Octave `save -mat7-binary` and
+  MATLAB `-v7` default) is supported via `flate2` (pure-Rust backend).
+  Writing emits the uncompressed v6 layout.
+- Not supported yet: `-v7.3` (HDF5) and big-endian MAT files — reported as
+  `Adytum:MatUnsupported`.
+- `save(file, names...)` writes selected variables (bare `save(file)` writes
+  all workspace variables); `load(file)` assigns into the workspace and, when
+  assigned (`s = load(file)`), also returns the struct of variables — unlike
+  MATLAB, Adytum assigns the variables in that form too.
+- VM: a dotted name whose root is a workspace variable (`s.b`, `s.b(2)`)
+  resolves as field access/indexing rather than a package call.

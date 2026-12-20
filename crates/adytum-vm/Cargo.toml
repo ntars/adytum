@@ -10,6 +10,14 @@ authors.workspace = true
 
 [dependencies]
 adytum-core.workspace = true
+adytum-ir.workspace = true
+adytum-builtins.workspace = true
+adytum-linalg.workspace = true
+adytum-mat.workspace = true
+adytum-syntax.workspace = true
 
 [lints]
 workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+adytum-jit.workspace = true

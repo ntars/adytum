@@ -1,0 +1,25 @@
+[package]
+name = "adytum-jit"
+description = "Optional Cranelift JIT fast path for scalar straight-line Adytum bytecode (M5)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+adytum-core.workspace = true
+adytum-ir.workspace = true
+cranelift = "0.138"
+cranelift-jit = "0.138"
+cranelift-module = "0.138"
+cranelift-native = "0.138"
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "allow"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

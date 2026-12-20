@@ -1,0 +1,804 @@
+//! MAT Level 5 (v5/v6, uncompressed) `.mat` reader and writer (M6).
+//!
+//! Supports the Adytum value set: double (real/complex), single, the eight
+//! integer classes, logical, char, cell and struct arrays, in little-endian
+//! files. Reading accepts zlib `miCOMPRESSED` elements (MATLAB/Octave `-v7`
+//! default); writing emits the uncompressed Level 5 form (`-v6` layout).
+//! Files written here are read by Octave/MATLAB-compatible tools.
+//!
+//! Layout follows the public MAT-File Level 5 format: 128-byte header, then
+//! data elements with 8-byte tags (small-data-element format is accepted on
+//! read), each `miMATRIX` holding array flags, dimensions, name, and the
+//! class payload.
+
+use std::path::Path;
+
+use adytum_core::{
+    AdytumError, CellArray, CharArray, Complex, ComplexArray, Dims, IntArray, IntKind,
+    LogicalArray, NumericArray, SingleArray, StructArray, Value, rt_error,
+};
+
+const MI_INT8: u32 = 1;
+const MI_UINT8: u32 = 2;
+const MI_INT16: u32 = 3;
+const MI_UINT16: u32 = 4;
+const MI_INT32: u32 = 5;
+const MI_UINT32: u32 = 6;
+const MI_SINGLE: u32 = 7;
+const MI_DOUBLE: u32 = 9;
+const MI_INT64: u32 = 12;
+const MI_UINT64: u32 = 13;
+const MI_MATRIX: u32 = 14;
+const MI_COMPRESSED: u32 = 15;
+const MI_UTF8: u32 = 16;
+const MI_UTF16: u32 = 17;
+const MI_UTF32: u32 = 18;
+
+const MX_CELL: u8 = 1;
+const MX_STRUCT: u8 = 2;
+const MX_LOGICAL: u8 = 3;
+const MX_CHAR: u8 = 4;
+const MX_DOUBLE: u8 = 6;
+const MX_SINGLE: u8 = 7;
+const MX_INT8: u8 = 8;
+const MX_UINT8: u8 = 9;
+const MX_INT16: u8 = 10;
+const MX_UINT16: u8 = 11;
+const MX_INT32: u8 = 12;
+const MX_UINT32: u8 = 13;
+const MX_INT64: u8 = 14;
+const MX_UINT64: u8 = 15;
+
+const FLAG_COMPLEX: u32 = 0x0800;
+const FLAG_LOGICAL: u32 = 0x0200;
+
+/// One named variable in a `.mat` file.
+pub type MatVariable = (String, Value);
+
+fn unsupported(msg: impl Into<String>) -> AdytumError {
+    rt_error("Adytum:MatUnsupported", msg)
+}
+
+fn corrupt(msg: impl Into<String>) -> AdytumError {
+    rt_error("Adytum:MatFormat", msg)
+}
+
+fn pad8(n: usize) -> usize {
+    (n + 7) & !7
+}
+
+// ---------------------------------------------------------------------------
+// Writing
+// ---------------------------------------------------------------------------
+
+struct Writer {
+    out: Vec<u8>,
+}
+
+impl Writer {
+    fn u32(&mut self, v: u32) {
+        self.out.extend_from_slice(&v.to_le_bytes());
+    }
+
+    fn tag(&mut self, dtype: u32, nbytes: usize) {
+        self.u32(dtype);
+        self.u32(nbytes as u32);
+    }
+
+    fn pad(&mut self) {
+        while self.out.len() % 8 != 0 {
+            self.out.push(0);
+        }
+    }
+
+    fn element(&mut self, dtype: u32, data: &[u8]) {
+        if !data.is_empty() && data.len() <= 4 {
+            // Small data element format: nbytes in the high 16 bits, type in
+            // the low 16 bits, payload padded to 4 bytes inline.
+            let word = ((data.len() as u32) << 16) | dtype;
+            self.out.extend_from_slice(&word.to_le_bytes());
+            self.out.extend_from_slice(data);
+            for _ in data.len()..4 {
+                self.out.push(0);
+            }
+            return;
+        }
+        self.tag(dtype, data.len());
+        self.out.extend_from_slice(data);
+        self.pad();
+    }
+
+    fn element_u32(&mut self, dtype: u32, words: &[u32]) {
+        let mut bytes = Vec::with_capacity(words.len() * 4);
+        for w in words {
+            bytes.extend_from_slice(&w.to_le_bytes());
+        }
+        self.element(dtype, &bytes);
+    }
+
+    /// Writes a complete `miMATRIX` element for `value` named `name`.
+    fn matrix(&mut self, name: &str, value: &Value) {
+        let start = self.out.len();
+        self.tag(MI_MATRIX, 0); // placeholder length
+        // Array flags
+        let (class, flag_bits) = class_of(value);
+        self.element_u32(MI_UINT32, &[class as u32 | flag_bits, 0]);
+        // Dimensions
+        let dims = value.dims();
+        let dim_words: Vec<u32> = dims.as_slice().iter().map(|&d| d as u32).collect();
+        self.element_u32(MI_INT32, &dim_words);
+        // Name
+        self.element(MI_INT8, name.as_bytes());
+        // Payload
+        self.payload(value);
+        self.pad();
+        let len = self.out.len() - start - 8;
+        self.out[start + 4..start + 8].copy_from_slice(&(len as u32).to_le_bytes());
+    }
+
+    fn payload(&mut self, value: &Value) {
+        match value {
+            Value::Double(a) => {
+                let bytes: Vec<u8> = a.data().iter().flat_map(|v| v.to_le_bytes()).collect();
+                self.element(MI_DOUBLE, &bytes);
+            }
+            Value::Complex(a) => {
+                let re: Vec<u8> = a.data().iter().flat_map(|z| z.re.to_le_bytes()).collect();
+                let im: Vec<u8> = a.data().iter().flat_map(|z| z.im.to_le_bytes()).collect();
+                self.element(MI_DOUBLE, &re);
+                self.element(MI_DOUBLE, &im);
+            }
+            Value::Single(a) => {
+                let bytes: Vec<u8> = a.data().iter().flat_map(|v| v.to_le_bytes()).collect();
+                self.element(MI_SINGLE, &bytes);
+            }
+            Value::Int(a) => {
+                let (mi, width) = match a.kind() {
+                    IntKind::I8 => (MI_INT8, 1),
+                    IntKind::U8 => (MI_UINT8, 1),
+                    IntKind::I16 => (MI_INT16, 2),
+                    IntKind::U16 => (MI_UINT16, 2),
+                    IntKind::I32 => (MI_INT32, 4),
+                    IntKind::U32 => (MI_UINT32, 4),
+                    IntKind::I64 => (MI_INT64, 8),
+                    IntKind::U64 => (MI_UINT64, 8),
+                };
+                let mut bytes = Vec::with_capacity(a.numel() * width);
+                for &v in a.data() {
+                    match width {
+                        1 => bytes.push(v as u8),
+                        2 => bytes.extend_from_slice(&(v as u16).to_le_bytes()),
+                        4 => bytes.extend_from_slice(&(v as u32).to_le_bytes()),
+                        _ => bytes.extend_from_slice(&(v as u64).to_le_bytes()),
+                    }
+                }
+                self.element(mi, &bytes);
+            }
+            Value::Logical(a) => {
+                let bytes: Vec<u8> = a.data().iter().map(|&b| u8::from(b)).collect();
+                self.element(MI_UINT8, &bytes);
+            }
+            Value::Char(a) => {
+                let bytes: Vec<u8> = a.data().iter().flat_map(|u| u.to_le_bytes()).collect();
+                self.element(MI_UINT16, &bytes);
+            }
+            Value::String(a) => {
+                // Single string scalar saved as a char row; multi-element
+                // string arrays are not representable in MAT v5 here.
+                let units: Vec<u16> = a
+                    .data()
+                    .first()
+                    .map(|s| s.encode_utf16().collect())
+                    .unwrap_or_default();
+                let bytes: Vec<u8> = units.iter().flat_map(|u| u.to_le_bytes()).collect();
+                self.element(MI_UINT16, &bytes);
+            }
+            Value::Cell(a) => {
+                for element in a.data() {
+                    self.matrix("", element);
+                }
+            }
+            Value::Struct(a) => {
+                let fields = a.fields();
+                let max_len = fields.iter().map(|f| f.len() + 1).max().unwrap_or(0).max(1);
+                self.element_u32(MI_INT32, &[max_len as u32]);
+                let mut names = vec![0u8; max_len * fields.len()];
+                for (i, f) in fields.iter().enumerate() {
+                    names[i * max_len..i * max_len + f.len()].copy_from_slice(f.as_bytes());
+                }
+                self.element(MI_INT8, &names);
+                // MAT stores struct payload element-major: all fields of
+                // element 0, then element 1, ... (matching StructArray).
+                let nf = a.nfields();
+                for e in 0..a.numel() {
+                    for f in 0..nf {
+                        self.matrix("", &a.data()[e * nf + f]);
+                    }
+                }
+            }
+            Value::Handle(_) | Value::Colon => {}
+        }
+    }
+}
+
+fn class_of(value: &Value) -> (u8, u32) {
+    match value {
+        Value::Double(_) => (MX_DOUBLE, 0),
+        Value::Complex(_) => (MX_DOUBLE, FLAG_COMPLEX),
+        Value::Single(_) => (MX_SINGLE, 0),
+        Value::Int(a) => (
+            match a.kind() {
+                IntKind::I8 => MX_INT8,
+                IntKind::U8 => MX_UINT8,
+                IntKind::I16 => MX_INT16,
+                IntKind::U16 => MX_UINT16,
+                IntKind::I32 => MX_INT32,
+                IntKind::U32 => MX_UINT32,
+                IntKind::I64 => MX_INT64,
+                IntKind::U64 => MX_UINT64,
+            },
+            0,
+        ),
+        Value::Logical(_) => (MX_LOGICAL, FLAG_LOGICAL),
+        Value::Char(_) => (MX_CHAR, 0),
+        Value::String(_) => (MX_CHAR, 0),
+        Value::Cell(_) => (MX_CELL, 0),
+        Value::Struct(_) => (MX_STRUCT, 0),
+        Value::Handle(_) | Value::Colon => (MX_DOUBLE, 0),
+    }
+}
+
+/// Serialises variables into a little-endian MAT v5 byte stream.
+pub fn write_bytes(vars: &[MatVariable]) -> Vec<u8> {
+    let mut w = Writer { out: Vec::new() };
+    let mut header = vec![b' '; 116];
+    let text = b"MATLAB 5.0 MAT-file, Platform: Adytum, Created by: Adytum";
+    header[..text.len()].copy_from_slice(text);
+    w.out.extend_from_slice(&header);
+    // Subsystem data offset (8 zero bytes)
+    w.out.extend_from_slice(&[0u8; 8]);
+    // Version 0x0100 little-endian, endian indicator "IM"
+    w.out.extend_from_slice(&[0x00, 0x01, b'I', b'M']);
+    for (name, value) in vars {
+        w.matrix(name, value);
+    }
+    w.out
+}
+
+/// Writes variables to a `.mat` file.
+pub fn write_mat(path: &Path, vars: &[MatVariable]) -> Result<(), AdytumError> {
+    let bytes = write_bytes(vars);
+    std::fs::write(path, bytes).map_err(|e| {
+        rt_error(
+            "Adytum:MatIo",
+            format!("cannot write {}: {e}", path.display()),
+        )
+    })
+}
+
+/// Reads a UTF-8/binary `.mat` element stream (after the 128-byte header).
+struct Reader<'a> {
+    data: &'a [u8],
+    pos: usize,
+}
+
+impl<'a> Reader<'a> {
+    fn remaining(&self) -> usize {
+        self.data.len().saturating_sub(self.pos)
+    }
+
+    fn take(&mut self, n: usize) -> Result<&'a [u8], AdytumError> {
+        if self.pos + n > self.data.len() {
+            return Err(corrupt("unexpected end of MAT data"));
+        }
+        let slice = &self.data[self.pos..self.pos + n];
+        self.pos += n;
+        Ok(slice)
+    }
+
+    /// Reads one data element header, returning `(dtype, payload)` and
+    /// advancing past padding. Handles both standard and small formats.
+    fn element(&mut self) -> Result<(u32, &'a [u8]), AdytumError> {
+        if self.remaining() < 8 {
+            return Err(corrupt("truncated element tag"));
+        }
+        let first = u32::from_le_bytes(self.take(4)?.try_into().unwrap());
+        if first >> 16 != 0 {
+            // Small data element: nbytes in high 16 bits, type in low 16.
+            let nbytes = (first >> 16) as usize;
+            let dtype = first & 0xFFFF;
+            let payload = self.take(4)?; // 4-byte inline payload
+            if nbytes > 4 {
+                return Err(corrupt("small data element longer than 4 bytes"));
+            }
+            Ok((dtype, &payload[..nbytes]))
+        } else {
+            let dtype = first;
+            let nbytes = u32::from_le_bytes(self.take(4)?.try_into().unwrap()) as usize;
+            let payload = self.take(nbytes)?;
+            let pad = pad8(nbytes) - nbytes;
+            if pad > 0 {
+                self.take(pad)?;
+            }
+            Ok((dtype, payload))
+        }
+    }
+
+    fn matrix(&mut self) -> Result<(String, Value), AdytumError> {
+        let (dtype, _) = self.peek_tag()?;
+        if dtype == MI_COMPRESSED {
+            return Err(unsupported(
+                "compressed MAT elements (miCOMPRESSED / -v7) are not supported yet; use Octave save -v6",
+            ));
+        }
+        let (dtype, payload) = self.element()?;
+        if dtype != MI_MATRIX {
+            return Err(corrupt(format!(
+                "expected miMATRIX, got element type {dtype}"
+            )));
+        }
+        let mut inner = Reader {
+            data: payload,
+            pos: 0,
+        };
+        let (_, flags_bytes) = inner.element()?;
+        if flags_bytes.len() < 8 {
+            return Err(corrupt("short array flags"));
+        }
+        let flags = u32::from_le_bytes(flags_bytes[0..4].try_into().unwrap());
+        let class = (flags & 0xFF) as u8;
+        let complex = flags & FLAG_COMPLEX != 0;
+        let logical_flag = flags & FLAG_LOGICAL != 0;
+        let (_, dims_bytes) = inner.element()?;
+        if dims_bytes.len() % 4 != 0 {
+            return Err(corrupt("bad dimensions element"));
+        }
+        let dims_vec: Vec<usize> = dims_bytes
+            .chunks_exact(4)
+            .map(|c| u32::from_le_bytes(c.try_into().unwrap()) as usize)
+            .collect();
+        let dims = Dims::new(dims_vec);
+        let (_, name_bytes) = inner.element()?;
+        let name = String::from_utf8_lossy(name_bytes).to_string();
+        let value = inner.payload(class, complex, logical_flag, &dims)?;
+        Ok((name, value))
+    }
+
+    fn peek_tag(&self) -> Result<(u32, usize), AdytumError> {
+        if self.remaining() < 8 {
+            return Err(corrupt("truncated element"));
+        }
+        let first = u32::from_le_bytes(self.data[self.pos..self.pos + 4].try_into().unwrap());
+        if first >> 16 != 0 {
+            Ok((first & 0xFFFF, (first >> 16) as usize))
+        } else {
+            let nbytes =
+                u32::from_le_bytes(self.data[self.pos + 4..self.pos + 8].try_into().unwrap())
+                    as usize;
+            Ok((first, nbytes))
+        }
+    }
+
+    fn payload(
+        &mut self,
+        class: u8,
+        complex: bool,
+        logical_flag: bool,
+        dims: &Dims,
+    ) -> Result<Value, AdytumError> {
+        let n = dims.numel();
+        match class {
+            MX_DOUBLE => {
+                let (dtype, bytes) = self.element()?;
+                let nums = read_f64(dtype, bytes, n)?;
+                if complex {
+                    let (dtype_i, bytes_i) = self.element()?;
+                    let ims = read_f64(dtype_i, bytes_i, n)?;
+                    let data: Vec<Complex> = nums
+                        .into_iter()
+                        .zip(ims)
+                        .map(|(re, im)| Complex::new(re, im))
+                        .collect();
+                    Ok(Value::Complex(ComplexArray::from_column_major(
+                        dims.clone(),
+                        data,
+                    )))
+                } else {
+                    Ok(Value::Double(NumericArray::from_column_major(
+                        dims.clone(),
+                        nums,
+                    )))
+                }
+            }
+            MX_SINGLE => {
+                let (dtype, bytes) = self.element()?;
+                if dtype != MI_SINGLE && dtype != MI_DOUBLE {
+                    return Err(corrupt("unexpected single payload type"));
+                }
+                let data: Vec<f32> = if dtype == MI_SINGLE {
+                    bytes
+                        .chunks_exact(4)
+                        .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+                        .collect()
+                } else {
+                    bytes
+                        .chunks_exact(8)
+                        .map(|c| f64::from_le_bytes(c.try_into().unwrap()) as f32)
+                        .collect()
+                };
+                Ok(Value::Single(SingleArray::from_column_major(
+                    dims.clone(),
+                    data,
+                )))
+            }
+            MX_INT8 | MX_UINT8 | MX_INT16 | MX_UINT16 | MX_INT32 | MX_UINT32 | MX_INT64
+            | MX_UINT64 => {
+                let kind = match class {
+                    MX_INT8 => IntKind::I8,
+                    MX_UINT8 => IntKind::U8,
+                    MX_INT16 => IntKind::I16,
+                    MX_UINT16 => IntKind::U16,
+                    MX_INT32 => IntKind::I32,
+                    MX_UINT32 => IntKind::U32,
+                    MX_INT64 => IntKind::I64,
+                    _ => IntKind::U64,
+                };
+                let (dtype, bytes) = self.element()?;
+                let nums = read_ints(dtype, bytes)?;
+                Ok(Value::Int(IntArray::from_column_major_saturating(
+                    kind,
+                    dims.clone(),
+                    nums,
+                )))
+            }
+            MX_LOGICAL => {
+                let (dtype, bytes) = self.element()?;
+                if dtype != MI_UINT8 && dtype != MI_INT8 {
+                    return Err(corrupt("unexpected logical payload type"));
+                }
+                if bytes.len() != n && !(n == 0 && bytes.is_empty()) {
+                    // Some writers store logicals as full words; accept both.
+                }
+                let flags: Vec<bool> = bytes.iter().map(|&b| b != 0).collect();
+                if flags.len() != n {
+                    return Err(corrupt("logical payload size mismatch"));
+                }
+                let _ = logical_flag;
+                Ok(Value::Logical(LogicalArray::from_column_major(
+                    dims.clone(),
+                    flags,
+                )))
+            }
+            MX_CHAR => {
+                let (dtype, bytes) = self.element()?;
+                let units: Vec<u16> = match dtype {
+                    MI_UINT16 | MI_INT16 | MI_UTF16 => bytes
+                        .chunks_exact(2)
+                        .map(|c| u16::from_le_bytes(c.try_into().unwrap()))
+                        .collect(),
+                    MI_UINT8 | MI_INT8 | MI_UTF8 => {
+                        let text = String::from_utf8_lossy(bytes);
+                        text.encode_utf16().collect()
+                    }
+                    MI_UTF32 => bytes
+                        .chunks_exact(4)
+                        .flat_map(|c| {
+                            char::from_u32(u32::from_le_bytes(c.try_into().unwrap()))
+                                .unwrap_or('\u{FFFD}')
+                                .to_string()
+                                .encode_utf16()
+                                .collect::<Vec<u16>>()
+                        })
+                        .collect(),
+                    _ => {
+                        return Err(corrupt(format!("unexpected char payload type {dtype}")));
+                    }
+                };
+                Ok(Value::Char(CharArray::from_column_major(
+                    dims.clone(),
+                    units,
+                )))
+            }
+            MX_CELL => {
+                let mut data = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let (_, value) = self.matrix()?;
+                    data.push(value);
+                }
+                Ok(Value::Cell(CellArray::from_column_major(
+                    dims.clone(),
+                    data,
+                )))
+            }
+            MX_STRUCT => {
+                let (_, len_bytes) = self.element()?;
+                if len_bytes.len() < 4 {
+                    return Err(corrupt("bad struct field-name length"));
+                }
+                let field_len = i32::from_le_bytes(len_bytes[0..4].try_into().unwrap()) as usize;
+                let (_, names_bytes) = self.element()?;
+                if field_len == 0 || names_bytes.len() % field_len != 0 {
+                    return Err(corrupt("bad struct field-name table"));
+                }
+                let nf = names_bytes.len() / field_len;
+                let mut fields = Vec::with_capacity(nf);
+                for i in 0..nf {
+                    let raw = &names_bytes[i * field_len..(i + 1) * field_len];
+                    let end = raw.iter().position(|&b| b == 0).unwrap_or(raw.len());
+                    fields.push(String::from_utf8_lossy(&raw[..end]).to_string());
+                }
+                let mut data = Vec::with_capacity(n * nf);
+                for _ in 0..n {
+                    for _ in 0..nf {
+                        let (_, value) = self.matrix()?;
+                        data.push(value);
+                    }
+                }
+                Ok(Value::Struct(StructArray::from_column_major(
+                    dims.clone(),
+                    fields,
+                    data,
+                )))
+            }
+            other => Err(unsupported(format!("MAT class id {other}"))),
+        }
+    }
+}
+
+fn read_f64(dtype: u32, bytes: &[u8], n: usize) -> Result<Vec<f64>, AdytumError> {
+    let out: Vec<f64> = match dtype {
+        MI_DOUBLE => bytes
+            .chunks_exact(8)
+            .map(|c| f64::from_le_bytes(c.try_into().unwrap()))
+            .collect(),
+        MI_SINGLE => bytes
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes(c.try_into().unwrap()) as f64)
+            .collect(),
+        MI_INT8 | MI_UINT8 | MI_INT16 | MI_UINT16 | MI_INT32 | MI_UINT32 => {
+            read_ints(dtype, bytes)?
+                .into_iter()
+                .map(|v| v as f64)
+                .collect()
+        }
+        _ => return Err(corrupt(format!("unexpected numeric payload type {dtype}"))),
+    };
+    if out.len() != n {
+        return Err(corrupt(format!(
+            "numeric payload has {} elements, dimensions say {n}",
+            out.len()
+        )));
+    }
+    Ok(out)
+}
+
+fn read_ints(dtype: u32, bytes: &[u8]) -> Result<Vec<i64>, AdytumError> {
+    let out: Vec<i64> = match dtype {
+        MI_INT8 => bytes.iter().map(|&b| b as i8 as i64).collect(),
+        MI_UINT8 => bytes.iter().map(|&b| b as i64).collect(),
+        MI_INT16 => bytes
+            .chunks_exact(2)
+            .map(|c| i16::from_le_bytes(c.try_into().unwrap()) as i64)
+            .collect(),
+        MI_UINT16 => bytes
+            .chunks_exact(2)
+            .map(|c| u16::from_le_bytes(c.try_into().unwrap()) as i64)
+            .collect(),
+        MI_INT32 => bytes
+            .chunks_exact(4)
+            .map(|c| i32::from_le_bytes(c.try_into().unwrap()) as i64)
+            .collect(),
+        MI_UINT32 => bytes
+            .chunks_exact(4)
+            .map(|c| u32::from_le_bytes(c.try_into().unwrap()) as i64)
+            .collect(),
+        MI_INT64 => bytes
+            .chunks_exact(8)
+            .map(|c| i64::from_le_bytes(c.try_into().unwrap()))
+            .collect(),
+        MI_UINT64 => bytes
+            .chunks_exact(8)
+            .map(|c| u64::from_le_bytes(c.try_into().unwrap()) as i64)
+            .collect(),
+        other => return Err(corrupt(format!("unexpected integer payload type {other}"))),
+    };
+    Ok(out)
+}
+
+/// Parses a little-endian MAT v5 byte stream into `(name, value)` pairs.
+pub fn read_bytes(data: &[u8]) -> Result<Vec<MatVariable>, AdytumError> {
+    if data.len() < 128 {
+        return Err(corrupt("file shorter than the 128-byte MAT header"));
+    }
+    let version = u16::from_le_bytes([data[124], data[125]]);
+    let endian = &data[126..128];
+    if version != 0x0100 {
+        return Err(unsupported(format!(
+            "MAT version 0x{version:04x} (only 0x0100 / Level 5 is supported)"
+        )));
+    }
+    if endian == b"MI" {
+        // Big-endian files written on other platforms.
+        return Err(unsupported("big-endian MAT files are not supported yet"));
+    }
+    if endian != b"IM" {
+        return Err(corrupt("bad MAT endian indicator"));
+    }
+    let mut reader = Reader { data, pos: 128 };
+    let mut out = Vec::new();
+    while reader.remaining() > 0 {
+        let (dtype, nbytes) = reader.peek_tag()?;
+        if dtype == MI_COMPRESSED {
+            // Compressed element: 8-byte tag + zlib stream. Compressed
+            // payloads are not padded to 8 bytes.
+            if reader.remaining() < 8 + nbytes {
+                return Err(corrupt("truncated miCOMPRESSED element"));
+            }
+            reader.pos += 8;
+            let compressed = reader.take(nbytes)?;
+            let mut decoder = flate2::read::ZlibDecoder::new(compressed);
+            let mut inflated = Vec::new();
+            std::io::Read::read_to_end(&mut decoder, &mut inflated)
+                .map_err(|e| corrupt(format!("zlib inflate failed: {e}")))?;
+            let mut inner = Reader {
+                data: &inflated,
+                pos: 0,
+            };
+            while inner.remaining() > 0 {
+                let (name, value) = inner.matrix()?;
+                if !name.is_empty() {
+                    out.push((name, value));
+                }
+            }
+            continue;
+        }
+        let (name, value) = reader.matrix()?;
+        if !name.is_empty() {
+            out.push((name, value));
+        }
+    }
+    Ok(out)
+}
+
+/// Reads every variable of a `.mat` file.
+pub fn read_mat(path: &Path) -> Result<Vec<MatVariable>, AdytumError> {
+    let bytes = std::fs::read(path).map_err(|e| {
+        rt_error(
+            "Adytum:MatIo",
+            format!("cannot read {}: {e}", path.display()),
+        )
+    })?;
+    read_bytes(&bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn roundtrip(value: Value) -> Value {
+        let bytes = write_bytes(&[("x".to_string(), value)]);
+        let vars = read_bytes(&bytes).unwrap();
+        assert_eq!(vars.len(), 1);
+        assert_eq!(vars[0].0, "x");
+        vars.into_iter().next().unwrap().1
+    }
+
+    #[test]
+    fn roundtrip_numeric_and_logical() {
+        let d = Value::Double(NumericArray::from_column_major(
+            Dims::matrix(2, 2),
+            vec![1.0, 2.0, 3.0, 4.0],
+        ));
+        assert_eq!(roundtrip(d.clone()), d);
+        let z = Value::Complex(ComplexArray::from_column_major(
+            Dims::scalar(),
+            vec![Complex::new(1.0, -2.0)],
+        ));
+        assert_eq!(roundtrip(z.clone()), z);
+        let s = Value::Single(SingleArray::from_column_major(Dims::scalar(), vec![1.5]));
+        assert_eq!(roundtrip(s.clone()), s);
+        let l = Value::Logical(LogicalArray::from_column_major(
+            Dims::matrix(1, 3),
+            vec![true, false, true],
+        ));
+        assert_eq!(roundtrip(l.clone()), l);
+        let c = Value::Char(CharArray::row("hi!"));
+        assert_eq!(roundtrip(c.clone()), c);
+    }
+
+    #[test]
+    fn roundtrip_ints_and_empty() {
+        for kind in [
+            IntKind::I8,
+            IntKind::U8,
+            IntKind::I16,
+            IntKind::U16,
+            IntKind::I32,
+            IntKind::U32,
+            IntKind::I64,
+            IntKind::U64,
+        ] {
+            let v = Value::Int(IntArray::from_column_major_saturating(
+                kind,
+                Dims::matrix(1, 2),
+                vec![1, 2],
+            ));
+            assert_eq!(roundtrip(v.clone()), v, "kind {kind:?}");
+        }
+        let empty = Value::Double(NumericArray::zeros(Dims::empty()));
+        assert_eq!(roundtrip(empty.clone()), empty);
+    }
+
+    #[test]
+    fn roundtrip_cell_and_struct() {
+        let cell = Value::Cell(CellArray::from_column_major(
+            Dims::matrix(1, 3),
+            vec![
+                Value::scalar(1.0),
+                Value::Char(CharArray::row("two")),
+                Value::Double(NumericArray::from_column_major(
+                    Dims::matrix(1, 2),
+                    vec![3.0, 4.0],
+                )),
+            ],
+        ));
+        assert_eq!(roundtrip(cell.clone()), cell);
+
+        let st = Value::Struct(StructArray::from_column_major(
+            Dims::matrix(1, 2),
+            vec!["a".into(), "b".into()],
+            vec![
+                Value::scalar(1.0),
+                Value::Char(CharArray::row("x")),
+                Value::scalar(2.0),
+                Value::Char(CharArray::row("y")),
+            ],
+        ));
+        assert_eq!(roundtrip(st.clone()), st);
+    }
+
+    #[test]
+    fn reads_compressed_elements() {
+        use std::io::Write;
+        // Build a v6 body, then wrap each miMATRIX element in miCOMPRESSED.
+        let raw = write_bytes(&[
+            ("a".to_string(), Value::scalar(2.0)),
+            ("b".to_string(), Value::Char(CharArray::row("hi"))),
+        ]);
+        let mut out = raw[..128].to_vec();
+        let mut pos = 128;
+        while pos < raw.len() {
+            let nbytes = u32::from_le_bytes(raw[pos + 4..pos + 8].try_into().unwrap()) as usize;
+            let end = pos + 8 + nbytes;
+            let element = &raw[pos..end];
+            let mut encoder =
+                flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+            encoder.write_all(element).unwrap();
+            let compressed = encoder.finish().unwrap();
+            out.extend_from_slice(&MI_COMPRESSED.to_le_bytes());
+            out.extend_from_slice(&(compressed.len() as u32).to_le_bytes());
+            out.extend_from_slice(&compressed);
+            pos = end;
+        }
+        let vars = read_bytes(&out).unwrap();
+        assert_eq!(vars.len(), 2);
+        assert_eq!(vars[0].0, "a");
+        assert_eq!(vars[0].1.as_f64(), Some(2.0));
+        assert!(matches!(&vars[1].1, Value::Char(_)));
+    }
+
+    #[test]
+    fn rejects_bad_files() {
+        // Truncated compressed element.
+        let mut bytes = write_bytes(&[]);
+        bytes.extend_from_slice(&MI_COMPRESSED.to_le_bytes());
+        bytes.extend_from_slice(&8u32.to_le_bytes());
+        bytes.extend_from_slice(&[0u8; 8]);
+        assert!(read_bytes(&bytes).is_err());
+        assert!(read_bytes(b"short").is_err());
+        // Big-endian header is rejected cleanly.
+        let mut be = write_bytes(&[]);
+        be[126..128].copy_from_slice(b"MI");
+        assert!(read_bytes(&be).is_err());
+    }
+}

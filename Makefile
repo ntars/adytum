@@ -1,7 +1,7 @@
 # Adytum developer entry points. Every recipe is also run by CI.
 CARGO ?= cargo
 
-.PHONY: all fmt fmt-check lint test deny bench ci release clean
+.PHONY: all fmt fmt-check lint test deny bench capi-smoke ci release clean
 
 all: ci
 
@@ -23,7 +23,12 @@ deny:
 bench:
 	$(CARGO) run -q -p adytum-cli -- bench --suite smoke --json
 
-ci: fmt-check lint test deny bench
+capi-smoke:
+	$(CARGO) build --release -p adytum-capi
+	$(CC) examples/capi/smoke.c -Iinclude -Ltarget/release -ladytum -o target/capi_smoke -Wl,-rpath,$(CURDIR)/target/release
+	./target/capi_smoke
+
+ci: fmt-check lint test deny bench capi-smoke
 
 release:
 	$(CARGO) build --release --workspace

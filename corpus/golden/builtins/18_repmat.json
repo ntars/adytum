@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/builtins/18_repmat.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[2,4],"value":{"kind":"numeric","re":[1,1,2,2,1,1,2,2],"im":[0,0,0,0,0,0,0,0]}}

@@ -13,10 +13,10 @@ pub mod error;
 pub mod value;
 
 pub use arrays::{
-    CellArray, CharArray, ComplexArray, IntArray, IntKind, LogicalArray, NumericArray,
-    SingleArray, StructArray,
+    CellArray, CharArray, ComplexArray, IntArray, IntKind, LogicalArray, NumericArray, SingleArray,
+    StringArray, StructArray,
 };
 pub use complex::Complex;
 pub use dims::Dims;
-pub use error::{rt_error, AdytumError, MException};
-pub use value::{FunctionHandle, Promoted, Value};
+pub use error::{AdytumError, MException, rt_error};
+pub use value::{FunctionHandle, Promoted, Value, promote_binary};

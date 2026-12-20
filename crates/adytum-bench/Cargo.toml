@@ -13,7 +13,11 @@ adytum-core.workspace = true
 adytum-syntax.workspace = true
 adytum-vm.workspace = true
 adytum-linalg.workspace = true
+adytum-ir.workspace = true
 serde_json.workspace = true
 
 [lints]
 workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+adytum-jit.workspace = true

@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/core/65_cumsum.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[2,3],"value":{"kind":"numeric","re":[1,5,2,7,3,9],"im":[0,0,0,0,0,0]}}

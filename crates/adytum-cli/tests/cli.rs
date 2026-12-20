@@ -42,15 +42,87 @@ fn unknown_command_is_usage_error() {
 }
 
 #[test]
-fn unimplemented_command_exits_one_with_milestone() {
-    let output = adytum().args(["eval", "1 + 1"]).output().unwrap();
+fn oracle_missing_suite_is_usage_error() {
+    let output = adytum().args(["oracle", "run"]).output().unwrap();
+    assert_eq!(output.status.code(), Some(2));
+}
+
+#[test]
+fn oracle_runs_core_suite_against_goldens() {
+    let output = adytum()
+        .args(["oracle", "run", "--suite", "core", "--json"])
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("adytum.oracle/v1"), "stdout was: {stdout}");
+}
+
+#[test]
+fn eval_prints_answer() {
+    let output = adytum().args(["eval", "1 + 2"]).output().unwrap();
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("ans ="), "stdout was: {stdout}");
+    assert!(stdout.contains("3"), "stdout was: {stdout}");
+}
+
+#[test]
+fn eval_suppressed_output_is_empty() {
+    let output = adytum().args(["eval", "1 + 2;"]).output().unwrap();
+    assert!(output.status.success());
+    assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "");
+}
+
+#[test]
+fn eval_runtime_error_exits_one() {
+    let output = adytum()
+        .args(["eval", "unknown_fn_xyz()"])
+        .output()
+        .unwrap();
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("not available"), "stderr was: {stderr}");
-    assert!(
-        stderr.contains("M2"),
-        "stderr should name the milestone: {stderr}"
-    );
+    assert!(stderr.contains("UndefinedFunction"), "stderr was: {stderr}");
+}
+
+#[test]
+fn run_executes_a_script_file() {
+    let path = write_temp("run.m", "x = 2 + 2\nx\n");
+    let output = adytum()
+        .args(["run", path.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("4"), "stdout was: {stdout}");
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn run_missing_file_exits_one() {
+    let output = adytum()
+        .args(["run", "/nonexistent/nope.m"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+}
+
+#[test]
+fn repl_keeps_workspace_between_lines() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_adytum"))
+        .arg("repl")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    {
+        use std::io::Write;
+        let stdin = child.stdin.as_mut().unwrap();
+        write!(stdin, "x = 40\nx + 2\nquit\n").unwrap();
+    }
+    let output = child.wait_with_output().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("42"), "stdout was: {stdout}");
 }
 
 #[test]

@@ -83,23 +83,23 @@ Program {
                     kind: Binary {
                         op: Caret,
                         lhs: Expr {
-                            kind: Number(
-                                NumberLit {
-                                    raw: "2",
-                                    value: 2.0,
-                                    imaginary: false,
-                                    hex: false,
-                                },
-                            ),
-                            span: Span {
-                                start: 14,
-                                end: 15,
-                            },
-                        },
-                        rhs: Expr {
                             kind: Binary {
                                 op: Caret,
                                 lhs: Expr {
+                                    kind: Number(
+                                        NumberLit {
+                                            raw: "2",
+                                            value: 2.0,
+                                            imaginary: false,
+                                            hex: false,
+                                        },
+                                    ),
+                                    span: Span {
+                                        start: 14,
+                                        end: 15,
+                                    },
+                                },
+                                rhs: Expr {
                                     kind: Number(
                                         NumberLit {
                                             raw: "3",
@@ -113,23 +113,23 @@ Program {
                                         end: 17,
                                     },
                                 },
-                                rhs: Expr {
-                                    kind: Number(
-                                        NumberLit {
-                                            raw: "2",
-                                            value: 2.0,
-                                            imaginary: false,
-                                            hex: false,
-                                        },
-                                    ),
-                                    span: Span {
-                                        start: 18,
-                                        end: 19,
-                                    },
-                                },
                             },
                             span: Span {
-                                start: 16,
+                                start: 14,
+                                end: 17,
+                            },
+                        },
+                        rhs: Expr {
+                            kind: Number(
+                                NumberLit {
+                                    raw: "2",
+                                    value: 2.0,
+                                    imaginary: false,
+                                    hex: false,
+                                },
+                            ),
+                            span: Span {
+                                start: 18,
                                 end: 19,
                             },
                         },

@@ -345,7 +345,12 @@ impl<'a> Lexer<'a> {
         match result {
             Ok(content) => {
                 self.pos = end;
-                self.push(TokenKind::String(content), start, end);
+                let kind = if quote == b'"' {
+                    TokenKind::DqString(content)
+                } else {
+                    TokenKind::String(content)
+                };
+                self.push(kind, start, end);
             }
             Err(message) => {
                 self.pos = end;
@@ -676,7 +681,7 @@ mod tests {
         let tokens = kinds("\"a\"\"b\"");
         assert_eq!(
             tokens,
-            vec![TokenKind::String("a\"b".into()), TokenKind::Eof]
+            vec![TokenKind::DqString("a\"b".into()), TokenKind::Eof]
         );
     }
 

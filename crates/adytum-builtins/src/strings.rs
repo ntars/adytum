@@ -1,0 +1,461 @@
+//! MATLAB `string` class support (double-quoted literals, M6): construction,
+//! conversions and the common string-array functions.
+
+use adytum_core::{
+    AdytumError, CellArray, CharArray, Dims, LogicalArray, StringArray, Value, rt_error,
+};
+
+use crate::BuiltinResult;
+
+type R = Result<BuiltinResult, AdytumError>;
+
+fn one(value: Value) -> R {
+    Ok(BuiltinResult {
+        values: vec![value],
+        text: String::new(),
+    })
+}
+
+fn strings_of(value: &Value) -> Option<Vec<String>> {
+    match value {
+        Value::String(a) => Some(a.data().to_vec()),
+        Value::Char(a) => {
+            let rows = a.dims().rows();
+            let cols = a.dims().cols();
+            let units = a.data();
+            let mut out = Vec::with_capacity(rows);
+            for r in 0..rows {
+                let row: Vec<u16> = (0..cols).map(|c| units[r + c * rows]).collect();
+                out.push(String::from_utf16_lossy(&row));
+            }
+            Some(out)
+        }
+        _ => None,
+    }
+}
+
+fn dims_for(value: &Value) -> Dims {
+    value.dims()
+}
+
+fn string_arg(args: &[Value], idx: usize, name: &str) -> Result<Value, AdytumError> {
+    args.get(idx).cloned().ok_or_else(|| {
+        rt_error(
+            "Adytum:InvalidCall",
+            format!("{name}: missing argument {}", idx + 1),
+        )
+    })
+}
+
+/// Builds a StringArray with the dims of `like` from strings.
+fn string_array_like(like: &Value, data: Vec<String>) -> Value {
+    let dims = dims_for(like);
+    if dims.numel() == data.len() {
+        Value::String(StringArray::from_column_major(dims, data))
+    } else {
+        let n = data.len();
+        Value::String(StringArray::from_column_major(Dims::matrix(1, n), data))
+    }
+}
+
+fn elementwise_strings<F: Fn(&str, &str) -> String>(
+    a: &[String],
+    b: &[String],
+    f: F,
+) -> Result<Vec<String>, AdytumError> {
+    if a.len() == b.len() {
+        Ok(a.iter().zip(b).map(|(x, y)| f(x, y)).collect())
+    } else if b.len() == 1 {
+        Ok(a.iter().map(|x| f(x, &b[0])).collect())
+    } else if a.len() == 1 {
+        Ok(b.iter().map(|y| f(&a[0], y)).collect())
+    } else {
+        Err(rt_error(
+            "Adytum:DimensionsMismatch",
+            "string operands could not be broadcast",
+        ))
+    }
+}
+
+fn predicate_bool(name: &str, args: &[Value]) -> Result<BuiltinResult, AdytumError> {
+    let first = args.first().ok_or_else(|| {
+        rt_error(
+            "Adytum:InvalidCall",
+            format!("{name}: missing string argument"),
+        )
+    })?;
+    let second = args
+        .get(1)
+        .cloned()
+        .ok_or_else(|| rt_error("Adytum:InvalidCall", format!("{name}: missing pattern")))?;
+    let lhs = strings_of(first).ok_or_else(|| {
+        rt_error(
+            "Adytum:InvalidArgument",
+            format!("{name}: expected string or char"),
+        )
+    })?;
+    let rhs = strings_of(&second).ok_or_else(|| {
+        rt_error(
+            "Adytum:InvalidArgument",
+            format!("{name}: expected string or char"),
+        )
+    })?;
+    let flags: Vec<bool> = elementwise_strings(&lhs, &rhs, |a, b| {
+        let hit = match name {
+            "contains" => a.contains(b),
+            "startsWith" => a.starts_with(b),
+            _ => a.ends_with(b),
+        };
+        if hit { "1".into() } else { "0".into() }
+    })?
+    .into_iter()
+    .map(|s| s == "1")
+    .collect();
+    let dims = if flags.len() == first.numel() {
+        first.dims()
+    } else {
+        Dims::matrix(1, flags.len())
+    };
+    Ok(BuiltinResult {
+        values: vec![Value::Logical(LogicalArray::from_column_major(dims, flags))],
+        text: String::new(),
+    })
+}
+
+/// Dispatches the string-class builtins. Returns `None` for other names.
+pub fn dispatch(name: &str, args: &[Value]) -> Option<R> {
+    match name {
+        "string" => Some(string_ctor(args)),
+        "char" => Some(char_ctor(args)),
+        "isstring" => Some(one(Value::logical_scalar(matches!(
+            args.first(),
+            Some(Value::String(_))
+        )))),
+        "strlength" => Some(strlength(args)),
+        "contains" | "startsWith" | "endsWith" => Some(predicate_bool(name, args)),
+        "replace" => Some(replace_fn(args)),
+        "split" => Some(split_fn(args)),
+        "join" => Some(join_fn(args)),
+        "extractBetween" => Some(extract_between(args)),
+        _ => None,
+    }
+}
+
+fn string_ctor(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "string")?;
+    match &v {
+        Value::String(_) => one(v),
+        Value::Char(a) => {
+            let rows = a.dims().rows();
+            if rows <= 1 {
+                one(Value::String(StringArray::scalar(a.as_string())))
+            } else {
+                let data: Vec<String> = strings_of(&v).unwrap();
+                one(Value::String(StringArray::from_column_major(
+                    Dims::matrix(data.len(), 1),
+                    data,
+                )))
+            }
+        }
+        Value::Double(a) => {
+            let data: Vec<String> = a
+                .data()
+                .iter()
+                .map(|&x| {
+                    if x.fract() == 0.0 && x.abs() < 1e15 {
+                        format!("{}", x as i64)
+                    } else {
+                        format!("{x}")
+                    }
+                })
+                .collect();
+            one(string_array_like(&v, data))
+        }
+        _ => Err(rt_error(
+            "Adytum:InvalidArgument",
+            format!("string: cannot convert {} to string", v.class_name()),
+        )),
+    }
+}
+
+fn char_ctor(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "char")?;
+    match &v {
+        Value::Char(_) => one(v),
+        Value::String(a) => {
+            if a.numel() == 1 {
+                return one(Value::Char(CharArray::row(&a.data()[0])));
+            }
+            // String vector -> char matrix with one row per element.
+            let rows = a.data();
+            let max_len = rows
+                .iter()
+                .map(|s| s.encode_utf16().count())
+                .max()
+                .unwrap_or(0);
+            let nrows = rows.len();
+            if nrows == 0 {
+                return one(Value::Char(CharArray::row("")));
+            }
+            let mut units = vec![0u16; nrows * max_len];
+            for (r, text) in rows.iter().enumerate() {
+                let row: Vec<u16> = text.encode_utf16().collect();
+                units[r..r + row.len()].copy_from_slice(&row);
+            }
+            one(Value::Char(CharArray::from_column_major(
+                Dims::matrix(nrows, max_len),
+                units,
+            )))
+        }
+        Value::Double(a) => {
+            let units: Vec<u16> = a
+                .data()
+                .iter()
+                .map(|&x| {
+                    if x.is_finite() && x >= 0.0 {
+                        (x as u32).min(0xFFFF) as u16
+                    } else {
+                        0
+                    }
+                })
+                .collect();
+            let dims = a.dims().clone();
+            one(Value::Char(CharArray::from_column_major(dims, units)))
+        }
+        other => Err(rt_error(
+            "Adytum:InvalidArgument",
+            format!("char: cannot convert {} to char", other.class_name()),
+        )),
+    }
+}
+
+fn strlength(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "strlength")?;
+    let items: Vec<String> = match &v {
+        Value::Char(a) => vec![a.as_string()],
+        Value::String(a) => a.data().to_vec(),
+        Value::Cell(c) => c.data().iter().filter_map(strings_of).flatten().collect(),
+        _ => {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "strlength: expected string, char or cell",
+            ));
+        }
+    };
+    let lens: Vec<f64> = items
+        .iter()
+        .map(|s| s.encode_utf16().count() as f64)
+        .collect();
+    let value = match &v {
+        Value::Char(_) => Value::scalar(lens.first().copied().unwrap_or(0.0)),
+        Value::String(a) if a.numel() == lens.len() => Value::Double(
+            adytum_core::NumericArray::from_column_major(a.dims().clone(), lens),
+        ),
+        _ => {
+            let n = lens.len();
+            Value::Double(adytum_core::NumericArray::from_column_major(
+                Dims::matrix(n, 1),
+                lens,
+            ))
+        }
+    };
+    one(value)
+}
+
+fn replace_fn(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "replace")?;
+    let old = strings_of(&string_arg(args, 1, "replace")?)
+        .ok_or_else(|| rt_error("Adytum:InvalidArgument", "replace: expected old string"))?;
+    let new = strings_of(&string_arg(args, 2, "replace")?)
+        .ok_or_else(|| rt_error("Adytum:InvalidArgument", "replace: expected new string"))?;
+    let (from, to) = (
+        old.first().cloned().unwrap_or_default(),
+        new.first().cloned().unwrap_or_default(),
+    );
+    let items = strings_of(&v)
+        .ok_or_else(|| rt_error("Adytum:InvalidArgument", "replace: expected string or char"))?;
+    let out: Vec<String> = items.iter().map(|s| s.replace(&from, &to)).collect();
+    let value = match &v {
+        Value::Char(_) => match out.first() {
+            Some(text) => Value::Char(CharArray::row(text)),
+            None => Value::Char(CharArray::row("")),
+        },
+        _ => string_array_like(&v, out),
+    };
+    one(value)
+}
+
+fn split_fn(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "split")?;
+    let delim = match args.get(1) {
+        Some(d) => strings_of(d)
+            .and_then(|d| d.first().cloned())
+            .ok_or_else(|| rt_error("Adytum:InvalidArgument", "split: expected delimiter"))?,
+        None => " ".to_string(),
+    };
+    let text = strings_of(&v)
+        .and_then(|s| s.first().cloned())
+        .ok_or_else(|| rt_error("Adytum:InvalidArgument", "split: expected string or char"))?;
+    let parts: Vec<Value> = if delim.is_empty() {
+        text.chars()
+            .map(|c| Value::String(StringArray::scalar(c.to_string())))
+            .collect()
+    } else {
+        text.split(&delim)
+            .map(|p| Value::String(StringArray::scalar(p.to_string())))
+            .collect()
+    };
+    let n = parts.len();
+    one(Value::Cell(CellArray::from_column_major(
+        Dims::matrix(n, 1),
+        parts,
+    )))
+}
+
+fn join_fn(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "join")?;
+    let delim = match args.get(1) {
+        Some(d) => strings_of(d)
+            .and_then(|d| d.first().cloned())
+            .unwrap_or_else(|| " ".to_string()),
+        None => " ".to_string(),
+    };
+    let items: Vec<String> = match &v {
+        Value::Cell(c) => c
+            .data()
+            .iter()
+            .map(|e| {
+                strings_of(e)
+                    .and_then(|s| s.first().cloned())
+                    .unwrap_or_else(|| stringify_any(e))
+            })
+            .collect(),
+        Value::String(a) => a.data().to_vec(),
+        Value::Char(a) => vec![a.as_string()],
+        _ => {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "join: expected a cell array or string array",
+            ));
+        }
+    };
+    let text = items.join(&delim);
+    let value = if matches!(v, Value::String(_)) {
+        Value::String(StringArray::scalar(text))
+    } else {
+        Value::Char(CharArray::row(&text))
+    };
+    one(value)
+}
+
+fn stringify_any(v: &Value) -> String {
+    match v {
+        Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+        Value::Char(a) => a.as_string(),
+        other => adytum_builtins_display(other),
+    }
+}
+
+fn adytum_builtins_display(v: &Value) -> String {
+    crate::display::format_value(v, crate::display::Format::Short)
+}
+
+fn extract_between(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "extractBetween")?;
+    let start_pat = strings_of(&string_arg(args, 1, "extractBetween")?)
+        .and_then(|s| s.first().cloned())
+        .unwrap_or_default();
+    let end_pat = strings_of(&string_arg(args, 2, "extractBetween")?)
+        .and_then(|s| s.first().cloned())
+        .unwrap_or_default();
+    let items = strings_of(&v).ok_or_else(|| {
+        rt_error(
+            "Adytum:InvalidArgument",
+            "extractBetween: expected string or char",
+        )
+    })?;
+    let out: Vec<String> = items
+        .iter()
+        .map(|text| match text.find(&start_pat) {
+            Some(i) => {
+                let rest = &text[i + start_pat.len()..];
+                match rest.find(&end_pat) {
+                    Some(j) => rest[..j].to_string(),
+                    None => rest.to_string(),
+                }
+            }
+            None => String::new(),
+        })
+        .collect();
+    let value = match &v {
+        Value::Char(_) => Value::Char(CharArray::row(&out.first().cloned().unwrap_or_default())),
+        _ => string_array_like(&v, out),
+    };
+    one(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::call;
+
+    fn ev(name: &str, args: &[Value]) -> Value {
+        call(name, args, 1)
+            .unwrap()
+            .values
+            .into_iter()
+            .next()
+            .unwrap()
+    }
+
+    fn s(x: &str) -> Value {
+        Value::String(StringArray::scalar(x))
+    }
+
+    #[test]
+    fn string_functions() {
+        assert_eq!(ev("string", &[Value::Char(CharArray::row("hi"))]), s("hi"));
+        match ev("char", &[s("hi")]) {
+            Value::Char(a) => assert_eq!(a.as_string(), "hi"),
+            other => panic!("unexpected {other:?}"),
+        }
+        match ev(
+            "strlength",
+            &[Value::String(StringArray::from_column_major(
+                Dims::matrix(1, 2),
+                vec!["ab".into(), "cdef".into()],
+            ))],
+        ) {
+            Value::Double(a) => assert_eq!(a.data(), &[2.0, 4.0]),
+            other => panic!("unexpected {other:?}"),
+        }
+        assert_eq!(
+            ev("contains", &[s("hello"), s("ell")]),
+            Value::logical_scalar(true)
+        );
+        assert_eq!(
+            ev(
+                "startsWith",
+                &[s("hello"), Value::Char(CharArray::row("he"))]
+            ),
+            Value::logical_scalar(true)
+        );
+        assert_eq!(ev("replace", &[s("banana"), s("a"), s("o")]), s("bonono"));
+        match ev("join", &[ev("split", &[s("a,b,c"), s(",")]), s("-")]) {
+            Value::Char(a) => assert_eq!(a.as_string(), "a-b-c"),
+            other => panic!("unexpected {other:?}"),
+        }
+        assert_eq!(
+            ev("extractBetween", &[s("abc[def]ghi"), s("["), s("]")]),
+            s("def")
+        );
+        assert_eq!(ev("isstring", &[s("x")]), Value::logical_scalar(true));
+        // String concatenation and comparison through the VM.
+        assert_eq!(
+            crate::call("contains", &[s("hello"), s("xyz")], 1)
+                .unwrap()
+                .values[0],
+            Value::logical_scalar(false)
+        );
+    }
+}

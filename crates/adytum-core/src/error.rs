@@ -14,7 +14,10 @@ pub struct MException {
 impl MException {
     /// Creates an exception.
     pub fn new(identifier: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { identifier: identifier.into(), message: message.into() }
+        Self {
+            identifier: identifier.into(),
+            message: message.into(),
+        }
     }
 }
 
@@ -80,7 +83,10 @@ impl fmt::Display for AdytumError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Unimplemented { feature, milestone } => {
-                write!(f, "{feature} is not implemented yet (scheduled for {milestone})")
+                write!(
+                    f,
+                    "{feature} is not implemented yet (scheduled for {milestone})"
+                )
             }
             Self::Syntax { offset, message } => {
                 write!(f, "syntax error at byte {offset}: {message}")
@@ -95,7 +101,10 @@ impl std::error::Error for AdytumError {}
 
 /// Convenience constructor for runtime errors.
 pub fn rt_error(id: &str, message: impl Into<String>) -> AdytumError {
-    AdytumError::Runtime { id: id.to_string(), message: message.into() }
+    AdytumError::Runtime {
+        id: id.to_string(),
+        message: message.into(),
+    }
 }
 
 #[cfg(test)]
@@ -104,7 +113,10 @@ mod tests {
 
     #[test]
     fn unimplemented_error_displays_milestone() {
-        let error = AdytumError::Unimplemented { feature: "adytum-syntax::parse", milestone: "M1" };
+        let error = AdytumError::Unimplemented {
+            feature: "adytum-syntax::parse",
+            milestone: "M1",
+        };
         assert_eq!(error.kind(), "unimplemented");
         assert_eq!(
             error.to_string(),

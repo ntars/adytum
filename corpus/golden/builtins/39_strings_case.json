@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/builtins/39_strings_case.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"char","size":[1,6],"value":{"kind":"char","units":[65,66,67,97,98,99]}}
