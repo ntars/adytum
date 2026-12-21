@@ -2932,8 +2932,6 @@ impl Vm {
                 // workspace; assigning the result (`s = load(file)`) also
                 // receives a struct of the variables (Adytum additionally
                 // assigns them, documented in docs/compat.md).
-                let fields: Vec<String> = vars.iter().map(|(n, _)| n.clone()).collect();
-                let data: Vec<Value> = vars.iter().map(|(_, v)| v.clone()).collect();
                 // Optional variable selection: load(file, 'a', 'b').
                 let selected: Vec<String> = args.iter().skip(1).map(char_value_text).collect();
                 let vars: Vec<(String, Value)> = if selected.is_empty() {
