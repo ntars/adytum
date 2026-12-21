@@ -7,6 +7,22 @@ and versions follow Semantic Versioning without a `v` prefix.
 
 ## [Unreleased]
 
+### Added (M6+ follow-ups)
+
+- `table` type (`Value::Table`): `table('name', value, ...)` constructor,
+  dot access to columns, table display; `TableValue` API in `adytum-core`.
+- `classdef` inheritance: `classdef Child < Parent`, inherited properties and
+  methods (method lookup walks the superclass chain).
+- `arguments` name-value parameters: `opts.Scale double = 3` declarations,
+  runtime struct binding from `f(x, 'Scale', 2)` calls, defaults applied.
+- `adytum-mlx`: minimal `.mlx` (OPC zip) round trip: writes a live-script
+  document with embedded `.m` code and extracts code paragraphs back.
+- `adytum-wasm`: browser REPL bindings (`WasmRepl.eval/workspace_size` via
+  wasm-bindgen) with `examples/wasm/index.html`.
+- `stdlib/`: 15 self-written MIT `.m` toolbox functions (`mean`, `median`,
+  `std`, `var`, `diff`, `cumprod`, `normpdf`, `normcdf`, `factorial`, `fft`,
+  `ifft`, `filter`, `conv`, `fminsearch`, `fzero`) loaded via `addpath`.
+
 ### Added (final completion round)
 
 - Numeric constants: `realmax`, `realmin`, `intmax`, `intmin`; introspection:

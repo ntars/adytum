@@ -1,0 +1,22 @@
+[package]
+name = "adytum-wasm"
+description = "Browser REPL bindings for Adytum compiled to wasm32-unknown-unknown (M6+)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+adytum-core.workspace = true
+adytum-vm.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+
+[lints]
+workspace = true

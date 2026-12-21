@@ -1,0 +1,16 @@
+[package]
+name = "adytum-mlx"
+description = "Minimal MATLAB Live Script (.mlx) read/write: OPC zip with embedded .m code (M6+)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+adytum-core.workspace = true
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[lints]
+workspace = true

@@ -20,3 +20,14 @@
 
 The browser REPL is optional in the checklist and not built yet; the CLI's
 stdio/file paths compile for wasm but have no browser shim.
+
+## Browser REPL (`adytum-wasm`, 2026-12-21)
+
+- Crate `adytum-wasm` (cdylib+rlib) exports a persistent REPL:
+  `eval(code) -> String` and `workspace_size()`, wrapped with
+  `wasm-bindgen` as `WasmRepl` on wasm.
+- Page: `examples/wasm/index.html` (expects the wasm-bindgen glue as
+  `adytum_wasm.js`).
+- Verified: native test `repl_evaluates_and_keeps_state` passes;
+  `cargo build -p adytum-wasm --target wasm32-unknown-unknown` produces
+  `adytum_wasm.wasm` (debug, ~21 MB unoptimised)).

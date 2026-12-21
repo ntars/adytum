@@ -11,6 +11,8 @@ members = [
     "crates/adytum-bench",
     "crates/adytum-jit",
     "crates/adytum-cli",
+    "crates/adytum-wasm",
+    "crates/adytum-mlx",
     "crates/adytum-capi",
 ]
 default-members = ["crates/adytum-cli"]
