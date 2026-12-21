@@ -1,4 +1,10 @@
-//! Optional Cranelift JIT fast path for straight-line scalar Adytum bytecode (M5).
+//! Optional Cranelift JIT fast path for scalar Adytum bytecode (M5).
+//!
+//! Supported subset: , , , , arithmetic
+//! and comparison  ops, , ,  and  over
+//! scalar variables and up to four  parameters. Branches and while-style
+//! loops are translated with one Cranelift block per jump target. For-range
+//! loops (/) and array operations stay on the VM.
 //!
 //! Eligibility is deliberately narrow: a function body made only of
 //! `Const(Double scalar)`, `Load`, `Store`, `Bin(+ - * /)` (and the
@@ -104,8 +110,20 @@ fn eligible_insn(insn: &Insn) -> Option<&'static str> {
         Insn::Const(Value::Double(a)) if a.numel() == 1 => None,
         Insn::Const(_) => Some("non-scalar constant"),
         Insn::Load(_) | Insn::Store(_) | Insn::Pop | Insn::Halt => None,
+        Insn::Jump(_) | Insn::JumpIfFalse(_) => None,
         Insn::Bin(
-            BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::ElemMul | BinOp::Div | BinOp::ElemDiv,
+            BinOp::Add
+            | BinOp::Sub
+            | BinOp::Mul
+            | BinOp::ElemMul
+            | BinOp::Div
+            | BinOp::ElemDiv
+            | BinOp::Lt
+            | BinOp::Le
+            | BinOp::Gt
+            | BinOp::Ge
+            | BinOp::Eq
+            | BinOp::Ne,
         ) => None,
         Insn::Un(UnOp::Neg) => None,
         _ => Some("instruction outside the scalar subset"),
@@ -196,7 +214,6 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
         let entry = bcx.create_block();
         bcx.append_block_params_for_function_params(entry);
         bcx.switch_to_block(entry);
-        bcx.seal_block(entry);
         let entry_params = bcx.block_params(entry).to_vec();
         // Declare all variables up front: parameters bind to the ABI values,
         // every other variable starts as 0.0.
@@ -210,7 +227,16 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
             bcx.def_var(var, init);
             decls.push((name.clone(), var));
         }
-        let mut stack: Vec<CValue> = Vec::new();
+        // Block-per-target translation for branches and loops: create a
+        // Cranelift block for every jump target, translate linearly, and seal
+        // blocks after all edges are emitted. Variables carry state across
+        // blocks; the operand stack is only valid within a basic block.
+        let mut target_indices: std::collections::HashSet<usize> = std::collections::HashSet::new();
+        for insn in &func.code {
+            if let Insn::Jump(t) | Insn::JumpIfFalse(t) = insn {
+                target_indices.insert(*t);
+            }
+        }
         let var_of = |name: &str, decls: &[(String, Variable)]| -> Result<Variable, AdytumError> {
             decls
                 .iter()
@@ -218,7 +244,28 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                 .map(|(_, v)| *v)
                 .ok_or_else(|| rt_error("Adytum:Jit", format!("unknown variable '{name}'")))
         };
-        for insn in &func.code {
+        let mut blocks: std::collections::HashMap<usize, cranelift::prelude::Block> =
+            std::collections::HashMap::new();
+        blocks.insert(0, entry);
+        // Pre-create blocks for every branch target so forward and backward
+        // jumps alike land in a block that is filled when translation reaches it.
+        for &target in &target_indices {
+            blocks.entry(target).or_insert_with(|| bcx.create_block());
+        }
+        let mut stack: Vec<CValue> = Vec::new();
+        let mut terminated = false;
+        for (pc, insn) in func.code.iter().enumerate() {
+            if pc != 0 {
+                if let Some(&block) = blocks.get(&pc) {
+                    if !terminated {
+                        // Fall through into the block explicitly.
+                        bcx.ins().jump(block, &[]);
+                    }
+                    bcx.switch_to_block(block);
+                    stack.clear();
+                    terminated = false;
+                }
+            }
             match insn {
                 Insn::Const(Value::Double(a)) => {
                     let c = bcx.ins().f64const(a.data()[0]);
@@ -246,11 +293,27 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                     let a = stack
                         .pop()
                         .ok_or_else(|| rt_error("Adytum:Jit", "value stack underflow"))?;
-                    let r = match op {
-                        BinOp::Add => bcx.ins().fadd(a, b),
-                        BinOp::Sub => bcx.ins().fsub(a, b),
-                        BinOp::Mul | BinOp::ElemMul => bcx.ins().fmul(a, b),
-                        _ => bcx.ins().fdiv(a, b),
+                    let cc = match op {
+                        BinOp::Lt => Some(cranelift::prelude::FloatCC::LessThan),
+                        BinOp::Le => Some(cranelift::prelude::FloatCC::LessThanOrEqual),
+                        BinOp::Gt => Some(cranelift::prelude::FloatCC::GreaterThan),
+                        BinOp::Ge => Some(cranelift::prelude::FloatCC::GreaterThanOrEqual),
+                        BinOp::Eq => Some(cranelift::prelude::FloatCC::Equal),
+                        BinOp::Ne => Some(cranelift::prelude::FloatCC::NotEqual),
+                        _ => None,
+                    };
+                    let r = match cc {
+                        Some(cc) => {
+                            let flag = bcx.ins().fcmp(cc, a, b);
+                            let widened = bcx.ins().uextend(types::I32, flag);
+                            bcx.ins().fcvt_from_uint(types::F64, widened)
+                        }
+                        None => match op {
+                            BinOp::Add => bcx.ins().fadd(a, b),
+                            BinOp::Sub => bcx.ins().fsub(a, b),
+                            BinOp::Mul | BinOp::ElemMul => bcx.ins().fmul(a, b),
+                            _ => bcx.ins().fdiv(a, b),
+                        },
                     };
                     stack.push(r);
                 }
@@ -260,6 +323,25 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                         .ok_or_else(|| rt_error("Adytum:Jit", "value stack underflow"))?;
                     let r = bcx.ins().fneg(v);
                     stack.push(r);
+                }
+                Insn::Jump(t) => {
+                    let block = *blocks.entry(*t).or_insert_with(|| bcx.create_block());
+                    bcx.ins().jump(block, &[]);
+                    blocks.entry(pc + 1).or_insert_with(|| bcx.create_block());
+                    terminated = true;
+                }
+                Insn::JumpIfFalse(t) => {
+                    let cond = stack
+                        .pop()
+                        .ok_or_else(|| rt_error("Adytum:Jit", "value stack underflow"))?;
+                    let zero = bcx.ins().f64const(0.0);
+                    let is_false = bcx
+                        .ins()
+                        .fcmp(cranelift::prelude::FloatCC::Equal, cond, zero);
+                    let false_block = *blocks.entry(*t).or_insert_with(|| bcx.create_block());
+                    let next_block = *blocks.entry(pc + 1).or_insert_with(|| bcx.create_block());
+                    bcx.ins().brif(is_false, false_block, &[], next_block, &[]);
+                    terminated = true;
                 }
                 Insn::Halt => break,
                 other => {
@@ -393,6 +475,40 @@ mod tests {
         match compile(&f, "x").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), f64::NEG_INFINITY),
             JitResult::NotEligible(_) => panic!("should compile"),
+        }
+    }
+
+    #[test]
+    fn compiles_while_loop() {
+        // x = 0; k = 0; while k < 5; k = k + 1; x = x + k; end
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(0.0)),
+                Insn::Store("x".into()),
+                Insn::Const(d(0.0)),
+                Insn::Store("k".into()),
+                // loop head at pc = 4
+                Insn::Load("k".into()),
+                Insn::Const(d(5.0)),
+                Insn::Bin(BinOp::Lt),
+                Insn::JumpIfFalse(17),
+                Insn::Load("k".into()),
+                Insn::Const(d(1.0)),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("k".into()),
+                Insn::Load("x".into()),
+                Insn::Load("k".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("x".into()),
+                Insn::Jump(4),
+                Insn::Halt,
+            ],
+            vec!["x"],
+        );
+        match compile(&f, "x").unwrap() {
+            JitResult::Compiled(jf) => assert_eq!(jf.run(), 15.0),
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
         }
     }
 
