@@ -3,7 +3,10 @@
 //! The parser recovers at statement boundaries and reports multiple
 //! diagnostics. It never loops without consuming input on malformed source.
 
-use crate::ast::{ArgEntry, ArgumentsBlock, Expr, ExprKind, FunctionDef, Program, Stmt, StmtKind};
+use crate::ast::{
+    ArgEntry, ArgumentsBlock, ClassDef, ClassProperty, Expr, ExprKind, FunctionDef, Program, Stmt,
+    StmtKind,
+};
 use crate::diagnostic::{Diagnostic, codes};
 use crate::lexer::lex;
 use crate::token::{Keyword, Op, Span, Token, TokenKind};
@@ -251,7 +254,7 @@ impl<'a> Parser<'a> {
                 Keyword::Global => Some(self.parse_decl_list(true, start)),
                 Keyword::Persistent => Some(self.parse_decl_list(false, start)),
                 Keyword::Function => Some(self.parse_function()),
-                Keyword::Classdef => Some(self.parse_opaque_classdef()),
+                Keyword::Classdef => Some(self.parse_classdef()),
                 Keyword::End
                 | Keyword::Else
                 | Keyword::Elseif
@@ -887,58 +890,122 @@ impl<'a> Parser<'a> {
         Stmt::new(StmtKind::ArgumentsBlock(ArgumentsBlock { entries }), span)
     }
 
-    fn parse_opaque_classdef(&mut self) -> Stmt {
+    fn parse_classdef(&mut self) -> Stmt {
         let start = self.cur().span.start;
-        let open = self.bump().span;
-        let mut depth = 1usize;
-        let mut bracket = 0i32;
-        while !self.at_eof() {
-            let kind = self.cur_kind();
-            match &kind {
-                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace => {
-                    bracket += 1;
-                    self.bump();
-                }
-                TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace => {
-                    bracket = (bracket - 1).max(0);
-                    self.bump();
-                }
-                TokenKind::Keyword(Keyword::End) if bracket <= 0 => {
-                    let is_field = self.pos > 0
-                        && matches!(self.tokens[self.pos - 1].kind, TokenKind::Op(Op::Dot));
-                    if is_field {
-                        self.bump();
-                        continue;
+        self.bump(); // classdef
+        // Class name and optional "< handle" superclass marker.
+        let name = match self.cur_kind() {
+            TokenKind::Ident(text) => {
+                self.bump();
+                text
+            }
+            _ => {
+                self.error_here(codes::EXPECTED, "expected class name after 'classdef'");
+                String::new()
+            }
+        };
+        let mut handle = false;
+        if self.at_op(Op::Lt) {
+            self.bump();
+            while !self.at_eof()
+                && !matches!(self.cur().kind, TokenKind::Newline | TokenKind::Semicolon)
+            {
+                if let TokenKind::Ident(text) = self.cur_kind() {
+                    if text == "handle" {
+                        handle = true;
                     }
-                    depth -= 1;
                     self.bump();
-                    if depth == 0 {
-                        let span = Span::new(start, self.prev_end());
-                        return Stmt::new(StmtKind::Classdef, span);
+                } else {
+                    self.bump();
+                }
+            }
+            self.skip_seps();
+        }
+        let mut properties: Vec<ClassProperty> = Vec::new();
+        let mut methods: Vec<FunctionDef> = Vec::new();
+        // Parse blocks until matching final `end`.
+        loop {
+            self.skip_seps();
+            if self.at_eof() {
+                break;
+            }
+            if self.at_kw(Keyword::End) {
+                self.bump();
+                break;
+            }
+            match self.cur_kind() {
+                TokenKind::Keyword(Keyword::Properties) => {
+                    self.bump();
+                    self.skip_seps();
+                    loop {
+                        self.skip_seps();
+                        if self.at_eof() {
+                            break;
+                        }
+                        if self.at_kw(Keyword::End) {
+                            self.bump();
+                            break;
+                        }
+                        if let TokenKind::Ident(pname) = self.cur_kind() {
+                            self.bump();
+                            let default = if self.at_op(Op::Assign) {
+                                self.bump();
+                                Some(self.parse_expr())
+                            } else {
+                                None
+                            };
+                            properties.push(ClassProperty {
+                                name: pname,
+                                default,
+                            });
+                        } else {
+                            self.bump();
+                        }
+                        if matches!(
+                            self.cur().kind,
+                            TokenKind::Newline | TokenKind::Semicolon | TokenKind::Comma
+                        ) {
+                            self.skip_seps();
+                        }
                     }
                 }
-                TokenKind::Keyword(keyword)
-                    if bracket == 0
-                        && (keyword.opens_block()
-                            || matches!(
-                                keyword,
-                                Keyword::Properties
-                                    | Keyword::Methods
-                                    | Keyword::Events
-                                    | Keyword::Enumeration
-                            )) =>
-                {
-                    depth += 1;
+                TokenKind::Keyword(Keyword::Methods) => {
                     self.bump();
+                    self.skip_seps();
+                    loop {
+                        self.skip_seps();
+                        if self.at_eof() {
+                            break;
+                        }
+                        if self.at_kw(Keyword::End) {
+                            self.bump();
+                            break;
+                        }
+                        if self.at_kw(Keyword::Function) {
+                            let parsed = self.parse_function();
+                            if let StmtKind::Function(def) = parsed.kind {
+                                methods.push(def);
+                            }
+                        } else {
+                            self.bump();
+                        }
+                    }
                 }
                 _ => {
                     self.bump();
                 }
             }
         }
-        self.error_at(open, codes::MISSING_END, "missing 'end' for 'classdef'");
-        let span = Span::new(start, self.prev_end().max(start));
-        Stmt::new(StmtKind::Classdef, span)
+        let span = Span::new(start, self.prev_end());
+        Stmt::new(
+            StmtKind::Classdef(ClassDef {
+                name,
+                properties,
+                methods,
+                handle,
+            }),
+            span,
+        )
     }
 
     // ------------------------------------------------------------------
@@ -1678,7 +1745,7 @@ mod tests {
         let program = parse_ok(
             "classdef Point\n  properties\n    x\n  end\n  methods\n    function obj = Point(x)\n      obj.x = x;\n    end\n  end\nend\n",
         );
-        assert!(matches!(program.body[0].kind, StmtKind::Classdef));
+        assert!(matches!(&program.body[0].kind, StmtKind::Classdef(_)));
     }
 
     #[test]

@@ -92,6 +92,15 @@ pub fn format_value(value: &Value, format: Format) -> String {
         Value::String(a) => format_string_array(a),
         Value::Cell(a) => format_cell(a, format),
         Value::Struct(a) => format_struct(a, format),
+        Value::ClassObject(a) => format!(
+            "{} with properties: {}",
+            a.class,
+            a.fields
+                .iter()
+                .map(|(k, _)| k.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
         Value::Handle(_) => "@handle".into(),
         Value::Colon => ":".into(),
     }

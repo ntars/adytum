@@ -115,8 +115,30 @@ pub enum StmtKind {
     Function(FunctionDef),
     /// `arguments` block: positional parameter defaults and class checks.
     ArgumentsBlock(ArgumentsBlock),
-    /// `classdef` block, kept opaque in M1 (full parsing is M6).
-    Classdef,
+    /// `classdef` block (value class subset, M6).
+    Classdef(ClassDef),
+}
+
+/// One property declaration in a classdef `properties` block.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClassProperty {
+    /// Property name.
+    pub name: String,
+    /// Optional default-value expression.
+    pub default: Option<Expr>,
+}
+
+/// A parsed `classdef` definition (value class subset).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClassDef {
+    /// Class name.
+    pub name: String,
+    /// Property declarations in order.
+    pub properties: Vec<ClassProperty>,
+    /// Methods (constructors and ordinary methods).
+    pub methods: Vec<FunctionDef>,
+    /// True for handle classes (`< handle`).
+    pub handle: bool,
 }
 
 /// One entry of an `arguments` block.

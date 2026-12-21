@@ -19,4 +19,4 @@ pub use arrays::{
 pub use complex::Complex;
 pub use dims::Dims;
 pub use error::{AdytumError, MException, rt_error};
-pub use value::{FunctionHandle, Promoted, Value, promote_binary};
+pub use value::{ClassObject, FunctionHandle, Promoted, Value, promote_binary};

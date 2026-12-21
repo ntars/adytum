@@ -240,6 +240,22 @@ pub struct FunctionCode {
     pub nested: bool,
 }
 
+/// Compiled class definition (value-class subset).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClassInfo {
+    /// Class name.
+    pub name: String,
+    /// Property names in declaration order.
+    pub properties: Vec<String>,
+    /// Method function names in the unit function table (mangled
+    /// `ClassName.method`), in declaration order.
+    pub methods: Vec<String>,
+    /// Name of the constructor function in the function table, if any.
+    pub constructor: Option<String>,
+    /// True for handle classes.
+    pub handle: bool,
+}
+
 /// File kind of a compiled unit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileKind {
@@ -260,6 +276,8 @@ pub struct Unit {
     pub main: FunctionCode,
     /// Local and anonymous functions.
     pub functions: Vec<FunctionCode>,
+    /// Class definitions declared in this unit.
+    pub classes: Vec<ClassInfo>,
 }
 
 /// Rewrites every [`Insn::AnonFunc`] body index in a unit by `offset` and

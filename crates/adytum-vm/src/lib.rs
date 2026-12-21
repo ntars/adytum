@@ -114,6 +114,7 @@ impl Session {
             kind: FileKind::Script,
             main,
             functions: Vec::new(),
+            classes: Vec::new(),
         };
         Self {
             vm: Vm::new(unit),
@@ -191,6 +192,7 @@ struct Vm {
     loaded_files: HashMap<String, FunctionCode>,
     imported_pkgs: Vec<String>,
     last_error: Option<String>,
+    classes: HashMap<String, adytum_ir::ClassInfo>,
     #[cfg(not(target_arch = "wasm32"))]
     jit_counts: HashMap<String, usize>,
     #[cfg(not(target_arch = "wasm32"))]
@@ -211,6 +213,11 @@ const MAX_DEPTH: usize = 500;
 
 impl Vm {
     fn new(unit: Unit) -> Self {
+        let classes: HashMap<String, adytum_ir::ClassInfo> = unit
+            .classes
+            .iter()
+            .map(|c| (c.name.clone(), c.clone()))
+            .collect();
         Self {
             unit,
             globals: HashMap::new(),
@@ -224,6 +231,7 @@ impl Vm {
             loaded_files: HashMap::new(),
             imported_pkgs: Vec::new(),
             last_error: None,
+            classes,
             #[cfg(not(target_arch = "wasm32"))]
             jit_counts: HashMap::new(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -599,6 +607,24 @@ impl Vm {
     ) -> Result<Vec<Value>, AdytumError> {
         if let Some(func) = self.find_function(name) {
             return self.call_user(&func, args, nout, Vec::new());
+        }
+        if let Some(class) = self.classes.get(name).cloned() {
+            // Constructor: create an instance with default properties and
+            // call the class method with the same name to initialise it.
+            let mut obj = Value::ClassObject(adytum_core::ClassObject::new(
+                &class.name,
+                &class.properties,
+                class.handle,
+            ));
+            if let Some(ctor) = &class.constructor {
+                if let Some(func) = self.find_function(ctor) {
+                    // The constructor's output variable doubles as .
+                    let captured_obj = vec![("obj".to_string(), obj)];
+                    let mut values = self.call_user(&func, args, 1, captured_obj)?;
+                    obj = values.pop().unwrap_or_else(Value::empty_double);
+                }
+            }
+            return Ok(if nout == 0 { Vec::new() } else { vec![obj] });
         }
         if let Some(func) = self.load_external_function(name)? {
             return self.call_user(&func, args, nout, Vec::new());
@@ -2002,6 +2028,16 @@ impl Vm {
     ) -> Result<Vec<Value>, AdytumError> {
         match handle {
             adytum_core::FunctionHandle::Named(name) => self.call_named(&name, args, nout.max(1)),
+            adytum_core::FunctionHandle::BoundMethod {
+                class,
+                method,
+                receiver,
+            } => {
+                let name = format!("{}.{}", class, method);
+                let mut call_args = vec![*receiver];
+                call_args.extend(args);
+                self.call_named(&name, call_args, nout.max(1))
+            }
             adytum_core::FunctionHandle::Anon { captured, body, .. } => {
                 let func = self.unit.functions.get(body).cloned().ok_or_else(|| {
                     rt_error("Adytum:Internal", "anonymous function body missing")
@@ -3751,6 +3787,17 @@ fn cell_assign(target: Value, args: &[Value], value: Value) -> Result<Value, Ady
 }
 
 fn field_read(target: &Value, name: &str) -> Result<Value, AdytumError> {
+    if let Value::ClassObject(obj) = target {
+        if let Some(value) = obj.get(name) {
+            return Ok(value.clone());
+        }
+        // Method access: return a bound-method handle.
+        return Ok(Value::Handle(adytum_core::FunctionHandle::BoundMethod {
+            class: obj.class.clone(),
+            method: name.to_string(),
+            receiver: Box::new(target.clone()),
+        }));
+    }
     match target {
         Value::Struct(s) => {
             let slot = s.slot_of(name).ok_or_else(|| {
@@ -3792,6 +3839,10 @@ fn field_read(target: &Value, name: &str) -> Result<Value, AdytumError> {
 }
 
 fn field_write(target: Value, name: &str, value: Value) -> Result<Value, AdytumError> {
+    if let Value::ClassObject(mut obj) = target {
+        obj.set(name, value);
+        return Ok(Value::ClassObject(obj));
+    }
     match target {
         Value::Struct(mut s) => {
             let n = s.numel();
@@ -4470,6 +4521,20 @@ mod tests {
             other => panic!("unexpected {other:?}"),
         }
         assert!(eval_capture(r#"s = "abc"; x = s(2);"#, "t", "x").is_err());
+    }
+
+    #[test]
+    fn classdef_value_class_basics() {
+        let source = "p = Point(3, 4);\nx = p.x;\ny = p.y;\nn = p.norm();\nresult = [x, y, n];\nclassdef Point\n  properties\n    x = 0\n    y = 0\n  end\n  methods\n    function obj = Point(x, y)\n      obj.x = x;\n      obj.y = y;\n    end\n    function r = norm(obj)\n      r = sqrt(obj.x.^2 + obj.y.^2);\n    end\n  end\nend\n";
+        let v = eval_capture(source, "classdef", "result").unwrap();
+        match &v {
+            Value::Double(a) => {
+                assert_eq!(a.data()[0], 3.0);
+                assert_eq!(a.data()[1], 4.0);
+                assert_eq!(a.data()[2], 5.0);
+            }
+            other => panic!("unexpected {:?}", other),
+        }
     }
 
     #[test]

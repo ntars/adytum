@@ -57,12 +57,15 @@ pub fn lower(program: &Program, unit_name: &str) -> Unit {
         let mut main = compiled.remove(0);
         // Local functions become callable through the unit table.
         let _ = &mut main;
-        return Unit {
+        let mut unit = Unit {
             name: unit_name.to_string(),
             kind: FileKind::Function,
             main,
             functions,
+            classes: Vec::new(),
         };
+        compile_classes(&program.body, &mut unit);
+        return unit;
     }
 
     let mut main_stmts = Vec::new();
@@ -91,9 +94,40 @@ pub fn lower(program: &Program, unit_name: &str) -> Unit {
         kind: FileKind::Script,
         main,
         functions,
+        classes: Vec::new(),
     };
+    compile_classes(&program.body, &mut unit);
     crate::opt::fold_unit(&mut unit);
     unit
+}
+
+/// Compiles `classdef` definitions into class table + methods.
+fn compile_classes(body: &[Stmt], unit: &mut Unit) {
+    for stmt in body {
+        let StmtKind::Classdef(class) = &stmt.kind else {
+            continue;
+        };
+        let properties: Vec<String> = class.properties.iter().map(|p| p.name.clone()).collect();
+        let mut methods = Vec::new();
+        let mut constructor = None;
+        for def in &class.methods {
+            let mangled = format!("{}.{}", class.name, def.name);
+            let mut compiled = compile_function(def, true, &mut unit.functions);
+            compiled.name = mangled.clone();
+            if def.name == class.name {
+                constructor = Some(mangled.clone());
+            }
+            unit.functions.push(compiled);
+            methods.push(mangled);
+        }
+        unit.classes.push(crate::bytecode::ClassInfo {
+            name: class.name.clone(),
+            properties,
+            methods,
+            constructor,
+            handle: class.handle,
+        });
+    }
 }
 
 fn compile_function(
@@ -548,7 +582,7 @@ fn lower_stmt(
         StmtKind::Function(_) => {
             // Local functions are compiled into the unit table.
         }
-        StmtKind::ArgumentsBlock(_) | StmtKind::Classdef => {
+        StmtKind::ArgumentsBlock(_) | StmtKind::Classdef(_) => {
             // Opaque at M2.
         }
     }
@@ -956,7 +990,25 @@ fn lower_expr(
                         });
                         return;
                     }
+                    //  where obj is a variable: FieldRead
+                    // yields a bound-method handle, then CallOrIndex invokes it.
+                    let mut field_root_assigned = false;
+                    if let ExprKind::Field { target: base, .. } = &target.kind {
+                        if let ExprKind::Ident(base_name) = &base.kind {
+                            field_root_assigned = scope.assigned.contains(base_name);
+                        }
+                    }
                     lower_expr(target, code, scope, functions, temps);
+                    if field_root_assigned {
+                        for arg in args {
+                            lower_expr(arg, code, scope, functions, temps);
+                        }
+                        code.push(Insn::CallOrIndex {
+                            nargs: args.len(),
+                            nout: 1,
+                        });
+                        return;
+                    }
                     let linear = args.len() == 1;
                     code.push(Insn::EndPush);
                     for (index, arg) in args.iter().enumerate() {

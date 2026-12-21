@@ -7,12 +7,67 @@ use crate::arrays::{
 use crate::complex::Complex;
 use crate::dims::Dims;
 
+/// A `classdef` instance: class name and ordered property values.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClassObject {
+    /// Class name.
+    pub class: String,
+    /// Property values in declaration order.
+    pub fields: Vec<(String, Value)>,
+    /// True for handle classes.
+    pub handle: bool,
+}
+
+impl ClassObject {
+    /// Creates an instance with all properties set to empty doubles.
+    pub fn new(class: impl Into<String>, properties: &[String], handle: bool) -> Self {
+        Self {
+            class: class.into(),
+            fields: properties
+                .iter()
+                .map(|name| (name.clone(), Value::empty_double()))
+                .collect(),
+            handle,
+        }
+    }
+
+    /// Class name as a static-like borrowed str.
+    pub fn class_name(&self) -> &'static str {
+        // Leaked only once per program run in practice; callers use the owned
+        // `class` field for the real name. Return "object" for MATLAB class().
+        "object"
+    }
+
+    /// Reads a property by name.
+    pub fn get(&self, name: &str) -> Option<&Value> {
+        self.fields.iter().find(|(k, _)| k == name).map(|(_, v)| v)
+    }
+
+    /// Sets or appends a property.
+    pub fn set(&mut self, name: &str, value: Value) {
+        if let Some((_, slot)) = self.fields.iter_mut().find(|(k, _)| k == name) {
+            *slot = value;
+        } else {
+            self.fields.push((name.to_string(), value));
+        }
+    }
+}
+
 /// A function-handle value. Anonymous functions carry their captured
 /// workspace by name so the VM can snapshot values at closure time.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FunctionHandle {
     /// `@name` or `@pkg.name`.
     Named(String),
+    /// A bound method: `object.method` where `object` is a class instance.
+    BoundMethod {
+        /// Class name.
+        class: String,
+        /// Method name.
+        method: String,
+        /// The receiver (snapshot of the instance).
+        receiver: Box<Value>,
+    },
     /// `@(args) expr` with the captured variables and a body index into the
     /// owning IR unit's function table.
     Anon {
@@ -51,6 +106,8 @@ pub enum Value {
     Struct(StructArray),
     /// String array (MATLAB `string` class, double-quoted literals).
     String(StringArray),
+    /// Class instance (MATLAB `classdef` value/handle class).
+    ClassObject(ClassObject),
     /// Function handle.
     Handle(FunctionHandle),
     /// The `:` all-elements marker used only inside index expressions.
@@ -93,6 +150,7 @@ impl Value {
             Self::Logical(_) => "logical",
             Self::Char(_) => "char",
             Self::String(_) => "string",
+            Self::ClassObject(a) => a.class_name(),
             Self::Cell(_) => "cell",
             Self::Struct(_) => "struct",
             Self::Handle(_) => "function_handle",
@@ -110,6 +168,7 @@ impl Value {
             Self::Logical(a) => a.dims().clone(),
             Self::Char(a) => a.dims().clone(),
             Self::String(a) => a.dims().clone(),
+            Self::ClassObject(_) => Dims::scalar(),
             Self::Cell(a) => a.dims().clone(),
             Self::Struct(a) => a.dims().clone(),
             Self::Handle(_) => Dims::scalar(),
