@@ -8,7 +8,7 @@
 
 [English](./README.md) | **简体中文**
 
-状态：`1.0.0-alpha.1`（M0 骨架；语法层推进中） · 维护：活跃 · 许可：MIT
+状态：`1.0.0-alpha.1`（M0–M6：解析器、字节码 VM、内置库、线性代数、Cranelift JIT、Track T 对拍、`.mat`/`.mlx`、C ABI、WASM REPL） · 维护：活跃 · 许可：MIT
 
 ---
 
@@ -26,7 +26,7 @@ MATLAB 语言在工程与科研中广泛使用，但运行时闭源且绑定许�
 
 **适用场景**：运行 `.m` 脚本、在 Rust 或 C 宿主中嵌入 `.m` 求值、与 Octave 做逐值对拍。**不适用场景**：Simulink 模型执行、专有工具箱、图形界面应用。
 
-**优势**：全仓库 MIT；单一二进制；语义由 Octave 对拍钉住。**局限**：处于 M0 骨架，多数语言特性尚未实现；规避方式是只以 `docs/compat.md` 为准，并用 `adytum bench --suite smoke --json` 确认构建可用。
+**优势**：全仓库 MIT；单一二进制；语义由 Octave 对拍钉住。**局限**：alpha 阶段，MATLAB 兼容面见 `docs/compat.md`；无 GUI、无 Simulink、暂无 GPU 后端。可用 `adytum oracle run --suite core --json` 对照已提交的 Octave golden 检查语义。
 
 ## 3. 核心功能
 
@@ -72,7 +72,7 @@ MATLAB 语言在工程与科研中广泛使用，但运行时闭源且绑定许�
 
 ## 7. 安装与部署
 
-环境要求：Rust 1.85+（stable）、`cargo`、`git`。M0 骨架不依赖系统库。
+环境要求：Rust 1.85+（stable）、`cargo`、`git`。不依赖系统库：`.mat` v7.3 使用纯 Rust 的 `hdf5-pure`。
 
 ```sh
 git clone https://github.com/ntars/adytum.git
@@ -81,7 +81,7 @@ cargo build --release --locked
 ./target/release/adytum --version
 ```
 
-预期输出：`adytum 1.0.0-alpha.1`。升级：`git pull && cargo build --release --locked`；卸载：`cargo clean` 并删除克隆目录。M0 不提供容器镜像或包管理器发布。
+预期输出：`adytum 1.0.0-alpha.1`。升级：`git pull && cargo build --release --locked`；卸载：`cargo clean` 并删除克隆目录。当前不提供容器镜像或包管理器发布。
 
 ## 8. 快速开始
 
@@ -97,7 +97,7 @@ cargo run --release -p adytum-cli -- bench --suite smoke --json
 
 ## 9. 配置说明
 
-M0 不读取配置文件，也不读取环境变量；行为完全由命令行参数决定，`--json` 切换为机器可读输出。未知参数以退出码 `2` 结束。
+行为主要由命令行参数决定，`--json` 切换为机器可读输出；`ADYTUM_CORPUS` 可指定 oracle 语料目录。未知参数以退出码 `2` 结束。
 
 ## 10. API 与模块说明
 

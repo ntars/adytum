@@ -8,7 +8,7 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-Status: `1.0.0-alpha.1` (M0 skeleton; syntax layer in progress) · Maintained: active · License: MIT
+Status: `1.0.0-alpha.1` (M0–M6: parser, bytecode VM, builtins, linear algebra, Cranelift JIT, Track T against Octave, `.mat`/`.mlx`, C ABI, WASM REPL) · Maintained: active · License: MIT
 
 ---
 
@@ -28,7 +28,7 @@ MATLAB's language is widely used in engineering and research, yet its runtime is
 **Does not apply to**: Simulink model execution, proprietary toolboxes, or GUI apps. Those are out of scope.
 
 **Strengths**: MIT throughout; single binary; Octave-diffed semantics.  
-**Limits**: M0 skeleton, most language features are not implemented yet; workaround is to treat `docs/compat.md` as the truth and run `adytum bench --suite smoke --json` to confirm the build.
+**Limits**: alpha-stage MATLAB compatibility subset (see `docs/compat.md` for the tested surface); no GUI, no Simulink, no GPU backend yet. Run `adytum oracle run --suite core --json` to check semantics against the committed Octave goldens.
 
 ## 3. Core Features
 
@@ -38,8 +38,8 @@ MATLAB's language is widely used in engineering and research, yet its runtime is
 | Smoke benchmark | `adytum bench --suite smoke --json` | One-line `adytum.bench/v1` JSON report with machine info and case results |
 | Parse `.m` input | `adytum parse <file.m> [--json]` | `adytum.parse/v1` report with diagnostics (`A1xx`/`A2xx`) |
 | Check `.m` input | `adytum check <file.m>` | Parse diagnostics without running code |
-| Evaluate `.m` (M2) | `adytum run <file.m>` / `adytum eval "<code>"` | Planned; prints `not yet available` and exits 1 until M2 |
-| Differential oracle suite (M3) | `adytum oracle run --suite <name> --json` | Planned; Track T compares Adytum against local Octave and reports per-case equality |
+| Evaluate `.m` | `adytum run <file.m>` / `adytum eval "<code>"` / `adytum repl` | Executes scripts and function files on the bytecode VM |
+| Differential oracle suite | `adytum oracle run --suite <core\|builtins\|linalg\|program\|sparse> --json` | Track T compares Adytum against committed GNU Octave goldens and reports per-case equality |
 
 Exit codes: `0` success · `1` runtime error / not yet available · `2` usage error · `3` validation gate failure.
 
@@ -74,7 +74,7 @@ Exact dependency versions are in `Cargo.lock`; licence inventory is in [THIRD-PA
 
 ## 7. Installation and Deployment
 
-Requirements: Rust 1.85+ (stable), `cargo`, and `git`. No system library is required on the M0 skeleton.
+Requirements: Rust 1.85+ (stable), `cargo`, and `git`. No system library is required: HDF5 for `.mat` v7.3 is the pure-Rust `hdf5-pure`.
 
 ```sh
 git clone https://github.com/ntars/adytum.git
@@ -119,7 +119,7 @@ Full API reference: [docs/api.md](./docs/api.md). CLI and report schemas are des
 ## 11. Directory Structure
 
 ```text
-crates/            eight workspace crates listed in section 10
+crates/            15 workspace crates (core, syntax, ir, vm, builtins, linalg, mat, mat73, mlx, jit, wasm, capi, bench, cli)
 docs/              architecture, API, compatibility, naming, release, ADRs
 bench/             benchmark harness documentation and records
 corpus/            input corpus manifest and hashes
@@ -147,7 +147,7 @@ Not supported: 32-bit targets, big-endian targets, GPUs, and MATLAB proprietary 
 
 ## 15. Known Issues and Limitations
 
-- Status is **1.0.0-alpha.1 (M0 skeleton)**: evaluation (`run`/`eval`/`repl`) and the Track T oracle suite are not implemented yet.
+- Status is **1.0.0-alpha.1**: evaluation, Track T, `.mat`/`.mlx`, C ABI and WASM bindings exist; the remaining gaps are tracked in the checklist and `docs/compat.md` (classdef edge semantics, table/string function breadth, GPU backend).
 - Syntax support covers the subset recorded in `CHANGELOG.md`; unsupported syntax returns `A1xx`/`A2xx` diagnostics or exits `1`.
 - No MATLAB or Octave compatibility is claimed beyond the cases listed in `docs/compat.md`.
 
@@ -161,11 +161,12 @@ See [CHANGELOG.md](./CHANGELOG.md). Versions follow Semantic Versioning; tags ca
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
-| M1 | Lexer/parser, `.m` syntax corpus, `parse` report | In progress |
-| M2 | Value model, bytecode VM, `run` / `eval` / `repl` | Planned |
-| M3 | Built-ins and Track T differential suite against Octave | Planned |
-| M4 | Linear algebra and array kernels | Planned |
-| M5 | Copy-on-write kernels, optional Cranelift JIT, benchmark gates | Planned |
+| M1 | Lexer/parser, `.m` syntax corpus, `parse` report | Done |
+| M2 | Value model, bytecode VM, `run` / `eval` / `repl` | Done |
+| M3 | Built-ins and Track T differential suite against Octave | Done |
+| M4 | Linear algebra and array kernels | Done |
+| M5 | Copy-on-write kernels, optional Cranelift JIT, benchmark gates | Done (scalar JIT subset) |
+| M6+ | `.mat` v5/v6/v7.3, `.mlx`, C ABI, WASM REPL, classdef/string/table basics | In progress |
 
 ## 18. Contributing
 
