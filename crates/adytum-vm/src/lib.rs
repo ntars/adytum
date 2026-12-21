@@ -1374,6 +1374,37 @@ impl Vm {
                 })?;
                 stack.push(value);
             }
+            Insn::CheckSize { name, dims } => {
+                let value = frame.load(name, self).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:NotEnoughInputs",
+                        format!("not enough input arguments ('{name}' missing)"),
+                    )
+                })?;
+                let actual = value.dims();
+                let mut ok = true;
+                for (k, &want) in dims.iter().enumerate() {
+                    let got = actual.as_slice().get(k).copied().unwrap_or(1);
+                    if got != want {
+                        ok = false;
+                    }
+                }
+                for k in dims.len()..actual.ndims() {
+                    if actual.as_slice()[k] != 1 {
+                        ok = false;
+                    }
+                }
+                if !ok {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        format!(
+                            "Invalid argument '{name}': expected size {:?}, got {:?}",
+                            dims,
+                            actual.as_slice()
+                        ),
+                    ));
+                }
+            }
             Insn::ParamMissing(index) => {
                 stack.push(Value::logical_scalar(frame.provided <= *index));
             }
@@ -4747,6 +4778,21 @@ mod tests {
         let source = "r = outer_test(10);\nfunction r = outer_test(x)\n  a = x * 2;\n  inner_fn();\n  r = a;\n  function inner_fn()\n    a = a + 1;\n  end\nend\n";
         let v = eval_capture(source, "nested", "r").unwrap();
         assert_eq!(v.as_f64(), Some(21.0), "nested should modify parent a");
+    }
+
+    #[test]
+    fn arguments_size_validator() {
+        let mut session = Session::new();
+        session
+            .eval("function y = sized(x)\narguments\n  x (1,1) double\nend\ny = x * 2;\nend\n")
+            .unwrap();
+        session.eval("ok = sized(5);").unwrap();
+        assert_eq!(
+            session.workspace().get("ok").and_then(Value::as_f64),
+            Some(10.0)
+        );
+        let err = session.eval("bad = sized([1 2]);").unwrap_err();
+        assert!(err.to_string().contains("InvalidArgument"), "err: {err}");
     }
 
     #[test]

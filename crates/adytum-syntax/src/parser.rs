@@ -833,16 +833,27 @@ impl<'a> Parser<'a> {
                 }
             }
             // Optional size specification `(expr, ...)`.
+            let mut size = Vec::new();
             if matches!(self.cur().kind, TokenKind::LParen) {
                 self.bump();
-                let mut bracket = 1;
-                while !self.at_eof() && bracket > 0 {
-                    match self.cur().kind {
-                        TokenKind::LParen => bracket += 1,
-                        TokenKind::RParen => bracket -= 1,
-                        _ => {}
+                loop {
+                    if self.at_eof() || matches!(self.cur().kind, TokenKind::RParen) {
+                        break;
                     }
+                    size.push(self.parse_expr());
+                    if matches!(self.cur().kind, TokenKind::Comma) {
+                        self.bump();
+                        continue;
+                    }
+                    break;
+                }
+                if matches!(self.cur().kind, TokenKind::RParen) {
                     self.bump();
+                } else {
+                    self.error_here(
+                        codes::UNCLOSED_DELIMITER,
+                        "expected ')' after size specification",
+                    );
                 }
             }
             // Optional class name.
@@ -863,6 +874,7 @@ impl<'a> Parser<'a> {
                 default,
                 class,
                 field: field_name,
+                size,
             });
             // Entry must end at a newline / semicolon / comma.
             if matches!(

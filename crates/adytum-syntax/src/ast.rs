@@ -154,6 +154,8 @@ pub struct ArgEntry {
     pub class: Option<String>,
     /// For name-value entries: `opts.Name` maps to a struct field.
     pub field: Option<String>,
+    /// Optional size validator expressions from `name (expr, ...)`.
+    pub size: Vec<Expr>,
 }
 
 /// Parsed `arguments` block (positional parameters; name-value structs are

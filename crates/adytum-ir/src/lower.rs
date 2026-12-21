@@ -231,6 +231,25 @@ fn compile_body(
                     class: class.clone(),
                 });
             }
+            if !entry.size.is_empty() {
+                // Only literal numeric dimensions are enforced at M6.
+                let mut dims = Vec::new();
+                let mut literal = true;
+                for expr in &entry.size {
+                    match &expr.kind {
+                        ExprKind::Number(n) if !n.imaginary && n.value >= 0.0 => {
+                            dims.push(n.value as usize);
+                        }
+                        _ => literal = false,
+                    }
+                }
+                if literal {
+                    out.code.push(Insn::CheckSize {
+                        name: entry.name.clone(),
+                        dims,
+                    });
+                }
+            }
             let _ = idx;
         }
         out.min_args = min_args.min(out.min_args);

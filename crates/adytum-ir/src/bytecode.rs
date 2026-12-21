@@ -211,6 +211,14 @@ pub enum Insn {
         /// Expected class name.
         class: String,
     },
+    /// Verify the runtime size of variable `name` against `dims`
+    /// (`arguments` block size validator, literal dimensions only).
+    CheckSize {
+        /// Variable name.
+        name: String,
+        /// Expected dimensions (trailing dimensions beyond this list must be 1).
+        dims: Vec<usize>,
+    },
     /// Stop execution of the current function.
     Halt,
 }
