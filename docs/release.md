@@ -57,3 +57,5 @@ git push origin 1.0.0-alpha.2
 - Compatibility matrix: [docs/compat.md](./compat.md)
 - Architecture: [docs/architecture.md](./architecture.md)
 - Changelog: [CHANGELOG.md](../CHANGELOG.md)
+
+Release workflow: `.github/workflows/release.yml` builds macOS/Linux/Windows archives plus a WASM REPL package, emits SHA256SUMS and creates a draft GitHub Release from the changelog.
