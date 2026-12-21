@@ -1,6 +1,6 @@
 # Competitive Monitoring (refresh every 4 weeks)
 
-Status as of 2026-12 (checked 2026-12-19/20). Sources: project
+Status as of 2026-12 (refreshed 2026-12-21). Sources: project
 repositories, package registries and public documentation pages; no
 numbers copied from vendors.
 
@@ -13,12 +13,16 @@ numbers copied from vendors.
 | OceanLab (海镜) | closed source commercial | MATLAB-compatible, sound-field/signal niche | whether it widens to a general runtime |
 | MathWorks MATLAB | commercial | campus license restrictions history (2020-06) | licensing policy changes |
 
-## Our standing (2026-12-20)
+## Our standing (2026-12-21)
 
 - MIT + permissive-only dependency allowlist (`deny.toml`, cranelift
-  Apache-2.0 WITH LLVM-exception included) — closed-source embeddable gap
-  still open versus GPL/BSD-lacking alternatives.
-- Track T differential scores against GNU Octave 11.3.0: core 80/80,
-  builtins 72/72, linalg 41/41, program 6/6 (100%).
-- Cranelift JIT (straight-line scalar fast path) landed; loops/arrays still
-  on the VM (see `bench/README.md` for timings).
+  Apache-2.0 WITH LLVM-exception, hdf5-pure MIT/Apache, zip MIT included) —
+  the closed-source embeddable gap versus GPL/BSL alternatives is still open.
+- Track T differential scores against GNU Octave 11.3.0: core 89/89,
+  builtins 72/72, linalg 41/41, program 6/6, sparse 12/12, lang 29/29,
+  toolbox 18/18, io 13/13 (100% across eight suites).
+- Cranelift JIT covers straight-line scalar bodies plus branches and while
+  loops (120 generated VM/JIT consistency programs); for-range loops and
+  arrays stay on the VM.
+- Distribution surface: `.mat` v5/v6/v7.3, `.mlx`, C ABI (`libadytum`),
+  WASM REPL bindings, stdlib `.m` toolbox.
