@@ -182,6 +182,7 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             superclass: class.superclass.clone(),
             private_properties: class.private_properties.clone(),
             private_methods: class.private_methods.clone(),
+            events: class.events.clone(),
         });
     }
 }

@@ -324,6 +324,8 @@ pub struct ClassInfo {
     pub private_properties: Vec<String>,
     /// Method names with `Access = private`.
     pub private_methods: Vec<String>,
+    /// Declared event names.
+    pub events: Vec<String>,
 }
 
 /// File kind of a compiled unit.

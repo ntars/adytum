@@ -971,6 +971,7 @@ impl<'a> Parser<'a> {
         let mut properties: Vec<ClassProperty> = Vec::new();
         let mut methods: Vec<FunctionDef> = Vec::new();
         let mut static_methods: Vec<String> = Vec::new();
+        let mut events: Vec<String> = Vec::new();
         let mut private_properties: Vec<String> = Vec::new();
         let mut private_methods: Vec<String> = Vec::new();
         // Parse blocks until matching final `end`.
@@ -1039,9 +1040,40 @@ impl<'a> Parser<'a> {
                         }
                     }
                 }
-                TokenKind::Keyword(Keyword::Events) | TokenKind::Keyword(Keyword::Enumeration) => {
-                    // Events/enumeration blocks are parsed as opaque groups:
-                    // names and attributes are skipped until the matching end.
+                TokenKind::Keyword(Keyword::Events) => {
+                    // `events` block: collect event names; attributes skipped.
+                    self.bump();
+                    self.skip_seps();
+                    let mut depth = 1usize;
+                    while !self.at_eof() && depth > 0 {
+                        match self.cur_kind() {
+                            TokenKind::Keyword(Keyword::End) => {
+                                let is_field = self.pos > 0
+                                    && matches!(
+                                        self.tokens[self.pos - 1].kind,
+                                        TokenKind::Op(Op::Dot)
+                                    );
+                                self.bump();
+                                if !is_field {
+                                    depth -= 1;
+                                }
+                            }
+                            TokenKind::Ident(name) if depth == 1 => {
+                                events.push(name);
+                                self.bump();
+                            }
+                            TokenKind::Keyword(k) if k.opens_block() => {
+                                depth += 1;
+                                self.bump();
+                            }
+                            _ => {
+                                self.bump();
+                            }
+                        }
+                    }
+                }
+                TokenKind::Keyword(Keyword::Enumeration) => {
+                    // Enumeration blocks remain opaque for now.
                     self.bump();
                     self.skip_seps();
                     let mut depth = 1usize;
@@ -1129,6 +1161,7 @@ impl<'a> Parser<'a> {
                 handle,
                 superclass,
                 static_methods,
+                events,
                 private_properties,
                 private_methods,
             }),

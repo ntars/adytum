@@ -2780,6 +2780,94 @@ impl Vm {
                 };
                 Ok(Some(vec![Value::Char(CharArray::row(&text))]))
             }
+            "addlistener" => {
+                // addlistener(obj, 'Event', callback): stored on the object.
+                let obj = args
+                    .first()
+                    .cloned()
+                    .ok_or_else(|| rt_error("Adytum:InvalidCall", "addlistener needs an object"))?;
+                let event_name = args.get(1).map(char_value_text).unwrap_or_default();
+                let callback = args.get(2).cloned().ok_or_else(|| {
+                    rt_error("Adytum:InvalidCall", "addlistener needs a callback")
+                })?;
+                let mut updated = obj.clone();
+                if let Value::ClassObject(ref mut class_obj) = updated {
+                    let mut listeners = match class_obj.get("__listeners__") {
+                        Some(Value::Cell(c)) => c.data().to_vec(),
+                        Some(other) => vec![other],
+                        None => Vec::new(),
+                    };
+                    let entry = Value::Struct(adytum_core::StructArray::from_column_major(
+                        Dims::scalar(),
+                        vec!["EventName".into(), "Callback".into()],
+                        vec![Value::Char(CharArray::row(&event_name)), callback],
+                    ));
+                    listeners.push(entry);
+                    let n = listeners.len();
+                    class_obj.set(
+                        "__listeners__",
+                        Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), listeners)),
+                    );
+                }
+                Ok(Some(vec![updated]))
+            }
+            "notify" => {
+                let obj = args
+                    .first()
+                    .cloned()
+                    .ok_or_else(|| rt_error("Adytum:InvalidCall", "notify needs an object"))?;
+                let event_name = args.get(1).map(char_value_text).unwrap_or_default();
+                if let Value::ClassObject(class_obj) = &obj {
+                    if let Some(info) = self.classes.get(&class_obj.class) {
+                        if !info.events.is_empty() && !info.events.iter().any(|e| e == &event_name)
+                        {
+                            return Err(rt_error(
+                                "Adytum:UnrecognizedEvent",
+                                format!(
+                                    "Event '{}' is not defined by class '{}'",
+                                    event_name, class_obj.class
+                                ),
+                            ));
+                        }
+                    }
+                }
+                let event_data = Value::Struct(adytum_core::StructArray::from_column_major(
+                    Dims::scalar(),
+                    vec!["EventName".into(), "Source".into(), "Data".into()],
+                    vec![
+                        Value::Char(CharArray::row(&event_name)),
+                        obj.clone(),
+                        args.get(2).cloned().unwrap_or_else(Value::empty_double),
+                    ],
+                ));
+                let listeners = match &obj {
+                    Value::ClassObject(c) => match c.get("__listeners__") {
+                        Some(Value::Cell(cell)) => cell.data().to_vec(),
+                        _ => Vec::new(),
+                    },
+                    _ => Vec::new(),
+                };
+                for listener in listeners {
+                    if let Value::Struct(st) = &listener {
+                        let name = st
+                            .slot_of("EventName")
+                            .map(|slot| char_value_text(&st.data()[slot]))
+                            .unwrap_or_default();
+                        if name == event_name {
+                            if let Some(callback) =
+                                st.slot_of("Callback").map(|slot| st.data()[slot].clone())
+                            {
+                                let _ = self.call_any(
+                                    &callback,
+                                    vec![obj.clone(), event_data.clone()],
+                                    0,
+                                )?;
+                            }
+                        }
+                    }
+                }
+                Ok(Some(Vec::new()))
+            }
             "isa" => {
                 let value = args
                     .first()
@@ -6286,6 +6374,17 @@ mod tests {
             Value::Double(a) => assert_eq!(a.data(), &[5.0, 4.0, 4.0]),
             other => panic!("unexpected {other:?}"),
         }
+    }
+
+    #[test]
+    fn events_addlistener_and_notify() {
+        let source = "global HITS\nHITS = 0;\no = Emitter();\naddlistener(o, 'Changed', @(src, evt) set_hits(evt.Data));\no.fire(7);\nresult = HITS;\nfunction set_hits(v)\n  global HITS\n  HITS = v;\nend\nclassdef Emitter < handle\n  events\n    Changed\n  end\n  methods\n    function fire(obj, n)\n      notify(obj, 'Changed', n);\n    end\n  end\nend\n";
+        let v = eval_capture(source, "events_test", "result").unwrap();
+        assert_eq!(v.as_f64(), Some(7.0));
+        // Unknown event names are rejected.
+        let bad = "o = Emitter();\nnotify(o, 'Nope');\nclassdef Emitter < handle\n  events\n    Changed\n  end\nend\n";
+        let err = eval_capture(bad, "events_bad", "x").unwrap_err();
+        assert!(err.to_string().contains("UnrecognizedEvent"), "err: {err}");
     }
 
     #[test]

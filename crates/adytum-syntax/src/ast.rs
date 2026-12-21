@@ -141,6 +141,8 @@ pub struct ClassDef {
     pub handle: bool,
     /// Names of methods declared inside `methods (Static)` blocks.
     pub static_methods: Vec<String>,
+    /// Event names declared in `events` blocks.
+    pub events: Vec<String>,
     /// Property names declared in `properties (Access = private)` blocks.
     pub private_properties: Vec<String>,
     /// Method names declared in `methods (Access = private)` blocks.
