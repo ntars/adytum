@@ -424,8 +424,6 @@ fn oracle_command(args: &[String]) -> u8 {
     }
 }
 
-/// `adytum mat ls <file.mat>`: lists variables in a Level 5 `.mat` file.
-
 /// `adytum mlx extract <file.mlx> [out.m]` / `adytum mlx pack <in.m> <out.mlx>`.
 fn mlx_command(args: &[String]) -> u8 {
     let usage =
@@ -490,6 +488,7 @@ fn mlx_command(args: &[String]) -> u8 {
     }
 }
 
+/// `adytum mat ls <file.mat>`: lists variables in a Level 5 `.mat` file.
 fn mat_command(args: &[String]) -> u8 {
     let usage = "Usage: adytum mat ls <file.mat>\n\nLists variables (name, size, class) in MAT Level 5 (v5/v6 uncompressed) files.";
     let Some(sub) = args.first() else {
