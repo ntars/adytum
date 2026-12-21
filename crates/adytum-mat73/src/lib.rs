@@ -201,6 +201,24 @@ mod tests {
     }
 
     #[test]
+    fn struct_field_order_is_preserved() {
+        // serde_json preserve_order keeps insertion (file) order.
+        let st = Value::Struct(StructArray::from_column_major(
+            Dims::scalar(),
+            vec!["zeta".into(), "alpha".into(), "mid".into()],
+            vec![Value::scalar(1.0), Value::scalar(2.0), Value::scalar(3.0)],
+        ));
+        let json = value_to_json(&st).unwrap();
+        let keys: Vec<&String> = json.as_object().unwrap().keys().collect();
+        assert_eq!(keys, vec!["zeta", "alpha", "mid"]);
+        let back = json_to_value(&json).unwrap();
+        match back {
+            Value::Struct(s) => assert_eq!(s.fields(), ["zeta", "alpha", "mid"]),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
     fn numeric_matrix_roundtrip_column_major() {
         let v = Value::Double(NumericArray::from_column_major(
             Dims::matrix(2, 3),

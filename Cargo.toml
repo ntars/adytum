@@ -38,7 +38,7 @@ adytum-mat73 = { path = "crates/adytum-mat73", version = "1.0.0-alpha.1" }
 adytum-mlx = { path = "crates/adytum-mlx", version = "1.0.0-alpha.1" }
 adytum-jit = { path = "crates/adytum-jit", version = "1.0.0-alpha.1" }
 adytum-bench = { path = "crates/adytum-bench", version = "1.0.0-alpha.1" }
-serde_json = "1.0.157"
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -229,6 +229,9 @@ pub fn builtin_names() -> &'static [&'static str] {
         "spdiags",
         "speye",
         "sparse",
+        "width",
+        "height",
+        "istable",
         "magic",
         "table",
         "dbstack",
@@ -644,6 +647,18 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "addpath" => single(extra::addpath(args)?),
         "rmpath" => single(extra::rmpath(args)?),
         "magic" => single(extra::magic(args)?),
+        "istable" => single(Value::logical_scalar(matches!(
+            first_arg(args)?,
+            Value::Table(_)
+        ))),
+        "height" => single(Value::scalar(match first_arg(args)? {
+            Value::Table(t) => t.nrows as f64,
+            v => v.dims().rows() as f64,
+        })),
+        "width" => single(Value::scalar(match first_arg(args)? {
+            Value::Table(t) => t.names.len() as f64,
+            v => v.dims().cols() as f64,
+        })),
         "sparse" => single(extra::sparse_fn(args)?),
         "speye" => single(extra::speye(args)?),
         "spdiags" => single(extra::spdiags(args)?),

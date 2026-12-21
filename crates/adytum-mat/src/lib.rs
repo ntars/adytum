@@ -346,9 +346,20 @@ pub fn write_mat(path: &Path, vars: &[MatVariable]) -> Result<(), AdytumError> {
 struct Reader<'a> {
     data: &'a [u8],
     pos: usize,
+    /// Big-endian file (MAT endian indicator "MI").
+    be: bool,
 }
 
 impl<'a> Reader<'a> {
+    fn u32(&self, bytes: &[u8]) -> u32 {
+        let arr: [u8; 4] = bytes.try_into().unwrap();
+        if self.be {
+            u32::from_be_bytes(arr)
+        } else {
+            u32::from_le_bytes(arr)
+        }
+    }
+
     fn remaining(&self) -> usize {
         self.data.len().saturating_sub(self.pos)
     }
@@ -368,7 +379,10 @@ impl<'a> Reader<'a> {
         if self.remaining() < 8 {
             return Err(corrupt("truncated element tag"));
         }
-        let first = u32::from_le_bytes(self.take(4)?.try_into().unwrap());
+        let first = {
+            let bytes = self.take(4)?;
+            self.u32(bytes)
+        };
         if first >> 16 != 0 {
             // Small data element: nbytes in high 16 bits, type in low 16.
             let nbytes = (first >> 16) as usize;
@@ -380,7 +394,10 @@ impl<'a> Reader<'a> {
             Ok((dtype, &payload[..nbytes]))
         } else {
             let dtype = first;
-            let nbytes = u32::from_le_bytes(self.take(4)?.try_into().unwrap()) as usize;
+            let nbytes = {
+                let bytes = self.take(4)?;
+                self.u32(bytes)
+            } as usize;
             let payload = self.take(nbytes)?;
             let pad = pad8(nbytes) - nbytes;
             if pad > 0 {
@@ -406,12 +423,13 @@ impl<'a> Reader<'a> {
         let mut inner = Reader {
             data: payload,
             pos: 0,
+            be: self.be,
         };
         let (_, flags_bytes) = inner.element()?;
         if flags_bytes.len() < 8 {
             return Err(corrupt("short array flags"));
         }
-        let flags = u32::from_le_bytes(flags_bytes[0..4].try_into().unwrap());
+        let flags = inner.u32(&flags_bytes[0..4]);
         let class = (flags & 0xFF) as u8;
         let complex = flags & FLAG_COMPLEX != 0;
         let logical_flag = flags & FLAG_LOGICAL != 0;
@@ -421,7 +439,7 @@ impl<'a> Reader<'a> {
         }
         let dims_vec: Vec<usize> = dims_bytes
             .chunks_exact(4)
-            .map(|c| u32::from_le_bytes(c.try_into().unwrap()) as usize)
+            .map(|c| inner.u32(c) as usize)
             .collect();
         let dims = Dims::new(dims_vec);
         let (_, name_bytes) = inner.element()?;
@@ -434,13 +452,11 @@ impl<'a> Reader<'a> {
         if self.remaining() < 8 {
             return Err(corrupt("truncated element"));
         }
-        let first = u32::from_le_bytes(self.data[self.pos..self.pos + 4].try_into().unwrap());
+        let first = self.u32(&self.data[self.pos..self.pos + 4]);
         if first >> 16 != 0 {
             Ok((first & 0xFFFF, (first >> 16) as usize))
         } else {
-            let nbytes =
-                u32::from_le_bytes(self.data[self.pos + 4..self.pos + 8].try_into().unwrap())
-                    as usize;
+            let nbytes = self.u32(&self.data[self.pos + 4..self.pos + 8]) as usize;
             Ok((first, nbytes))
         }
     }
@@ -456,10 +472,10 @@ impl<'a> Reader<'a> {
         match class {
             MX_DOUBLE => {
                 let (dtype, bytes) = self.element()?;
-                let nums = read_f64(dtype, bytes, n)?;
+                let nums = read_f64(dtype, bytes, n, self.be)?;
                 if complex {
                     let (dtype_i, bytes_i) = self.element()?;
-                    let ims = read_f64(dtype_i, bytes_i, n)?;
+                    let ims = read_f64(dtype_i, bytes_i, n, self.be)?;
                     let data: Vec<Complex> = nums
                         .into_iter()
                         .zip(ims)
@@ -510,7 +526,7 @@ impl<'a> Reader<'a> {
                     _ => IntKind::U64,
                 };
                 let (dtype, bytes) = self.element()?;
-                let nums = read_ints(dtype, bytes)?;
+                let nums = read_ints(dtype, bytes, self.be)?;
                 Ok(Value::Int(IntArray::from_column_major_saturating(
                     kind,
                     dims.clone(),
@@ -610,12 +626,12 @@ impl<'a> Reader<'a> {
                 let (dt_ir, ir_bytes) = self.element()?;
                 let (dt_jc, jc_bytes) = self.element()?;
                 let (dt_pr, pr_bytes) = self.element()?;
-                let ir = read_ints(dt_ir, ir_bytes)?;
-                let jc = read_ints(dt_jc, jc_bytes)?;
-                let pr = read_f64(dt_pr, pr_bytes, ir.len())?;
+                let ir = read_ints(dt_ir, ir_bytes, self.be)?;
+                let jc = read_ints(dt_jc, jc_bytes, self.be)?;
+                let pr = read_f64(dt_pr, pr_bytes, ir.len(), self.be)?;
                 let pi = if complex {
                     let (dt_pi, pi_bytes) = self.element()?;
-                    read_f64(dt_pi, pi_bytes, ir.len())?
+                    read_f64(dt_pi, pi_bytes, ir.len(), self.be)?
                 } else {
                     vec![0.0; ir.len()]
                 };
@@ -641,18 +657,32 @@ impl<'a> Reader<'a> {
     }
 }
 
-fn read_f64(dtype: u32, bytes: &[u8], n: usize) -> Result<Vec<f64>, AdytumError> {
+fn read_f64(dtype: u32, bytes: &[u8], n: usize, be: bool) -> Result<Vec<f64>, AdytumError> {
     let out: Vec<f64> = match dtype {
         MI_DOUBLE => bytes
             .chunks_exact(8)
-            .map(|c| f64::from_le_bytes(c.try_into().unwrap()))
+            .map(|c| {
+                let a: [u8; 8] = c.try_into().unwrap();
+                if be {
+                    f64::from_be_bytes(a)
+                } else {
+                    f64::from_le_bytes(a)
+                }
+            })
             .collect(),
         MI_SINGLE => bytes
             .chunks_exact(4)
-            .map(|c| f32::from_le_bytes(c.try_into().unwrap()) as f64)
+            .map(|c| {
+                let a: [u8; 4] = c.try_into().unwrap();
+                if be {
+                    f32::from_be_bytes(a)
+                } else {
+                    f32::from_le_bytes(a)
+                }
+            } as f64)
             .collect(),
         MI_INT8 | MI_UINT8 | MI_INT16 | MI_UINT16 | MI_INT32 | MI_UINT32 => {
-            read_ints(dtype, bytes)?
+            read_ints(dtype, bytes, be)?
                 .into_iter()
                 .map(|v| v as f64)
                 .collect()
@@ -668,33 +698,75 @@ fn read_f64(dtype: u32, bytes: &[u8], n: usize) -> Result<Vec<f64>, AdytumError>
     Ok(out)
 }
 
-fn read_ints(dtype: u32, bytes: &[u8]) -> Result<Vec<i64>, AdytumError> {
+fn read_ints(dtype: u32, bytes: &[u8], be: bool) -> Result<Vec<i64>, AdytumError> {
     let out: Vec<i64> = match dtype {
         MI_INT8 => bytes.iter().map(|&b| b as i8 as i64).collect(),
         MI_UINT8 => bytes.iter().map(|&b| b as i64).collect(),
         MI_INT16 => bytes
             .chunks_exact(2)
-            .map(|c| i16::from_le_bytes(c.try_into().unwrap()) as i64)
+            .map(|c| {
+                let a: [u8; 2] = c.try_into().unwrap();
+                if be {
+                    i16::from_be_bytes(a)
+                } else {
+                    i16::from_le_bytes(a)
+                }
+            } as i64)
             .collect(),
         MI_UINT16 => bytes
             .chunks_exact(2)
-            .map(|c| u16::from_le_bytes(c.try_into().unwrap()) as i64)
+            .map(|c| {
+                let a: [u8; 2] = c.try_into().unwrap();
+                if be {
+                    u16::from_be_bytes(a)
+                } else {
+                    u16::from_le_bytes(a)
+                }
+            } as i64)
             .collect(),
         MI_INT32 => bytes
             .chunks_exact(4)
-            .map(|c| i32::from_le_bytes(c.try_into().unwrap()) as i64)
+            .map(|c| {
+                let a: [u8; 4] = c.try_into().unwrap();
+                if be {
+                    i32::from_be_bytes(a)
+                } else {
+                    i32::from_le_bytes(a)
+                }
+            } as i64)
             .collect(),
         MI_UINT32 => bytes
             .chunks_exact(4)
-            .map(|c| u32::from_le_bytes(c.try_into().unwrap()) as i64)
+            .map(|c| {
+                let a: [u8; 4] = c.try_into().unwrap();
+                if be {
+                    u32::from_be_bytes(a)
+                } else {
+                    u32::from_le_bytes(a)
+                }
+            } as i64)
             .collect(),
         MI_INT64 => bytes
             .chunks_exact(8)
-            .map(|c| i64::from_le_bytes(c.try_into().unwrap()))
+            .map(|c| {
+                let a: [u8; 8] = c.try_into().unwrap();
+                if be {
+                    i64::from_be_bytes(a)
+                } else {
+                    i64::from_le_bytes(a)
+                }
+            })
             .collect(),
         MI_UINT64 => bytes
             .chunks_exact(8)
-            .map(|c| u64::from_le_bytes(c.try_into().unwrap()) as i64)
+            .map(|c| {
+                let a: [u8; 8] = c.try_into().unwrap();
+                if be {
+                    u64::from_be_bytes(a)
+                } else {
+                    u64::from_le_bytes(a)
+                }
+            } as i64)
             .collect(),
         other => return Err(corrupt(format!("unexpected integer payload type {other}"))),
     };
@@ -706,21 +778,23 @@ pub fn read_bytes(data: &[u8]) -> Result<Vec<MatVariable>, AdytumError> {
     if data.len() < 128 {
         return Err(corrupt("file shorter than the 128-byte MAT header"));
     }
-    let version = u16::from_le_bytes([data[124], data[125]]);
+    let version = if data[127] == b'I' && data[126] == b'M' {
+        u16::from_be_bytes([data[124], data[125]])
+    } else {
+        u16::from_le_bytes([data[124], data[125]])
+    };
     let endian = &data[126..128];
     if version != 0x0100 {
         return Err(unsupported(format!(
             "MAT version 0x{version:04x} (only 0x0100 / Level 5 is supported)"
         )));
     }
-    if endian == b"MI" {
-        // Big-endian files written on other platforms.
-        return Err(unsupported("big-endian MAT files are not supported yet"));
-    }
-    if endian != b"IM" {
+    if endian != b"MI" && endian != b"IM" {
         return Err(corrupt("bad MAT endian indicator"));
     }
-    let mut reader = Reader { data, pos: 128 };
+    // "IM" = little-endian, "MI" = big-endian (written on big-endian hosts).
+    let be = endian == b"MI";
+    let mut reader = Reader { data, pos: 128, be };
     let mut out = Vec::new();
     while reader.remaining() > 0 {
         let (dtype, nbytes) = reader.peek_tag()?;
@@ -739,6 +813,7 @@ pub fn read_bytes(data: &[u8]) -> Result<Vec<MatVariable>, AdytumError> {
             let mut inner = Reader {
                 data: &inflated,
                 pos: 0,
+                be: reader.be,
             };
             while inner.remaining() > 0 {
                 let (name, value) = inner.matrix()?;
@@ -905,6 +980,42 @@ mod tests {
     }
 
     #[test]
+    fn reads_big_endian_fixture() {
+        // Hand-built big-endian MAT v5 file with one 2x2 double matrix "A".
+        let mut out: Vec<u8> = vec![b' '; 116];
+        out.extend_from_slice(&[0u8; 8]);
+        out.extend_from_slice(&[0x01, 0x00, b'M', b'I']); // version BE + "MI"
+        let be = |v: u32| v.to_be_bytes();
+        let mut body: Vec<u8> = Vec::new();
+        body.extend_from_slice(&be(MI_UINT32)); // array flags tag
+        body.extend_from_slice(&be(8));
+        body.extend_from_slice(&be(MX_DOUBLE as u32));
+        body.extend_from_slice(&be(0)); // nzmax
+        body.extend_from_slice(&be(MI_INT32)); // dims tag
+        body.extend_from_slice(&be(8));
+        body.extend_from_slice(&be(2));
+        body.extend_from_slice(&be(2));
+        body.extend_from_slice(&be(MI_INT8)); // name tag
+        body.extend_from_slice(&be(1));
+        body.extend_from_slice(b"A\0\0\0\0\0\0\0");
+        body.extend_from_slice(&be(MI_DOUBLE)); // data tag
+        body.extend_from_slice(&be(32));
+        for x in [1.0f64, 2.0, 3.0, 4.0] {
+            body.extend_from_slice(&x.to_be_bytes());
+        }
+        out.extend_from_slice(&be(MI_MATRIX));
+        out.extend_from_slice(&be(body.len() as u32));
+        out.extend_from_slice(&body);
+        let vars = read_bytes(&out).unwrap();
+        assert_eq!(vars.len(), 1);
+        assert_eq!(vars[0].0, "A");
+        match &vars[0].1 {
+            Value::Double(a) => assert_eq!(a.data(), &[1.0, 2.0, 3.0, 4.0]),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
     fn rejects_bad_files() {
         // Truncated compressed element.
         let mut bytes = write_bytes(&[]);
@@ -913,9 +1024,12 @@ mod tests {
         bytes.extend_from_slice(&[0u8; 8]);
         assert!(read_bytes(&bytes).is_err());
         assert!(read_bytes(b"short").is_err());
-        // Big-endian header is rejected cleanly.
+        // Big-endian files: an empty file with the MI indicator parses as an
+        // empty variable list (real big-endian data is covered by fixtures).
         let mut be = write_bytes(&[]);
         be[126..128].copy_from_slice(b"MI");
-        assert!(read_bytes(&be).is_err());
+        // A big-endian file stores the version field big-endian too.
+        be[124..126].copy_from_slice(&[0x01, 0x00]);
+        assert_eq!(read_bytes(&be).unwrap().len(), 0);
     }
 }

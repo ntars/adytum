@@ -4133,6 +4133,42 @@ fn index_read(target: &Value, args: &[Value], brace: bool) -> Result<Value, Adyt
     if args.is_empty() {
         return Ok(target.clone());
     }
+    // Table row/column subsetting: t(rows, cols).
+    if let Value::Table(t) = target {
+        if args.len() == 2 && !brace {
+            let row_count = t.nrows;
+            let col_count = t.names.len();
+            let rows = write_plan(&args[0], row_count)?;
+            let cols = match &args[1] {
+                Value::Colon => (1..=col_count).collect::<Vec<_>>(),
+                _ => write_plan(&args[1], col_count)?,
+            };
+            let mut names = Vec::with_capacity(cols.len());
+            let mut columns = Vec::with_capacity(cols.len());
+            for &c in &cols {
+                if c < 1 || c > col_count {
+                    continue;
+                }
+                let col = &t.columns[c - 1];
+                names.push(t.names[c - 1].clone());
+                let sub = index_read(
+                    col,
+                    &[Value::Double(NumericArray::from_column_major(
+                        Dims::matrix(1, rows.len()),
+                        rows.iter().map(|&r| r as f64).collect(),
+                    ))],
+                    false,
+                )?;
+                columns.push(sub);
+            }
+            let table = adytum_core::TableValue {
+                names,
+                columns,
+                nrows: rows.len(),
+            };
+            return Ok(Value::Table(table));
+        }
+    }
     // A string scalar indexes like its characters: s(2) is the 1x1 string "b".
     if let Value::String(a) = target {
         if a.numel() == 1 && !brace && args.len() == 1 {
@@ -4363,6 +4399,36 @@ fn index_write(
 ) -> Result<Value, AdytumError> {
     if args.is_empty() {
         return Ok(value);
+    }
+    // Table element assignment: t(rows, cols) = value.
+    if let Value::Table(mut t) = target.clone() {
+        if args.len() == 2 && !brace {
+            let row_count = t.nrows;
+            let col_count = t.names.len();
+            let rows = write_plan(&args[0], row_count)?;
+            let cols = match &args[1] {
+                Value::Colon => (1..=col_count).collect::<Vec<_>>(),
+                _ => write_plan(&args[1], col_count)?,
+            };
+            for &c in &cols {
+                if c < 1 || c > col_count {
+                    continue;
+                }
+                let col = t.columns[c - 1].clone();
+                let row_index = Value::Double(NumericArray::from_column_major(
+                    Dims::matrix(1, rows.len()),
+                    rows.iter().map(|&r| r as f64).collect(),
+                ));
+                let rhs = if value.dims().is_scalar() {
+                    value.clone()
+                } else {
+                    value.clone()
+                };
+                let updated = index_write(col, &[row_index], rhs, false)?;
+                t.columns[c - 1] = updated;
+            }
+            return Ok(Value::Table(t));
+        }
     }
     // A string scalar assigns like its characters: s(2) = "x".
     if let Value::String(a) = &target {
@@ -5604,6 +5670,20 @@ mod tests {
         let two = eval_capture("h1 = make_counter2(); h2 = make_counter2();\nx = [h1() h1() h2()];\nfunction c = make_counter2()\n  n = 0;\n  c = @bump2;\n  function k = bump2()\n    n = n + 1;\n    k = n;\n  end\nend\n", "closure2", "x").unwrap();
         match &two {
             Value::Double(a) => assert_eq!(a.data(), &[1.0, 2.0, 1.0]),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn table_construction_indexing_and_queries() {
+        let v = eval_capture(
+            "t = table('A', [1;2;3], 'B', [4;5;6]);\nrow = t(2, :);\nt(1, 1) = 99;\nresult = [istable(t), height(t), width(t), row.A, row.B, t.A(1)];",
+            "table_test",
+            "result",
+        )
+        .unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[1.0, 3.0, 2.0, 2.0, 5.0, 99.0]),
             other => panic!("unexpected {other:?}"),
         }
     }
