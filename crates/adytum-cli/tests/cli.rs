@@ -222,3 +222,37 @@ fn parse_requires_a_file_argument() {
     let output = adytum().arg("parse").output().unwrap();
     assert_eq!(output.status.code(), Some(2));
 }
+
+#[test]
+fn mlx_pack_extract_and_run() {
+    let dir = std::env::temp_dir().join(format!("adytum-cli-mlx-{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&dir);
+    let script = dir.join("script.m");
+    std::fs::write(&script, "x = 2 + 3;\ndisp(x);\n").unwrap();
+    let mlx = dir.join("script.mlx");
+    let packed = adytum()
+        .args([
+            "mlx",
+            "pack",
+            script.to_str().unwrap(),
+            mlx.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(packed.status.success(), "pack failed: {:?}", packed);
+    let extracted = adytum()
+        .args(["mlx", "extract", mlx.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(extracted.status.success());
+    let text = String::from_utf8_lossy(&extracted.stdout);
+    assert!(text.contains("disp(x)"), "extracted: {text}");
+    let run = adytum()
+        .args(["run", mlx.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(run.status.success(), "run failed: {:?}", run);
+    let out = String::from_utf8_lossy(&run.stdout);
+    assert!(out.contains('5'), "run output: {out}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

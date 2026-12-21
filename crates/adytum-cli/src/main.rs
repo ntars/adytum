@@ -245,11 +245,23 @@ fn run_command(args: &[String]) -> u8 {
         println!("Usage: adytum run <file.m> [-- args...]\n\nRun a .m script or function file.");
         return 0;
     }
-    let source = match std::fs::read_to_string(file) {
-        Ok(source) => source,
-        Err(error) => {
-            eprintln!("adytum run: cannot read '{file}': {error}");
-            return 1;
+    // Live scripts (.mlx, a zip container) run their embedded .m code;
+    // images and rich outputs are not supported.
+    let source = if file.ends_with(".mlx") {
+        match adytum_mlx::read_mlx(std::path::Path::new(file)) {
+            Ok(code) => code,
+            Err(error) => {
+                eprintln!("adytum run: cannot extract code from '{file}': {error}");
+                return 1;
+            }
+        }
+    } else {
+        match std::fs::read_to_string(file) {
+            Ok(source) => source,
+            Err(error) => {
+                eprintln!("adytum run: cannot read '{file}': {error}");
+                return 1;
+            }
         }
     };
     let name = std::path::Path::new(file)
