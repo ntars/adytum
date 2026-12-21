@@ -1458,6 +1458,12 @@ fn error_args(args: &[Value]) -> Result<(String, String), AdytumError> {
 
 /// Formats a printf-style string with MATLAB format specifiers.
 pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
+    // MATLAB processes C-style escapes in the format string.
+    let fmt = fmt
+        .replace("\\n", "\n")
+        .replace("\\t", "\t")
+        .replace("\\r", "\r");
+    let fmt = fmt.as_str();
     let mut out = String::new();
     let mut chars = fmt.chars().peekable();
     let mut arg_index = 0usize;

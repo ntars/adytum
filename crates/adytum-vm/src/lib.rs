@@ -2357,24 +2357,30 @@ impl Vm {
                 Ok(Some(vec![Value::logical_scalar(matches)]))
             }
             "save" => {
-                let mut args_iter = args.iter();
-                let first = args_iter
-                    .next()
-                    .ok_or_else(|| rt_error("Adytum:InvalidCall", "save needs a file name"))?;
-                let file = char_value_text(first);
-                let path = std::path::PathBuf::from(&file);
+                // Options may come before the file name (MATLAB accepts both
+                // `save(file, 'x')` and `save('-v6', file, 'x')`).
                 let mut names: Vec<String> = Vec::new();
                 let mut v73 = false;
                 let mut ascii = false;
-                for arg in args_iter {
+                let mut file: Option<String> = None;
+                for arg in args.iter() {
                     let text = char_value_text(arg);
                     match text.as_str() {
                         "-v7.3" => v73 = true,
                         "-ascii" => ascii = true,
-                        "-v6" | "-v7" | "-v5" => {}
-                        _ => names.push(text),
+                        "-v6" | "-v7" | "-v5" | "-mat" => {}
+                        _ => {
+                            if file.is_none() {
+                                file = Some(text);
+                            } else {
+                                names.push(text);
+                            }
+                        }
                     }
                 }
+                let file =
+                    file.ok_or_else(|| rt_error("Adytum:InvalidCall", "save needs a file name"))?;
+                let path = std::path::PathBuf::from(&file);
                 let mut vars: Vec<(String, Value)> = Vec::new();
                 if names.is_empty() {
                     for (k, v) in frame.locals.iter() {
@@ -2442,6 +2448,7 @@ impl Vm {
                 // v7.3 files are HDF5 containers (signature at offset 0/512);
                 // v5/v6 files carry the 128-byte MAT header. Anything else is
                 // tried as `-ascii` text.
+                let mut text_value: Option<Value> = None;
                 let vars = match adytum_mat::read_mat(&path) {
                     Ok(vars) => vars,
                     Err(_error) if is_hdf5_file(&path) => adytum_mat73::read_mat73(&path)?,
@@ -2452,9 +2459,8 @@ impl Vm {
                                 format!("cannot read {}: {e}", path.display()),
                             )
                         })?;
-                        let mut data: Vec<f64> = Vec::new();
-                        let mut rows = 0usize;
-                        let mut cols = 0usize;
+                        // Text files are row-major; Adytum stores column-major.
+                        let mut row_data: Vec<Vec<f64>> = Vec::new();
                         for line in text.lines() {
                             let line = line.trim();
                             if line.is_empty() {
@@ -2464,25 +2470,29 @@ impl Vm {
                                 .split_whitespace()
                                 .filter_map(|t| t.parse::<f64>().ok())
                                 .collect();
-                            if nums.is_empty() {
-                                continue;
+                            if !nums.is_empty() {
+                                row_data.push(nums);
                             }
-                            cols = cols.max(nums.len());
-                            data.extend(nums);
-                            rows += 1;
+                        }
+                        let rows = row_data.len();
+                        let cols = row_data.iter().map(Vec::len).max().unwrap_or(0);
+                        let mut data = vec![0.0; rows * cols];
+                        for (r, row) in row_data.iter().enumerate() {
+                            for (c, &x) in row.iter().enumerate() {
+                                data[r + c * rows] = x;
+                            }
                         }
                         let name = path
                             .file_stem()
                             .and_then(|s| s.to_str())
                             .unwrap_or("ans")
                             .to_string();
-                        vec![(
-                            name,
-                            Value::Double(NumericArray::from_column_major(
-                                Dims::matrix(rows.max(1), cols.max(1)),
-                                data,
-                            )),
-                        )]
+                        let value = Value::Double(NumericArray::from_column_major(
+                            Dims::matrix(rows.max(1), cols.max(1)),
+                            data,
+                        ));
+                        text_value = Some(value.clone());
+                        vec![(name, value)]
                     }
                 };
                 // Like MATLAB, a bare `load(file)` assigns variables into the
@@ -2498,6 +2508,11 @@ impl Vm {
                     frame.store(&name, value, self);
                 }
                 if nout >= 1 {
+                    // MATLAB/Octave return the matrix itself for text (`-ascii`)
+                    // files and a struct for binary MAT files.
+                    if let Some(value) = text_value {
+                        return Ok(Some(vec![value]));
+                    }
                     let st = Value::Struct(adytum_core::StructArray::from_column_major(
                         Dims::scalar(),
                         fields,
