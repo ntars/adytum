@@ -726,6 +726,29 @@ fn lower_assign_value_on_stack(
         } => {
             let slot = temps.alloc();
             code.push(Insn::StoreTemp(slot));
+            if let ExprKind::Ident(name) = &inner.kind {
+                // In-place variable assignment fast path (no load/store of a
+                // full copy; the VM mutates the frame variable directly).
+                code.push(Insn::EndPushVar(name.clone()));
+                for (index, arg) in args.iter().enumerate() {
+                    let linear = args.len() == 1;
+                    lower_index_arg(
+                        arg,
+                        if linear { usize::MAX } else { index },
+                        code,
+                        scope,
+                        functions,
+                        temps,
+                    );
+                }
+                code.push(Insn::LoadTemp(slot));
+                code.push(Insn::IndexWriteVar {
+                    name: name.clone(),
+                    brace: *brace,
+                    count: args.len(),
+                });
+                return;
+            }
             lower_container_read(inner, code, scope, functions, temps);
             let linear = args.len() == 1;
             code.push(Insn::EndPush);

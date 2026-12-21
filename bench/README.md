@@ -74,3 +74,19 @@ checklist.
 |---|---|---|
 | `smoke` | M0 | Skeleton contract: core dims/array, syntax/vm/linalg stubs |
 | `perf` | M5 | Scalar loop 1e7, `A(i)=A(i)+1`, Fibonacci recursion, 1000×1000 matmul, `sum`, string concat |
+
+## After the in-place index + real matmul fast paths (2026-12-21)
+
+| Case | Before (ms) | After (ms) |
+|---|---|---|
+| `perf.matmul_1000x1000` | 1047 | ~168–249 (run-dependent) |
+| `perf.vec_index_inc` | 8611 | ~75 |
+| `perf.scalar_loop_1e7` | 8076 | ~7100–7260 |
+| `perf.fibonacci_recursive` | 122 | ~131 |
+| `perf.sum_vector_1e6` | 1.0 | ~1.1 |
+| `perf.string_concat` | 0.39 | ~0.4 |
+
+Changes: real-double matrix multiply uses a cache-friendly ikj loop with
+slice-based inner loops; `A(i) = ...` on a plain variable compiles to
+`EndPushVar`/`IndexWriteVar` and mutates the frame variable in place
+(Arc-unique buffer, O(1) per element) instead of copying the whole array.

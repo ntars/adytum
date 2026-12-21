@@ -101,6 +101,20 @@ pub enum Insn {
     ShortOrEnd,
     /// Push the current index target onto the `end` context stack.
     EndPush,
+    /// Push the dimensions of variable `name` (existing value or `0x0`) onto
+    /// the `end` context stack without loading a copy of the value.
+    EndPushVar(String),
+    /// Pop the value, `count` index args and the `end` context; assign into
+    /// variable `name` in place when possible (fast path for loops like
+    /// `A(i) = A(i) + 1`).
+    IndexWriteVar {
+        /// Variable name.
+        name: String,
+        /// `true` for cell `{}` assignment.
+        brace: bool,
+        /// Number of index arguments.
+        count: usize,
+    },
     /// Push `end` for dimension `dim` (`usize::MAX` for linear indexing).
     EndVal(usize),
     /// Pop `count` index args and the target; push the indexed value.

@@ -1043,6 +1043,51 @@ impl Vm {
                 let rhs = pop(stack)?;
                 stack.push(Value::logical_scalar(truthy(&rhs)));
             }
+            Insn::EndPushVar(name) => {
+                let dims = frame
+                    .load(name, self)
+                    .map(|v| v.dims())
+                    .unwrap_or_else(Dims::empty);
+                frame.end_stack.push(dims);
+            }
+            Insn::IndexWriteVar { name, brace, count } => {
+                let value = pop(stack)?;
+                let args = pop_slots(stack, frame, *count)?;
+                frame.end_stack.pop();
+                // subsasgn overloading takes priority over in-place writes.
+                if let Some(Value::ClassObject(obj)) = frame.load(name, self) {
+                    if let Some(method) = self.resolve_method(&obj.class, "subsasgn") {
+                        let kind = if *brace { "{}" } else { "()" };
+                        let sarg = Self::subs_struct(kind, &args);
+                        let target = frame.load(name, self).unwrap_or_else(Value::empty_double);
+                        let values = self.call_named(&method, vec![target, sarg, value], 1)?;
+                        let updated = values
+                            .into_iter()
+                            .next()
+                            .unwrap_or_else(Value::empty_double);
+                        frame.store(name, updated, self);
+                        *pc += 1;
+                        return Ok(false);
+                    }
+                }
+                // Fast scalar path: single linear index into a numeric variable.
+                if !*brace && args.len() == 1 {
+                    if let (Some(pos), Some(v)) = (scalar_index(&args[0]), scalar_number(&value)) {
+                        if let Some(Value::Double(arr)) = frame.locals.get_mut(name) {
+                            let n = arr.numel();
+                            if pos >= 1 && pos <= n {
+                                // Unique buffer: in-place, O(1).
+                                arr.data_mut()[pos - 1] = v;
+                                *pc += 1;
+                                return Ok(false);
+                            }
+                        }
+                    }
+                }
+                let target = frame.load(name, self).unwrap_or_else(Value::empty_double);
+                let updated = index_write(target, &args, value, *brace)?;
+                frame.store(name, updated, self);
+            }
             Insn::EndPush => {
                 let top = stack.last().ok_or_else(stack_underflow)?;
                 frame.end_stack.push(top.dims());
@@ -2413,6 +2458,28 @@ fn is_hdf5_file(path: &std::path::Path) -> bool {
         .unwrap_or(false)
 }
 
+/// Extracts a positive integer scalar index, if any.
+fn scalar_index(value: &Value) -> Option<usize> {
+    if !value.dims().is_scalar() {
+        return None;
+    }
+    let x = value.as_f64()?;
+    if x.is_finite() && x >= 1.0 && x.fract() == 0.0 {
+        Some(x as usize)
+    } else {
+        None
+    }
+}
+
+/// Extracts a scalar numeric value as f64, if any.
+fn scalar_number(value: &Value) -> Option<f64> {
+    if value.dims().is_scalar() {
+        value.as_f64()
+    } else {
+        None
+    }
+}
+
 fn char_arg(args: &[Value], index: usize, name: &str) -> Result<String, AdytumError> {
     match args.get(index) {
         Some(Value::Char(a)) => Ok(a.as_string()),
@@ -3073,14 +3140,41 @@ fn multiply(a: &Value, b: &Value) -> Result<Value, AdytumError> {
     let m = da.rows();
     let k = da.cols();
     let n = db.cols();
+    // Fast path for real operands: cache-friendly ikj loop over f64.
+    let real_inputs = va.iter().all(|z| z.im == 0.0) && vb.iter().all(|z| z.im == 0.0);
+    if real_inputs && tag == Promoted::Real {
+        let a_re: Vec<f64> = va.iter().map(|z| z.re).collect();
+        let b_re: Vec<f64> = vb.iter().map(|z| z.re).collect();
+        let mut c = vec![0.0f64; m * n];
+        for j in 0..n {
+            let b_col = &b_re[j * k..(j + 1) * k];
+            let c_col = &mut c[j * m..(j + 1) * m];
+            for p in 0..k {
+                let b_pj = b_col[p];
+                if b_pj == 0.0 {
+                    continue;
+                }
+                let a_col = &a_re[p * m..(p + 1) * m];
+                for i in 0..m {
+                    c_col[i] += a_col[i] * b_pj;
+                }
+            }
+        }
+        return Ok(Value::Double(NumericArray::from_column_major(
+            Dims::matrix(m, n),
+            c,
+        )));
+    }
     let mut out = vec![Complex::default(); m * n];
     for j in 0..n {
-        for i in 0..m {
-            let mut acc = Complex::default();
-            for p in 0..k {
-                acc = acc + va[i + p * m] * vb[p + j * k];
+        for p in 0..k {
+            let b_pj = vb[p + j * k];
+            if b_pj == Complex::default() {
+                continue;
             }
-            out[i + j * m] = acc;
+            for i in 0..m {
+                out[i + j * m] = out[i + j * m] + va[i + p * m] * b_pj;
+            }
         }
     }
     Ok(wrap_result(Dims::matrix(m, n), out, tag))
