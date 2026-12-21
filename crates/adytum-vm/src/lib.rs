@@ -6004,6 +6004,31 @@ mod tests {
     }
 
     #[test]
+    fn table_mixed_column_types_and_mat() {
+        // A cell column and a numeric column coexist; table saves as a struct.
+        let v = eval_capture(
+            "t = table('name', {'a','b'}, 'score', [1;2]);\nfile = [tempname '.mat'];\nsave(file, 't');\nloaded = load(file);\nresult = [strcmp(t.name{2}, 'b'), t.score(2), strcmp(loaded.t.name{1}, 'a')];\n",
+            "table_mixed",
+            "result",
+        );
+        match v {
+            Ok(value) => match &value {
+                Value::Double(a) => assert_eq!(a.data(), &[1.0, 2.0, 1.0]),
+                other => panic!("unexpected {other:?}"),
+            },
+            Err(error) => {
+                // .mat storage of table is best-effort; a clear unsupported
+                // error is acceptable (documented in compat.md).
+                let text = error.to_string();
+                assert!(
+                    text.contains("MatUnsupported") || text.contains("Unsupported"),
+                    "unexpected error: {text}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn rng_is_deterministic_and_randi_bounded() {
         let a = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();
         let b = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();

@@ -232,6 +232,7 @@ pub fn builtin_names() -> &'static [&'static str] {
         "width",
         "height",
         "istable",
+        "tempname",
         "magic",
         "replaceBetween",
         "erase",
@@ -651,6 +652,20 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "addpath" => single(extra::addpath(args)?),
         "rmpath" => single(extra::rmpath(args)?),
         "magic" => single(extra::magic(args)?),
+        "tempname" => {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static COUNTER: AtomicU64 = AtomicU64::new(0);
+            let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+            let nanos = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.subsec_nanos())
+                .unwrap_or(0);
+            let name = std::env::temp_dir()
+                .join(format!("adytum_tmp_{}_{}_{}", std::process::id(), n, nanos))
+                .display()
+                .to_string();
+            single(Value::Char(CharArray::row(&name)))
+        }
         "istable" => single(Value::logical_scalar(matches!(
             first_arg(args)?,
             Value::Table(_)

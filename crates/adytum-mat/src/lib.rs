@@ -129,8 +129,11 @@ impl Writer {
             _ => 0,
         };
         self.element_u32(MI_UINT32, &[class as u32 | flag_bits, nzmax]);
-        // Dimensions
-        let dims = value.dims();
+        // Dimensions (a table is stored as a 1x1 struct)
+        let dims = match value {
+            Value::Table(_) => adytum_core::Dims::scalar(),
+            other => other.dims(),
+        };
         let dim_words: Vec<u32> = dims.as_slice().iter().map(|&d| d as u32).collect();
         self.element_u32(MI_INT32, &dim_words);
         // Name
@@ -188,7 +191,26 @@ impl Writer {
                 let bytes: Vec<u8> = a.data().iter().flat_map(|u| u.to_le_bytes()).collect();
                 self.element(MI_UINT16, &bytes);
             }
-            Value::ClassObject(_) | Value::Table(_) => {}
+            Value::ClassObject(_) => {}
+            Value::Table(t) => {
+                // Tables are written as a 1x1 struct with one field per column.
+                let max_len = t
+                    .names
+                    .iter()
+                    .map(|n| n.len() + 1)
+                    .max()
+                    .unwrap_or(1)
+                    .max(1);
+                self.element_u32(MI_INT32, &[max_len as u32]);
+                let mut names = vec![0u8; max_len * t.names.len()];
+                for (i, name) in t.names.iter().enumerate() {
+                    names[i * max_len..i * max_len + name.len()].copy_from_slice(name.as_bytes());
+                }
+                self.element(MI_INT8, &names);
+                for (name, column) in t.names.iter().zip(t.columns.iter()) {
+                    self.matrix(name, column);
+                }
+            }
             Value::Sparse(sp) => {
                 // mxSPARSE payload: ir (miINT32), jc (miINT32), pr (miDOUBLE),
                 // then pi (miDOUBLE) when complex.
@@ -270,7 +292,8 @@ fn class_of(value: &Value) -> (u8, u32) {
         ),
         Value::Logical(_) => (MX_LOGICAL, FLAG_LOGICAL),
         Value::Char(_) => (MX_CHAR, 0),
-        Value::ClassObject(_) | Value::Table(_) => (MX_DOUBLE, 0),
+        Value::ClassObject(_) => (MX_DOUBLE, 0),
+        Value::Table(_) => (MX_STRUCT, 0),
         Value::Sparse(sp) => (MX_SPARSE, if sp.is_complex() { FLAG_COMPLEX } else { 0 }),
         Value::String(_) => (MX_CHAR, 0),
         Value::Cell(_) => (MX_CELL, 0),
