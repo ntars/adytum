@@ -9,6 +9,15 @@ and versions follow Semantic Versioning without a `v` prefix.
 
 ### Added (M6+ follow-ups)
 
+- `adytum-mat73`: MAT v7.3 (HDF5) read/write in pure Rust via `hdf5-pure`
+  (MATLAB userblock + `MATLAB_class` conventions, serde JSON bridge):
+  numeric/complex matrices, char, struct, cell and table columns; `load`
+  auto-detects v7.3, `save(..., '-v7.3')` writes it. ADR 0012 accepted.
+- handle-class reference semantics (`Arc<Mutex>` fields, value classes keep
+  copy-on-write), superclass inheritance for properties/methods, and
+  `subsref`/`subsasgn` overloading for `()`/`{}` indexing.
+- `arguments` size validators (`x (1,1) double`) enforced at runtime.
+
 - `table` type (`Value::Table`): `table('name', value, ...)` constructor,
   dot access to columns, table display; `TableValue` API in `adytum-core`.
 - `classdef` inheritance: `classdef Child < Parent`, inherited properties and

@@ -1,0 +1,17 @@
+[package]
+name = "adytum-mat73"
+description = "MAT Level 5 v7.3 (HDF5) reader/writer for Adytum, pure Rust (M6+)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+adytum-core.workspace = true
+hdf5-pure = { version = "0.48", features = ["serde"] }
+serde_json.workspace = true
+
+[lints]
+workspace = true

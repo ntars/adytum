@@ -2030,7 +2030,16 @@ impl Vm {
                     .ok_or_else(|| rt_error("Adytum:InvalidCall", "save needs a file name"))?;
                 let file = char_value_text(first);
                 let path = std::path::PathBuf::from(&file);
-                let names: Vec<String> = args_iter.map(char_value_text).collect();
+                let mut names: Vec<String> = Vec::new();
+                let mut v73 = false;
+                for arg in args_iter {
+                    let text = char_value_text(arg);
+                    match text.as_str() {
+                        "-v7.3" => v73 = true,
+                        "-v6" | "-v7" | "-v5" => {}
+                        _ => names.push(text),
+                    }
+                }
                 let mut vars: Vec<(String, Value)> = Vec::new();
                 if names.is_empty() {
                     for (k, v) in frame.locals.iter() {
@@ -2050,7 +2059,11 @@ impl Vm {
                         vars.push((name, value));
                     }
                 }
-                adytum_mat::write_mat(&path, &vars)?;
+                if v73 {
+                    adytum_mat73::write_mat73(&path, &vars)?;
+                } else {
+                    adytum_mat::write_mat(&path, &vars)?;
+                }
                 Ok(Some(Vec::new()))
             }
             "load" => {
@@ -2058,7 +2071,13 @@ impl Vm {
                     .first()
                     .ok_or_else(|| rt_error("Adytum:InvalidCall", "load needs a file name"))?;
                 let path = std::path::PathBuf::from(char_value_text(first));
-                let vars = adytum_mat::read_mat(&path)?;
+                // v7.3 files are HDF5 containers (signature at byte 512 area);
+                // v5/v6 files carry the 128-byte MAT header.
+                let vars = match adytum_mat::read_mat(&path) {
+                    Ok(vars) => vars,
+                    Err(_error) if is_hdf5_file(&path) => adytum_mat73::read_mat73(&path)?,
+                    Err(error) => return Err(error),
+                };
                 // Like MATLAB, a bare `load(file)` assigns variables into the
                 // workspace; assigning the result (`s = load(file)`) also
                 // receives a struct of the variables (Adytum additionally
@@ -2368,6 +2387,30 @@ fn collect_dirs(root: &std::path::Path, out: &mut Vec<String>) {
             }
         }
     }
+}
+
+/// True when the file has a HDF5 signature (MAT v7.3 container). v7.3 files
+/// carry the MATLAB userblock first, so the signature sits at offset 512.
+fn is_hdf5_file(path: &std::path::Path) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    const SIG: [u8; 8] = [0x89, b'H', b'D', b'F', b'\r', b'\n', 0x1a, b'\n'];
+    let Ok(mut file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let mut header = [0u8; 8];
+    if file.read_exact(&mut header).is_err() {
+        return false;
+    }
+    if header == SIG {
+        return true;
+    }
+    if file.seek(SeekFrom::Start(512)).is_err() {
+        return false;
+    }
+    let mut at512 = [0u8; 8];
+    file.read_exact(&mut at512)
+        .map(|_| at512 == SIG)
+        .unwrap_or(false)
 }
 
 fn char_arg(args: &[Value], index: usize, name: &str) -> Result<String, AdytumError> {

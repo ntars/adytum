@@ -14,6 +14,7 @@ adytum-ir.workspace = true
 adytum-builtins.workspace = true
 adytum-linalg.workspace = true
 adytum-mat.workspace = true
+adytum-mat73.workspace = true
 adytum-syntax.workspace = true
 
 [lints]

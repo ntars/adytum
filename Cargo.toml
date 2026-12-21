@@ -11,6 +11,7 @@ members = [
     "crates/adytum-bench",
     "crates/adytum-jit",
     "crates/adytum-cli",
+    "crates/adytum-mat73",
     "crates/adytum-wasm",
     "crates/adytum-mlx",
     "crates/adytum-capi",
@@ -33,6 +34,7 @@ adytum-vm = { path = "crates/adytum-vm", version = "1.0.0-alpha.1" }
 adytum-builtins = { path = "crates/adytum-builtins", version = "1.0.0-alpha.1" }
 adytum-linalg = { path = "crates/adytum-linalg", version = "1.0.0-alpha.1" }
 adytum-mat = { path = "crates/adytum-mat", version = "1.0.0-alpha.1" }
+adytum-mat73 = { path = "crates/adytum-mat73", version = "1.0.0-alpha.1" }
 adytum-jit = { path = "crates/adytum-jit", version = "1.0.0-alpha.1" }
 adytum-bench = { path = "crates/adytum-bench", version = "1.0.0-alpha.1" }
 serde_json = "1.0.157"

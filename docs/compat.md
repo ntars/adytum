@@ -188,8 +188,11 @@ GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
 - Reading `miCOMPRESSED` elements (zlib, Octave `save -mat7-binary` and
   MATLAB `-v7` default) is supported via `flate2` (pure-Rust backend).
   Writing emits the uncompressed v6 layout.
-- Not supported yet: `-v7.3` (HDF5) and big-endian MAT files — reported as
-  `Adytum:MatUnsupported`.
+- `-v7.3` (HDF5) files are read and written through `adytum-mat73`
+  (hdf5-pure, pure Rust): `load` detects the HDF5 signature (offset 0 or 512)
+  and routes there; `save(file, ..., '-v7.3')` writes v7.3. GNU Octave cannot
+  write `-v7.3`, so this path is verified by round-trip tests rather than the
+  Track T oracle. Big-endian MAT files remain unsupported.
 - `save(file, names...)` writes selected variables (bare `save(file)` writes
   all workspace variables); `load(file)` assigns into the workspace and, when
   assigned (`s = load(file)`), also returns the struct of variables — unlike
