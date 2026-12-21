@@ -6,6 +6,7 @@ use crate::arrays::{
 };
 use crate::complex::Complex;
 use crate::dims::Dims;
+use crate::sparse::SparseArray;
 use crate::tables::TableValue;
 
 /// A `classdef` instance: class name and ordered property values.
@@ -156,6 +157,8 @@ pub enum Value {
     ClassObject(ClassObject),
     /// MATLAB `table` (named columns).
     Table(TableValue),
+    /// Sparse matrix (CSC).
+    Sparse(SparseArray),
     /// Function handle.
     Handle(FunctionHandle),
     /// The `:` all-elements marker used only inside index expressions.
@@ -200,6 +203,7 @@ impl Value {
             Self::String(_) => "string",
             Self::ClassObject(a) => a.class_name(),
             Self::Table(_) => "table",
+            Self::Sparse(_) => "double",
             Self::Cell(_) => "cell",
             Self::Struct(_) => "struct",
             Self::Handle(_) => "function_handle",
@@ -219,6 +223,7 @@ impl Value {
             Self::String(a) => a.dims().clone(),
             Self::ClassObject(_) => Dims::scalar(),
             Self::Table(a) => Dims::matrix(a.nrows, a.names.len()),
+            Self::Sparse(a) => a.dims().clone(),
             Self::Cell(a) => a.dims().clone(),
             Self::Struct(a) => a.dims().clone(),
             Self::Handle(_) => Dims::scalar(),

@@ -26,6 +26,9 @@ function d = oracle_dump(v)
   elseif ischar(v)
     d = struct('kind', 'char', 'units', {num2cell(double(v(:))')});
   elseif isnumeric(v)
+    if issparse(v)
+      v = full(v);
+    end
     if iscomplex(v)
       d = struct('kind', 'complex', 're', {json_nums(real(v(:))')}, ...
                  'im', {json_nums(imag(v(:))')});

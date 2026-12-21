@@ -223,6 +223,12 @@ pub fn builtin_names() -> &'static [&'static str] {
         "mustBeInteger",
         "mustBeNonnegative",
         "mustBePositive",
+        "nonzeros",
+        "issparse",
+        "full",
+        "spdiags",
+        "speye",
+        "sparse",
         "magic",
         "table",
         "dbstack",
@@ -628,6 +634,12 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "addpath" => single(extra::addpath(args)?),
         "rmpath" => single(extra::rmpath(args)?),
         "magic" => single(extra::magic(args)?),
+        "sparse" => single(extra::sparse_fn(args)?),
+        "speye" => single(extra::speye(args)?),
+        "spdiags" => single(extra::spdiags(args)?),
+        "full" => single(extra::full(args)?),
+        "issparse" => single(extra::issparse(args)?),
+        "nonzeros" => single(extra::nonzeros(args)?),
         "mustBePositive"
         | "mustBeNonnegative"
         | "mustBeInteger"

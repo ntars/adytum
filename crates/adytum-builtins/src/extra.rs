@@ -56,6 +56,10 @@ fn real_data(v: &Value) -> Result<(Dims, Vec<f64>), AdytumError> {
             a.dims().clone(),
             a.data().iter().map(|&u| u as f64).collect(),
         )),
+        Value::Sparse(sp) => {
+            let (_, _, re, _) = sp.to_dense();
+            Ok((sp.dims().clone(), re))
+        }
         _ => Err(rt_error(
             "Adytum:InvalidArgument",
             "expected a real numeric array",
@@ -2096,6 +2100,171 @@ pub fn validate_attributes(args: &[Value]) -> R {
         }
     }
     Ok(Value::empty_double())
+}
+
+/// Builtin `sparse`: converts dense arrays or builds `sparse(i,j,v,m,n)`.
+pub fn sparse_fn(args: &[Value]) -> R {
+    use adytum_core::SparseArray;
+    match args.len() {
+        0 => Ok(Value::Sparse(SparseArray::zeros(Dims::matrix(0, 0)))),
+        1 => {
+            let v = first(args)?;
+            match v {
+                Value::Sparse(_) => Ok(v.clone()),
+                Value::Logical(a) => {
+                    let re: Vec<f64> = a
+                        .data()
+                        .iter()
+                        .map(|&b| if b { 1.0 } else { 0.0 })
+                        .collect();
+                    let zeros = vec![0.0; re.len()];
+                    Ok(Value::Sparse(SparseArray::from_dense(
+                        a.dims().rows(),
+                        a.dims().cols(),
+                        &re,
+                        &zeros,
+                    )))
+                }
+                _ => {
+                    let (dims, data) = real_data(v)?;
+                    let n = data.len();
+                    Ok(Value::Sparse(SparseArray::from_dense(
+                        dims.rows(),
+                        dims.cols(),
+                        &data,
+                        &vec![0.0; n],
+                    )))
+                }
+            }
+        }
+        2 => {
+            let m = int_of(first(args)?, "sparse")?;
+            let n = int_of(second(args)?, "sparse")?;
+            Ok(Value::Sparse(SparseArray::zeros(Dims::matrix(m, n))))
+        }
+        _ => {
+            let (_, i_data) = real_data(first(args)?)?;
+            let (_, j_data) = real_data(second(args)?)?;
+            let (_, v_data) = real_data(
+                args.get(2)
+                    .ok_or_else(|| rt_error("Adytum:InvalidCall", "sparse needs values"))?,
+            )?;
+            let m = args.get(3).and_then(Value::as_f64).map(|x| x as usize);
+            let n = args.get(4).and_then(Value::as_f64).map(|x| x as usize);
+            let rows = m.unwrap_or_else(|| i_data.iter().cloned().fold(0.0, f64::max) as usize);
+            let cols = n.unwrap_or_else(|| j_data.iter().cloned().fold(0.0, f64::max) as usize);
+            let triplets: Vec<(usize, usize, f64, f64)> = (0..i_data.len())
+                .map(|k| {
+                    (
+                        (i_data[k] as usize).saturating_sub(1),
+                        (j_data[k] as usize).saturating_sub(1),
+                        v_data.get(k).copied().unwrap_or(0.0),
+                        0.0,
+                    )
+                })
+                .collect();
+            Ok(Value::Sparse(SparseArray::from_triplets(
+                rows, cols, &triplets,
+            )?))
+        }
+    }
+}
+
+/// Builtin `speye`: sparse identity.
+pub fn speye(args: &[Value]) -> R {
+    let m = int_of(first(args)?, "speye")?;
+    let n = match args.get(1) {
+        Some(v) => int_of(v, "speye")?,
+        None => m,
+    };
+    Ok(Value::Sparse(adytum_core::SparseArray::eye(m, n)))
+}
+
+/// Builtin `full`: sparse -> dense matrix.
+pub fn full(args: &[Value]) -> R {
+    match first(args)? {
+        Value::Sparse(sp) => {
+            let (rows, cols, re, im) = sp.to_dense();
+            if im.iter().any(|&x| x != 0.0) {
+                let data: Vec<adytum_core::Complex> = re
+                    .into_iter()
+                    .zip(im)
+                    .map(|(a, b)| adytum_core::Complex::new(a, b))
+                    .collect();
+                Ok(Value::Complex(
+                    adytum_core::ComplexArray::from_column_major(Dims::matrix(rows, cols), data),
+                ))
+            } else {
+                Ok(Value::Double(NumericArray::from_column_major(
+                    Dims::matrix(rows, cols),
+                    re,
+                )))
+            }
+        }
+        other => Ok(other.clone()),
+    }
+}
+
+/// Builtin `issparse`.
+pub fn issparse(args: &[Value]) -> R {
+    Ok(Value::logical_scalar(matches!(
+        first(args)?,
+        Value::Sparse(_)
+    )))
+}
+
+/// Builtin `nonzeros`: stored entries of a sparse matrix as a column vector.
+pub fn nonzeros(args: &[Value]) -> R {
+    match first(args)? {
+        Value::Sparse(sp) => {
+            let vals: Vec<f64> = sp.nonzeros().iter().map(|&(re, _)| re).collect();
+            Ok(Value::Double(NumericArray::from_column_major(
+                Dims::matrix(vals.len(), 1),
+                vals,
+            )))
+        }
+        other => {
+            let (_, data) = real_data(other)?;
+            let vals: Vec<f64> = data.into_iter().filter(|&x| x != 0.0).collect();
+            Ok(Value::Double(NumericArray::from_column_major(
+                Dims::matrix(vals.len(), 1),
+                vals,
+            )))
+        }
+    }
+}
+
+/// Builtin `spdiags`: sparse matrix from diagonals.
+pub fn spdiags(args: &[Value]) -> R {
+    use adytum_core::SparseArray;
+    let (bdims, b) = real_data(first(args)?)?;
+    let (_, d) = real_data(second(args)?)?;
+    let m = args
+        .get(2)
+        .and_then(Value::as_f64)
+        .map(|x| x as usize)
+        .unwrap_or(bdims.rows());
+    let n = args
+        .get(3)
+        .and_then(Value::as_f64)
+        .map(|x| x as usize)
+        .unwrap_or(bdims.rows());
+    let mut triplets = Vec::new();
+    for (k, &offset) in d.iter().enumerate() {
+        let off = offset as i64;
+        for i in 0..bdims.rows() {
+            let v = b[i + k * bdims.rows()];
+            if v == 0.0 {
+                continue;
+            }
+            let r = i as i64;
+            let c = r + off;
+            if r >= 0 && c >= 0 && (r as usize) < m && (c as usize) < n {
+                triplets.push((r as usize, c as usize, v, 0.0));
+            }
+        }
+    }
+    Ok(Value::Sparse(SparseArray::from_triplets(m, n, &triplets)?))
 }
 
 #[cfg(test)]

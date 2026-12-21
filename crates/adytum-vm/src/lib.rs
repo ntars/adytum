@@ -2605,6 +2605,15 @@ fn is_hdf5_file(path: &std::path::Path) -> bool {
         .unwrap_or(false)
 }
 
+/// Converts a 0-based linear index into `(row, col)` for an `m x n` matrix.
+fn linear_to_sub(index: usize, m: usize, _n: usize) -> (usize, usize) {
+    if m == 0 {
+        (0, 0)
+    } else {
+        (index % m, index / m)
+    }
+}
+
 /// Extracts a positive integer scalar index, if any.
 fn scalar_index(value: &Value) -> Option<usize> {
     if !value.dims().is_scalar() {
@@ -2877,7 +2886,34 @@ fn matrix_rank_operand(value: &Value) -> bool {
     !value.dims().is_scalar()
 }
 
+/// Converts a sparse value to its dense equivalent (arithmetic falls back to
+/// dense kernels; sparse-specific kernels are a later optimization).
+fn densify(value: &Value) -> Value {
+    match value {
+        Value::Sparse(sp) => {
+            let (rows, cols, re, im) = sp.to_dense();
+            if im.iter().any(|&x| x != 0.0) {
+                Value::Complex(ComplexArray::from_column_major(
+                    Dims::matrix(rows, cols),
+                    re.into_iter()
+                        .zip(im)
+                        .map(|(a, b)| Complex::new(a, b))
+                        .collect(),
+                ))
+            } else {
+                Value::Double(NumericArray::from_column_major(
+                    Dims::matrix(rows, cols),
+                    re,
+                ))
+            }
+        }
+        other => other.clone(),
+    }
+}
+
 fn binary_op(op: BinOp, a: &Value, b: &Value) -> Result<Value, AdytumError> {
+    let (da_v, db_v) = (densify(a), densify(b));
+    let (a, b) = (&da_v, &db_v);
     // String class operators: `+` concatenates, `==`/`~=` compare contents.
     if matches!(a, Value::String(_)) || matches!(b, Value::String(_)) {
         match op {
@@ -3084,6 +3120,17 @@ fn to_complex_parts(value: &Value) -> Option<(Dims, Vec<Complex>)> {
                 .map(|&u| Complex::new(u as f64, 0.0))
                 .collect(),
         )),
+        Value::Sparse(sp) => {
+            let (rows, cols, re, im) = sp.to_dense();
+            let _ = (rows, cols);
+            Some((
+                sp.dims().clone(),
+                re.into_iter()
+                    .zip(im)
+                    .map(|(a, b)| Complex::new(a, b))
+                    .collect(),
+            ))
+        }
         _ => None,
     }
 }
@@ -3417,7 +3464,10 @@ fn unary_op(op: UnOp, value: &Value) -> Result<Value, AdytumError> {
             let out: Vec<bool> = data.iter().map(|z| *z == Complex::default()).collect();
             Ok(Value::Logical(LogicalArray::from_column_major(dims, out)))
         }
-        UnOp::Ctranspose | UnOp::Transpose => transpose(value, matches!(op, UnOp::Ctranspose)),
+        UnOp::Ctranspose | UnOp::Transpose => match value {
+            Value::Sparse(sp) => Ok(Value::Sparse(sp.transpose(matches!(op, UnOp::Ctranspose)))),
+            other => transpose(other, matches!(op, UnOp::Ctranspose)),
+        },
     }
 }
 
@@ -3650,6 +3700,15 @@ fn element_at_generic(target: &Value, index: usize) -> Result<Value, AdytumError
             vec![a.data()[index]],
         ))),
         Value::Cell(a) => Ok(a.data()[index].clone()),
+        Value::Sparse(sp) => {
+            let (r, c) = linear_to_sub(index, sp.rows(), sp.cols());
+            let (re, im) = sp.get(r, c);
+            Ok(if im == 0.0 {
+                Value::scalar(re)
+            } else {
+                Value::complex_scalar(Complex::new(re, im))
+            })
+        }
         Value::String(a) => Ok(Value::String(adytum_core::StringArray::scalar(
             a.data()[index].clone(),
         ))),
@@ -3679,6 +3738,25 @@ fn gather_linear(target: &Value, positions: &[usize], shape: Dims) -> Result<Val
             data.push(a.data()[p].clone());
         }
         return Ok(Value::Cell(CellArray::from_column_major(shape, data)));
+    }
+    if let Value::Sparse(sp) = target {
+        // Gather through the dense representation for now.
+        let (rows, cols, re, im) = sp.to_dense();
+        let dense = if im.iter().any(|&x| x != 0.0) {
+            Value::Complex(ComplexArray::from_column_major(
+                Dims::matrix(rows, cols),
+                re.into_iter()
+                    .zip(im)
+                    .map(|(a, b)| Complex::new(a, b))
+                    .collect(),
+            ))
+        } else {
+            Value::Double(NumericArray::from_column_major(
+                Dims::matrix(rows, cols),
+                re,
+            ))
+        };
+        return gather_linear(&dense, positions, shape);
     }
     if let Value::String(st) = target {
         let data: Vec<String> = positions.iter().map(|&p| st.data()[p].clone()).collect();

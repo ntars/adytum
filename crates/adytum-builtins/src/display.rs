@@ -92,6 +92,17 @@ pub fn format_value(value: &Value, format: Format) -> String {
         Value::String(a) => format_string_array(a),
         Value::Cell(a) => format_cell(a, format),
         Value::Struct(a) => format_struct(a, format),
+        Value::Sparse(sp) => {
+            let (rows, cols) = (sp.rows(), sp.cols());
+            format!(
+                "sparse: {}/{} ({:.4}% dense) {}x{}",
+                sp.nnz(),
+                rows * cols,
+                sp.density() * 100.0,
+                rows,
+                cols
+            )
+        }
         Value::Table(t) => {
             if t.names.is_empty() {
                 "[]".into()

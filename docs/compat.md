@@ -215,3 +215,22 @@ GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
   (`[a,b,c] = sscanf(...)`).
 - `.mat` writing can emit zlib `miCOMPRESSED` elements (`-v7` style) in
   addition to the uncompressed v5/v6 form; `-v7.3` (HDF5) remains deferred.
+
+
+## Sparse matrices (implemented subset, 2026-12-21)
+
+- `Value::Sparse` stores compressed sparse columns (CSC) with real and
+  imaginary parts (`adytum-core::SparseArray`): `nnz`, `numel`, `density`,
+  `get`, `to_dense`, `from_dense`, `transpose`, `scale`, triplet construction
+  with duplicate summing and zero dropping.
+- Builtins: `sparse` (dense conversion, `sparse(m,n)`, `sparse(i,j,v,m,n)`),
+  `speye`, `spdiags`, `full`, `issparse`, `nonzeros`; `nnz`, `size`, `numel`,
+  `length`, `find`, `nonzeros` work through the densifying helpers.
+- Arithmetic (`+ - * /` etc.) and indexing on sparse values currently
+  densify to the dense kernels (correct results; no sparse-specific
+  performance yet). `'`/`.'` transpose stays sparse.
+- `.mat` `miSPARSE` read/write implemented (ir/jc/pr + pi, nzmax written);
+  cross-verified with Octave 11.3.0 `save -v6` in both directions.
+- Track T `sparse` suite: 12/12 matched.
+- Not yet: sparse indexing returning sparse slices, sparse `\` direct solver,
+  `nnz` fast path, sparse display of full matrix text.

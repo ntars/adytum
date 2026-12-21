@@ -35,6 +35,7 @@ const MI_UTF16: u32 = 17;
 const MI_UTF32: u32 = 18;
 
 const MX_CELL: u8 = 1;
+const MX_SPARSE: u8 = 5;
 const MX_STRUCT: u8 = 2;
 const MX_LOGICAL: u8 = 3;
 const MX_CHAR: u8 = 4;
@@ -122,7 +123,12 @@ impl Writer {
         self.tag(MI_MATRIX, 0); // placeholder length
         // Array flags
         let (class, flag_bits) = class_of(value);
-        self.element_u32(MI_UINT32, &[class as u32 | flag_bits, 0]);
+        // nzmax is meaningful for sparse arrays (MATLAB writes the stored count).
+        let nzmax = match value {
+            Value::Sparse(sp) => sp.nnz() as u32,
+            _ => 0,
+        };
+        self.element_u32(MI_UINT32, &[class as u32 | flag_bits, nzmax]);
         // Dimensions
         let dims = value.dims();
         let dim_words: Vec<u32> = dims.as_slice().iter().map(|&d| d as u32).collect();
@@ -183,6 +189,28 @@ impl Writer {
                 self.element(MI_UINT16, &bytes);
             }
             Value::ClassObject(_) | Value::Table(_) => {}
+            Value::Sparse(sp) => {
+                // mxSPARSE payload: ir (miINT32), jc (miINT32), pr (miDOUBLE),
+                // then pi (miDOUBLE) when complex.
+                let ir: Vec<u8> = sp
+                    .row_idx()
+                    .iter()
+                    .flat_map(|&r| (r as i32).to_le_bytes())
+                    .collect();
+                self.element(MI_INT32, &ir);
+                let jc: Vec<u8> = sp
+                    .col_ptr()
+                    .iter()
+                    .flat_map(|&c| (c as i32).to_le_bytes())
+                    .collect();
+                self.element(MI_INT32, &jc);
+                let pr: Vec<u8> = sp.values().iter().flat_map(|v| v.to_le_bytes()).collect();
+                self.element(MI_DOUBLE, &pr);
+                if sp.is_complex() {
+                    let pi: Vec<u8> = sp.imag().iter().flat_map(|v| v.to_le_bytes()).collect();
+                    self.element(MI_DOUBLE, &pi);
+                }
+            }
             Value::String(a) => {
                 // Single string scalar saved as a char row; multi-element
                 // string arrays are not representable in MAT v5 here.
@@ -243,6 +271,7 @@ fn class_of(value: &Value) -> (u8, u32) {
         Value::Logical(_) => (MX_LOGICAL, FLAG_LOGICAL),
         Value::Char(_) => (MX_CHAR, 0),
         Value::ClassObject(_) | Value::Table(_) => (MX_DOUBLE, 0),
+        Value::Sparse(sp) => (MX_SPARSE, if sp.is_complex() { FLAG_COMPLEX } else { 0 }),
         Value::String(_) => (MX_CHAR, 0),
         Value::Cell(_) => (MX_CELL, 0),
         Value::Struct(_) => (MX_STRUCT, 0),
@@ -576,6 +605,36 @@ impl<'a> Reader<'a> {
                     fields,
                     data,
                 )))
+            }
+            MX_SPARSE => {
+                let (dt_ir, ir_bytes) = self.element()?;
+                let (dt_jc, jc_bytes) = self.element()?;
+                let (dt_pr, pr_bytes) = self.element()?;
+                let ir = read_ints(dt_ir, ir_bytes)?;
+                let jc = read_ints(dt_jc, jc_bytes)?;
+                let pr = read_f64(dt_pr, pr_bytes, ir.len())?;
+                let pi = if complex {
+                    let (dt_pi, pi_bytes) = self.element()?;
+                    read_f64(dt_pi, pi_bytes, ir.len())?
+                } else {
+                    vec![0.0; ir.len()]
+                };
+                let rows = dims.rows();
+                let cols = dims.cols();
+                let mut triplets = Vec::with_capacity(ir.len());
+                for c in 0..cols.min(jc.len().saturating_sub(1)) {
+                    for i in jc[c] as usize..jc[c + 1] as usize {
+                        let r = ir.get(i).copied().unwrap_or(0) as usize;
+                        triplets.push((
+                            r,
+                            c,
+                            pr.get(i).copied().unwrap_or(0.0),
+                            pi.get(i).copied().unwrap_or(0.0),
+                        ));
+                    }
+                }
+                let sparse = adytum_core::SparseArray::from_triplets(rows, cols, &triplets)?;
+                Ok(Value::Sparse(sparse))
             }
             other => Err(unsupported(format!("MAT class id {other}"))),
         }
