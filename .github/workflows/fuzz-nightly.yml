@@ -42,3 +42,24 @@ jobs:
         with:
           name: fuzz-vm
           path: fuzz-vm.log
+
+  data-formats:
+    name: MAT/MLX fuzz (1h)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build -p adytum-mat --example mat_fuzz -p adytum-mlx --example mlx_fuzz || (cargo build -p adytum-mat --example mat_fuzz && cargo build -p adytum-mlx --example mlx_fuzz)
+      - name: MAT reader fuzz
+        run: ./target/debug/examples/mat_fuzz 3600 0x123456789abcdef0 | tee fuzz-mat.log
+      - name: MLX reader fuzz
+        run: ./target/debug/examples/mlx_fuzz 3600 0xfeedfacecafe1234 | tee fuzz-mlx.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fuzz-data-formats
+          path: |
+            fuzz-mat.log
+            fuzz-mlx.log
