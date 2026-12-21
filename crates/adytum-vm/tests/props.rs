@@ -131,3 +131,48 @@ fn broadcast_shape_rules() {
     // Truly incompatible shapes still error.
     assert!(adytum_vm::eval("[1 2 3] + [1 2]").is_err());
 }
+
+#[test]
+fn string_and_sparse_roundtrip_invariants() {
+    let cases = [
+        // string scalar indexing returns one character per position
+        (r#"s = "abcdef"; t = s([2 4]); n = numel(t);"#, "n", 2.0),
+        // string assignment keeps length
+        (r#"s = "abc"; s(2) = "X"; n = strlength(s);"#, "n", 3.0),
+        // sparse <-> dense roundtrip preserves nnz and values
+        (
+            r#"A = [0 1 0; 2 0 3]; S = sparse(A); B = full(S); n = sum(sum(abs(A - B))) + nnz(S);"#,
+            "n",
+            3.0,
+        ),
+        // sparse transpose twice is the original
+        (
+            r#"S = sparse([1 0 0; 0 0 2]); T = S'; U = T'; n = sum(sum(abs(full(S) - full(U))));"#,
+            "n",
+            0.0,
+        ),
+    ];
+    for (source, var, want) in cases {
+        let v = adytum_vm::eval_capture(source, "prop", var).unwrap();
+        assert_eq!(v.as_f64(), Some(want), "source: {source}");
+    }
+}
+
+#[test]
+fn end_indexing_bounds() {
+    for n in 0..6usize {
+        if n == 0 {
+            let source = "A = 1:0; e = isempty(A);";
+            let e = adytum_vm::eval_capture(source, "prop", "e").unwrap();
+            assert_eq!(e.as_bool(), Some(true));
+            let a = adytum_vm::eval_capture("A = 1:0; a = A(end);", "prop", "a");
+            assert!(a.is_err(), "end on empty should error");
+            continue;
+        }
+        let source = format!("A = 1:{n}; a = A(end); b = numel(A);");
+        let a = adytum_vm::eval_capture(&source, "prop", "a").unwrap();
+        let b = adytum_vm::eval_capture(&source, "prop", "b").unwrap();
+        assert_eq!(a.as_f64(), Some(n as f64));
+        assert_eq!(b.as_f64(), Some(n as f64));
+    }
+}

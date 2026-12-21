@@ -263,3 +263,12 @@ is assigned (`s = load(file)`), MATLAB returns a struct and does *not*
 assign the variables; Adytum returns the struct **and** assigns the variables
 as well (architectural limitation of the shared call path, documented here as
 a deliberate difference).
+
+
+## Debugger and interaction (intentionally not supported)
+
+- `keyboard`, `dbstop`, `dbstep`, `dbcont` are not implemented: the CLI is
+  non-interactive by design and the REPL (`adytum repl`) covers interactive use.
+  `dbstack` returns a minimal struct for the current frame.
+- `eval` runs in the current workspace with no re-entrancy guard beyond the
+  VM call stack; `evalc` captures console output and returns it as char.

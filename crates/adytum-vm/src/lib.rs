@@ -2518,6 +2518,53 @@ impl Vm {
                     data,
                 ))]))
             }
+            "MException" => {
+                // MException(id, fmt, ...) builds the same struct shape that
+                // try/catch binds: identifier, message, stack.
+                let id = args.first().map(char_value_text).unwrap_or_default();
+                let message = if args.len() >= 2 {
+                    let fmt = char_value_text(&args[1]);
+                    adytum_builtins::format_printf(&fmt, &args[2..])?
+                } else {
+                    id.clone()
+                };
+                let stack = Value::Struct(adytum_core::StructArray::from_column_major(
+                    Dims::matrix(0, 1),
+                    vec!["file".into(), "name".into(), "line".into()],
+                    Vec::new(),
+                ));
+                let me = Value::Struct(adytum_core::StructArray::from_column_major(
+                    Dims::scalar(),
+                    vec!["identifier".into(), "message".into(), "stack".into()],
+                    vec![
+                        Value::Char(CharArray::row(&id)),
+                        Value::Char(CharArray::row(&message)),
+                        stack,
+                    ],
+                ));
+                Ok(Some(vec![me]))
+            }
+            "getReport" => {
+                let value = args.first().cloned().unwrap_or_else(Value::empty_double);
+                let text = match &value {
+                    Value::Struct(st) if st.numel() == 1 => {
+                        let get = |field: &str| -> String {
+                            st.slot_of(field)
+                                .map(|slot| char_value_text(&st.data()[slot]))
+                                .unwrap_or_default()
+                        };
+                        let id = get("identifier");
+                        let message = get("message");
+                        if id.is_empty() {
+                            message
+                        } else {
+                            format!("{id}: {message}")
+                        }
+                    }
+                    other => char_value_text(other),
+                };
+                Ok(Some(vec![Value::Char(CharArray::row(&text))]))
+            }
             "isa" => {
                 let value = args
                     .first()
