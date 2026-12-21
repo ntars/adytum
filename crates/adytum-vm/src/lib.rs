@@ -1910,6 +1910,50 @@ impl Vm {
                 let text = line.trim_end_matches(['\n', '\r']).to_string();
                 Ok(Some(vec![Value::Char(CharArray::row(&text))]))
             }
+            "renamevars" | "removevars" | "addvars" => {
+                // Table column utilities: renamevars(t, old, new),
+                // removevars(t, name...), addvars(t, value, name, ...).
+                let table = match args.first() {
+                    Some(Value::Table(t)) => t.clone(),
+                    _ => {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            format!("{name}: first argument must be a table"),
+                        ));
+                    }
+                };
+                let mut updated = table;
+                match name {
+                    "renamevars" => {
+                        let old_name = args.get(1).map(char_value_text).unwrap_or_default();
+                        let new_name = args.get(2).map(char_value_text).unwrap_or_default();
+                        if let Some(i) = updated.column_index(&old_name) {
+                            updated.names[i] = new_name;
+                        }
+                    }
+                    "removevars" => {
+                        for arg in args.iter().skip(1) {
+                            let target = char_value_text(arg);
+                            if let Some(i) = updated.column_index(&target) {
+                                updated.names.remove(i);
+                                updated.columns.remove(i);
+                            }
+                        }
+                    }
+                    _ => {
+                        // addvars(t, value, 'name') or addvars(t, value1, 'n1', value2, 'n2', ...)
+                        let mut i = 1;
+                        while i + 1 < args.len() {
+                            let value = args[i].clone();
+                            let col_name = char_value_text(&args[i + 1]);
+                            updated.names.push(col_name);
+                            updated.columns.push(value);
+                            i += 2;
+                        }
+                    }
+                }
+                Ok(Some(vec![Value::Table(updated)]))
+            }
             "varfun" => {
                 // varfun(f, t): apply f to each table variable.
                 let func = args
