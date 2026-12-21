@@ -410,6 +410,29 @@ impl Vm {
             .any(|name| name == class || name.starts_with(&format!("{class}.")))
     }
 
+    /// Converts class-object index arguments through their `subsindex`
+    /// method (MATLAB lets an object define zero-based indices).
+    fn resolve_index_args(&mut self, args: Vec<Value>) -> Result<Vec<Value>, AdytumError> {
+        let mut out = Vec::with_capacity(args.len());
+        for arg in args {
+            match &arg {
+                Value::ClassObject(obj) => {
+                    if let Some(method) = self.resolve_method(&obj.class, "subsindex") {
+                        let mut values = self.call_named(&method, vec![arg.clone()], 1)?;
+                        let base = values.pop().unwrap_or_else(Value::empty_double);
+                        // subsindex returns 0-based indices; Adytum indexing is 1-based.
+                        let offset = scalar_or_elementwise_add_one(&base)?;
+                        out.push(offset);
+                        continue;
+                    }
+                    out.push(arg);
+                }
+                _ => out.push(arg),
+            }
+        }
+        Ok(out)
+    }
+
     /// Resolves a method name up the superclass chain, returning the mangled
     /// function name when the class (or an ancestor) defines it.
     fn resolve_method(&self, class: &str, method: &str) -> Option<String> {
@@ -1318,7 +1341,7 @@ impl Vm {
                 stack.push(Value::scalar(value as f64));
             }
             Insn::IndexRead { brace, count } => {
-                let args = pop_slots(stack, frame, *count)?;
+                let args = self.resolve_index_args(pop_slots(stack, frame, *count)?)?;
                 let target = pop(stack)?;
                 frame.end_stack.pop();
                 // subsref overloading for class instances.
@@ -1342,7 +1365,7 @@ impl Vm {
             }
             Insn::IndexWrite { brace, count } => {
                 let value = pop(stack)?;
-                let args = pop_slots(stack, frame, *count)?;
+                let args = self.resolve_index_args(pop_slots(stack, frame, *count)?)?;
                 let target = pop(stack)?;
                 frame.end_stack.pop();
                 // subsasgn overloading for class instances.
@@ -1528,7 +1551,7 @@ impl Vm {
                 stack.extend(values);
             }
             Insn::CallOrIndex { nargs, nout } => {
-                let args = pop_slots(stack, frame, *nargs)?;
+                let args = self.resolve_index_args(pop_slots(stack, frame, *nargs)?)?;
                 let target = pop(stack)?;
                 frame.end_stack.pop();
                 match &target {
@@ -3261,6 +3284,12 @@ fn is_hdf5_file(path: &std::path::Path) -> bool {
     file.read_exact(&mut at512)
         .map(|_| at512 == SIG)
         .unwrap_or(false)
+}
+
+/// Adds one elementwise to numeric indices (subsindex is 0-based).
+fn scalar_or_elementwise_add_one(value: &Value) -> Result<Value, AdytumError> {
+    let one = Value::scalar(1.0);
+    binary_op(BinOp::Add, value, &one)
 }
 
 /// Converts a 0-based linear index into `(row, col)` for an `m x n` matrix.
