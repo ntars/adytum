@@ -204,6 +204,25 @@ pub fn builtin_names() -> &'static [&'static str] {
         "rmpath",
         "sscanf",
         "fscanf",
+        "strings",
+        "strvcat",
+        "bitcmp",
+        "bitshift",
+        "bitxor",
+        "bitor",
+        "bitand",
+        "nextpow2",
+        "toeplitz",
+        "mode",
+        "validateattributes",
+        "mustBeScalarOrEmpty",
+        "mustBeReal",
+        "mustBeFinite",
+        "mustBeNumeric",
+        "mustBeMember",
+        "mustBeInteger",
+        "mustBeNonnegative",
+        "mustBePositive",
         "magic",
         "table",
         "dbstack",
@@ -609,6 +628,21 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "addpath" => single(extra::addpath(args)?),
         "rmpath" => single(extra::rmpath(args)?),
         "magic" => single(extra::magic(args)?),
+        "mustBePositive"
+        | "mustBeNonnegative"
+        | "mustBeInteger"
+        | "mustBeMember"
+        | "mustBeNumeric"
+        | "mustBeFinite"
+        | "mustBeReal"
+        | "mustBeScalarOrEmpty" => single(extra::must_be(name, args)?),
+        "validateattributes" => single(extra::validate_attributes(args)?),
+        "mode" => single(extra::mode_fn(args)?),
+        "toeplitz" => single(extra::toeplitz(args)?),
+        "nextpow2" => single(extra::nextpow2(args)?),
+        "bitand" | "bitor" | "bitxor" | "bitshift" | "bitcmp" => single(extra::bit_op(name, args)?),
+        "strvcat" => single(extra::strvcat(args)?),
+        "strings" => single(extra::strings_fn(args)?),
         "i" | "j" => single(Value::complex_scalar(Complex::I)),
         "xor" | "and" | "or" | "not" => single(extra::logic_fn(name, args)?),
         "ismatrix" => single(extra::ismatrix(args)?),

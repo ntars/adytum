@@ -1634,18 +1634,43 @@ impl Vm {
                     .first()
                     .cloned()
                     .ok_or_else(|| rt_error("Adytum:InvalidCall", "cellfun needs a function"))?;
-                let cell = match args.get(1) {
-                    Some(Value::Cell(c)) => c.clone(),
-                    _ => {
+                // Multiple cell inputs: cellfun(f, c1, c2, ..., 'UniformOutput', false)
+                let mut cells: Vec<adytum_core::CellArray> = Vec::new();
+                for arg in args.iter().skip(1) {
+                    match arg {
+                        Value::Cell(c) => cells.push(c.clone()),
+                        Value::Char(_) => break, // option string like 'UniformOutput'
+                        other => {
+                            return Err(rt_error(
+                                "Adytum:InvalidCall",
+                                format!(
+                                    "cellfun: expected a cell array, got {}",
+                                    other.class_name()
+                                ),
+                            ));
+                        }
+                    }
+                }
+                let cell = cells
+                    .first()
+                    .cloned()
+                    .ok_or_else(|| rt_error("Adytum:InvalidCall", "cellfun needs a cell array"))?;
+                let n = cell.numel();
+                for other in &cells[1..] {
+                    if other.numel() != n {
                         return Err(rt_error(
-                            "Adytum:InvalidCall",
-                            "cellfun: second argument must be a cell array",
+                            "Adytum:DimensionsMismatch",
+                            "cellfun: cell arrays must have the same size",
                         ));
                     }
-                };
-                let mut data = Vec::with_capacity(cell.numel());
-                for element in cell.data() {
-                    let values = self.call_any(&func, vec![element.clone()], 1)?;
+                }
+                let mut data = Vec::with_capacity(n);
+                for i in 0..n {
+                    let mut call_args = Vec::with_capacity(cells.len());
+                    for c in &cells {
+                        call_args.push(c.data()[i].clone());
+                    }
+                    let values = self.call_any(&func, call_args, 1)?;
                     data.push(
                         values
                             .into_iter()
@@ -2102,6 +2127,56 @@ impl Vm {
                         adytum_core::FunctionHandle::Named(name),
                     )]))
                 }
+            }
+            "plus" | "minus" | "times" | "rdivide" | "ldivide" | "mtimes" | "mrdivide"
+            | "mldivide" | "power" | "mpower" | "eq" | "ne" | "lt" | "le" | "gt" | "ge"
+            | "colon" => {
+                let a = args.first().cloned().unwrap_or_else(Value::empty_double);
+                let b = args.get(1).cloned().unwrap_or_else(Value::empty_double);
+                let op = match name {
+                    "plus" => BinOp::Add,
+                    "minus" => BinOp::Sub,
+                    "times" => BinOp::ElemMul,
+                    "rdivide" => BinOp::ElemDiv,
+                    "ldivide" => BinOp::ElemLdiv,
+                    "mtimes" => BinOp::Mul,
+                    "mrdivide" => BinOp::Div,
+                    "mldivide" => BinOp::Ldiv,
+                    "power" => BinOp::ElemPow,
+                    "mpower" => BinOp::Pow,
+                    "eq" => BinOp::Eq,
+                    "ne" => BinOp::Ne,
+                    "lt" => BinOp::Lt,
+                    "le" => BinOp::Le,
+                    "gt" => BinOp::Gt,
+                    "ge" => BinOp::Ge,
+                    _ => BinOp::Colon,
+                };
+                Ok(Some(vec![binary_op(op, &a, &b)?]))
+            }
+            "uminus" | "uplus" | "transpose" | "ctranspose" => {
+                let a = args.first().cloned().unwrap_or_else(Value::empty_double);
+                let unop = match name {
+                    "uminus" => UnOp::Neg,
+                    "uplus" => UnOp::Plus,
+                    "transpose" => UnOp::Transpose,
+                    _ => UnOp::Ctranspose,
+                };
+                Ok(Some(vec![unary_op(unop, &a)?]))
+            }
+            "display" => {
+                let value = args.first().cloned().unwrap_or_else(Value::empty_double);
+                let text = adytum_builtins::display::format_value(&value, self.format);
+                self.output.push_str(&format!("{text}\n\n"));
+                Ok(Some(Vec::new()))
+            }
+            "version" => Ok(Some(vec![Value::Char(CharArray::row(env!(
+                "CARGO_PKG_VERSION"
+            )))])),
+            "getenv" => {
+                let name = args.first().map(char_value_text).unwrap_or_default();
+                let value = std::env::var(&name).unwrap_or_default();
+                Ok(Some(vec![Value::Char(CharArray::row(&value))]))
             }
             "isa" => {
                 let value = args
@@ -3696,6 +3771,36 @@ fn index_read(target: &Value, args: &[Value], brace: bool) -> Result<Value, Adyt
     if args.is_empty() {
         return Ok(target.clone());
     }
+    // A string scalar indexes like its characters: s(2) is the 1x1 string "b".
+    if let Value::String(a) = target {
+        if a.numel() == 1 && !brace && args.len() == 1 {
+            let units: Vec<u16> = a.data()[0].encode_utf16().collect();
+            let n = units.len();
+            let plan = parse_index_arg(&args[0], n, true)?;
+            let positions: Vec<usize> = match plan {
+                IdxArg::All => (1..=n).collect(),
+                IdxArg::Positions(p) => p,
+            };
+            let mut out = Vec::with_capacity(positions.len());
+            for pos in &positions {
+                check_bound(*pos, n)?;
+                out.push(String::from_utf16_lossy(&[units[pos - 1]]));
+            }
+            let dims = if positions.len() == 1 {
+                Dims::scalar()
+            } else {
+                let d = args[0].dims();
+                if d.rows() == 1 {
+                    Dims::matrix(1, positions.len())
+                } else {
+                    Dims::matrix(positions.len(), 1)
+                }
+            };
+            return Ok(Value::String(adytum_core::StringArray::from_column_major(
+                dims, out,
+            )));
+        }
+    }
     if brace && !matches!(target, Value::Cell(_)) {
         return Err(rt_error(
             "Adytum:CellIndex",
@@ -3859,6 +3964,31 @@ fn index_write(
 ) -> Result<Value, AdytumError> {
     if args.is_empty() {
         return Ok(value);
+    }
+    // A string scalar assigns like its characters: s(2) = "x".
+    if let Value::String(a) = &target {
+        if a.numel() == 1 && !brace && args.len() == 1 {
+            let text = a.data()[0].clone();
+            let units: Vec<u16> = text.encode_utf16().collect();
+            let chars = Value::Char(CharArray::from_column_major(
+                Dims::matrix(1, units.len()),
+                units,
+            ));
+            let rhs = match &value {
+                Value::String(v) if v.numel() == 1 => {
+                    let u: Vec<u16> = v.data()[0].encode_utf16().collect();
+                    Value::Char(CharArray::from_column_major(Dims::matrix(1, u.len()), u))
+                }
+                Value::Char(_) => value.clone(),
+                other => other.clone(),
+            };
+            let updated = index_write(chars, args, rhs, false)?;
+            if let Value::Char(c) = updated {
+                return Ok(Value::String(adytum_core::StringArray::scalar(
+                    c.as_string(),
+                )));
+            }
+        }
     }
     if brace {
         return cell_assign(target, args, value);
@@ -4965,7 +5095,16 @@ mod tests {
             Value::Char(a) => assert_eq!(a.as_string(), "cd"),
             other => panic!("unexpected {other:?}"),
         }
-        assert!(eval_capture(r#"s = "abc"; x = s(2);"#, "t", "x").is_err());
+        let second = eval_capture(r#"s = "abc"; x = s(2);"#, "t", "x").unwrap();
+        match &second {
+            Value::String(a) => assert_eq!(a.data(), &["b".to_string()]),
+            other => panic!("unexpected {other:?}"),
+        }
+        let written = eval_capture(r#"s = "abc"; s(2) = "X";"#, "t", "s").unwrap();
+        match &written {
+            Value::String(a) => assert_eq!(a.data(), &["aXc".to_string()]),
+            other => panic!("unexpected {other:?}"),
+        }
     }
 
     #[test]

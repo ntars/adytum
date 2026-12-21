@@ -139,6 +139,8 @@ pub struct ClassDef {
     pub methods: Vec<FunctionDef>,
     /// True for handle classes (`< handle`).
     pub handle: bool,
+    /// Names of methods declared inside `methods (Static)` blocks.
+    pub static_methods: Vec<String>,
     /// Optional superclass name (single inheritance).
     pub superclass: Option<String>,
 }

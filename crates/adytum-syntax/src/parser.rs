@@ -938,6 +938,7 @@ impl<'a> Parser<'a> {
         }
         let mut properties: Vec<ClassProperty> = Vec::new();
         let mut methods: Vec<FunctionDef> = Vec::new();
+        let mut static_methods: Vec<String> = Vec::new();
         // Parse blocks until matching final `end`.
         loop {
             self.skip_seps();
@@ -986,6 +987,21 @@ impl<'a> Parser<'a> {
                 }
                 TokenKind::Keyword(Keyword::Methods) => {
                     self.bump();
+                    // Optional attribute list `methods (Static, Access=...)`.
+                    let mut static_block = false;
+                    if matches!(self.cur().kind, TokenKind::LParen) {
+                        self.bump();
+                        let mut depth = 1;
+                        while !self.at_eof() && depth > 0 {
+                            match self.cur_kind() {
+                                TokenKind::LParen => depth += 1,
+                                TokenKind::RParen => depth -= 1,
+                                TokenKind::Ident(text) if text == "Static" => static_block = true,
+                                _ => {}
+                            }
+                            self.bump();
+                        }
+                    }
                     self.skip_seps();
                     loop {
                         self.skip_seps();
@@ -999,6 +1015,9 @@ impl<'a> Parser<'a> {
                         if self.at_kw(Keyword::Function) {
                             let parsed = self.parse_function();
                             if let StmtKind::Function(def) = parsed.kind {
+                                if static_block {
+                                    static_methods.push(def.name.clone());
+                                }
                                 methods.push(def);
                             }
                         } else {
@@ -1019,6 +1038,7 @@ impl<'a> Parser<'a> {
                 methods,
                 handle,
                 superclass,
+                static_methods,
             }),
             span,
         )

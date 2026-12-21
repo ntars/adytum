@@ -1804,6 +1804,300 @@ pub fn logic_fn(name: &str, args: &[Value]) -> R {
     }
 }
 
+/// Builtin `mode`: most frequent value (smallest on ties).
+pub fn mode_fn(args: &[Value]) -> R {
+    let (dims, data) = real_data(first(args)?)?;
+    let vals: Vec<f64> = if dims.rows() == 1 || dims.cols() == 1 {
+        let mut best = f64::NAN;
+        let mut best_count = 0usize;
+        for &x in &data {
+            let count = data.iter().filter(|&&y| y == x).count();
+            if count > best_count || (count == best_count && x < best) {
+                best = x;
+                best_count = count;
+            }
+        }
+        return Ok(Value::scalar(best));
+    } else {
+        let rows = dims.rows();
+        let cols = dims.cols();
+        let mut out = Vec::with_capacity(cols);
+        for c in 0..cols {
+            let column = &data[c * rows..(c + 1) * rows];
+            let mut best = f64::NAN;
+            let mut best_count = 0;
+            for &x in column {
+                let count = column.iter().filter(|&&y| y == x).count();
+                if count > best_count || (count == best_count && x < best) {
+                    best = x;
+                    best_count = count;
+                }
+            }
+            out.push(best);
+        }
+        out
+    };
+    let _ = vals;
+    Ok(row(vals))
+}
+
+/// Builtin `toeplitz`: constant-diagonal matrix from a column (and row).
+pub fn toeplitz(args: &[Value]) -> R {
+    let (cdims, c) = real_data(first(args)?)?;
+    let r: Vec<f64> = match args.get(1) {
+        Some(v) => real_data(v)?.1,
+        None => c.clone(),
+    };
+    let m = cdims.numel();
+    let n = r.len();
+    let mut out = vec![0.0; m * n];
+    for j in 0..n {
+        for i in 0..m {
+            out[i + j * m] = if j >= i { r[j - i] } else { c[i - j] };
+        }
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::matrix(m, n),
+        out,
+    )))
+}
+
+/// Builtin `nextpow2`: smallest p with 2^p >= |x|, a vector for vectors.
+pub fn nextpow2(args: &[Value]) -> R {
+    let (dims, data) = real_data(first(args)?)?;
+    let vals: Vec<f64> = data
+        .iter()
+        .map(|&x| {
+            if x == 0.0 {
+                0.0
+            } else {
+                (x.abs().log2()).ceil()
+            }
+        })
+        .collect();
+    let _ = dims;
+    Ok(row(vals))
+}
+
+fn bit_ints(value: &Value) -> Result<Vec<i64>, AdytumError> {
+    let (_, data) = real_data(value)?;
+    Ok(data.iter().map(|&x| x as i64).collect())
+}
+
+/// Bitwise builtins (`bitand bitor bitxor bitshift bitcmp`).
+pub fn bit_op(name: &str, args: &[Value]) -> R {
+    let a = bit_ints(first(args)?)?;
+    let n = a.len();
+    let mut out = Vec::with_capacity(n);
+    match name {
+        "bitcmp" => {
+            let width = match args.get(1) {
+                Some(v) => v.as_f64().unwrap_or(64.0) as u32,
+                None => 64,
+            };
+            for &x in &a {
+                let mask = if width >= 64 {
+                    i64::MAX
+                } else {
+                    (1i64 << width) - 1
+                };
+                out.push(!x & mask);
+            }
+        }
+        _ => {
+            let b = bit_ints(second(args)?)?;
+            let shift = args.get(1).and_then(Value::as_f64).unwrap_or(0.0) as i64;
+            for (i, &x) in a.iter().enumerate() {
+                let y = if b.len() == 1 {
+                    b[0]
+                } else {
+                    *b.get(i).unwrap_or(&0)
+                };
+                out.push(match name {
+                    "bitand" => x & y,
+                    "bitor" => x | y,
+                    "bitxor" => x ^ y,
+                    _ => {
+                        if shift >= 0 {
+                            x << shift
+                        } else {
+                            x >> (-shift)
+                        }
+                    }
+                });
+            }
+        }
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::matrix(1, out.len()),
+        out.into_iter().map(|x| x as f64).collect(),
+    )))
+}
+
+/// Builtin `strvcat`: vertical concatenation of char rows padded to width.
+pub fn strvcat(args: &[Value]) -> R {
+    let mut rows: Vec<String> = Vec::new();
+    for arg in args {
+        match arg {
+            Value::Char(a) => {
+                let text = a.as_string();
+                if a.dims().rows() <= 1 {
+                    rows.push(text);
+                } else {
+                    rows.extend(text.split('\n').map(str::to_string));
+                }
+            }
+            Value::String(a) => rows.extend(a.data().iter().cloned()),
+            _ => {}
+        }
+    }
+    let width = rows.iter().map(|r| r.chars().count()).max().unwrap_or(0);
+    let mut units = Vec::with_capacity(rows.len() * width);
+    for r in &rows {
+        let mut line: Vec<u16> = r.encode_utf16().collect();
+        line.resize(width, b' ' as u16);
+        units.extend(line);
+    }
+    Ok(Value::Char(CharArray::from_column_major(
+        Dims::matrix(rows.len(), width),
+        units,
+    )))
+}
+
+/// Builtin `strings`: array of empty string elements.
+pub fn strings_fn(args: &[Value]) -> R {
+    let dims = if args.is_empty() {
+        Dims::scalar()
+    } else if args.len() == 1 {
+        let n = args[0].as_f64().unwrap_or(1.0) as usize;
+        Dims::matrix(n, n)
+    } else {
+        let d: Vec<usize> = args
+            .iter()
+            .map(|v| v.as_f64().unwrap_or(1.0) as usize)
+            .collect();
+        Dims::new(d)
+    };
+    let n = dims.numel();
+    Ok(Value::String(adytum_core::StringArray::from_column_major(
+        dims,
+        vec![String::new(); n],
+    )))
+}
+
+/// Builtin `mustBe*` validators: raise `Adytum:InvalidArgument` on failure.
+pub fn must_be(name: &str, args: &[Value]) -> R {
+    let value = first(args)?;
+    let fail = |what: &str| -> AdytumError {
+        rt_error("Adytum:InvalidArgument", format!("Value must be {what}."))
+    };
+    let (dims, data) = real_data(value)?;
+    match name {
+        "mustBePositive" => {
+            if data.iter().any(|&x| !(x > 0.0)) {
+                return Err(fail("positive"));
+            }
+        }
+        "mustBeNonnegative" => {
+            if data.iter().any(|&x| x < 0.0) {
+                return Err(fail("nonnegative"));
+            }
+        }
+        "mustBeInteger" => {
+            if data.iter().any(|&x| !x.is_finite() || x.fract() != 0.0) {
+                return Err(fail("integer"));
+            }
+        }
+        "mustBeNumeric" => {
+            if !value.is_numeric() {
+                return Err(fail("numeric"));
+            }
+        }
+        "mustBeFinite" => {
+            if data.iter().any(|&x| !x.is_finite()) {
+                return Err(fail("finite"));
+            }
+        }
+        "mustBeReal" => {
+            if matches!(value, Value::Complex(_)) {
+                return Err(fail("real"));
+            }
+        }
+        "mustBeScalarOrEmpty" => {
+            if dims.numel() > 1 {
+                return Err(fail("scalar or empty"));
+            }
+        }
+        "mustBeMember" => {
+            let allowed = args
+                .get(1)
+                .map(|v| real_data(v).map(|(_, d)| d))
+                .transpose()?
+                .unwrap_or_default();
+            if data.iter().any(|x| !allowed.contains(x)) {
+                return Err(fail("a member of the allowed set"));
+            }
+        }
+        _ => {}
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `validateattributes`: minimal check of class and numeric attributes.
+pub fn validate_attributes(args: &[Value]) -> R {
+    let value = first(args)?;
+    // classes cell (arg 2) and attributes cell (arg 3) are accepted loosely.
+    let classes: Vec<String> = match args.get(1) {
+        Some(Value::Cell(c)) => c
+            .data()
+            .iter()
+            .filter_map(|v| match v {
+                Value::Char(a) => Some(a.as_string()),
+                _ => None,
+            })
+            .collect(),
+        Some(Value::Char(a)) => vec![a.as_string()],
+        _ => Vec::new(),
+    };
+    let cls = value.class_name();
+    if !classes.is_empty()
+        && !classes
+            .iter()
+            .any(|want| want == cls || want == "numeric" && value.is_numeric())
+    {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            format!(
+                "Expected input to be one of these types: {classes:?}. Instead its type was {cls}."
+            ),
+        ));
+    }
+    if let Some(Value::Cell(attrs)) = args.get(2) {
+        for attr in attrs.data() {
+            if let Value::Char(name) = attr {
+                let name = name.as_string();
+                let check = match name.as_str() {
+                    "positive" => value.as_f64().map(|x| x > 0.0).unwrap_or(true),
+                    "nonnegative" => value.as_f64().map(|x| x >= 0.0).unwrap_or(true),
+                    "finite" => real_data(value)
+                        .map(|(_, d)| d.iter().all(|x| x.is_finite()))
+                        .unwrap_or(true),
+                    "scalar" => value.dims().is_scalar(),
+                    "nonempty" => value.numel() > 0,
+                    _ => true,
+                };
+                if !check {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        format!("Expected input to be {name}."),
+                    ));
+                }
+            }
+        }
+    }
+    Ok(Value::empty_double())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
