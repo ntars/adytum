@@ -2654,6 +2654,20 @@ impl Vm {
                         vars.push((name, value));
                     }
                 }
+                // Class instances and function handles have no MAT v5/v6
+                // representation: fail clearly instead of writing a stub.
+                for (name, value) in &vars {
+                    if matches!(value, Value::ClassObject(_) | Value::Handle(_)) {
+                        return Err(rt_error(
+                            "Adytum:MatUnsupported",
+                            format!(
+                                "save: cannot store {} value '{}' in a .mat file (MATLAB uses the MCOS format, not supported)",
+                                value.class_name(),
+                                name
+                            ),
+                        ));
+                    }
+                }
                 if ascii {
                     // `-ascii`: tab-separated text of the first numeric value
                     // (MATLAB writes each variable as a text block).
