@@ -2801,6 +2801,15 @@
       "sha256": "2a9af42a3045a4baa65abb1e82dff40191fce7205e546f4163fa9666f00bed6e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/13_fgets_vs_fgetl.m",
+      "suite": "io",
+      "topic": "fgets_vs_fgetl",
+      "expect": "ok",
+      "sha256": "982ebe25971256bd6d45f743a34fa67280533a3271b5a4472bd867013c967e38",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

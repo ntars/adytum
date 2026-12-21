@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/io/13_fgets_vs_fgetl.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,10],"value":{"kind":"numeric","re":[97,98,0,10,0,2,0,-1,0,-1],"im":[0,0,0,0,0,0,0,0,0,0]}}

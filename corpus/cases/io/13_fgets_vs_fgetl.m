@@ -1,0 +1,11 @@
+f = fopen('/tmp/adytum_io_13.txt', 'w');
+fprintf(f, 'ab\n\ncd');
+fclose(f);
+f = fopen('/tmp/adytum_io_13.txt', 'r');
+l1 = fgetl(f);
+s1 = fgets(f);
+l2 = fgetl(f);
+l3 = fgetl(f);
+eof = fgetl(f);
+fclose(f);
+result = [double(l1), 0, double(s1), 0, numel(l2), 0, double(l3), 0, eof];
