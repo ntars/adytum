@@ -2783,6 +2783,24 @@
       "sha256": "c455d1d2398721fbc3fad9984e12f2ae74b1c21c0082b1b800f624063c788a48",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/11_sprintf_widths.m",
+      "suite": "io",
+      "topic": "sprintf_widths",
+      "expect": "ok",
+      "sha256": "bd3a83add7fd84e1cbbc375127606bb9e52799e6c868288030b0e3045756ca7f",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/12_fgetl_boundaries.m",
+      "suite": "io",
+      "topic": "fgetl_boundaries",
+      "expect": "ok",
+      "sha256": "2a9af42a3045a4baa65abb1e82dff40191fce7205e546f4163fa9666f00bed6e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

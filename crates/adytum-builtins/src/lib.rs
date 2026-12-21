@@ -1525,15 +1525,31 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
                 let v = next_arg(&mut arg_index)?;
                 let x = v.as_f64().unwrap_or(0.0);
                 let (prec, width) = parse_precision_width(&spec);
+                let zero_pad =
+                    spec.starts_with('0') || spec.trim_start_matches('-').starts_with('0');
                 let body = match conv {
-                    'e' | 'E' => format!("{x:.prec$e}"),
+                    'e' | 'E' => c_style_exponent(x, prec),
                     'g' | 'G' => format!("{x}"),
                     _ => format!("{x:.prec$}"),
+                };
+                let body = if conv == 'E' {
+                    body.to_uppercase()
+                } else {
+                    body
                 };
                 let pad = width.saturating_sub(body.chars().count());
                 if spec.starts_with('-') {
                     out.push_str(&body);
                     out.extend(std::iter::repeat_n(' ', pad));
+                } else if zero_pad {
+                    // Zero padding goes after any sign.
+                    let (sign, rest) = match body.chars().next() {
+                        Some(c @ ('-' | '+')) => (c.to_string(), body[1..].to_string()),
+                        _ => (String::new(), body.clone()),
+                    };
+                    out.push_str(&sign);
+                    out.extend(std::iter::repeat_n('0', pad));
+                    out.push_str(&rest);
                 } else {
                     out.extend(std::iter::repeat_n(' ', pad));
                     out.push_str(&body);
@@ -1566,6 +1582,18 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
         }
     }
     Ok(out)
+}
+
+/// C-style `%e` formatting: Rust emits `1.235e3`, C emits `1.235e+03`.
+fn c_style_exponent(x: f64, prec: usize) -> String {
+    let raw = format!("{x:.prec$e}");
+    match raw.split_once('e') {
+        Some((mantissa, exponent)) => {
+            let exp: i32 = exponent.parse().unwrap_or(0);
+            format!("{mantissa}e{exp:+03}")
+        }
+        None => raw,
+    }
 }
 
 fn parse_precision_width(spec: &str) -> (usize, usize) {
