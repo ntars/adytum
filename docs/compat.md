@@ -230,7 +230,10 @@ GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
 - `string`: double-quoted literals, `+` concatenation, `==`/`~=`, element
   indexing/assignment (`s(2)`, `s(2) = "x"`), `contains`, `startsWith`,
   `endsWith`, `replace`, `split`, `join`, `strlength`, `extractBetween`,
-  `string`, `char`, `isstring`; `.mat` stores a string scalar as a char row.
+  `string`, `char`, `isstring`. In `.mat` files string arrays are stored as a
+  1x1 marker struct (`__adytum_class__='string'`, `__adytum_dims__`,
+  `__adytum_data__`) so Adytum round-trips them; external tools see a struct
+  (MATLAB uses the MCOS format instead).
 - `table`: `table(name, value, ...)`, dot column access/assignment,
   `t(rows, cols)` subset read/write, `istable`, `height`, `width`, display.
 - GUI, Simulink, GPU and `-v7.3` writing to older MATLAB are out of scope or

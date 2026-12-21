@@ -131,7 +131,9 @@ impl Writer {
         self.element_u32(MI_UINT32, &[class as u32 | flag_bits, nzmax]);
         // Dimensions (a table is stored as a 1x1 struct)
         let dims = match value {
-            Value::Table(_) => adytum_core::Dims::scalar(),
+            // These are stored as 1x1 container structs; their real dims live
+            // in the payload.
+            Value::Table(_) | Value::String(_) => adytum_core::Dims::scalar(),
             other => other.dims(),
         };
         let dim_words: Vec<u32> = dims.as_slice().iter().map(|&d| d as u32).collect();
@@ -234,15 +236,37 @@ impl Writer {
                 }
             }
             Value::String(a) => {
-                // Single string scalar saved as a char row; multi-element
-                // string arrays are not representable in MAT v5 here.
-                let units: Vec<u16> = a
+                // String arrays have no MAT v5 class; store a marker struct
+                // {__adytum_class__ = 'string', __adytum_dims__, __adytum_data__}
+                // so Adytum can round-trip them (external tools see a struct).
+                let field_names = ["__adytum_class__", "__adytum_dims__", "__adytum_data__"];
+                let max_len = field_names.iter().map(|n| n.len() + 1).max().unwrap_or(1);
+                self.element_u32(MI_INT32, &[max_len as u32]);
+                let mut names = vec![0u8; max_len * field_names.len()];
+                for (i, n) in field_names.iter().enumerate() {
+                    names[i * max_len..i * max_len + n.len()].copy_from_slice(n.as_bytes());
+                }
+                self.element(MI_INT8, &names);
+                self.matrix("", &Value::Char(CharArray::row("string")));
+                let dims_values: Vec<f64> = a.dims().as_slice().iter().map(|&d| d as f64).collect();
+                let nd = dims_values.len();
+                self.matrix(
+                    "",
+                    &Value::Double(NumericArray::from_column_major(
+                        Dims::matrix(1, nd),
+                        dims_values,
+                    )),
+                );
+                let rows: Vec<Value> = a
                     .data()
-                    .first()
-                    .map(|s| s.encode_utf16().collect())
-                    .unwrap_or_default();
-                let bytes: Vec<u8> = units.iter().flat_map(|u| u.to_le_bytes()).collect();
-                self.element(MI_UINT16, &bytes);
+                    .iter()
+                    .map(|text| Value::Char(CharArray::row(text)))
+                    .collect();
+                let n = rows.len();
+                self.matrix(
+                    "",
+                    &Value::Cell(CellArray::from_column_major(Dims::matrix(n, 1), rows)),
+                );
             }
             Value::Cell(a) => {
                 for element in a.data() {
@@ -295,7 +319,7 @@ fn class_of(value: &Value) -> (u8, u32) {
         Value::ClassObject(_) => (MX_DOUBLE, 0),
         Value::Table(_) => (MX_STRUCT, 0),
         Value::Sparse(sp) => (MX_SPARSE, if sp.is_complex() { FLAG_COMPLEX } else { 0 }),
-        Value::String(_) => (MX_CHAR, 0),
+        Value::String(_) => (MX_STRUCT, 0),
         Value::Cell(_) => (MX_CELL, 0),
         Value::Struct(_) => (MX_STRUCT, 0),
         Value::Handle(_) | Value::Colon => (MX_DOUBLE, 0),
@@ -639,11 +663,42 @@ impl<'a> Reader<'a> {
                         data.push(value);
                     }
                 }
-                Ok(Value::Struct(StructArray::from_column_major(
-                    dims.clone(),
-                    fields,
-                    data,
-                )))
+                let st = StructArray::from_column_major(dims.clone(), fields, data);
+                // Reconstruct string arrays written by our marker encoding.
+                if st.nfields() == 3
+                    && st.slot_of("__adytum_class__").is_some()
+                    && st.slot_of("__adytum_dims__").is_some()
+                    && st.slot_of("__adytum_data__").is_some()
+                {
+                    let class_slot = st.slot_of("__adytum_class__").unwrap();
+                    if let Value::Char(class_name) = &st.data()[class_slot] {
+                        if class_name.as_string() == "string" {
+                            let dims_slot = st.slot_of("__adytum_dims__").unwrap();
+                            let dims_vec: Vec<usize> = match &st.data()[dims_slot] {
+                                Value::Double(a) => a.data().iter().map(|&x| x as usize).collect(),
+                                _ => vec![1, 1],
+                            };
+                            let data_slot = st.slot_of("__adytum_data__").unwrap();
+                            let rows: Vec<String> = match &st.data()[data_slot] {
+                                Value::Cell(c) => c
+                                    .data()
+                                    .iter()
+                                    .map(|v| match v {
+                                        Value::Char(ch) => ch.as_string(),
+                                        other => adytum_builtins_display(other),
+                                    })
+                                    .collect(),
+                                Value::Char(ch) => vec![ch.as_string()],
+                                _ => Vec::new(),
+                            };
+                            return Ok(Value::String(adytum_core::StringArray::from_column_major(
+                                Dims::new(dims_vec),
+                                rows,
+                            )));
+                        }
+                    }
+                }
+                Ok(Value::Struct(st))
             }
             MX_SPARSE => {
                 let (dt_ir, ir_bytes) = self.element()?;
@@ -678,6 +733,10 @@ impl<'a> Reader<'a> {
             other => Err(unsupported(format!("MAT class id {other}"))),
         }
     }
+}
+
+fn adytum_builtins_display(value: &Value) -> String {
+    format!("{value:?}")
 }
 
 fn read_f64(dtype: u32, bytes: &[u8], n: usize, be: bool) -> Result<Vec<f64>, AdytumError> {
@@ -921,6 +980,17 @@ mod tests {
         }
         let empty = Value::Double(NumericArray::zeros(Dims::empty()));
         assert_eq!(roundtrip(empty.clone()), empty);
+    }
+
+    #[test]
+    fn roundtrip_string_array() {
+        let v = Value::String(adytum_core::StringArray::from_column_major(
+            Dims::matrix(1, 2),
+            vec!["ab".to_string(), "cde".to_string()],
+        ));
+        assert_eq!(roundtrip(v.clone()), v);
+        let single = Value::String(adytum_core::StringArray::scalar("hi"));
+        assert_eq!(roundtrip(single.clone()), single);
     }
 
     #[test]
