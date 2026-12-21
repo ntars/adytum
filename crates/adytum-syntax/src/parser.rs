@@ -862,6 +862,37 @@ impl<'a> Parser<'a> {
                 self.bump();
                 class = Some(text);
             }
+            // Optional validator list `{mustBePositive, ...}`.
+            let mut validators: Vec<String> = Vec::new();
+            if matches!(self.cur().kind, TokenKind::LBrace) {
+                self.bump();
+                loop {
+                    self.skip_newlines();
+                    match self.cur_kind() {
+                        TokenKind::Ident(v) => {
+                            validators.push(v);
+                            self.bump();
+                        }
+                        TokenKind::RBrace => {
+                            self.bump();
+                            break;
+                        }
+                        TokenKind::Comma => {
+                            self.bump();
+                        }
+                        TokenKind::Eof => {
+                            self.error_here(
+                                codes::UNCLOSED_DELIMITER,
+                                "unclosed '{' in validators",
+                            );
+                            break;
+                        }
+                        _ => {
+                            self.bump();
+                        }
+                    }
+                }
+            }
             // Optional default expression.
             let default = if self.at_op(Op::Assign) {
                 self.bump();
@@ -875,6 +906,7 @@ impl<'a> Parser<'a> {
                 class,
                 field: field_name,
                 size,
+                validators,
             });
             // Entry must end at a newline / semicolon / comma.
             if matches!(

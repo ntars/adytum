@@ -221,8 +221,11 @@ fn compile_body(
         let mut min_args = params.iter().filter(|p| p.as_str() != "varargin").count();
         for (idx, entry) in block.entries.iter().enumerate() {
             // Name-value entry (opts.Name) is handled at runtime by the VM;
-            // skip it in the positional prologue.
+            // it also makes the options struct optional when it has defaults.
             if entry.field.is_some() {
+                if let Some(struct_index) = params.iter().position(|p| p == &entry.name) {
+                    min_args = min_args.min(struct_index);
+                }
                 continue;
             }
             let Some(param_index) = params.iter().position(|p| p == &entry.name) else {
@@ -264,6 +267,12 @@ fn compile_body(
                         dims,
                     });
                 }
+            }
+            for validator in &entry.validators {
+                out.code.push(Insn::CheckValidator {
+                    name: entry.name.clone(),
+                    validator: validator.clone(),
+                });
             }
             let _ = idx;
         }

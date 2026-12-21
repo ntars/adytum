@@ -225,6 +225,13 @@ pub enum Insn {
         /// Expected class name.
         class: String,
     },
+    /// Run a validator function (`mustBePositive`, ...) on variable `name`.
+    CheckValidator {
+        /// Variable name.
+        name: String,
+        /// Validator function name.
+        validator: String,
+    },
     /// Verify the runtime size of variable `name` against `dims`
     /// (`arguments` block size validator, literal dimensions only).
     CheckSize {

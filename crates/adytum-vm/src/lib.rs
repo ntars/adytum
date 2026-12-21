@@ -841,12 +841,20 @@ impl Vm {
         // Bind name-value arguments: remaining args are (name, value) pairs
         // assigned as fields of the declared options struct.
         if !func.name_values.is_empty() {
-            let fixed = func
-                .params
+            // Name-value pairs start right after the last fixed positional
+            // parameter (the options struct itself is not a positional arg).
+            let struct_param = func
+                .name_values
                 .iter()
-                .filter(|p| p.as_str() != "varargin")
-                .count();
-            let pairs = &raw_args[fixed.min(raw_args.len())..];
+                .filter_map(|info| func.params.iter().position(|p| p == &info.struct_name))
+                .min()
+                .unwrap_or_else(|| {
+                    func.params
+                        .iter()
+                        .filter(|p| p.as_str() != "varargin")
+                        .count()
+                });
+            let pairs = &raw_args[struct_param.min(raw_args.len())..];
             let mut groups: Vec<(String, Vec<(String, Value)>)> = Vec::new();
             for info in &func.name_values {
                 let default = info.default.clone().unwrap_or_else(Value::empty_double);
@@ -866,10 +874,22 @@ impl Vm {
                     Value::String(a) => a.data().first().cloned().unwrap_or_default(),
                     _ => String::new(),
                 };
+                let mut matched = false;
                 for (_, fields) in &mut groups {
-                    if let Some((_, slot)) = fields.iter_mut().find(|(f, _)| f == &name) {
+                    // MATLAB matches name-value names case-insensitively.
+                    if let Some((_, slot)) = fields
+                        .iter_mut()
+                        .find(|(f, _)| f.eq_ignore_ascii_case(&name))
+                    {
                         *slot = pairs[i + 1].clone();
+                        matched = true;
                     }
+                }
+                if !matched {
+                    return Err(rt_error(
+                        "Adytum:InvalidParameterName",
+                        format!("Unrecognized parameter name '{name}'."),
+                    ));
                 }
                 i += 2;
             }
@@ -1470,6 +1490,11 @@ impl Vm {
                     rt_error("Adytum:Internal", format!("temp slot {slot} is empty"))
                 })?;
                 stack.push(value);
+            }
+            Insn::CheckValidator { name, validator } => {
+                if let Some(value) = frame.load(name, self) {
+                    adytum_builtins::call(validator, std::slice::from_ref(&value), 0)?;
+                }
             }
             Insn::CheckSize { name, dims } => {
                 let value = frame.load(name, self).ok_or_else(|| {
@@ -5316,6 +5341,42 @@ mod tests {
             Value::Double(a) => assert_eq!(a.data(), &[42.0, 7.0]),
             other => panic!("unexpected {other:?}"),
         }
+    }
+
+    #[test]
+    fn arguments_validators_and_name_value_strictness() {
+        let mut session = Session::new();
+        session
+            .eval("function y = valf(x, opts)\narguments\n  x (1,1) double {mustBePositive}\n  opts.Scale double = 3\nend\ny = x * opts.Scale;\nend\n")
+            .unwrap();
+        session.eval("ok = valf(5);").unwrap();
+        assert_eq!(
+            session.workspace().get("ok").and_then(Value::as_f64),
+            Some(15.0)
+        );
+        session.eval("scaled = valf(6, 'Scale', 2);").unwrap();
+        assert_eq!(
+            session.workspace().get("scaled").and_then(Value::as_f64),
+            Some(12.0)
+        );
+        // Case-insensitive name-value matching.
+        session.eval("ci = valf(6, 'scale', 2);").unwrap();
+        assert_eq!(
+            session.workspace().get("ci").and_then(Value::as_f64),
+            Some(12.0)
+        );
+        // mustBePositive rejects negative input.
+        let err = session.eval("bad = valf(-1);").unwrap_err();
+        assert!(err.to_string().contains("InvalidArgument"), "err: {err}");
+        // Unknown name-value parameter is an error.
+        let err = session.eval("bad2 = valf(5, 'Bogus', 1);").unwrap_err();
+        assert!(
+            err.to_string().contains("InvalidParameterName"),
+            "err: {err}"
+        );
+        // Size validator rejects a 1x2 input.
+        let err = session.eval("bad3 = valf([1 2]);").unwrap_err();
+        assert!(err.to_string().contains("InvalidArgument"), "err: {err}");
     }
 
     #[test]

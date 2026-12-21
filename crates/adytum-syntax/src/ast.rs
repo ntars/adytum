@@ -158,6 +158,8 @@ pub struct ArgEntry {
     pub field: Option<String>,
     /// Optional size validator expressions from `name (expr, ...)`.
     pub size: Vec<Expr>,
+    /// Validator function names from `{mustBePositive, mustBeInteger}`.
+    pub validators: Vec<String>,
 }
 
 /// Parsed `arguments` block (positional parameters; name-value structs are
