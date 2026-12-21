@@ -8,6 +8,11 @@
 
 #include <stddef.h>
 
+/* ABI compatibility rules (semantic versioning of ADYTUM_ABI_VERSION):
+ *  - adding functions or extending opaque handles: same ABI version;
+ *  - changing a signature, removing a symbol or changing struct layouts
+ *    exposed to C: ABI version + 1;
+ *  - AdytumSession is opaque: its layout is never part of the ABI. */
 #ifdef __cplusplus
 extern "C" {
 #endif

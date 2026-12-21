@@ -181,6 +181,9 @@ Header: `include/adytum.h`; smoke: `examples/capi/smoke.c` (`make capi-smoke`).
 - `size_t adytum_session_workspace_len(const AdytumSession *)`
 - `const char *adytum_version(void)`
 - `void adytum_string_free(char *)`
+- Crate types: `cdylib` (`libadytum.so`/`.dylib`/`.dll`), `staticlib`
+  (`libadytum.a`) and `rlib`; `ADYTUM_ABI_VERSION` in the header mirrors
+  `adytum_abi_version()`.
 - ADR 0010 documents the FFI/`unsafe` boundary; `adytum-capi` and
   `adytum-jit` are the only crates not under `unsafe_code = "forbid"`.
 
