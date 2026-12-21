@@ -2336,10 +2336,12 @@ impl Vm {
                 let path = std::path::PathBuf::from(&file);
                 let mut names: Vec<String> = Vec::new();
                 let mut v73 = false;
+                let mut ascii = false;
                 for arg in args_iter {
                     let text = char_value_text(arg);
                     match text.as_str() {
                         "-v7.3" => v73 = true,
+                        "-ascii" => ascii = true,
                         "-v6" | "-v7" | "-v5" => {}
                         _ => names.push(text),
                     }
@@ -2363,7 +2365,40 @@ impl Vm {
                         vars.push((name, value));
                     }
                 }
-                if v73 {
+                if ascii {
+                    // `-ascii`: tab-separated text of the first numeric value
+                    // (MATLAB writes each variable as a text block).
+                    let mut text = String::new();
+                    for (_, value) in &vars {
+                        match value {
+                            Value::Double(a) => {
+                                let dims = a.dims();
+                                for r in 0..dims.rows() {
+                                    let line: Vec<String> = (0..dims.cols())
+                                        .map(|c| format!("{:>12.4e}", a.get(r, c).unwrap_or(0.0)))
+                                        .collect();
+                                    text.push_str(&line.join(" "));
+                                    text.push('\n');
+                                }
+                            }
+                            other => {
+                                return Err(rt_error(
+                                    "Adytum:MatUnsupported",
+                                    format!(
+                                        "save -ascii supports numeric values only, got {}",
+                                        other.class_name()
+                                    ),
+                                ));
+                            }
+                        }
+                    }
+                    std::fs::write(&path, text).map_err(|e| {
+                        rt_error(
+                            "Adytum:MatIo",
+                            format!("cannot write {}: {e}", path.display()),
+                        )
+                    })?;
+                } else if v73 {
                     adytum_mat73::write_mat73(&path, &vars)?;
                 } else {
                     adytum_mat::write_mat(&path, &vars)?;
@@ -2375,12 +2410,51 @@ impl Vm {
                     .first()
                     .ok_or_else(|| rt_error("Adytum:InvalidCall", "load needs a file name"))?;
                 let path = std::path::PathBuf::from(char_value_text(first));
-                // v7.3 files are HDF5 containers (signature at byte 512 area);
-                // v5/v6 files carry the 128-byte MAT header.
+                // v7.3 files are HDF5 containers (signature at offset 0/512);
+                // v5/v6 files carry the 128-byte MAT header. Anything else is
+                // tried as `-ascii` text.
                 let vars = match adytum_mat::read_mat(&path) {
                     Ok(vars) => vars,
                     Err(_error) if is_hdf5_file(&path) => adytum_mat73::read_mat73(&path)?,
-                    Err(error) => return Err(error),
+                    Err(_error) => {
+                        let text = std::fs::read_to_string(&path).map_err(|e| {
+                            rt_error(
+                                "Adytum:MatIo",
+                                format!("cannot read {}: {e}", path.display()),
+                            )
+                        })?;
+                        let mut data: Vec<f64> = Vec::new();
+                        let mut rows = 0usize;
+                        let mut cols = 0usize;
+                        for line in text.lines() {
+                            let line = line.trim();
+                            if line.is_empty() {
+                                continue;
+                            }
+                            let nums: Vec<f64> = line
+                                .split_whitespace()
+                                .filter_map(|t| t.parse::<f64>().ok())
+                                .collect();
+                            if nums.is_empty() {
+                                continue;
+                            }
+                            cols = cols.max(nums.len());
+                            data.extend(nums);
+                            rows += 1;
+                        }
+                        let name = path
+                            .file_stem()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("ans")
+                            .to_string();
+                        vec![(
+                            name,
+                            Value::Double(NumericArray::from_column_major(
+                                Dims::matrix(rows.max(1), cols.max(1)),
+                                data,
+                            )),
+                        )]
+                    }
                 };
                 // Like MATLAB, a bare `load(file)` assigns variables into the
                 // workspace; assigning the result (`s = load(file)`) also
@@ -2388,6 +2462,15 @@ impl Vm {
                 // assigns them, documented in docs/compat.md).
                 let fields: Vec<String> = vars.iter().map(|(n, _)| n.clone()).collect();
                 let data: Vec<Value> = vars.iter().map(|(_, v)| v.clone()).collect();
+                if nout >= 1 {
+                    // MATLAB: assigning the result does not pollute the workspace.
+                    let st = Value::Struct(adytum_core::StructArray::from_column_major(
+                        Dims::scalar(),
+                        fields,
+                        data,
+                    ));
+                    return Ok(Some(vec![st]));
+                }
                 for (name, value) in vars {
                     frame.store(&name, value, self);
                 }
