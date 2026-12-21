@@ -1716,6 +1716,40 @@ impl Vm {
                 let text = line.trim_end_matches(['\n', '\r']).to_string();
                 Ok(Some(vec![Value::Char(CharArray::row(&text))]))
             }
+            "varfun" => {
+                // varfun(f, t): apply f to each table variable.
+                let func = args
+                    .first()
+                    .cloned()
+                    .ok_or_else(|| rt_error("Adytum:InvalidCall", "varfun needs a function"))?;
+                let table = match args.get(1) {
+                    Some(Value::Table(t)) => t.clone(),
+                    _ => {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            "varfun: second argument must be a table",
+                        ));
+                    }
+                };
+                let mut names = Vec::with_capacity(table.names.len());
+                let mut columns = Vec::with_capacity(table.columns.len());
+                for (name, column) in table.names.iter().zip(table.columns.iter()) {
+                    let values = self.call_any(&func, vec![column.clone()], 1)?;
+                    names.push(name.clone());
+                    columns.push(
+                        values
+                            .into_iter()
+                            .next()
+                            .unwrap_or_else(Value::empty_double),
+                    );
+                }
+                let nrows = columns.first().map(|c| c.numel()).unwrap_or(0);
+                Ok(Some(vec![Value::Table(adytum_core::TableValue {
+                    names,
+                    columns,
+                    nrows,
+                })]))
+            }
             "cellfun" => {
                 let func = args
                     .first()
@@ -2166,7 +2200,9 @@ impl Vm {
                 // MATLAB codes: 0 not found, 1 variable, 2 file, 5 builtin,
                 // 6 P-file, 7 folder, 8 class.
                 let name = args.first().map(char_value_text).unwrap_or_default();
-                let code = if self.classes.contains_key(&name) || name == "table" {
+                let code = if frame.load(&name, self).is_some() {
+                    1.0
+                } else if self.classes.contains_key(&name) || name == "table" {
                     8.0
                 } else if let Some(path) = self.resolve_file(&name) {
                     // A classdef file is a class (8), other files are (2).
@@ -2626,10 +2662,25 @@ impl Vm {
                 } else {
                     for arg in &args {
                         let name = char_value_text(arg);
-                        if name == "all" || name == "variables" {
-                            frame.locals.clear();
-                        } else {
-                            frame.locals.remove(&name);
+                        match name.as_str() {
+                            "all" => {
+                                frame.locals.clear();
+                                self.globals.clear();
+                                self.persistents.clear();
+                                self.loaded_files.clear();
+                            }
+                            "variables" => frame.locals.clear(),
+                            "global" => self.globals.clear(),
+                            "functions" => {
+                                self.loaded_files.clear();
+                                #[cfg(not(target_arch = "wasm32"))]
+                                self.jit_cache.clear();
+                            }
+                            "persistent" => self.persistents.clear(),
+                            _ => {
+                                frame.locals.remove(&name);
+                                self.globals.remove(&name);
+                            }
                         }
                     }
                 }
