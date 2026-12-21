@@ -107,6 +107,7 @@ impl Session {
             is_function: false,
             globals: Vec::new(),
             persistents: Vec::new(),
+            nested: false,
         };
         let unit = Unit {
             name: "repl".into(),
@@ -313,6 +314,76 @@ impl Vm {
             values.push(arg.as_f64()?);
         }
         jit.run_with(&values)
+    }
+
+    /// Calls a nested function with copy-in/copy-out of the parent frame's
+    /// locals (MATLAB nested function shared workspace semantics).
+    fn call_user_nested(
+        &mut self,
+        func: &FunctionCode,
+        args: Vec<Value>,
+        nout: usize,
+        parent_locals: &mut HashMap<String, Value>,
+    ) -> Result<Vec<Value>, AdytumError> {
+        if self.depth >= MAX_DEPTH {
+            return Err(rt_error(
+                "Adytum:MaxRecursion",
+                "maximum recursion depth (500) reached",
+            ));
+        }
+        self.depth += 1;
+        let args_len = args.len();
+        let mut frame = Frame::new(func);
+        frame.name = func.name.clone();
+        frame.provided = args_len;
+        // Copy-in: pre-populate nested frame with parent locals
+        for (k, v) in parent_locals.iter() {
+            if k != "nargin" && k != "nargout" && k != "mfilename" {
+                frame.locals.insert(k.clone(), v.clone());
+            }
+        }
+        // Bind params (override copied values)
+        for (param, value) in func.params.iter().zip(args) {
+            if param != "~" {
+                frame.locals.insert(param.clone(), value);
+            }
+        }
+        frame
+            .locals
+            .insert("nargin".into(), Value::scalar(args_len as f64));
+        frame
+            .locals
+            .insert("nargout".into(), Value::scalar(nout as f64));
+        frame.locals.insert(
+            "mfilename".into(),
+            Value::Char(CharArray::row(if func.is_function {
+                &func.name
+            } else {
+                ""
+            })),
+        );
+        let result = (|| -> Result<Vec<Value>, AdytumError> {
+            self.run_frame(func, &mut frame)?;
+            let mut outputs = Vec::new();
+            for name in func.outputs.iter().take(nout) {
+                if let Some(value) = frame.locals.get(name) {
+                    outputs.push(value.clone());
+                }
+            }
+            while outputs.len() < nout {
+                outputs.push(Value::empty_double());
+            }
+            Ok(outputs)
+        })();
+        // Copy-out: write back all non-system locals to parent
+        for (k, v) in frame.locals.iter() {
+            if k != "nargin" && k != "nargout" && k != "mfilename" {
+                parent_locals.insert(k.clone(), v.clone());
+            }
+        }
+        self.output.push_str(&frame.output);
+        self.depth -= 1;
+        result
     }
 
     fn path_string(&self) -> String {
@@ -573,7 +644,7 @@ impl Vm {
                 format!("function '{}' called with too many inputs", func.name),
             ));
         }
-        if nout > func.outputs.len() && func.name != "anonymous" {
+        if nout > func.outputs.len() && !func.outputs.is_empty() && func.name != "anonymous" {
             return Err(rt_error(
                 "Adytum:TooManyOutputs",
                 format!("function '{}' called with too many outputs", func.name),
@@ -986,6 +1057,17 @@ impl Vm {
                                 }
                             }
                         }
+                        *pc += 1;
+                        return Ok(false);
+                    }
+                }
+                // Nested function shared workspace: if the called function is
+                // marked nested, copy parent locals in and back out.
+                if let Some(func) = self.find_function(name) {
+                    if func.nested {
+                        let values =
+                            self.call_user_nested(&func, args, *nout, &mut frame.locals)?;
+                        stack.extend(values);
                         *pc += 1;
                         return Ok(false);
                     }
@@ -1808,6 +1890,46 @@ impl Vm {
                 }
                 self.output.push_str(&text);
                 Ok(Some(Vec::new()))
+            }
+            "evalc" => {
+                // evalc: evaluate code and capture output as string
+                let code = args.first().map(char_value_text).unwrap_or_default();
+                // Save current output length, evaluate, then extract the new output
+                let saved_len = self.output.len();
+                self.eval_inline(&code, frame)?;
+                let captured = self.output[saved_len..].to_string();
+                self.output.truncate(saved_len);
+                Ok(Some(vec![Value::Char(CharArray::row(&captured))]))
+            }
+            "inputname" => {
+                // inputname(argnum) returns the name of the argnum-th input argument
+                let argnum = args.first().and_then(Value::as_f64).unwrap_or(0.0) as usize;
+                let name = if argnum == 0 {
+                    String::new()
+                } else if argnum <= frame.provided {
+                    // In our implementation we don't track original variable names,
+                    // so return "<input>" as placeholder
+                    format!("<input{}>", argnum)
+                } else {
+                    String::new()
+                };
+                Ok(Some(vec![Value::Char(CharArray::row(&name))]))
+            }
+            "dbstack" => {
+                // dbstack returns call stack info as struct
+                // For now, return a minimal struct with just the current function
+                let fields = vec!["file".to_string(), "name".to_string(), "line".to_string()];
+                let data = vec![
+                    Value::Char(CharArray::row("")),
+                    Value::Char(CharArray::row(&frame.name)),
+                    Value::scalar(1.0),
+                ];
+                let st = Value::Struct(adytum_core::StructArray::from_column_major(
+                    Dims::scalar(),
+                    fields,
+                    data,
+                ));
+                Ok(Some(vec![st]))
             }
             _ => Ok(None),
         }
@@ -4348,6 +4470,13 @@ mod tests {
             other => panic!("unexpected {other:?}"),
         }
         assert!(eval_capture(r#"s = "abc"; x = s(2);"#, "t", "x").is_err());
+    }
+
+    #[test]
+    fn nested_functions_share_parent_workspace() {
+        let source = "r = outer_test(10);\nfunction r = outer_test(x)\n  a = x * 2;\n  inner_fn();\n  r = a;\n  function inner_fn()\n    a = a + 1;\n  end\nend\n";
+        let v = eval_capture(source, "nested", "r").unwrap();
+        assert_eq!(v.as_f64(), Some(21.0), "nested should modify parent a");
     }
 
     #[test]

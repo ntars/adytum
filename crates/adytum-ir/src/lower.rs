@@ -83,6 +83,7 @@ pub fn lower(program: &Program, unit_name: &str) -> Unit {
         is_function: false,
         globals: Vec::new(),
         persistents: Vec::new(),
+        nested: false,
     };
     compile_body(&main_stmts, &[], &mut main, &mut functions);
     let mut unit = Unit {
@@ -119,14 +120,16 @@ fn compile_function(
         is_function: true,
         globals: Vec::new(),
         persistents: Vec::new(),
+        nested: false,
     };
     // Nested function definitions (`function` inside a function body) are
     // compiled into the unit's function table so calls resolve; they do not
     // yet share the parent workspace (documented in docs/compat.md).
     for stmt in &def.body {
         if let StmtKind::Function(inner) = &stmt.kind {
-            let nested = compile_function(inner, true, functions);
-            functions.push(nested);
+            let mut nf = compile_function(inner, true, functions);
+            nf.nested = true;
+            functions.push(nf);
         }
     }
     compile_body(&def.body, &def.params, &mut code, functions);
@@ -1001,6 +1004,7 @@ fn lower_expr(
                 is_function: true,
                 globals: Vec::new(),
                 persistents: Vec::new(),
+                nested: false,
             };
             let mut anon_scope = Scope::default();
             for param in params {

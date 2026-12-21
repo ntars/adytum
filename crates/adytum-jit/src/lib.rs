@@ -307,6 +307,7 @@ mod tests {
             is_function: true,
             globals: Vec::new(),
             persistents: Vec::new(),
+            nested: false,
         }
     }
 

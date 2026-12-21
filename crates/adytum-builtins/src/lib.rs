@@ -203,6 +203,13 @@ pub fn builtin_names() -> &'static [&'static str] {
         "addpath",
         "rmpath",
         "magic",
+        "dbstack",
+        "inputname",
+        "evalc",
+        "intmin",
+        "intmax",
+        "realmin",
+        "realmax",
         "string",
         "char",
         "isstring",
@@ -258,6 +265,10 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         })
     };
     match name {
+        "realmax" => single(Value::scalar(f64::MAX)),
+        "realmin" => single(Value::scalar(f64::MIN_POSITIVE)),
+        "intmax" => single(Value::scalar(int_extrema(args, true))),
+        "intmin" => single(Value::scalar(int_extrema(args, false))),
         name if crate::strings::dispatch(name, args).is_some() => {
             crate::strings::dispatch(name, args).unwrap()
         }
@@ -605,6 +616,23 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
 }
 
 use adytum_core::AdytumError;
+
+fn int_extrema(args: &[Value], is_max: bool) -> f64 {
+    let cls = match args.first() {
+        Some(Value::Char(c)) => c.as_string(),
+        Some(Value::String(a)) => a.data().first().cloned().unwrap_or_default(),
+        _ => "int32".to_string(),
+    };
+    if let Some(kind) = adytum_core::IntKind::from_class(&cls) {
+        if is_max {
+            kind.max() as f64
+        } else {
+            kind.min() as f64
+        }
+    } else {
+        if is_max { f64::MAX } else { f64::MIN }
+    }
+}
 
 fn first_arg(args: &[Value]) -> Result<&Value, AdytumError> {
     args.first()

@@ -235,6 +235,9 @@ pub struct FunctionCode {
     pub globals: Vec<String>,
     /// Names declared `persistent` in this body.
     pub persistents: Vec<String>,
+    /// True when this function is nested inside another function body
+    /// (shares the parent workspace via copy-in/copy-out).
+    pub nested: bool,
 }
 
 /// File kind of a compiled unit.
