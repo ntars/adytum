@@ -764,6 +764,12 @@ impl Vm {
                     obj_mut.set(&k, v);
                 }
             }
+            // Evaluate non-literal property default expressions.
+            let init_name = format!("{}.__props__", class.name);
+            if let Some(init_fn) = self.find_function(&init_name) {
+                let mut values = self.call_user(&init_fn, vec![obj], 1, Vec::new())?;
+                obj = values.pop().unwrap_or_else(Value::empty_double);
+            }
             if let Some(ctor) = &class.constructor {
                 if let Some(func) = self.find_function(ctor) {
                     // The constructor's output variable doubles as .
@@ -6025,6 +6031,16 @@ mod tests {
                     "unexpected error: {text}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn property_default_expressions_are_evaluated() {
+        let source = "p = PropTest();\nresult = [p.v, p.n, numel(p.m)];\nclassdef PropTest\n  properties\n    v = 2 + 3\n    n = numel([1 2 3 4])\n    m = zeros(2)\n  end\nend\n";
+        let v = eval_capture(source, "prop_defaults", "result").unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[5.0, 4.0, 4.0]),
+            other => panic!("unexpected {other:?}"),
         }
     }
 

@@ -135,6 +135,43 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             unit.functions.push(compiled);
             methods.push(mangled);
         }
+        // Default-value initialiser: evaluates every property default
+        // expression at construction time (obj.<prop> = <expr>).
+        let mut init = FunctionCode {
+            name: format!("{}.__props__", class.name),
+            outputs: vec!["obj".into()],
+            params: vec!["obj".into()],
+            min_args: 1,
+            code: Vec::new(),
+            is_function: true,
+            globals: Vec::new(),
+            persistents: Vec::new(),
+            nested: false,
+            name_values: Vec::new(),
+        };
+        {
+            let mut scope = Scope::default();
+            scope.assigned.insert("obj".to_string());
+            let mut init_temps = Temps::default();
+            for property in &class.properties {
+                if let Some(default) = &property.default {
+                    init.code.push(Insn::Load("obj".into()));
+                    lower_expr(
+                        default,
+                        &mut init.code,
+                        &scope,
+                        &mut unit.functions,
+                        &mut init_temps,
+                    );
+                    init.code.push(Insn::FieldWrite(property.name.clone()));
+                    init.code.push(Insn::Store("obj".into()));
+                }
+            }
+            init.code.push(Insn::Load("obj".into()));
+            init.code.push(Insn::Halt);
+        }
+        unit.functions.push(init);
+
         unit.classes.push(crate::bytecode::ClassInfo {
             name: class.name.clone(),
             properties,
