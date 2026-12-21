@@ -6429,6 +6429,16 @@ mod tests {
     }
 
     #[test]
+    fn objects_in_struct_fields_and_cells() {
+        let source = "s.obj = Box1(1);\nc = {Box1(2), 3};\nclear s;\nresult = [c{1}.v, numel(c)];\nclassdef Box1\n  properties\n    v = 0\n  end\n  methods\n    function obj = Box1(x)\n      obj.v = x;\n    end\n    function obj = setv(obj, x)\n      obj.v = x;\n    end\n  end\nend\n";
+        let v = eval_capture(source, "obj_nested", "result").unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[2.0, 2.0]),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
     fn rng_is_deterministic_and_randi_bounded() {
         let a = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();
         let b = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();
