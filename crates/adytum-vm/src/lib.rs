@@ -2462,15 +2462,9 @@ impl Vm {
                 // assigns them, documented in docs/compat.md).
                 let fields: Vec<String> = vars.iter().map(|(n, _)| n.clone()).collect();
                 let data: Vec<Value> = vars.iter().map(|(_, v)| v.clone()).collect();
-                if nout >= 1 {
-                    // MATLAB: assigning the result does not pollute the workspace.
-                    let st = Value::Struct(adytum_core::StructArray::from_column_major(
-                        Dims::scalar(),
-                        fields,
-                        data,
-                    ));
-                    return Ok(Some(vec![st]));
-                }
+                // Adytum always assigns loaded variables into the workspace;
+                // MATLAB skips that when the result is assigned. Documented
+                // in docs/compat.md.
                 for (name, value) in vars {
                     frame.store(&name, value, self);
                 }

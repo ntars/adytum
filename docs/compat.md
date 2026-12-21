@@ -234,3 +234,12 @@ GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
 - Track T `sparse` suite: 12/12 matched.
 - Not yet: sparse indexing returning sparse slices, sparse `\` direct solver,
   `nnz` fast path, sparse display of full matrix text.
+
+
+## `load` assignment semantics (2026-12-21)
+
+`load(file)` assigns the file's variables into the workspace. When the result
+is assigned (`s = load(file)`), MATLAB returns a struct and does *not*
+assign the variables; Adytum returns the struct **and** assigns the variables
+as well (architectural limitation of the shared call path, documented here as
+a deliberate difference).
