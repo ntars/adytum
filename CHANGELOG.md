@@ -184,6 +184,26 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Bench smoke: `vm.eval_stub_m2` replaced by `vm.eval_sum` executing
   `x = 0; for k = 1:10; x = x + k; end; x` → 55.
 
+## Pre-release summary (1.0.0-alpha.1 → next)
+
+### What Adytum is
+
+Adytum (洞渊) is a MATLAB-compatible `.m` runtime in Rust: a hand-written
+lexer/parser, a bytecode VM, column-major values with MATLAB class rules,
+a builtin library, pure-Rust dense linear algebra, an optional Cranelift JIT,
+Track T differential testing against GNU Octave, `.mat` v5/v6/v7.3 and `.mlx`
+I/O, a C ABI and WASM bindings. MIT-licensed with a permissive-only
+dependency allowlist.
+
+### Highlights since alpha.1
+
+- M1–M5 complete: syntax, value model/VM, builtins, linear algebra, JIT.
+- Track T: 8 suites, 300+ cases matched against Octave 11.3.0.
+- M6+: string/table/classdef (value+handle, inheritance, subsref),
+  arguments validators + name-value, nested functions with shared
+  workspaces, sparse matrices, `.mat` v7.3 (HDF5, pure Rust), `.mlx`,
+  C ABI (`libadytum`), WASM REPL bindings, stdlib toolbox.
+
 ## [1.0.0-alpha.1] - 2026-12-19
 
 ### Added

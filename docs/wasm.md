@@ -18,7 +18,7 @@
 |---|---|
 | `target/wasm32-unknown-unknown/release/adytum.wasm` (profile: lto=thin, strip=true) | 23,125 bytes |
 
-The browser REPL is optional in the checklist and not built yet; the CLI's
+The browser REPL bindings live in `adytum-wasm` (see below); the CLI's
 stdio/file paths compile for wasm but have no browser shim.
 
 ## Browser REPL (`adytum-wasm`, 2026-12-21)
@@ -44,3 +44,11 @@ stdio/file paths compile for wasm but have no browser shim.
   `workspace_size()` reports 2. Result: "wasm smoke: all checks passed".
 - Debug wasm is ~14 MB unoptimised (wasm-bindgen output); a release/profiled
   build and a size gate are still open.
+
+## String output and REPL parity
+
+- `WasmRepl.eval` returns the same console text as the native `Session`:
+  `disp`, `printf`-style output and string display all go through
+  `adytum_builtins::display`, so native and wasm builds agree (unit test
+  `repl_evaluates_and_keeps_state` covers `disp` of numeric and string values
+  on the native target).

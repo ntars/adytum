@@ -34,7 +34,8 @@ size_t adytum_session_workspace_len(const AdytumSession *session);
 /* Library version string (static, do not free). */
 const char *adytum_version(void);
 
-/* ABI version of the header/implementation pair. */
+/* ABI version of the header/implementation pair (must match the library). */
+#define ADYTUM_ABI_VERSION 1
 unsigned int adytum_abi_version(void);
 
 /* Evaluates code; returns NULL on success or an error message (free with
