@@ -1,10 +1,10 @@
 //! Optional Cranelift JIT fast path for scalar Adytum bytecode (M5).
 //!
-//! Supported subset: , , , , arithmetic
-//! and comparison  ops, , ,  and  over
-//! scalar variables and up to four  parameters. Branches and while-style
-//! loops are translated with one Cranelift block per jump target. For-range
-//! loops (/) and array operations stay on the VM.
+//! Supported subset: `Const(Double scalar)`, `Load`, `Store`, `Pop`,
+//! arithmetic and comparison `Bin` ops, `Un(Neg)`, `Jump`, `JumpIfFalse` and
+//! `Halt` over scalar variables and up to four `f64` parameters. Branches and
+//! while-style loops are translated with one Cranelift block per jump target.
+//! For-range loops (`LoopInit`/`LoopNext`) and array operations stay on the VM.
 //!
 //! Eligibility is deliberately narrow: a function body made only of
 //! `Const(Double scalar)`, `Load`, `Store`, `Bin(+ - * /)` (and the
