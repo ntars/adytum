@@ -57,3 +57,31 @@ passes.
 `cargo deny check` is the authoritative allowlist check; the exact versions
 are pinned by `Cargo.lock`. Any further dependency must update this file and
 pass the allowlist in the same change.
+
+## M6+ dependency additions (2026-12-21)
+
+All pass `cargo deny check` against the allowlist in `deny.toml`.
+
+### MAT v7.3 (`adytum-mat73`)
+
+| Crate | License | Purpose |
+|---|---|---|
+| `hdf5-pure` (and its `hdf5-pure-*` support crates) | MIT OR Apache-2.0 | pure-Rust HDF5 container, no C library |
+
+### MAT compressed writing / `.mlx` (`adytum-mat`, `adytum-mlx`)
+
+| Crate | License | Purpose |
+|---|---|---|
+| `zip` | MIT | OPC zip container for `.mlx` |
+| `zopfli` | Apache-2.0 | deflate encoder used by `zip` |
+| `flate2` (+ `miniz_oxide`, `crc32fast`, `adler2`, `simd-adler32`, `cfg-if`) | MIT OR Apache-2.0 / MIT OR Zlib / 0BSD / MIT | zlib for `miCOMPRESSED` |
+
+### WASM REPL (`adytum-wasm`)
+
+| Crate | License | Purpose |
+|---|---|---|
+| `wasm-bindgen` | MIT OR Apache-2.0 | JS bindings for the browser REPL |
+
+The authoritative list is produced by `cargo tree` / `cargo metadata` and
+checked in CI with `cargo deny check licenses`. Any newly added crate must be
+added here in the same pull request.
