@@ -137,6 +137,10 @@ pub fn dispatch(name: &str, args: &[Value]) -> Option<R> {
         "split" => Some(split_fn(args)),
         "join" => Some(join_fn(args)),
         "extractBetween" => Some(extract_between(args)),
+        "cellstr" => Some(cellstr_fn(args)),
+        "pad" => Some(pad_fn(args)),
+        "erase" => Some(erase_fn(args)),
+        "replaceBetween" => Some(replace_between(args)),
         _ => None,
     }
 }
@@ -500,6 +504,130 @@ pub fn scanf_bytes(text: &str, fmt: &str, max_items: Option<usize>) -> Vec<Value
         }
     }
     out
+}
+
+fn cellstr_fn(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "cellstr")?;
+    match &v {
+        Value::Cell(_) => one(v),
+        Value::Char(a) => {
+            let rows = a.dims().rows();
+            let cols = a.dims().cols();
+            let units = a.data();
+            let mut data = Vec::with_capacity(rows);
+            for r in 0..rows {
+                let row: Vec<u16> = (0..cols).map(|c| units[r + c * rows]).collect();
+                let text = String::from_utf16_lossy(&row);
+                data.push(Value::Char(CharArray::row(text.trim_end())));
+            }
+            let n = data.len();
+            one(Value::Cell(CellArray::from_column_major(
+                Dims::matrix(n, 1),
+                data,
+            )))
+        }
+        Value::String(a) => {
+            let data: Vec<Value> = a
+                .data()
+                .iter()
+                .map(|s| Value::Char(CharArray::row(s)))
+                .collect();
+            let n = data.len();
+            one(Value::Cell(CellArray::from_column_major(
+                Dims::matrix(n, 1),
+                data,
+            )))
+        }
+        other => Err(rt_error(
+            "Adytum:InvalidArgument",
+            format!(
+                "cellstr: expected char or string, got {}",
+                other.class_name()
+            ),
+        )),
+    }
+}
+
+fn pad_fn(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "pad")?;
+    let width = args.get(1).and_then(Value::as_f64).unwrap_or(0.0) as usize;
+    let items = strings_of(&v)
+        .ok_or_else(|| rt_error("Adytum:InvalidArgument", "pad: expected string or char"))?;
+    let out: Vec<String> = items
+        .iter()
+        .map(|s| {
+            let len = s.chars().count();
+            if len >= width {
+                s.clone()
+            } else {
+                format!("{s}{}", " ".repeat(width - len))
+            }
+        })
+        .collect();
+    let value = match &v {
+        Value::Char(_) => Value::Char(CharArray::row(
+            out.first().cloned().unwrap_or_default().as_str(),
+        )),
+        _ => string_array_like(&v, out),
+    };
+    one(value)
+}
+
+fn erase_fn(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "erase")?;
+    let pat = strings_of(&string_arg(args, 1, "erase")?)
+        .and_then(|s| s.first().cloned())
+        .unwrap_or_default();
+    let items = strings_of(&v)
+        .ok_or_else(|| rt_error("Adytum:InvalidArgument", "erase: expected string or char"))?;
+    let out: Vec<String> = items.iter().map(|s| s.replace(&pat, "")).collect();
+    let value = match &v {
+        Value::Char(_) => Value::Char(CharArray::row(
+            out.first().cloned().unwrap_or_default().as_str(),
+        )),
+        _ => string_array_like(&v, out),
+    };
+    one(value)
+}
+
+fn replace_between(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "replaceBetween")?;
+    let start_pat = strings_of(&string_arg(args, 1, "replaceBetween")?)
+        .and_then(|s| s.first().cloned())
+        .unwrap_or_default();
+    let end_pat = strings_of(&string_arg(args, 2, "replaceBetween")?)
+        .and_then(|s| s.first().cloned())
+        .unwrap_or_default();
+    let new_text = strings_of(&string_arg(args, 3, "replaceBetween")?)
+        .and_then(|s| s.first().cloned())
+        .unwrap_or_default();
+    let items = strings_of(&v).ok_or_else(|| {
+        rt_error(
+            "Adytum:InvalidArgument",
+            "replaceBetween: expected string or char",
+        )
+    })?;
+    let out: Vec<String> = items
+        .iter()
+        .map(|text| {
+            let Some(i) = text.find(&start_pat) else {
+                return text.clone();
+            };
+            let after = i + start_pat.len();
+            let rest = &text[after..];
+            let Some(j) = rest.find(&end_pat) else {
+                return text.clone();
+            };
+            format!("{}{}{}", &text[..after], new_text, &rest[j..])
+        })
+        .collect();
+    let value = match &v {
+        Value::Char(_) => Value::Char(CharArray::row(
+            out.first().cloned().unwrap_or_default().as_str(),
+        )),
+        _ => string_array_like(&v, out),
+    };
+    one(value)
 }
 
 #[cfg(test)]
