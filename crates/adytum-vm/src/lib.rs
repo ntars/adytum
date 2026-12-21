@@ -664,6 +664,46 @@ impl Vm {
         }
     }
 
+    /// Dispatches a binary operator to a class method when either operand is a
+    /// class instance defining it. Returns `None` when no overload applies.
+    fn class_operator(
+        &mut self,
+        op: BinOp,
+        a: &Value,
+        b: &Value,
+    ) -> Result<Option<Vec<Value>>, AdytumError> {
+        let method = match op {
+            BinOp::Add => "plus",
+            BinOp::Sub => "minus",
+            BinOp::Mul => "mtimes",
+            BinOp::ElemMul => "times",
+            BinOp::Div => "mrdivide",
+            BinOp::ElemDiv => "rdivide",
+            BinOp::Ldiv => "mldivide",
+            BinOp::ElemLdiv => "ldivide",
+            BinOp::Pow => "mpower",
+            BinOp::ElemPow => "power",
+            BinOp::Eq => "eq",
+            BinOp::Ne => "ne",
+            BinOp::Lt => "lt",
+            BinOp::Le => "le",
+            BinOp::Gt => "gt",
+            BinOp::Ge => "ge",
+            BinOp::And => "and",
+            BinOp::Or => "or",
+            BinOp::Colon => return Ok(None),
+        };
+        for (lhs, rhs) in [(a, b), (b, a)] {
+            if let Value::ClassObject(obj) = lhs {
+                if let Some(name) = self.resolve_method(&obj.class, method) {
+                    let values = self.call_named(&name, vec![lhs.clone(), rhs.clone()], 1)?;
+                    return Ok(Some(values));
+                }
+            }
+        }
+        Ok(None)
+    }
+
     /// Constructs class instances (constructor path shared by in-file classes
     /// and classes loaded from standalone `.m` files).
     fn construct_class(
@@ -1088,8 +1128,13 @@ impl Vm {
             Insn::Bin(op) => {
                 let b = pop(stack)?;
                 let a = pop(stack)?;
-                let result = binary_op(*op, &a, &b)?;
-                stack.push(result);
+                // Class operator overloading (plus/minus/times/mtimes/...).
+                if let Some(values) = self.class_operator(*op, &a, &b)? {
+                    stack.extend(values);
+                } else {
+                    let result = binary_op(*op, &a, &b)?;
+                    stack.push(result);
+                }
             }
             Insn::Colon3 => {
                 let stop = pop(stack)?;
@@ -1099,8 +1144,28 @@ impl Vm {
             }
             Insn::Un(op) => {
                 let value = pop(stack)?;
-                let result = unary_op(*op, &value)?;
-                stack.push(result);
+                // Class unary operator overloading (uminus/uplus/not/...).
+                let method = match op {
+                    UnOp::Neg => Some("uminus"),
+                    UnOp::Plus => Some("uplus"),
+                    UnOp::Not => Some("not"),
+                    UnOp::Transpose => Some("transpose"),
+                    UnOp::Ctranspose => Some("ctranspose"),
+                };
+                let mut handled = false;
+                if let Some(method) = method {
+                    if let Value::ClassObject(obj) = &value {
+                        if let Some(name) = self.resolve_method(&obj.class, method) {
+                            let values = self.call_named(&name, vec![value.clone()], 1)?;
+                            stack.extend(values);
+                            handled = true;
+                        }
+                    }
+                }
+                if !handled {
+                    let result = unary_op(*op, &value)?;
+                    stack.push(result);
+                }
             }
             Insn::Jump(target) => {
                 *pc = *target;
@@ -5859,6 +5924,16 @@ mod tests {
         .unwrap();
         match &v {
             Value::Double(a) => assert_eq!(a.data(), &[1.0, 3.0, 1.0, 1.0, 0.0]),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn class_operator_overloading() {
+        let source = "a = Vec2(1, 2);\nb = Vec2(3, 4);\nc = a + b;\nd = a .* 2;\nresult = [c.x, c.y, d.x, d.y];\nclassdef Vec2\n  properties\n    x = 0\n    y = 0\n  end\n  methods\n    function obj = Vec2(x, y)\n      obj.x = x;\n      obj.y = y;\n    end\n    function r = plus(a, b)\n      r = Vec2(a.x + b.x, a.y + b.y);\n    end\n    function r = times(a, k)\n      r = Vec2(a.x * k, a.y * k);\n    end\n  end\nend\n";
+        let v = eval_capture(source, "op_test", "result").unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[4.0, 6.0, 2.0, 4.0]),
             other => panic!("unexpected {other:?}"),
         }
     }
