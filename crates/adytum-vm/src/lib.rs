@@ -6418,7 +6418,7 @@ mod tests {
 
     #[test]
     fn disp_and_display_overloading() {
-        let source = "p = Pt(3, 4);\ndisp(p);\np;\nclassdef Pt\n  properties\n    x = 0\n    y = 0\n  end\n  methods\n    function obj = Pt(x, y)\n      obj.x = x; obj.y = y;\n    end\n    function disp(obj)\n      fprintf('disp: %d, %d\n', obj.x, obj.y);\n    end\n    function display(obj)\n      fprintf('display: %d, %d\n', obj.x, obj.y);\n    end\n  end\nend\n";
+        let source = "p = Pt(3, 4);\ndisp(p);\np\nclassdef Pt\n  properties\n    x = 0\n    y = 0\n  end\n  methods\n    function obj = Pt(x, y)\n      obj.x = x; obj.y = y;\n    end\n    function disp(obj)\n      fprintf('disp: %d, %d\\n', obj.x, obj.y);\n    end\n    function display(obj)\n      fprintf('display: %d, %d\\n', obj.x, obj.y);\n    end\n  end\nend\n";
         let run = run(source, "disp_test").unwrap();
         assert!(run.output.contains("disp: 3, 4"), "output: {}", run.output);
         assert!(
