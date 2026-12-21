@@ -5720,6 +5720,20 @@ mod tests {
     }
 
     #[test]
+    fn containers_map_package_class() {
+        let v = eval_capture(
+            "m = containers.Map({1, 2}, {'one', 'two'});\nm(3) = 'three';\nresult = [m.isKey(2), m.Count(), strcmp(m(1), 'one'), strcmp(m(3), 'three'), m.isKey(9)];",
+            "map_test",
+            "result",
+        )
+        .unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[1.0, 3.0, 1.0, 1.0, 0.0]),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
     fn rng_is_deterministic_and_randi_bounded() {
         let a = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();
         let b = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();
