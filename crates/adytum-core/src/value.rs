@@ -102,10 +102,18 @@ impl ClassObject {
 
 /// A function-handle value. Anonymous functions carry their captured
 /// workspace by name so the VM can snapshot values at closure time.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum FunctionHandle {
     /// `@name` or `@pkg.name`.
     Named(String),
+    /// A nested-function handle that keeps its captured workspace alive
+    /// after the parent function returns (closure escape).
+    Nested {
+        /// Nested function name in the unit function table.
+        name: String,
+        /// Captured parent workspace (shared between handle and calls).
+        shared: std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, Value>>>,
+    },
     /// A bound method: `object.method` where `object` is a class instance.
     BoundMethod {
         /// Class name.
@@ -129,6 +137,53 @@ pub enum FunctionHandle {
         /// Source text as written (used by `func2str`).
         text: String,
     },
+}
+
+impl PartialEq for FunctionHandle {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Named(a), Self::Named(b)) => a == b,
+            (
+                Self::Nested {
+                    name: a,
+                    shared: sa,
+                },
+                Self::Nested {
+                    name: b,
+                    shared: sb,
+                },
+            ) => a == b && *sa.lock().unwrap() == *sb.lock().unwrap(),
+            (
+                Self::BoundMethod {
+                    class: ca,
+                    method: ma,
+                    receiver: ra,
+                },
+                Self::BoundMethod {
+                    class: cb,
+                    method: mb,
+                    receiver: rb,
+                },
+            ) => ca == cb && ma == mb && ra == rb,
+            (
+                Self::Anon {
+                    name: na,
+                    params: pa,
+                    captured: ca,
+                    body: ba,
+                    text: ta,
+                },
+                Self::Anon {
+                    name: nb,
+                    params: pb,
+                    captured: cb,
+                    body: bb,
+                    text: tb,
+                },
+            ) => na == nb && pa == pb && ca == cb && ba == bb && ta == tb,
+            _ => false,
+        }
+    }
 }
 
 /// Runtime value. The M2 set covers double, single, integer, logical, char,

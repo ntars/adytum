@@ -1380,9 +1380,20 @@ impl Vm {
                     }
                 }
             }
-            Insn::HandleRef(name) => stack.push(Value::Handle(adytum_core::FunctionHandle::Named(
-                name.clone(),
-            ))),
+            Insn::HandleRef(name) => {
+                // A handle to a nested function escapes with a snapshot of the
+                // parent workspace so it stays usable after the parent returns.
+                let nested = self.find_function(name).map(|f| f.nested).unwrap_or(false);
+                let handle = if nested {
+                    adytum_core::FunctionHandle::Nested {
+                        name: name.clone(),
+                        shared: std::sync::Arc::new(std::sync::Mutex::new(frame.locals.clone())),
+                    }
+                } else {
+                    adytum_core::FunctionHandle::Named(name.clone())
+                };
+                stack.push(Value::Handle(handle));
+            }
             Insn::AnonFunc {
                 index,
                 params,
@@ -2544,6 +2555,36 @@ impl Vm {
     ) -> Result<Vec<Value>, AdytumError> {
         match handle {
             adytum_core::FunctionHandle::Named(name) => self.call_named(&name, args, nout.max(1)),
+            adytum_core::FunctionHandle::Nested { name, shared } => {
+                let func = self.find_function(&name).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:UndefinedFunction",
+                        format!("nested function '{name}' not found"),
+                    )
+                })?;
+                // Run with the shared workspace as the frame's locals, then
+                // write the updated workspace back into the shared cell.
+                let mut frame = Frame::new(&func);
+                frame.name = func.name.clone();
+                frame.locals = shared.lock().unwrap().clone();
+                let effective_nout = if nout == 0 { 1 } else { nout };
+                let result = (|| -> Result<Vec<Value>, AdytumError> {
+                    self.run_frame(&func, &mut frame)?;
+                    let mut outputs = Vec::new();
+                    for out_name in func.outputs.iter().take(effective_nout) {
+                        if let Some(v) = frame.locals.get(out_name) {
+                            outputs.push(v.clone());
+                        }
+                    }
+                    while outputs.len() < nout {
+                        outputs.push(Value::empty_double());
+                    }
+                    Ok(outputs)
+                })();
+                self.output.push_str(&frame.output);
+                *shared.lock().unwrap() = std::mem::take(&mut frame.locals);
+                result
+            }
             adytum_core::FunctionHandle::BoundMethod {
                 class,
                 method,
@@ -5377,6 +5418,22 @@ mod tests {
         // Size validator rejects a 1x2 input.
         let err = session.eval("bad3 = valf([1 2]);").unwrap_err();
         assert!(err.to_string().contains("InvalidArgument"), "err: {err}");
+    }
+
+    #[test]
+    fn nested_handle_escapes_with_closure_state() {
+        let source = "h = make_counter();\na = h();\nb = h();\nc = h();\nresult = [a b c];\nfunction c = make_counter()\n  n = 0;\n  c = @bump;\n  function k = bump()\n    n = n + 1;\n    k = n;\n  end\nend\n";
+        let v = eval_capture(source, "closure", "result").unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[1.0, 2.0, 3.0]),
+            other => panic!("unexpected {other:?}"),
+        }
+        // Two independent counters do not share state.
+        let two = eval_capture("h1 = make_counter2(); h2 = make_counter2();\nx = [h1() h1() h2()];\nfunction c = make_counter2()\n  n = 0;\n  c = @bump2;\n  function k = bump2()\n    n = n + 1;\n    k = n;\n  end\nend\n", "closure2", "x").unwrap();
+        match &two {
+            Value::Double(a) => assert_eq!(a.data(), &[1.0, 2.0, 1.0]),
+            other => panic!("unexpected {other:?}"),
+        }
     }
 
     #[test]
