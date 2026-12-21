@@ -45,6 +45,7 @@ dependencies = [
  "adytum-builtins",
  "adytum-core",
  "adytum-mat",
+ "adytum-mlx",
  "adytum-syntax",
  "adytum-vm",
  "serde_json",

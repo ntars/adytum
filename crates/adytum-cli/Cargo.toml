@@ -18,6 +18,7 @@ adytum-bench.workspace = true
 adytum-syntax.workspace = true
 adytum-vm.workspace = true
 adytum-mat.workspace = true
+adytum-mlx.workspace = true
 adytum-builtins.workspace = true
 serde_json.workspace = true
 

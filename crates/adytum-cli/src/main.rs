@@ -22,6 +22,8 @@ Commands:
   check <file.m>              Parse and report without executing (M1)
   oracle run --suite <name>   Run the differential truth-line harness (M2)
   bench --suite <name> --json Run a benchmark suite and print metrics
+  mat ls <file.mat>          List variables in a .mat file
+  mlx extract|pack           Read/write .mlx live scripts
   version                     Print the version
   help                        Print this help
 
@@ -70,6 +72,7 @@ fn run(args: &[String]) -> u8 {
         "repl" => repl_command(),
         "oracle" => oracle_command(&args[1..]),
         "mat" => mat_command(&args[1..]),
+        "mlx" => mlx_command(&args[1..]),
         other => {
             if let Some((_, milestone)) = STUBS.iter().find(|(name, _)| *name == other) {
                 if args[1..].iter().any(|a| a == "-h" || a == "--help") {
@@ -422,6 +425,71 @@ fn oracle_command(args: &[String]) -> u8 {
 }
 
 /// `adytum mat ls <file.mat>`: lists variables in a Level 5 `.mat` file.
+
+/// `adytum mlx extract <file.mlx> [out.m]` / `adytum mlx pack <in.m> <out.mlx>`.
+fn mlx_command(args: &[String]) -> u8 {
+    let usage =
+        "Usage: adytum mlx extract <file.mlx> [out.m]\n       adytum mlx pack <in.m> <out.mlx>";
+    let Some(sub) = args.first() else {
+        eprintln!("adytum mlx: missing subcommand\n\n{usage}");
+        return 2;
+    };
+    match sub.as_str() {
+        "extract" => {
+            let Some(file) = args.get(1) else {
+                eprintln!("adytum mlx extract: missing file\n\n{usage}");
+                return 2;
+            };
+            match adytum_mlx::read_mlx(std::path::Path::new(file)) {
+                Ok(code) => match args.get(2) {
+                    Some(out) => match std::fs::write(out, code) {
+                        Ok(()) => 0,
+                        Err(e) => {
+                            eprintln!("adytum mlx extract: cannot write '{out}': {e}");
+                            1
+                        }
+                    },
+                    None => {
+                        println!("{code}");
+                        0
+                    }
+                },
+                Err(error) => {
+                    eprintln!("adytum mlx extract: {error}");
+                    1
+                }
+            }
+        }
+        "pack" => {
+            let (Some(input), Some(output)) = (args.get(1), args.get(2)) else {
+                eprintln!("adytum mlx pack: missing arguments\n\n{usage}");
+                return 2;
+            };
+            match std::fs::read_to_string(input) {
+                Ok(code) => match adytum_mlx::write_mlx(std::path::Path::new(output), &code) {
+                    Ok(()) => 0,
+                    Err(error) => {
+                        eprintln!("adytum mlx pack: {error}");
+                        1
+                    }
+                },
+                Err(e) => {
+                    eprintln!("adytum mlx pack: cannot read '{input}': {e}");
+                    1
+                }
+            }
+        }
+        "-h" | "--help" => {
+            println!("{usage}");
+            0
+        }
+        other => {
+            eprintln!("adytum mlx: unknown subcommand '{other}'\n\n{usage}");
+            2
+        }
+    }
+}
+
 fn mat_command(args: &[String]) -> u8 {
     let usage = "Usage: adytum mat ls <file.mat>\n\nLists variables (name, size, class) in MAT Level 5 (v5/v6 uncompressed) files.";
     let Some(sub) = args.first() else {
