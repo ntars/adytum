@@ -203,6 +203,8 @@ struct Vm {
     last_value: Option<Value>,
     depth: usize,
     format: Format,
+    /// Names of the functions currently on the call stack (for access checks).
+    call_stack: Vec<String>,
 }
 
 /// Open-file state for `fopen`/`fclose`/`fgetl`/`fprintf`.
@@ -243,6 +245,7 @@ impl Vm {
             last_value: None,
             depth: 0,
             format: Format::Short,
+            call_stack: Vec::new(),
         }
     }
 
@@ -343,6 +346,7 @@ impl Vm {
             ));
         }
         self.depth += 1;
+        self.call_stack.push(func.name.clone());
         let args_len = args.len();
         let mut frame = Frame::new(func);
         frame.name = func.name.clone();
@@ -394,7 +398,16 @@ impl Vm {
         }
         self.output.push_str(&frame.output);
         self.depth -= 1;
+        self.call_stack.pop();
         result
+    }
+
+    /// True when the current call stack is inside `class` (its methods or
+    /// constructor), used for `Access = private` enforcement.
+    fn in_class(&self, class: &str) -> bool {
+        self.call_stack
+            .iter()
+            .any(|name| name == class || name.starts_with(&format!("{class}.")))
     }
 
     /// Resolves a method name up the superclass chain, returning the mangled
@@ -789,6 +802,16 @@ impl Vm {
         args: Vec<Value>,
         nout: usize,
     ) -> Result<Vec<Value>, AdytumError> {
+        if let Some((class, method)) = name.split_once('.') {
+            if let Some(info) = self.classes.get(class) {
+                if info.private_methods.iter().any(|m| m == method) && !self.in_class(class) {
+                    return Err(rt_error(
+                        "Adytum:AccessViolation",
+                        format!("'{method}' has private access in class '{class}'"),
+                    ));
+                }
+            }
+        }
         if let Some(func) = self.find_function(name) {
             return self.call_user(&func, args, nout, Vec::new());
         }
@@ -825,13 +848,27 @@ impl Vm {
         nout: usize,
         captured: Vec<(String, Value)>,
     ) -> Result<Vec<Value>, AdytumError> {
-        let args_len = args.len();
         if self.depth >= MAX_DEPTH {
             return Err(rt_error(
                 "Adytum:MaxRecursion",
                 "maximum recursion depth (500) reached",
             ));
         }
+        self.call_stack.push(func.name.clone());
+        let result = self.call_user_inner(func, args, nout, captured);
+        self.call_stack.pop();
+        result
+    }
+
+    /// Body of [`Vm::call_user`] (the call-stack push/pop happens around it).
+    fn call_user_inner(
+        &mut self,
+        func: &FunctionCode,
+        args: Vec<Value>,
+        nout: usize,
+        captured: Vec<(String, Value)>,
+    ) -> Result<Vec<Value>, AdytumError> {
+        let args_len = args.len();
         let has_varargin_decl = func.params.last().map(|p| p == "varargin").unwrap_or(false);
         if !has_varargin_decl && func.name_values.is_empty() && args.len() > func.params.len() {
             return Err(rt_error(
@@ -1012,6 +1049,7 @@ impl Vm {
         })();
         self.output.push_str(&frame.output);
         self.depth -= 1;
+        self.call_stack.pop();
         result
     }
 
@@ -1329,10 +1367,36 @@ impl Vm {
             }
             Insn::FieldRead(name) => {
                 let target = pop(stack)?;
+                if let Value::ClassObject(obj) = &target {
+                    let private = self
+                        .classes
+                        .get(&obj.class)
+                        .map(|c| c.private_properties.iter().any(|p| p == name))
+                        .unwrap_or(false);
+                    if private && !self.in_class(&obj.class) {
+                        return Err(rt_error(
+                            "Adytum:AccessViolation",
+                            format!("'{name}' has private access in class '{}'", obj.class),
+                        ));
+                    }
+                }
                 stack.push(field_read(&target, name)?);
             }
             Insn::FieldReadAll(name) => {
                 let target = pop(stack)?;
+                if let Value::ClassObject(obj) = &target {
+                    let private = self
+                        .classes
+                        .get(&obj.class)
+                        .map(|c| c.private_properties.iter().any(|p| p == name))
+                        .unwrap_or(false);
+                    if private && !self.in_class(&obj.class) {
+                        return Err(rt_error(
+                            "Adytum:AccessViolation",
+                            format!("'{name}' has private access in class '{}'", obj.class),
+                        ));
+                    }
+                }
                 match &target {
                     Value::Struct(st) if st.numel() > 1 => {
                         let slot = st.slot_of(name).ok_or_else(|| {
@@ -1352,6 +1416,19 @@ impl Vm {
             Insn::FieldWrite(name) => {
                 let value = pop(stack)?;
                 let target = pop(stack)?;
+                if let Value::ClassObject(obj) = &target {
+                    let private = self
+                        .classes
+                        .get(&obj.class)
+                        .map(|c| c.private_properties.iter().any(|p| p == name))
+                        .unwrap_or(false);
+                    if private && !self.in_class(&obj.class) {
+                        return Err(rt_error(
+                            "Adytum:AccessViolation",
+                            format!("'{name}' has private access in class '{}'", obj.class),
+                        ));
+                    }
+                }
                 stack.push(field_write(target, name, value)?);
             }
             Insn::DynFieldRead => {

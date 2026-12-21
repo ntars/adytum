@@ -971,6 +971,8 @@ impl<'a> Parser<'a> {
         let mut properties: Vec<ClassProperty> = Vec::new();
         let mut methods: Vec<FunctionDef> = Vec::new();
         let mut static_methods: Vec<String> = Vec::new();
+        let mut private_properties: Vec<String> = Vec::new();
+        let mut private_methods: Vec<String> = Vec::new();
         // Parse blocks until matching final `end`.
         loop {
             self.skip_seps();
@@ -985,17 +987,21 @@ impl<'a> Parser<'a> {
                 TokenKind::Keyword(Keyword::Properties) => {
                     self.bump();
                     // Optional attribute list `properties (Access=private)`.
+                    let mut private_block = false;
                     if matches!(self.cur().kind, TokenKind::LParen) {
-                        let mut depth = 1;
                         self.bump();
+                        let mut depth = 1;
+                        let mut words: Vec<String> = Vec::new();
                         while !self.at_eof() && depth > 0 {
                             match self.cur_kind() {
                                 TokenKind::LParen => depth += 1,
                                 TokenKind::RParen => depth -= 1,
+                                TokenKind::Ident(text) => words.push(text),
                                 _ => {}
                             }
                             self.bump();
                         }
+                        private_block = words.join(",").contains("private");
                     }
                     self.skip_seps();
                     loop {
@@ -1015,6 +1021,9 @@ impl<'a> Parser<'a> {
                             } else {
                                 None
                             };
+                            if private_block {
+                                private_properties.push(pname.clone());
+                            }
                             properties.push(ClassProperty {
                                 name: pname,
                                 default,
@@ -1063,18 +1072,22 @@ impl<'a> Parser<'a> {
                     self.bump();
                     // Optional attribute list `methods (Static, Access=...)`.
                     let mut static_block = false;
+                    let mut private_block = false;
                     if matches!(self.cur().kind, TokenKind::LParen) {
                         self.bump();
                         let mut depth = 1;
+                        let mut words: Vec<String> = Vec::new();
                         while !self.at_eof() && depth > 0 {
                             match self.cur_kind() {
                                 TokenKind::LParen => depth += 1,
                                 TokenKind::RParen => depth -= 1,
-                                TokenKind::Ident(text) if text == "Static" => static_block = true,
+                                TokenKind::Ident(text) => words.push(text),
                                 _ => {}
                             }
                             self.bump();
                         }
+                        static_block = words.iter().any(|w| w == "Static");
+                        private_block = words.join(",").contains("private");
                     }
                     self.skip_seps();
                     loop {
@@ -1091,6 +1104,9 @@ impl<'a> Parser<'a> {
                             if let StmtKind::Function(def) = parsed.kind {
                                 if static_block {
                                     static_methods.push(def.name.clone());
+                                }
+                                if private_block {
+                                    private_methods.push(def.name.clone());
                                 }
                                 methods.push(def);
                             }
@@ -1113,6 +1129,8 @@ impl<'a> Parser<'a> {
                 handle,
                 superclass,
                 static_methods,
+                private_properties,
+                private_methods,
             }),
             span,
         )

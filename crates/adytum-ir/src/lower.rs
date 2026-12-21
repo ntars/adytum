@@ -180,6 +180,8 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             constructor,
             handle: class.handle,
             superclass: class.superclass.clone(),
+            private_properties: class.private_properties.clone(),
+            private_methods: class.private_methods.clone(),
         });
     }
 }

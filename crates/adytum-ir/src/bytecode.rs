@@ -312,6 +312,10 @@ pub struct ClassInfo {
     pub handle: bool,
     /// Optional superclass name.
     pub superclass: Option<String>,
+    /// Property names with `Access = private`.
+    pub private_properties: Vec<String>,
+    /// Method names with `Access = private`.
+    pub private_methods: Vec<String>,
 }
 
 /// File kind of a compiled unit.
