@@ -192,7 +192,7 @@ GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
   (hdf5-pure, pure Rust): `load` detects the HDF5 signature (offset 0 or 512)
   and routes there; `save(file, ..., '-v7.3')` writes v7.3. GNU Octave cannot
   write `-v7.3`, so this path is verified by round-trip tests rather than the
-  Track T oracle. Big-endian MAT files remain unsupported.
+  Track T oracle. Big-endian MAT files are read (endian-aware Reader, tested with a hand-built big-endian fixture).
 - `save(file, names...)` writes selected variables (bare `save(file)` writes
   all workspace variables); `load(file)` assigns into the workspace and, when
   assigned (`s = load(file)`), also returns the struct of variables — unlike
@@ -200,21 +200,41 @@ GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
 - VM: a dotted name whose root is a workspace variable (`s.b`, `s.b(2)`)
   resolves as field access/indexing rather than a package call.
 
-## Final completions (2026-12-21)
+## Final completions (2026-12-21, updated)
 
 - Nested functions share their parent workspace via copy-in/copy-out of local
   variables; a nested function that assigns `a = a + 1` updates the parent's
-  `a` (MATLAB-compatible for the common case; deep closure aliasing of nested
-  handles remains simplified).
-- `classdef` value classes: `properties` (defaults parsed but defaults are
-  initialised to `[]` at runtime), constructor and ordinary methods with
-  `obj.method()` dispatch. Handle-class semantics, inheritance, events and
-  `subsref/subsasgn` overloads are not implemented (documented as deferred).
+  `a`. A nested function handle that escapes keeps its captured workspace
+  alive (`FunctionHandle::Nested` with a shared `Arc<Mutex<...>>`), so
+  closures keep state across calls after the parent returns.
+- `classdef`: value **and handle** classes (handle objects share `Arc`-backed
+  fields; value objects copy on write), single inheritance (`classdef Child <
+  Parent`, inherited properties/methods via the superclass chain),
+  `properties` with literal defaults evaluated at construction,
+  `subsref`/`subsasgn` overloads for `()`/`{}` indexing, static methods
+  (`methods (Static)`), `obj@Parent(args)` superclass constructor calls,
+  `class`/`isa`/`methods`/`properties`/`superclass` introspection, and
+  standalone class files (`pt.m` on the path) plus package classes
+  (`+pkg/Class.m`). Events/enumeration blocks parse but have no runtime
+  semantics; access modifiers are not enforced.
+- `arguments` blocks: positional defaults, class and size validators,
+  `{mustBe...}` validator lists, name-value structs with defaults,
+  case-insensitive names and unknown-name errors.
 - `sscanf`/`fscanf` parse `%d %f %g %s %c %%` with widths and literal
   separators; multiple conversions are returned as multiple values
   (`[a,b,c] = sscanf(...)`).
-- `.mat` writing can emit zlib `miCOMPRESSED` elements (`-v7` style) in
-  addition to the uncompressed v5/v6 form; `-v7.3` (HDF5) remains deferred.
+- `.mat`: v5/v6 uncompressed read/write, `miCOMPRESSED` read/write (zlib),
+  big-endian read, `miSPARSE`, and v7.3 (HDF5) read/write via pure-Rust
+  `hdf5-pure`; `-ascii` text save/load. Struct fields keep file order on v7.3
+  read (`serde_json` preserve_order).
+- `string`: double-quoted literals, `+` concatenation, `==`/`~=`, element
+  indexing/assignment (`s(2)`, `s(2) = "x"`), `contains`, `startsWith`,
+  `endsWith`, `replace`, `split`, `join`, `strlength`, `extractBetween`,
+  `string`, `char`, `isstring`; `.mat` stores a string scalar as a char row.
+- `table`: `table(name, value, ...)`, dot column access/assignment,
+  `t(rows, cols)` subset read/write, `istable`, `height`, `width`, display.
+- GUI, Simulink, GPU and `-v7.3` writing to older MATLAB are out of scope or
+  covered by ADRs 0011/0012.
 
 
 ## Sparse matrices (implemented subset, 2026-12-21)
