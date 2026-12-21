@@ -4419,11 +4419,7 @@ fn index_write(
                     Dims::matrix(1, rows.len()),
                     rows.iter().map(|&r| r as f64).collect(),
                 ));
-                let rhs = if value.dims().is_scalar() {
-                    value.clone()
-                } else {
-                    value.clone()
-                };
+                let rhs = value.clone();
                 let updated = index_write(col, &[row_index], rhs, false)?;
                 t.columns[c - 1] = updated;
             }
