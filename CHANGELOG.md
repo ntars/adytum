@@ -7,6 +7,22 @@ and versions follow Semantic Versioning without a `v` prefix.
 
 ## [Unreleased]
 
+### Added (final completion round)
+
+- Numeric constants: `realmax`, `realmin`, `intmax`, `intmin`; introspection:
+  `dbstack`, `inputname`, `evalc`.
+- Nested functions with shared parent workspace (copy-in/copy-out of locals,
+  `FunctionCode.nested` flag; `nested_functions_share_parent_workspace` test).
+- `classdef` value-class basics: structured parser for `properties` with
+  defaults and `methods`, `Value::ClassObject` with field get/set, class registry
+  in the VM, constructor invocation, bound-method handles for `obj.method()`,
+  `classdef_value_class_basics` test verifying `Point(3, 4)` properties and
+  `p.norm() == 5`.
+- `sscanf` / `fscanf` using a shared MATLAB-style format parser (`%d %f %g %s
+  %c %%`, widths, literal separators); multi-output assignment verified.
+- Compressed `.mat` writing (`write_bytes_compressed` /
+  `write_mat_compressed`, `miCOMPRESSED` with flate2 zlib), roundtrip test.
+
 ### Added
 
 - M3 builtins bulk: sets/sorting (`sort sortrows unique ismember setdiff union

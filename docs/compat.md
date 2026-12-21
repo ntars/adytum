@@ -196,3 +196,19 @@ GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
   MATLAB, Adytum assigns the variables in that form too.
 - VM: a dotted name whose root is a workspace variable (`s.b`, `s.b(2)`)
   resolves as field access/indexing rather than a package call.
+
+## Final completions (2026-12-21)
+
+- Nested functions share their parent workspace via copy-in/copy-out of local
+  variables; a nested function that assigns `a = a + 1` updates the parent's
+  `a` (MATLAB-compatible for the common case; deep closure aliasing of nested
+  handles remains simplified).
+- `classdef` value classes: `properties` (defaults parsed but defaults are
+  initialised to `[]` at runtime), constructor and ordinary methods with
+  `obj.method()` dispatch. Handle-class semantics, inheritance, events and
+  `subsref/subsasgn` overloads are not implemented (documented as deferred).
+- `sscanf`/`fscanf` parse `%d %f %g %s %c %%` with widths and literal
+  separators; multiple conversions are returned as multiple values
+  (`[a,b,c] = sscanf(...)`).
+- `.mat` writing can emit zlib `miCOMPRESSED` elements (`-v7` style) in
+  addition to the uncompressed v5/v6 form; `-v7.3` (HDF5) remains deferred.
