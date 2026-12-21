@@ -94,6 +94,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn string_output_matches_native_display() {
+        let mut repl = Repl::new();
+        let out = repl.eval("s = \"hello\"; disp(s);");
+        assert!(out.contains("\"hello\""), "string display: {out}");
+        let out = repl.eval("c = 'ab'; disp(c);");
+        assert!(out.contains("ab"), "char display: {out}");
+        let matrix = repl.eval("disp([1 2; 3 4]);");
+        assert!(
+            matrix.contains("1  2") && matrix.contains("3  4"),
+            "matrix display: {matrix}"
+        );
+    }
+
+    #[test]
     fn repl_evaluates_and_keeps_state() {
         let mut repl = Repl::new();
         let out = repl.eval("x = 2 + 3; disp(x);");
