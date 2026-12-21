@@ -43,6 +43,20 @@ int main(void) {
     check(rc == 0 && out != NULL && strstr(out, "myid:x") != NULL, "try/catch across C ABI");
     adytum_string_free(out);
 
+    /* Extended API: ABI version, variable read, error-only eval, run_file. */
+    check(adytum_abi_version() >= 1, "abi version");
+    out = adytum_session_get(s, "x");
+    check(out != NULL && strstr(out, "5") != NULL, "get x == 5");
+    adytum_string_free(out);
+
+    out = adytum_session_eval_error(s, "1 + 1;");
+    check(out == NULL, "eval_error NULL on success");
+    out = adytum_session_eval_error(s, "no_such_fn_capi2()");
+    check(out != NULL && strstr(out, "UndefinedFunction") != NULL, "eval_error on failure");
+    adytum_string_free(out);
+
+    check(adytum_session_get(s, "does_not_exist") == NULL, "get missing == NULL");
+
     adytum_session_free(s);
     if (failures == 0) {
         printf("capi smoke: all checks passed\n");

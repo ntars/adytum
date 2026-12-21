@@ -170,3 +170,95 @@ mod tests {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// Extended API: named workspace access, file execution, ABI version
+// ---------------------------------------------------------------------------
+
+/// ABI version of this header/implementation pair.
+pub const ADYTUM_ABI_VERSION: u32 = 1;
+
+/// Returns the ABI version number.
+#[unsafe(no_mangle)]
+pub extern "C" fn adytum_abi_version() -> u32 {
+    ADYTUM_ABI_VERSION
+}
+
+/// Evaluates `code` and returns only the error message pointer (or null on
+/// success). The returned string must be freed with [`adytum_string_free`].
+///
+/// # Safety
+///
+/// `session` must be a live handle and `code` a valid NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn adytum_session_eval_error(
+    session: *mut AdytumSession,
+    code: *const c_char,
+) -> *mut c_char {
+    if session.is_null() || code.is_null() {
+        return to_c_string("null session or code".into());
+    }
+    let session = unsafe { &mut *session };
+    let Ok(text) = unsafe { CStr::from_ptr(code) }.to_str() else {
+        return to_c_string("invalid UTF-8 in code".into());
+    };
+    match session.inner.eval(text) {
+        Ok(_) => std::ptr::null_mut(),
+        Err(error) => to_c_string(format!("{error}")),
+    }
+}
+
+/// Reads a workspace variable by name as a display string (or null when it
+/// does not exist). Release with [`adytum_string_free`].
+///
+/// # Safety
+///
+/// `session` must be a live handle and `name` a valid NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn adytum_session_get(
+    session: *mut AdytumSession,
+    name: *const c_char,
+) -> *mut c_char {
+    if session.is_null() || name.is_null() {
+        return std::ptr::null_mut();
+    }
+    let session = unsafe { &*session };
+    let Ok(name) = unsafe { CStr::from_ptr(name) }.to_str() else {
+        return std::ptr::null_mut();
+    };
+    match session.inner.workspace().get(name) {
+        Some(value) => to_c_string(format!(
+            "{}",
+            adytum_builtins::display::format_value(value, adytum_builtins::display::Format::Short)
+        )),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// Runs a `.m` file (script or function file) in the session.
+/// Returns 0 on success, 1 on error (see `adytum_session_last_error`).
+///
+/// # Safety
+///
+/// `session` must be a live handle and `path` a valid NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn adytum_session_run_file(
+    session: *mut AdytumSession,
+    path: *const c_char,
+) -> i32 {
+    if session.is_null() || path.is_null() {
+        return 2;
+    }
+    let session = unsafe { &mut *session };
+    let Ok(path) = unsafe { CStr::from_ptr(path) }.to_str() else {
+        return 2;
+    };
+    let source = match std::fs::read_to_string(path) {
+        Ok(source) => source,
+        Err(_) => return 1,
+    };
+    match session.inner.eval(&source) {
+        Ok(_) => 0,
+        Err(_) => 1,
+    }
+}

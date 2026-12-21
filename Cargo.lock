@@ -33,6 +33,7 @@ dependencies = [
 name = "adytum-capi"
 version = "1.0.0-alpha.1"
 dependencies = [
+ "adytum-builtins",
  "adytum-core",
  "adytum-vm",
 ]

@@ -34,6 +34,19 @@ size_t adytum_session_workspace_len(const AdytumSession *session);
 /* Library version string (static, do not free). */
 const char *adytum_version(void);
 
+/* ABI version of the header/implementation pair. */
+unsigned int adytum_abi_version(void);
+
+/* Evaluates code; returns NULL on success or an error message (free with
+ * adytum_string_free). */
+char *adytum_session_eval_error(AdytumSession *session, const char *code);
+
+/* Reads a workspace variable as a display string (NULL when missing). */
+char *adytum_session_get(AdytumSession *session, const char *name);
+
+/* Runs a .m file in the session: 0 ok, 1 error, 2 bad arguments. */
+int adytum_session_run_file(AdytumSession *session, const char *path);
+
 /* Releases a string returned by adytum_session_eval (NULL is a no-op). */
 void adytum_string_free(char *text);
 
