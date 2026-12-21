@@ -513,6 +513,70 @@ mod tests {
     }
 
     #[test]
+    fn jit_matches_reference_for_100_plus_generated_programs() {
+        // Deterministic LCG generating straight-line scalar programs.
+        struct Lcg(u64);
+        impl Lcg {
+            fn next(&mut self) -> u64 {
+                self.0 = self
+                    .0
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                self.0
+            }
+            fn below(&mut self, n: u64) -> u64 {
+                (self.next() >> 33) % n
+            }
+        }
+        let mut rng = Lcg(0x5eed_1234);
+        let mut checked = 0;
+        for _case in 0..120 {
+            // Program: x = <random const>; then a chain of x = x op <const>.
+            let mut code = vec![
+                Insn::Const(d((rng.below(200) as f64) / 10.0 - 10.0)),
+                Insn::Store("x".into()),
+            ];
+            let mut expected = match &code[0] {
+                Insn::Const(Value::Double(a)) => a.data()[0],
+                _ => unreachable!(),
+            };
+            let ops = 1 + rng.below(6) as usize;
+            let mut exprs = Vec::new();
+            for _ in 0..ops {
+                let op = match rng.below(4) {
+                    0 => BinOp::Add,
+                    1 => BinOp::Sub,
+                    2 => BinOp::Mul,
+                    _ => BinOp::Div,
+                };
+                let c = (rng.below(100) as f64) / 4.0 + 0.25;
+                code.push(Insn::Load("x".into()));
+                code.push(Insn::Const(d(c)));
+                code.push(Insn::Bin(op));
+                code.push(Insn::Store("x".into()));
+                expected = match op {
+                    BinOp::Add => expected + c,
+                    BinOp::Sub => expected - c,
+                    BinOp::Mul => expected * c,
+                    _ => expected / c,
+                };
+                exprs.push(op);
+            }
+            code.push(Insn::Halt);
+            let f = func(vec![], code, vec!["x"]);
+            if let JitResult::Compiled(jf) = compile(&f, "x").unwrap() {
+                let got = jf.run();
+                assert!(
+                    (got - expected).abs() <= 1e-12 * expected.abs().max(1.0),
+                    "case {_case}: jit {got} vs ref {expected} ops {exprs:?}"
+                );
+                checked += 1;
+            }
+        }
+        assert!(checked >= 100, "only {checked} programs were JIT-compiled");
+    }
+
+    #[test]
     fn rejects_branches_and_non_scalars() {
         let f = func(vec![], vec![Insn::Jump(0), Insn::Halt], vec!["x"]);
         assert!(matches!(

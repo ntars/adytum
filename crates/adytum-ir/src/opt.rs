@@ -15,9 +15,82 @@ use adytum_core::Value;
 /// Runs the peephole pass over every function in the unit.
 pub fn fold_unit(unit: &mut Unit) {
     fold_code(&mut unit.main.code);
+    eliminate_dead_code(&mut unit.main.code);
     for func in &mut unit.functions {
         fold_code(&mut func.code);
+        eliminate_dead_code(&mut func.code);
     }
+}
+
+/// Removes instructions that can never execute (after `Halt` or an
+/// unconditional `Jump`), stopping at the next branch target so labels stay
+/// reachable, then remaps all branch targets.
+pub fn eliminate_dead_code(code: &mut Vec<Insn>) {
+    if code.is_empty() {
+        return;
+    }
+    let mut targets: std::collections::HashSet<usize> = std::collections::HashSet::new();
+    for insn in code.iter() {
+        match insn {
+            Insn::Jump(t)
+            | Insn::JumpIfFalse(t)
+            | Insn::ShortAnd(t)
+            | Insn::ShortOr(t)
+            | Insn::TryPush(t) => {
+                targets.insert(*t);
+            }
+            Insn::LoopInit { exit, .. } => {
+                targets.insert(*exit);
+            }
+            Insn::LoopNext { target, .. } => {
+                targets.insert(*target);
+            }
+            _ => {}
+        }
+    }
+    let mut keep = vec![true; code.len()];
+    let mut reachable = true;
+    for (i, insn) in code.iter().enumerate() {
+        if targets.contains(&i) {
+            reachable = true;
+        }
+        if !reachable {
+            keep[i] = false;
+            continue;
+        }
+        match insn {
+            Insn::Halt | Insn::Jump(_) => reachable = false,
+            _ => {}
+        }
+    }
+    if keep.iter().all(|&k| k) {
+        return;
+    }
+    // Rebuild with a target remap (map old index -> new index).
+    let mut map = vec![0usize; code.len() + 1];
+    let mut out = Vec::with_capacity(code.len());
+    for (i, insn) in code.iter().enumerate() {
+        map[i] = out.len();
+        if keep[i] {
+            out.push(insn.clone());
+        }
+    }
+    map[code.len()] = out.len();
+    let out_len = out.len();
+    let remap = |t: usize| *map.get(t).unwrap_or(&out_len);
+    for insn in &mut out {
+        match insn {
+            Insn::Jump(t)
+            | Insn::JumpIfFalse(t)
+            | Insn::ShortAnd(t)
+            | Insn::ShortOr(t)
+            | Insn::TryPush(t) => *t = remap(*t),
+            Insn::LoopInit { exit, .. } => *exit = remap(*exit),
+            Insn::LoopNext { target, .. } => *target = remap(*target),
+            _ => {}
+        }
+    }
+    *code = out;
 }
 
 /// Folds one instruction stream to a fixpoint and remaps branch targets.
@@ -171,6 +244,42 @@ mod tests {
         assert_eq!(code.len(), 2);
         match code[0] {
             Insn::Jump(t) => assert_eq!(t, 1, "jump should target the Halt after folding"),
+            ref other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn eliminates_unreachable_code_after_halt() {
+        let mut code = vec![
+            c(1.0),
+            Insn::Store("x".into()),
+            Insn::Halt,
+            c(2.0),
+            Insn::Store("y".into()),
+            Insn::Halt,
+        ];
+        eliminate_dead_code(&mut code);
+        assert_eq!(code.len(), 3);
+        assert!(matches!(&code[2], Insn::Halt));
+    }
+
+    #[test]
+    fn keeps_jump_targets_alive() {
+        // Jump over the Halt: the target after it must stay.
+        let mut code = vec![
+            Insn::Jump(3),
+            Insn::Halt,
+            c(9.0),
+            c(1.0),
+            Insn::Store("x".into()),
+            Insn::Halt,
+        ];
+        eliminate_dead_code(&mut code);
+        // Index 3 was a branch target, so it stays (and is remapped to 1);
+        // the unreachable Halt and the dead constant are removed.
+        assert_eq!(code.len(), 4);
+        match code[0] {
+            Insn::Jump(t) => assert_eq!(t, 1),
             ref other => panic!("unexpected {other:?}"),
         }
     }
