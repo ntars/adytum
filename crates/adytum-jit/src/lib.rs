@@ -308,6 +308,7 @@ mod tests {
             globals: Vec::new(),
             persistents: Vec::new(),
             nested: false,
+            name_values: Vec::new(),
         }
     }
 

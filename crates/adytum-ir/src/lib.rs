@@ -8,6 +8,8 @@ pub mod bytecode;
 pub mod lower;
 pub mod opt;
 
-pub use bytecode::{BinOp, ClassInfo, FileKind, FunctionCode, Insn, UnOp, Unit, shift_anonymous};
+pub use bytecode::{
+    BinOp, ClassInfo, FileKind, FunctionCode, Insn, NameValueInfo, UnOp, Unit, shift_anonymous,
+};
 pub use lower::lower;
 pub use opt::{fold_code, fold_unit};

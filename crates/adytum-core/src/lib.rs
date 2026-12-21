@@ -10,6 +10,7 @@ pub mod arrays;
 pub mod complex;
 pub mod dims;
 pub mod error;
+pub mod tables;
 pub mod value;
 
 pub use arrays::{
@@ -19,4 +20,5 @@ pub use arrays::{
 pub use complex::Complex;
 pub use dims::Dims;
 pub use error::{AdytumError, MException, rt_error};
+pub use tables::TableValue;
 pub use value::{ClassObject, FunctionHandle, Promoted, Value, promote_binary};

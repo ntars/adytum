@@ -823,14 +823,14 @@ impl<'a> Parser<'a> {
                     continue;
                 }
             };
-            // Name-value struct entry like `opts.Scale`: recognised and skipped.
+            // Name-value entry: `opts.Name class = default`.
+            let mut field_name = None;
             if self.at_op(Op::Dot) {
-                while !self.at_eof()
-                    && !matches!(self.cur().kind, TokenKind::Newline | TokenKind::Semicolon)
-                {
+                self.bump();
+                if let TokenKind::Ident(part) = self.cur_kind() {
+                    field_name = Some(part);
                     self.bump();
                 }
-                continue;
             }
             // Optional size specification `(expr, ...)`.
             if matches!(self.cur().kind, TokenKind::LParen) {
@@ -862,6 +862,7 @@ impl<'a> Parser<'a> {
                 name,
                 default,
                 class,
+                field: field_name,
             });
             // Entry must end at a newline / semicolon / comma.
             if matches!(
@@ -905,19 +906,21 @@ impl<'a> Parser<'a> {
             }
         };
         let mut handle = false;
+        let mut superclass = None;
         if self.at_op(Op::Lt) {
             self.bump();
+            if let TokenKind::Ident(text) = self.cur_kind() {
+                if text == "handle" {
+                    handle = true;
+                } else {
+                    superclass = Some(text);
+                }
+                self.bump();
+            }
             while !self.at_eof()
                 && !matches!(self.cur().kind, TokenKind::Newline | TokenKind::Semicolon)
             {
-                if let TokenKind::Ident(text) = self.cur_kind() {
-                    if text == "handle" {
-                        handle = true;
-                    }
-                    self.bump();
-                } else {
-                    self.bump();
-                }
+                self.bump();
             }
             self.skip_seps();
         }
@@ -1003,6 +1006,7 @@ impl<'a> Parser<'a> {
                 properties,
                 methods,
                 handle,
+                superclass,
             }),
             span,
         )

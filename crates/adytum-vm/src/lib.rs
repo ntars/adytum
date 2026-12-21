@@ -108,6 +108,7 @@ impl Session {
             globals: Vec::new(),
             persistents: Vec::new(),
             nested: false,
+            name_values: Vec::new(),
         };
         let unit = Unit {
             name: "repl".into(),
@@ -611,9 +612,27 @@ impl Vm {
         if let Some(class) = self.classes.get(name).cloned() {
             // Constructor: create an instance with default properties and
             // call the class method with the same name to initialise it.
+            let mut all_props = Vec::new();
+            let mut seen = std::collections::HashSet::new();
+            let mut current = Some(class.name.clone());
+            while let Some(cname) = current {
+                if !seen.insert(cname.clone()) {
+                    break;
+                }
+                if let Some(parent) = self.classes.get(&cname) {
+                    for prop in &parent.properties {
+                        if !all_props.contains(prop) {
+                            all_props.push(prop.clone());
+                        }
+                    }
+                    current = parent.superclass.clone();
+                } else {
+                    break;
+                }
+            }
             let mut obj = Value::ClassObject(adytum_core::ClassObject::new(
                 &class.name,
-                &class.properties,
+                &all_props,
                 class.handle,
             ));
             if let Some(ctor) = &class.constructor {
@@ -664,7 +683,7 @@ impl Vm {
             ));
         }
         let has_varargin_decl = func.params.last().map(|p| p == "varargin").unwrap_or(false);
-        if !has_varargin_decl && args.len() > func.params.len() {
+        if !has_varargin_decl && func.name_values.is_empty() && args.len() > func.params.len() {
             return Err(rt_error(
                 "Adytum:TooManyInputs",
                 format!("function '{}' called with too many inputs", func.name),
@@ -717,6 +736,7 @@ impl Vm {
                 ),
             ));
         }
+        let raw_args = args.clone();
         let mut extra = args;
         {
             let split_at = bound.min(extra.len());
@@ -731,6 +751,52 @@ impl Vm {
                 frame.locals.insert(
                     "varargin".into(),
                     Value::Cell(CellArray::from_column_major(Dims::matrix(1, k), rest)),
+                );
+            }
+        }
+        // Bind name-value arguments: remaining args are (name, value) pairs
+        // assigned as fields of the declared options struct.
+        if !func.name_values.is_empty() {
+            let fixed = func
+                .params
+                .iter()
+                .filter(|p| p.as_str() != "varargin")
+                .count();
+            let pairs = &raw_args[fixed.min(raw_args.len())..];
+            let mut groups: Vec<(String, Vec<(String, Value)>)> = Vec::new();
+            for info in &func.name_values {
+                let default = info.default.clone().unwrap_or_else(Value::empty_double);
+                if let Some((_, fields)) = groups.iter_mut().find(|(n, _)| n == &info.struct_name) {
+                    fields.push((info.field.clone(), default));
+                } else {
+                    groups.push((
+                        info.struct_name.clone(),
+                        vec![(info.field.clone(), default)],
+                    ));
+                }
+            }
+            let mut i = 0;
+            while i + 1 < pairs.len() {
+                let name = match &pairs[i] {
+                    Value::Char(a) => a.as_string(),
+                    Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+                    _ => String::new(),
+                };
+                for (_, fields) in &mut groups {
+                    if let Some((_, slot)) = fields.iter_mut().find(|(f, _)| f == &name) {
+                        *slot = pairs[i + 1].clone();
+                    }
+                }
+                i += 2;
+            }
+            for (name, fields) in groups {
+                frame.locals.insert(
+                    name,
+                    Value::Struct(adytum_core::StructArray::from_column_major(
+                        Dims::scalar(),
+                        fields.iter().map(|(f, _)| f.clone()).collect(),
+                        fields.into_iter().map(|(_, v)| v).collect(),
+                    )),
                 );
             }
         }
@@ -2059,10 +2125,25 @@ impl Vm {
                 method,
                 receiver,
             } => {
-                let name = format!("{}.{}", class, method);
                 let mut call_args = vec![*receiver];
                 call_args.extend(args);
-                self.call_named(&name, call_args, nout.max(1))
+                // Walk class -> superclass chain until the method is found.
+                let mut current = Some(class);
+                let mut seen = std::collections::HashSet::new();
+                while let Some(cname) = current {
+                    if !seen.insert(cname.clone()) {
+                        break;
+                    }
+                    let name = format!("{}.{}", cname, method);
+                    if self.find_function(&name).is_some() {
+                        return self.call_named(&name, call_args, nout.max(1));
+                    }
+                    current = self.classes.get(&cname).and_then(|c| c.superclass.clone());
+                }
+                Err(rt_error(
+                    "Adytum:UndefinedMethod",
+                    format!("method '{}' not found", method),
+                ))
             }
             adytum_core::FunctionHandle::Anon { captured, body, .. } => {
                 let func = self.unit.functions.get(body).cloned().ok_or_else(|| {
@@ -3813,6 +3894,14 @@ fn cell_assign(target: Value, args: &[Value], value: Value) -> Result<Value, Ady
 }
 
 fn field_read(target: &Value, name: &str) -> Result<Value, AdytumError> {
+    if let Value::Table(t) = target {
+        return t.column(name).cloned().ok_or_else(|| {
+            rt_error(
+                "Adytum:NonExistentField",
+                format!("no such table variable '{name}'"),
+            )
+        });
+    }
     if let Value::ClassObject(obj) = target {
         if let Some(value) = obj.get(name) {
             return Ok(value.clone());
@@ -3865,6 +3954,15 @@ fn field_read(target: &Value, name: &str) -> Result<Value, AdytumError> {
 }
 
 fn field_write(target: Value, name: &str, value: Value) -> Result<Value, AdytumError> {
+    if let Value::Table(mut t) = target {
+        if let Some(i) = t.column_index(name) {
+            t.columns[i] = value;
+        } else {
+            t.names.push(name.to_string());
+            t.columns.push(value);
+        }
+        return Ok(Value::Table(t));
+    }
     if let Value::ClassObject(mut obj) = target {
         obj.set(name, value);
         return Ok(Value::ClassObject(obj));

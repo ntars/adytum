@@ -205,6 +205,7 @@ pub fn builtin_names() -> &'static [&'static str] {
         "sscanf",
         "fscanf",
         "magic",
+        "table",
         "dbstack",
         "inputname",
         "evalc",
@@ -287,6 +288,33 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 values: vals,
                 text: String::new(),
             })
+        }
+        "table" => {
+            if args.len() % 2 != 0 {
+                return Err(rt_error(
+                    "Adytum:InvalidCall",
+                    "table: expected name/value pairs",
+                ));
+            }
+            let mut pairs = Vec::with_capacity(args.len() / 2);
+            for chunk in args.chunks_exact(2) {
+                let name = match &chunk[0] {
+                    Value::Char(a) => a.as_string(),
+                    Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+                    other => {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            format!(
+                                "table: variable name must be char or string, got {}",
+                                other.class_name()
+                            ),
+                        ));
+                    }
+                };
+                pairs.push((name, chunk[1].clone()));
+            }
+            let table = adytum_core::TableValue::new(pairs)?;
+            single(Value::Table(table))
         }
         name if crate::strings::dispatch(name, args).is_some() => {
             crate::strings::dispatch(name, args).unwrap()

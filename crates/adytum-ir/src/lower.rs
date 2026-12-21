@@ -87,6 +87,7 @@ pub fn lower(program: &Program, unit_name: &str) -> Unit {
         globals: Vec::new(),
         persistents: Vec::new(),
         nested: false,
+        name_values: Vec::new(),
     };
     compile_body(&main_stmts, &[], &mut main, &mut functions);
     let mut unit = Unit {
@@ -126,6 +127,7 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             methods,
             constructor,
             handle: class.handle,
+            superclass: class.superclass.clone(),
         });
     }
 }
@@ -155,6 +157,7 @@ fn compile_function(
         globals: Vec::new(),
         persistents: Vec::new(),
         nested: false,
+        name_values: Vec::new(),
     };
     // Nested function definitions (`function` inside a function body) are
     // compiled into the unit's function table so calls resolve; they do not
@@ -202,6 +205,11 @@ fn compile_body(
     if let Some(StmtKind::ArgumentsBlock(block)) = stmts.first().map(|s| &s.kind) {
         let mut min_args = params.iter().filter(|p| p.as_str() != "varargin").count();
         for (idx, entry) in block.entries.iter().enumerate() {
+            // Name-value entry (opts.Name) is handled at runtime by the VM;
+            // skip it in the positional prologue.
+            if entry.field.is_some() {
+                continue;
+            }
             let Some(param_index) = params.iter().position(|p| p == &entry.name) else {
                 continue;
             };
@@ -226,6 +234,27 @@ fn compile_body(
             let _ = idx;
         }
         out.min_args = min_args.min(out.min_args);
+        // Extract name-value declarations (opts.Name = default) from the
+        // arguments block into the function code for runtime binding.
+        let mut nv = Vec::new();
+        for entry in block.entries.iter() {
+            if let Some(field) = &entry.field {
+                let default = entry.default.as_ref().and_then(|expr| match &expr.kind {
+                    ExprKind::Number(n) => Some(Value::scalar(n.value)),
+                    ExprKind::String(text) => Some(Value::Char(CharArray::row(text))),
+                    ExprKind::DqString(text) => Some(Value::String(
+                        adytum_core::StringArray::scalar(text.clone()),
+                    )),
+                    _ => None,
+                });
+                nv.push(crate::bytecode::NameValueInfo {
+                    struct_name: entry.name.clone(),
+                    field: field.clone(),
+                    default,
+                });
+            }
+        }
+        out.name_values = nv;
     }
     for stmt in stmts {
         lower_stmt(
@@ -1057,6 +1086,7 @@ fn lower_expr(
                 globals: Vec::new(),
                 persistents: Vec::new(),
                 nested: false,
+                name_values: Vec::new(),
             };
             let mut anon_scope = Scope::default();
             for param in params {

@@ -6,6 +6,7 @@ use crate::arrays::{
 };
 use crate::complex::Complex;
 use crate::dims::Dims;
+use crate::tables::TableValue;
 
 /// A `classdef` instance: class name and ordered property values.
 #[derive(Debug, Clone, PartialEq)]
@@ -108,6 +109,8 @@ pub enum Value {
     String(StringArray),
     /// Class instance (MATLAB `classdef` value/handle class).
     ClassObject(ClassObject),
+    /// MATLAB `table` (named columns).
+    Table(TableValue),
     /// Function handle.
     Handle(FunctionHandle),
     /// The `:` all-elements marker used only inside index expressions.
@@ -151,6 +154,7 @@ impl Value {
             Self::Char(_) => "char",
             Self::String(_) => "string",
             Self::ClassObject(a) => a.class_name(),
+            Self::Table(_) => "table",
             Self::Cell(_) => "cell",
             Self::Struct(_) => "struct",
             Self::Handle(_) => "function_handle",
@@ -169,6 +173,7 @@ impl Value {
             Self::Char(a) => a.dims().clone(),
             Self::String(a) => a.dims().clone(),
             Self::ClassObject(_) => Dims::scalar(),
+            Self::Table(a) => Dims::matrix(a.nrows, a.names.len()),
             Self::Cell(a) => a.dims().clone(),
             Self::Struct(a) => a.dims().clone(),
             Self::Handle(_) => Dims::scalar(),

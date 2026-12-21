@@ -92,6 +92,16 @@ pub fn format_value(value: &Value, format: Format) -> String {
         Value::String(a) => format_string_array(a),
         Value::Cell(a) => format_cell(a, format),
         Value::Struct(a) => format_struct(a, format),
+        Value::Table(t) => {
+            if t.names.is_empty() {
+                "[]".into()
+            } else {
+                let mut out = String::from("    ");
+                out.push_str(&t.names.join("    "));
+                out.push_str(&format!("\n    {} rows", t.nrows));
+                out
+            }
+        }
         Value::ClassObject(a) => format!(
             "{} with properties: {}",
             a.class,

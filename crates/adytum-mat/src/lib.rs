@@ -182,7 +182,7 @@ impl Writer {
                 let bytes: Vec<u8> = a.data().iter().flat_map(|u| u.to_le_bytes()).collect();
                 self.element(MI_UINT16, &bytes);
             }
-            Value::ClassObject(_) => {}
+            Value::ClassObject(_) | Value::Table(_) => {}
             Value::String(a) => {
                 // Single string scalar saved as a char row; multi-element
                 // string arrays are not representable in MAT v5 here.
@@ -242,7 +242,7 @@ fn class_of(value: &Value) -> (u8, u32) {
         ),
         Value::Logical(_) => (MX_LOGICAL, FLAG_LOGICAL),
         Value::Char(_) => (MX_CHAR, 0),
-        Value::ClassObject(_) => (MX_DOUBLE, 0),
+        Value::ClassObject(_) | Value::Table(_) => (MX_DOUBLE, 0),
         Value::String(_) => (MX_CHAR, 0),
         Value::Cell(_) => (MX_CELL, 0),
         Value::Struct(_) => (MX_STRUCT, 0),

@@ -238,6 +238,19 @@ pub struct FunctionCode {
     /// True when this function is nested inside another function body
     /// (shares the parent workspace via copy-in/copy-out).
     pub nested: bool,
+    /// Name-value argument declarations from an `arguments` block.
+    pub name_values: Vec<NameValueInfo>,
+}
+
+/// One name-value argument declaration (`opts.Scale double = 3`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct NameValueInfo {
+    /// Name of the struct variable receiving the values.
+    pub struct_name: String,
+    /// Field name inside the struct.
+    pub field: String,
+    /// Optional default value (literal expressions only at M6).
+    pub default: Option<Value>,
 }
 
 /// Compiled class definition (value-class subset).
@@ -254,6 +267,8 @@ pub struct ClassInfo {
     pub constructor: Option<String>,
     /// True for handle classes.
     pub handle: bool,
+    /// Optional superclass name.
+    pub superclass: Option<String>,
 }
 
 /// File kind of a compiled unit.

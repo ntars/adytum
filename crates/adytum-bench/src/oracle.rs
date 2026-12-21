@@ -83,7 +83,7 @@ pub fn dump_value(value: &Value) -> serde_json::Value {
         Value::String(a) => {
             serde_json::json!({"kind": "string", "items": a.data()})
         }
-        Value::ClassObject(_) => serde_json::json!({"kind": "other"}),
+        Value::ClassObject(_) | Value::Table(_) => serde_json::json!({"kind": "other"}),
         Value::Handle(_) | Value::Colon => serde_json::json!({"kind": "other"}),
     }
 }

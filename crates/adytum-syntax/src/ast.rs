@@ -139,6 +139,8 @@ pub struct ClassDef {
     pub methods: Vec<FunctionDef>,
     /// True for handle classes (`< handle`).
     pub handle: bool,
+    /// Optional superclass name (single inheritance).
+    pub superclass: Option<String>,
 }
 
 /// One entry of an `arguments` block.
@@ -150,6 +152,8 @@ pub struct ArgEntry {
     pub default: Option<Expr>,
     /// Optional class name (`double`, `char`, `numeric`, ...).
     pub class: Option<String>,
+    /// For name-value entries: `opts.Name` maps to a struct field.
+    pub field: Option<String>,
 }
 
 /// Parsed `arguments` block (positional parameters; name-value structs are
