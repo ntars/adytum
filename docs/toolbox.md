@@ -16,6 +16,12 @@ override any function with `addpath` or their own file earlier on the path.
 | `fminsearch` | coordinate descent | toolbox/14 |
 | `fzero` | bisection, accepts interval `[a b]` | toolbox/15 |
 | `+containers/Map` | handle class with subsref/subsasgn | vm unit test |
+| `cov` `corrcoef` | covariance / correlation matrix | toolbox/16-17 |
+| `fftshift` | shift vector halves | toolbox/18 |
+| `hann` `hamming` | window functions | toolbox/20 (hann unit test only; Octave lacks hann) |
+| `fminbnd` | golden-section minimisation | toolbox/21 |
+| `fsolve` | secant root finder | unit test only |
+| `norminv` | inverse normal CDF (bisection) | unit test only |
 
 Notes:
 - `mean`, `median`, `std`, `var`, `diff`, `cumprod`, `factorial` are Rust

@@ -5986,6 +5986,22 @@ mod tests {
     }
 
     #[test]
+    fn nested_copy_in_out_isolated_under_recursion() {
+        // Each recursion level must keep its own `n` (copy-in/copy-out must
+        // not leak between frames).
+        let source = "r = countdown(3);\nfunction n = countdown(k)\n  n = k;\n  function bump()\n    n = n - 1;\n  end\n  if k > 0\n    bump();\n    n = n + countdown(k - 1);\n  end\nend\n";
+        let v = eval_capture(source, "nested_rec", "r").unwrap();
+        assert_eq!(v.as_f64(), Some(3.0));
+    }
+
+    #[test]
+    fn multiple_nested_functions_share_parent_workspace() {
+        let source = "r = pair_test();\nfunction r = pair_test()\n  a = 1;\n  inc();\n  twice();\n  r = a;\n  function inc()\n    a = a + 1;\n  end\n  function twice()\n    a = a * 2;\n  end\nend\n";
+        let v = eval_capture(source, "nested_share", "r").unwrap();
+        assert_eq!(v.as_f64(), Some(4.0));
+    }
+
+    #[test]
     fn rng_is_deterministic_and_randi_bounded() {
         let a = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();
         let b = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();

@@ -2650,6 +2650,51 @@
       "origin": "self-authored"
     },
     {
+      "path": "cases/toolbox/16_cov.m",
+      "suite": "toolbox",
+      "topic": "cov",
+      "expect": "ok",
+      "sha256": "8e0376dd2e699943a3b28a021765096c157837e1cf8d61f9e1e01e651492c028",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/17_corrcoef.m",
+      "suite": "toolbox",
+      "topic": "corrcoef",
+      "expect": "ok",
+      "sha256": "f6abecd567d0ad65625ebe51d093fd932f43a57d200eb9b7d13f067c19d7f06b",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/18_fftshift.m",
+      "suite": "toolbox",
+      "topic": "fftshift",
+      "expect": "ok",
+      "sha256": "cf850ab79574d8cdae61ef5f4ffb3fda56f5fcbf9aa3d5ced507e56a8cc1c435",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/20_hamming.m",
+      "suite": "toolbox",
+      "topic": "hamming",
+      "expect": "ok",
+      "sha256": "8903a15631f0cd2a21450857960d62965b7b07261ba28a1a466411d365c1ff08",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/21_fminbnd.m",
+      "suite": "toolbox",
+      "topic": "fminbnd",
+      "expect": "ok",
+      "sha256": "d5b598c97fbd4791ac27a951f13a07b8a4ec98aa6f8bb33693693550de376c11",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
       "path": "cases/io/01_save_load_v6.m",
       "suite": "io",
       "topic": "save_load_v6",
