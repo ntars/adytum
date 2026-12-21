@@ -2934,6 +2934,25 @@ impl Vm {
                 // assigns them, documented in docs/compat.md).
                 let fields: Vec<String> = vars.iter().map(|(n, _)| n.clone()).collect();
                 let data: Vec<Value> = vars.iter().map(|(_, v)| v.clone()).collect();
+                // Optional variable selection: load(file, 'a', 'b').
+                let selected: Vec<String> = args.iter().skip(1).map(char_value_text).collect();
+                let vars: Vec<(String, Value)> = if selected.is_empty() {
+                    vars
+                } else {
+                    for name in &selected {
+                        if !vars.iter().any(|(n, _)| n == name) {
+                            return Err(rt_error(
+                                "Adytum:UndefinedVariable",
+                                format!("load: variable '{name}' not found in file"),
+                            ));
+                        }
+                    }
+                    vars.into_iter()
+                        .filter(|(n, _)| selected.contains(n))
+                        .collect()
+                };
+                let fields: Vec<String> = vars.iter().map(|(n, _)| n.clone()).collect();
+                let data: Vec<Value> = vars.iter().map(|(_, v)| v.clone()).collect();
                 // Adytum always assigns loaded variables into the workspace;
                 // MATLAB skips that when the result is assigned. Documented
                 // in docs/compat.md.
