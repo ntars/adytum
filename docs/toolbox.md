@@ -1,0 +1,27 @@
+# stdlib Toolbox Coverage
+
+Self-written MIT `.m` functions in `stdlib/`, loaded by default (see
+`default_path_dirs` in `adytum-vm`: `ADYTUM_PATH`, `ADYTUM_STDLIB`, the
+installed `$PREFIX/share/adytum/stdlib`, and the in-repo `stdlib/`). Users can
+override any function with `addpath` or their own file earlier on the path.
+
+| Function | Status | Track T case |
+|---|---|---|
+| `fft` | naive DFT (O(n²)), complex-aware | toolbox/10 |
+| `ifft` | via `fft`, exact inverse | toolbox/11 |
+| `filter` | direct-form IIR | toolbox/12 |
+| `conv` | polynomial convolution | toolbox/13 |
+| `normpdf` | Gaussian pdf (mu/sigma optional) | unit test only (Octave lacks it) |
+| `normcdf` | A&S erf approximation | unit test only (Octave lacks it) |
+| `fminsearch` | coordinate descent | toolbox/14 |
+| `fzero` | bisection, accepts interval `[a b]` | toolbox/15 |
+| `+containers/Map` | handle class with subsref/subsasgn | vm unit test |
+
+Notes:
+- `mean`, `median`, `std`, `var`, `diff`, `cumprod`, `factorial` are Rust
+  builtins (dimension-aware) and were removed from `stdlib/` to avoid
+  shadowing the complete implementations.
+- `fft`/`ifft` are deliberately naive; a radix-2 iterative version is a
+  future optimization.
+- License: all files are original MIT code (`Copyright © 2026 Adytum
+  contributors`), no third-party `.m` sources.
