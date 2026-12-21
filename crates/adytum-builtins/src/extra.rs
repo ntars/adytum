@@ -1994,7 +1994,7 @@ pub fn must_be(name: &str, args: &[Value]) -> R {
     let (dims, data) = real_data(value)?;
     match name {
         "mustBePositive" => {
-            if data.iter().any(|&x| !(x > 0.0)) {
+            if data.iter().any(|&x| x.is_nan() || x <= 0.0) {
                 return Err(fail("positive"));
             }
         }
