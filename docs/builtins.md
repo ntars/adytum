@@ -13,7 +13,7 @@ after M4.
 | `cat` `horzcat` `vertcat` | done |
 | `flip` `fliplr` `flipud` `rot90` `circshift` `permute` `ipermute` `squeeze` `tril` `triu` | done (circshift oracle) |
 | `meshgrid` `ndgrid` | done (2-output) |
-| `rand` `randn` `randi` `rng` | later (M5/M6) |
+| `rand` `randn` `randi` `rng` | done (MT19937, ADR 0008) |
 
 ## Queries
 
@@ -94,3 +94,17 @@ after M4.
 | `fopen fclose fgetl fgets fread fwrite fprintf(fid,...)` | done (VM file table) |
 | `input` | done (reads stdin) |
 | `keyboard` `evalc` `dbstack` | later |
+
+## Current builtin table (246 names, extracted from `builtin_names()` on 2026-12-21)
+
+This list is the source of truth for what dispatches in `adytum-builtins`; the
+VM additionally provides frame-aware functions (`feval`, `eval`, `evalin`,
+`assignin`, `warning`, `assert`, `input`, file IO, `cellfun`/`arrayfun`/
+`structfun`, `nargin`/`nargout`/`mfilename`, `isa`, `save`/`load`/`clear`/`whos`,
+`methods`/`properties`/`superclass`, `display`, `version`, `getenv`, operator
+function names, `str2func`, `rethrow`/`throw`/`lasterr`, `printf`) and
+`adytum-linalg` provides the linear-algebra names.
+
+```
+Inf, NaN, abs, acos, addpath, all, and, angle, any, asin, atan, atan2, bin2dec, bitand, bitcmp, bitor, bitshift, bitxor, blanks, cat, cd, ceil, cell, cell2mat, cell2struct, char, chol, circshift, class, colon, complex, cond, conj, contains, cos, cosh, cumprod, cumsum, dbstack, deal, deblank, dec2bin, dec2hex, det, diag, diff, disp, double, eig, endsWith, eps, error, evalc, exist, exp, extractBetween, eye, factorial, false, fieldnames, filesep, find, fix, flip, fliplr, flipud, floor, fprintf, fscanf, full, fullfile, func2str, gcd, getfield, hex2dec, horzcat, hypot, i, imag, inf, inputname, int16, int2str, int32, int64, int8, intersect, intmax, intmin, inv, ipermute, iscell, ischar, iscolumn, isdigit, isempty, isequal, isequaln, isfield, isfinite, isinf, isletter, islogical, ismatrix, ismember, isnan, isnumeric, isprime, isreal, isrow, isscalar, isspace, issparse, isstring, isstruct, isvector, j, join, kron, lcm, length, linspace, log, log10, log2, logical, logspace, lower, lu, magic, mat2str, max, mean, median, meshgrid, min, mod, mode, mustBeFinite, mustBeInteger, mustBeMember, mustBeNonnegative, mustBeNumeric, mustBePositive, mustBeReal, mustBeScalarOrEmpty, nan, nargin, nchoosek, ndgrid, ndims, nextpow2, nnz, nonzeros, norm, not, null, num2cell, num2str, numel, ones, or, orderfields, orth, path, permute, pi, pinv, power, primes, prod, pwd, qr, rank, real, realmax, realmin, rem, replace, repmat, reshape, rmfield, rmpath, rot90, round, setdiff, setfield, sign, sin, single, sinh, size, sort, sortrows, sparse, spdiags, speye, split, sprintf, sqrt, squeeze, sscanf, startsWith, std, str2double, str2func, str2num, strcat, strcmp, strcmpi, strfind, string, strings, strjoin, strlength, strncmp, strncmpi, strrep, strsplit, strtrim, struct, struct2cell, strvcat, sum, svd, table, tan, tanh, toeplitz, trace, tril, triu, true, uint16, uint32, uint64, uint8, union, unique, upper, validateattributes, var, vertcat, which, xor, zeros
+```
