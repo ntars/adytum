@@ -395,6 +395,38 @@ impl Vm {
         result
     }
 
+    /// Resolves a method name up the superclass chain, returning the mangled
+    /// function name when the class (or an ancestor) defines it.
+    fn resolve_method(&self, class: &str, method: &str) -> Option<String> {
+        let mut current = Some(class.to_string());
+        let mut seen = std::collections::HashSet::new();
+        while let Some(cname) = current {
+            if !seen.insert(cname.clone()) {
+                break;
+            }
+            let name = format!("{cname}.{method}");
+            if self.find_function(&name).is_some() {
+                return Some(name);
+            }
+            current = self.classes.get(&cname).and_then(|c| c.superclass.clone());
+        }
+        None
+    }
+
+    /// Builds the `s` struct passed to `subsref`/`subsasgn`:
+    /// `struct('type', '()'|'{}', 'subs', {args...})`.
+    fn subs_struct(kind: &str, args: &[Value]) -> Value {
+        let subs = Value::Cell(CellArray::from_column_major(
+            Dims::matrix(1, args.len()),
+            args.to_vec(),
+        ));
+        Value::Struct(adytum_core::StructArray::from_column_major(
+            Dims::scalar(),
+            vec!["type".to_string(), "subs".to_string()],
+            vec![Value::Char(CharArray::row(kind)), subs],
+        ))
+    }
+
     fn path_string(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
         if let Ok(cwd) = std::env::current_dir() {
@@ -1033,6 +1065,22 @@ impl Vm {
                 let args = pop_slots(stack, frame, *count)?;
                 let target = pop(stack)?;
                 frame.end_stack.pop();
+                // subsref overloading for class instances.
+                if let Value::ClassObject(obj) = &target {
+                    if let Some(method) = self.resolve_method(&obj.class, "subsref") {
+                        let kind = if *brace { "{}" } else { "()" };
+                        let sarg = Self::subs_struct(kind, &args);
+                        let values = self.call_named(&method, vec![target.clone(), sarg], 1)?;
+                        stack.push(
+                            values
+                                .into_iter()
+                                .next()
+                                .unwrap_or_else(Value::empty_double),
+                        );
+                        *pc += 1;
+                        return Ok(false);
+                    }
+                }
                 let value = index_read(&target, &args, *brace)?;
                 stack.push(value);
             }
@@ -1041,6 +1089,23 @@ impl Vm {
                 let args = pop_slots(stack, frame, *count)?;
                 let target = pop(stack)?;
                 frame.end_stack.pop();
+                // subsasgn overloading for class instances.
+                if let Value::ClassObject(obj) = &target {
+                    if let Some(method) = self.resolve_method(&obj.class, "subsasgn") {
+                        let kind = if *brace { "{}" } else { "()" };
+                        let sarg = Self::subs_struct(kind, &args);
+                        let values =
+                            self.call_named(&method, vec![target.clone(), sarg, value], 1)?;
+                        stack.push(
+                            values
+                                .into_iter()
+                                .next()
+                                .unwrap_or_else(Value::empty_double),
+                        );
+                        *pc += 1;
+                        return Ok(false);
+                    }
+                }
                 let updated = index_write(target, &args, value, *brace)?;
                 stack.push(updated);
             }
@@ -1176,6 +1241,22 @@ impl Vm {
                         let values = self.call_handle(handle.clone(), args, *nout)?;
                         stack.extend(values);
                     }
+                    Value::ClassObject(obj) => match self.resolve_method(&obj.class, "subsref") {
+                        Some(method) => {
+                            let sarg = Self::subs_struct("()", &args);
+                            let values = self.call_named(&method, vec![target.clone(), sarg], 1)?;
+                            stack.push(
+                                values
+                                    .into_iter()
+                                    .next()
+                                    .unwrap_or_else(Value::empty_double),
+                            );
+                        }
+                        None => {
+                            let indexed = index_read(&target, &args, false)?;
+                            stack.push(indexed);
+                        }
+                    },
                     other => {
                         let indexed = index_read(other, &args, false)?;
                         stack.push(indexed);
@@ -4666,6 +4747,26 @@ mod tests {
         let source = "r = outer_test(10);\nfunction r = outer_test(x)\n  a = x * 2;\n  inner_fn();\n  r = a;\n  function inner_fn()\n    a = a + 1;\n  end\nend\n";
         let v = eval_capture(source, "nested", "r").unwrap();
         assert_eq!(v.as_f64(), Some(21.0), "nested should modify parent a");
+    }
+
+    #[test]
+    fn handle_class_reference_vs_value_class_copy() {
+        let source = "a = Counter(1);\nb = a;\nb.count = 5;\nc = ValObj(1);\nd = c;\nd.v = 9;\nresult = [a.count, b.count, c.v, d.v];\nclassdef Counter < handle\n  properties\n    count = 0\n  end\n  methods\n    function obj = Counter(v)\n      obj.count = v;\n    end\n  end\nend\nclassdef ValObj\n  properties\n    v = 0\n  end\n  methods\n    function obj = ValObj(v)\n      obj.v = v;\n    end\n  end\nend\n";
+        let v = eval_capture(source, "handle_test", "result").unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[5.0, 5.0, 1.0, 9.0]),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn subsref_and_subsasgn_overloading() {
+        let source = "b = Bag();\nb(1) = 42;\nb(2) = 7;\nresult = [b(1), b(2)];\nclassdef Bag\n  properties\n    items = {}\n  end\n  methods\n    function obj = Bag()\n    end\n    function r = subsref(obj, s)\n      r = obj.items{s.subs{1}};\n    end\n    function obj = subsasgn(obj, s, v)\n      obj.items{s.subs{1}} = v;\n    end\n  end\nend\n";
+        let v = eval_capture(source, "subs_test", "result").unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[42.0, 7.0]),
+            other => panic!("unexpected {other:?}"),
+        }
     }
 
     #[test]

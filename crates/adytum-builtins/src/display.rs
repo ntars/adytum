@@ -105,7 +105,7 @@ pub fn format_value(value: &Value, format: Format) -> String {
         Value::ClassObject(a) => format!(
             "{} with properties: {}",
             a.class,
-            a.fields
+            a.entries()
                 .iter()
                 .map(|(k, _)| k.as_str())
                 .collect::<Vec<_>>()

@@ -9,14 +9,43 @@ use crate::dims::Dims;
 use crate::tables::TableValue;
 
 /// A `classdef` instance: class name and ordered property values.
-#[derive(Debug, Clone, PartialEq)]
 pub struct ClassObject {
     /// Class name.
     pub class: String,
-    /// Property values in declaration order.
-    pub fields: Vec<(String, Value)>,
+    /// Property values in declaration order. Handle classes share this
+    /// buffer between copies; value classes copy it on first write
+    /// (copy-on-write).
+    fields: std::sync::Arc<std::sync::Mutex<Vec<(String, Value)>>>,
     /// True for handle classes.
     pub handle: bool,
+}
+
+impl std::fmt::Debug for ClassObject {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ClassObject")
+            .field("class", &self.class)
+            .field("fields", &*self.fields.lock().unwrap())
+            .field("handle", &self.handle)
+            .finish()
+    }
+}
+
+impl PartialEq for ClassObject {
+    fn eq(&self, other: &Self) -> bool {
+        self.class == other.class
+            && self.handle == other.handle
+            && *self.fields.lock().unwrap() == *other.fields.lock().unwrap()
+    }
+}
+
+impl Clone for ClassObject {
+    fn clone(&self) -> Self {
+        Self {
+            class: self.class.clone(),
+            fields: self.fields.clone(),
+            handle: self.handle,
+        }
+    }
 }
 
 impl ClassObject {
@@ -24,32 +53,48 @@ impl ClassObject {
     pub fn new(class: impl Into<String>, properties: &[String], handle: bool) -> Self {
         Self {
             class: class.into(),
-            fields: properties
-                .iter()
-                .map(|name| (name.clone(), Value::empty_double()))
-                .collect(),
+            fields: std::sync::Arc::new(std::sync::Mutex::new(
+                properties
+                    .iter()
+                    .map(|name| (name.clone(), Value::empty_double()))
+                    .collect(),
+            )),
             handle,
         }
     }
 
-    /// Class name as a static-like borrowed str.
+    /// Class name (MATLAB `class()` returns the concrete class name).
     pub fn class_name(&self) -> &'static str {
-        // Leaked only once per program run in practice; callers use the owned
-        // `class` field for the real name. Return "object" for MATLAB class().
         "object"
     }
 
-    /// Reads a property by name.
-    pub fn get(&self, name: &str) -> Option<&Value> {
-        self.fields.iter().find(|(k, _)| k == name).map(|(_, v)| v)
+    /// Reads a property by name (cloned snapshot).
+    pub fn get(&self, name: &str) -> Option<Value> {
+        self.fields
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.clone())
     }
 
-    /// Sets or appends a property.
+    /// All property values (cloned snapshot, declaration order).
+    pub fn entries(&self) -> Vec<(String, Value)> {
+        self.fields.lock().unwrap().clone()
+    }
+
+    /// Sets or appends a property. Handle objects mutate the shared buffer;
+    /// value objects copy it first when shared with another binding.
     pub fn set(&mut self, name: &str, value: Value) {
-        if let Some((_, slot)) = self.fields.iter_mut().find(|(k, _)| k == name) {
+        if !self.handle && std::sync::Arc::strong_count(&self.fields) > 1 {
+            let copied = self.fields.lock().unwrap().clone();
+            self.fields = std::sync::Arc::new(std::sync::Mutex::new(copied));
+        }
+        let mut fields = self.fields.lock().unwrap();
+        if let Some((_, slot)) = fields.iter_mut().find(|(k, _)| k == name) {
             *slot = value;
         } else {
-            self.fields.push((name.to_string(), value));
+            fields.push((name.to_string(), value));
         }
     }
 }
