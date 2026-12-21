@@ -2100,22 +2100,37 @@ impl Vm {
                 Ok(Some(vec![Value::Char(CharArray::row(&text))]))
             }
             "exist" => {
+                // MATLAB codes: 0 not found, 1 variable, 2 file, 5 builtin,
+                // 6 P-file, 7 folder, 8 class.
                 let name = args.first().map(char_value_text).unwrap_or_default();
-                let code =
-                    if self.find_function(&name).is_some() || self.resolve_file(&name).is_some() {
+                let code = if self.classes.contains_key(&name) || name == "table" {
+                    8.0
+                } else if let Some(path) = self.resolve_file(&name) {
+                    // A classdef file is a class (8), other files are (2).
+                    let is_class = std::fs::read_to_string(&path)
+                        .map(|text| {
+                            text.lines()
+                                .map(str::trim)
+                                .find(|l| !l.is_empty() && !l.starts_with('%'))
+                                .map(|l| l.starts_with("classdef"))
+                                .unwrap_or(false)
+                        })
+                        .unwrap_or(false);
+                    if is_class { 8.0 } else { 2.0 }
+                } else if self.find_function(&name).is_some() {
+                    2.0
+                } else if adytum_builtins::is_builtin(&name) {
+                    5.0
+                } else {
+                    let path = std::path::Path::new(&name);
+                    if path.is_dir() {
+                        7.0
+                    } else if path.is_file() {
                         2.0
-                    } else if adytum_builtins::is_builtin(&name) {
-                        5.0
                     } else {
-                        let path = std::path::Path::new(&name);
-                        if path.is_dir() {
-                            7.0
-                        } else if path.is_file() {
-                            2.0
-                        } else {
-                            0.0
-                        }
-                    };
+                        0.0
+                    }
+                };
                 Ok(Some(vec![Value::scalar(code)]))
             }
             "nargin" | "nargout" if !args.is_empty() => {
