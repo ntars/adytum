@@ -526,9 +526,29 @@ impl Vm {
         let mut unit = lower(&parsed.program, name);
         if !unit.classes.is_empty() {
             // A classdef file (e.g. pt.m): register the class and its methods.
+            // For package classes (+containers/Map.m called as containers.Map)
+            // the registered name and method prefix use the requested name.
             let offset = self.unit.functions.len();
             adytum_ir::shift_anonymous(&mut unit, offset);
-            for class in &unit.classes {
+            for class in &mut unit.classes {
+                if class.name != name {
+                    let old_prefix = format!("{}.", class.name);
+                    let new_prefix = format!("{}.", name);
+                    for func in unit.functions.iter_mut() {
+                        if func.name.starts_with(&old_prefix) {
+                            func.name = func.name.replacen(&old_prefix, &new_prefix, 1);
+                        }
+                    }
+                    class.methods = class
+                        .methods
+                        .iter()
+                        .map(|m| m.replacen(&old_prefix, &new_prefix, 1))
+                        .collect();
+                    if let Some(ctor) = &mut class.constructor {
+                        *ctor = ctor.replacen(&old_prefix, &new_prefix, 1);
+                    }
+                    class.name = name.to_string();
+                }
                 self.classes.insert(class.name.clone(), class.clone());
             }
             self.unit.functions.extend(unit.functions);
