@@ -267,6 +267,41 @@ pub fn write_bytes(vars: &[MatVariable]) -> Vec<u8> {
     w.out
 }
 
+/// Serialises variables with each `miMATRIX` element wrapped in a
+/// zlib `miCOMPRESSED` element (MATLAB `-v7` style).
+pub fn write_bytes_compressed(vars: &[MatVariable]) -> Vec<u8> {
+    let raw = write_bytes(vars);
+    let mut out = raw[..128].to_vec();
+    let mut pos = 128;
+    while pos < raw.len() {
+        let nbytes = u32::from_le_bytes(raw[pos + 4..pos + 8].try_into().unwrap()) as usize;
+        let end = (pos + 8 + nbytes).min(raw.len());
+        let element = &raw[pos..end];
+        let mut encoder =
+            flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        use std::io::Write;
+        let _ = encoder.write_all(element);
+        if let Ok(compressed) = encoder.finish() {
+            out.extend_from_slice(&MI_COMPRESSED.to_le_bytes());
+            out.extend_from_slice(&(compressed.len() as u32).to_le_bytes());
+            out.extend_from_slice(&compressed);
+        }
+        pos = end;
+    }
+    out
+}
+
+/// Writes variables to a `.mat` file in compressed (`-v7`) form.
+pub fn write_mat_compressed(path: &Path, vars: &[MatVariable]) -> Result<(), AdytumError> {
+    let bytes = write_bytes_compressed(vars);
+    std::fs::write(path, bytes).map_err(|e| {
+        rt_error(
+            "Adytum:MatIo",
+            format!("cannot write {}: {e}", path.display()),
+        )
+    })
+}
+
 /// Writes variables to a `.mat` file.
 pub fn write_mat(path: &Path, vars: &[MatVariable]) -> Result<(), AdytumError> {
     let bytes = write_bytes(vars);
@@ -757,6 +792,27 @@ mod tests {
             ],
         ));
         assert_eq!(roundtrip(st.clone()), st);
+    }
+
+    #[test]
+    fn compressed_write_roundtrip() {
+        let vars = vec![
+            ("x".to_string(), Value::scalar(3.0)),
+            (
+                "s".to_string(),
+                Value::Struct(StructArray::from_column_major(
+                    Dims::scalar(),
+                    vec!["a".into()],
+                    vec![Value::scalar(7.0)],
+                )),
+            ),
+        ];
+        let bytes = write_bytes_compressed(&vars);
+        let parsed = read_bytes(&bytes).unwrap();
+        assert_eq!(parsed.len(), 2);
+        assert_eq!(parsed[0].0, "x");
+        assert_eq!(parsed[0].1.as_f64(), Some(3.0));
+        assert!(matches!(&parsed[1].1, Value::Struct(_)));
     }
 
     #[test]

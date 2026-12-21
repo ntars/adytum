@@ -202,6 +202,8 @@ pub fn builtin_names() -> &'static [&'static str] {
         "path",
         "addpath",
         "rmpath",
+        "sscanf",
+        "fscanf",
         "magic",
         "dbstack",
         "inputname",
@@ -269,6 +271,23 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "realmin" => single(Value::scalar(f64::MIN_POSITIVE)),
         "intmax" => single(Value::scalar(int_extrema(args, true))),
         "intmin" => single(Value::scalar(int_extrema(args, false))),
+        "sscanf" => {
+            let text = match args.first() {
+                Some(Value::Char(a)) => a.as_string(),
+                Some(Value::String(a)) => a.data().first().cloned().unwrap_or_default(),
+                _ => String::new(),
+            };
+            let fmt = match args.get(1) {
+                Some(Value::Char(a)) => a.as_string(),
+                Some(Value::String(a)) => a.data().first().cloned().unwrap_or_default(),
+                _ => "%f".to_string(),
+            };
+            let vals = crate::strings::scanf_bytes(&text, &fmt, None);
+            Ok(BuiltinResult {
+                values: vals,
+                text: String::new(),
+            })
+        }
         name if crate::strings::dispatch(name, args).is_some() => {
             crate::strings::dispatch(name, args).unwrap()
         }

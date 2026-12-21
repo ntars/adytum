@@ -1592,6 +1592,32 @@ impl Vm {
                     data,
                 )))
             }
+            "fscanf" => {
+                let id = args
+                    .first()
+                    .and_then(Value::as_f64)
+                    .ok_or_else(|| rt_error("Adytum:InvalidCall", "fscanf needs a file id"))?
+                    as i64;
+                let Some(handle) = self.files.get_mut(&id) else {
+                    return Err(rt_error("Adytum:InvalidFileId", "fscanf: invalid file id"));
+                };
+                let Some(reader) = handle.reader.as_mut() else {
+                    return Err(rt_error(
+                        "Adytum:InvalidFileId",
+                        "fscanf: file is not open for reading",
+                    ));
+                };
+                let mut buf = Vec::new();
+                let _ = std::io::Read::read_to_end(reader, &mut buf);
+                let text = String::from_utf8_lossy(&buf).to_string();
+                let fmt = match args.get(1) {
+                    Some(Value::Char(a)) => a.as_string(),
+                    Some(Value::String(a)) => a.data().first().cloned().unwrap_or_default(),
+                    _ => "%f".to_string(),
+                };
+                let vals = adytum_builtins::strings::scanf_bytes(&text, &fmt, None);
+                Ok(Some(vals))
+            }
             "fwrite" => {
                 let id = args
                     .first()

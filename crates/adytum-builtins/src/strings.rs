@@ -394,6 +394,114 @@ fn extract_between(args: &[Value]) -> R {
     one(value)
 }
 
+/// Parses values from `text` using a MATLAB-style format (`%d`, `%f`, `%s`,
+/// `%c`, widths, literal separators). Returns one `Value` per conversion.
+pub fn scanf_bytes(text: &str, fmt: &str, max_items: Option<usize>) -> Vec<Value> {
+    let mut out = Vec::new();
+    let mut pos = 0usize;
+    let fbytes = fmt.as_bytes();
+    let mut i = 0usize;
+    while i < fbytes.len() {
+        let b = fbytes[i];
+        if b != b'%' {
+            // Literal: skip whitespace in both, or require exact match.
+            if b.is_ascii_whitespace() {
+                while pos < text.len() && text.as_bytes()[pos].is_ascii_whitespace() {
+                    pos += 1;
+                }
+            } else if text.as_bytes().get(pos) == Some(&b) {
+                pos += 1;
+            }
+            i += 1;
+            continue;
+        }
+        i += 1;
+        if i < fbytes.len() && fbytes[i] == b'%' {
+            out.push(Value::empty_double());
+            i += 1;
+            continue;
+        }
+        // width
+        let mut width = 0usize;
+        while i < fbytes.len() && fbytes[i].is_ascii_digit() {
+            width = width * 10 + (fbytes[i] - b'0') as usize;
+            i += 1;
+        }
+        if i >= fbytes.len() {
+            break;
+        }
+        let conv = fbytes[i];
+        i += 1;
+        while pos < text.len() && text.as_bytes()[pos].is_ascii_whitespace() {
+            pos += 1;
+        }
+        if pos >= text.len() {
+            break;
+        }
+        let rest = &text[pos..];
+        match conv {
+            b'd' | b'i' | b'u' => {
+                let mut end = rest.len();
+                if width > 0 {
+                    end = end.min(width);
+                }
+                end = rest[..end]
+                    .find(|c: char| !c.is_ascii_digit() && c != '-' && c != '+')
+                    .unwrap_or(end);
+                if let Ok(v) = rest[..end].parse::<f64>() {
+                    out.push(Value::scalar(v));
+                    pos += end;
+                } else {
+                    break;
+                }
+            }
+            b'f' | b'e' | b'g' | b'E' | b'G' => {
+                let mut end = rest.len();
+                if width > 0 {
+                    end = end.min(width);
+                }
+                end = rest[..end]
+                    .find(|c: char| {
+                        !c.is_ascii_digit() && !matches!(c, '.' | 'e' | 'E' | '+' | '-')
+                    })
+                    .unwrap_or(end);
+                if let Ok(v) = rest[..end].parse::<f64>() {
+                    out.push(Value::scalar(v));
+                    pos += end;
+                } else {
+                    break;
+                }
+            }
+            b's' => {
+                let mut end = rest.len();
+                if width > 0 {
+                    end = end.min(width);
+                }
+                end = rest[..end].find(char::is_whitespace).unwrap_or(end);
+                out.push(Value::Char(CharArray::row(&rest[..end])));
+                pos += end;
+            }
+            b'c' => {
+                let n = if width > 0 {
+                    width.min(rest.chars().count())
+                } else {
+                    1
+                };
+                let s: String = rest.chars().take(n).collect();
+                out.push(Value::Char(CharArray::row(&s)));
+                pos += s.len();
+            }
+            _ => {}
+        }
+        if let Some(n) = max_items {
+            if out.len() >= n {
+                break;
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
