@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/lang/29_unique_nan.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,5],"value":{"kind":"numeric","re":[1,2,3,"NaN","NaN"],"im":[0,0,0,0,0]}}

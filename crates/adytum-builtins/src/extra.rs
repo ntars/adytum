@@ -225,7 +225,14 @@ pub fn sortrows(args: &[Value]) -> R {
 pub fn unique(args: &[Value]) -> R {
     let (dims, data) = real_data(first(args)?)?;
     let mut sorted = data;
-    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    // NaN sorts last (MATLAB/Octave), and duplicate NaNs collapse.
+    sorted.sort_by(|a, b| match (a.is_nan(), b.is_nan()) {
+        (true, true) => std::cmp::Ordering::Equal,
+        (true, false) => std::cmp::Ordering::Greater,
+        (false, true) => std::cmp::Ordering::Less,
+        _ => a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal),
+    });
+    // NaN ~= NaN, so duplicate NaNs are kept (Octave-compatible).
     sorted.dedup();
     if is_row_vector(&dims) {
         Ok(row(sorted))

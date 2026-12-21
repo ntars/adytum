@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/lang/14_switch_cell.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"char","size":[1,3],"value":{"kind":"char","units":[108,111,119]}}

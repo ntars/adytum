@@ -1,0 +1,1 @@
+result = strfind('ababa', 'aba');

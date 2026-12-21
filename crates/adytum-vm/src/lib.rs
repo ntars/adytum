@@ -2088,6 +2088,25 @@ impl Vm {
                     };
                 Ok(Some(vec![Value::scalar(code)]))
             }
+            "nargin" | "nargout" if !args.is_empty() => {
+                // nargin(fhandle): declared input count of a function handle.
+                let count = match args.first() {
+                    Some(Value::Handle(adytum_core::FunctionHandle::Anon { params, .. })) => {
+                        Some(params.len())
+                    }
+                    Some(Value::Handle(adytum_core::FunctionHandle::Named(name))) => {
+                        self.find_function(name).map(|f| f.params.len())
+                    }
+                    _ => None,
+                };
+                match count {
+                    Some(n) => Ok(Some(vec![Value::scalar(n as f64)])),
+                    None => Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        format!("{name}: expected a function handle"),
+                    )),
+                }
+            }
             "narginchk" => {
                 let lo = args.first().and_then(Value::as_f64).unwrap_or(0.0);
                 let hi = args.get(1).and_then(Value::as_f64).unwrap_or(f64::INFINITY);
