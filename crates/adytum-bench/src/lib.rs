@@ -342,6 +342,21 @@ fn run_perf_suite() -> Result<String, AdytumError> {
             "s = ''; for k = 1:200; s = [s 'ab']; end",
             "s",
         ),
+        (
+            "perf.cell_struct",
+            "c = cell(1, 2000); for k = 1:2000; c{k} = k; end; st.a = 1; st.b = 2; n = sum(cellfun(@numel, c)) + st.a + st.b;",
+            "n",
+        ),
+        (
+            "perf.linalg_solve",
+            "A = rand(40, 40) + 40 * eye(40); b = rand(40, 1); x = A \\ b;",
+            "x",
+        ),
+        (
+            "perf.string_ops",
+            "parts = cell(1, 100); for k = 1:100; parts{k} = num2str(k); end; j = strjoin(parts, '-'); n = strlength(j);",
+            "n",
+        ),
     ];
     let start = Instant::now();
     let mut results = Vec::new();
@@ -467,6 +482,10 @@ pub fn run_suite(suite: &str) -> Result<String, AdytumError> {
     let total = cases.len() as f64;
     let passed = cases.iter().filter(|c| c.passed).count() as f64;
     let pass_rate = if total > 0.0 { passed / total } else { 0.0 };
+    let jit_passed = cases
+        .iter()
+        .filter(|c| c.name.starts_with("jit.") && c.passed)
+        .count() as f64;
 
     let report = serde_json::json!({
         "schema": SCHEMA,
@@ -483,6 +502,7 @@ pub fn run_suite(suite: &str) -> Result<String, AdytumError> {
             { "name": "cases_passed", "unit": "cases", "value": passed },
             { "name": "pass_rate", "unit": "ratio", "value": pass_rate },
             { "name": "duration_ms", "unit": "ms", "value": total_ms },
+            { "name": "jit_cases_passed", "unit": "cases", "value": jit_passed },
         ],
         "cases": cases.iter().map(|c| serde_json::json!({
             "name": c.name,

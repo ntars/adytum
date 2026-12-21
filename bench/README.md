@@ -90,3 +90,19 @@ Changes: real-double matrix multiply uses a cache-friendly ikj loop with
 slice-based inner loops; `A(i) = ...` on a plain variable compiles to
 `EndPushVar`/`IndexWriteVar` and mutates the frame variable in place
 (Arc-unique buffer, O(1) per element) instead of copying the whole array.
+
+## Extended perf suite (2026-12-21)
+
+| Case | Adytum (ms, release) |
+|---|---|
+| `perf.scalar_loop_1e7` | ~8100 |
+| `perf.vec_index_inc` | ~82 |
+| `perf.fibonacci_recursive` | ~134 |
+| `perf.matmul_1000x1000` | ~120 |
+| `perf.sum_vector_1e6` | ~0.9 |
+| `perf.string_concat` | ~0.5 |
+| `perf.cell_struct` | ~78 |
+| `perf.linalg_solve` | ~0.2 |
+| `perf.string_ops` | ~1.2 |
+
+The smoke report now also carries a `jit_cases_passed` metric.
