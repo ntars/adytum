@@ -249,13 +249,14 @@ fn compile_body(
             }
             if !entry.size.is_empty() {
                 // Only literal numeric dimensions are enforced at M6.
-                let mut dims = Vec::new();
+                let mut dims: Vec<Option<usize>> = Vec::new();
                 let mut literal = true;
                 for expr in &entry.size {
                     match &expr.kind {
                         ExprKind::Number(n) if !n.imaginary && n.value >= 0.0 => {
-                            dims.push(n.value as usize);
+                            dims.push(Some(n.value as usize));
                         }
+                        ExprKind::Colon => dims.push(None),
                         _ => literal = false,
                     }
                 }

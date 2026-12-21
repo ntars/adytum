@@ -237,8 +237,9 @@ pub enum Insn {
     CheckSize {
         /// Variable name.
         name: String,
-        /// Expected dimensions (trailing dimensions beyond this list must be 1).
-        dims: Vec<usize>,
+        /// Expected dimensions (`None` = `:`, any length; trailing dimensions
+        /// beyond this list must be 1).
+        dims: Vec<Option<usize>>,
     },
     /// Call the superclass constructor with the current object as `self`:
     /// `obj@Parent(args)`. Pops `nargs` arguments and stores the returned

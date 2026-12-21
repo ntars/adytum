@@ -1611,10 +1611,12 @@ impl Vm {
                 })?;
                 let actual = value.dims();
                 let mut ok = true;
-                for (k, &want) in dims.iter().enumerate() {
+                for (k, want) in dims.iter().enumerate() {
                     let got = actual.as_slice().get(k).copied().unwrap_or(1);
-                    if got != want {
-                        ok = false;
+                    if let Some(want) = want {
+                        if got != *want {
+                            ok = false;
+                        }
                     }
                 }
                 for k in dims.len()..actual.ndims() {
