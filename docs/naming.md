@@ -15,7 +15,7 @@
 | CLI name | `adytum` |
 | Crate prefix | `adytum-` |
 
-The name was adopted on 2026-12-18 after collision checks. Alternatives retained if a rename is ever needed: `penetrale`, `virgula`.
+The name was adopted on 2026-12-18 after collision checks. Registration status (2026-12-21): `adytum.dev` is taken by a third party (whois ACTIVE); GitHub org `adytum`, crates.io/npm/PyPI `adytum` are free at last check; no registrations have been completed yet. Alternatives retained if a rename is ever needed: `penetrale`, `virgula`.
 
 ## 2. Uniqueness Checks (2026-12-18)
 

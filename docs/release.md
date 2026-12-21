@@ -8,13 +8,13 @@
 - Released versions are pure `major.minor.patch`; pre-release versions use `-alpha.N`, `-beta.N`, or `-rc.N` (`N` starts at 1).
 - Git tags use the same string with no `v` prefix and must be annotated.
 - Semantic versioning: breaking change → major, feature → minor, fix → patch.
-- During M0 the crates are not published to crates.io; the `adytum` binary is the deliverable.
+- The crates are not published to crates.io yet; the `adytum` binary is the deliverable.
 
 ## 2. Changelog
 
 - `CHANGELOG.md` follows Keep a Changelog and lists user-visible changes with dates.
 - Unfinished work stays in the milestone checklists; every user-visible change adds an entry under `## [Unreleased]`.
-- While the language surface is still in M0–M1, parse/evaluation behaviour changes are also recorded in `docs/compat.md`.
+- Parse/evaluation behaviour changes are also recorded in `docs/compat.md`.
 - Breaking changes use `feat!:` or `BREAKING CHANGE:` in the commit and include migration steps.
 
 ## 3. Pre-Release Checklist
