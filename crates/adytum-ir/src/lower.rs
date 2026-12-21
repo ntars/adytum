@@ -287,7 +287,9 @@ fn compile_body(
                 });
             }
             if !entry.size.is_empty() {
-                // Only literal numeric dimensions are enforced at M6.
+                // Literal dimensions compile to a static CheckSize; anything
+                // else (e.g. `(n,1)` referencing an earlier parameter) is
+                // evaluated at runtime into CheckSizeDyn.
                 let mut dims: Vec<Option<usize>> = Vec::new();
                 let mut literal = true;
                 for expr in &entry.size {
@@ -303,6 +305,18 @@ fn compile_body(
                     out.code.push(Insn::CheckSize {
                         name: entry.name.clone(),
                         dims,
+                    });
+                } else {
+                    for expr in &entry.size {
+                        if matches!(expr.kind, ExprKind::Colon) {
+                            out.code.push(Insn::Const(Value::Colon));
+                        } else {
+                            lower_expr(expr, &mut out.code, &scope, functions, &mut temps);
+                        }
+                    }
+                    out.code.push(Insn::CheckSizeDyn {
+                        name: entry.name.clone(),
+                        count: entry.size.len(),
                     });
                 }
             }

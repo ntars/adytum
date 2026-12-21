@@ -1762,6 +1762,48 @@ impl Vm {
                     ));
                 }
             }
+            Insn::CheckSizeDyn { name, count } => {
+                let mut expected: Vec<Option<usize>> = Vec::with_capacity(*count);
+                for _ in 0..*count {
+                    let v = pop(stack)?;
+                    match v {
+                        Value::Colon => expected.push(None),
+                        other => expected.push(other.as_f64().map(|x| x.max(0.0) as usize)),
+                    }
+                }
+                expected.reverse();
+                let value = frame.load(name, self).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:NotEnoughInputs",
+                        format!("not enough input arguments ('{name}' missing)"),
+                    )
+                })?;
+                let actual = value.dims();
+                let mut ok = true;
+                for (k, want) in expected.iter().enumerate() {
+                    let got = actual.as_slice().get(k).copied().unwrap_or(1);
+                    if let Some(want) = want {
+                        if got != *want {
+                            ok = false;
+                        }
+                    }
+                }
+                for k in expected.len()..actual.ndims() {
+                    if actual.as_slice()[k] != 1 {
+                        ok = false;
+                    }
+                }
+                if !ok {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        format!(
+                            "Invalid argument '{name}': expected size {:?}, got {:?}",
+                            expected,
+                            actual.as_slice()
+                        ),
+                    ));
+                }
+            }
             Insn::ParamMissing(index) => {
                 stack.push(Value::logical_scalar(frame.provided <= *index));
             }

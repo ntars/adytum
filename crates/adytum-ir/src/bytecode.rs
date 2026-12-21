@@ -232,6 +232,14 @@ pub enum Insn {
         /// Validator function name.
         validator: String,
     },
+    /// Verify the runtime size of variable `name` against `count`
+    /// dimension values popped from the stack (`:` is `Value::Colon`).
+    CheckSizeDyn {
+        /// Variable name.
+        name: String,
+        /// Number of dimension expressions.
+        count: usize,
+    },
     /// Verify the runtime size of variable `name` against `dims`
     /// (`arguments` block size validator, literal dimensions only).
     CheckSize {
