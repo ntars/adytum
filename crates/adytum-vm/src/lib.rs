@@ -1620,6 +1620,27 @@ impl Vm {
             Insn::BuildMatrix { rows, brace } => {
                 let total: usize = rows.iter().sum();
                 let slots = pop_slots(stack, frame, total)?;
+                // Class horzcat/vertcat overloading: `[a b]` / `[a; b]`.
+                if !*brace {
+                    let method = if rows.len() > 1 { "vertcat" } else { "horzcat" };
+                    let owner = slots.iter().find_map(|slot| match slot {
+                        Value::ClassObject(obj) => Some(obj.class.clone()),
+                        _ => None,
+                    });
+                    if let Some(class) = owner {
+                        if let Some(name) = self.resolve_method(&class, method) {
+                            let values = self.call_named(&name, slots.clone(), 1)?;
+                            stack.push(
+                                values
+                                    .into_iter()
+                                    .next()
+                                    .unwrap_or_else(Value::empty_double),
+                            );
+                            *pc += 1;
+                            return Ok(false);
+                        }
+                    }
+                }
                 let value = build_matrix(rows, &slots, *brace)?;
                 stack.push(value);
             }
