@@ -31,3 +31,16 @@ stdio/file paths compile for wasm but have no browser shim.
 - Verified: native test `repl_evaluates_and_keeps_state` passes;
   `cargo build -p adytum-wasm --target wasm32-unknown-unknown` produces
   `adytum_wasm.wasm` (debug, ~21 MB unoptimised)).
+
+## Glue and smoke (2026-12-21)
+
+- `scripts/build_wasm.sh` builds `adytum-wasm` for `wasm32-unknown-unknown` and runs
+  `wasm-bindgen --target web --out-dir examples/wasm/pkg` (wasm-bindgen CLI 0.2.130).
+- `examples/wasm/index.html` imports `./pkg/adytum_wasm.js`; serve `examples/wasm/`
+  over a local HTTP server (ES modules do not load from `file://`).
+- Headless smoke (node, `--target nodejs` glue): `WasmRepl.eval` returns console
+  output (`x = 2 + 3; disp(x)` → `5`), workspace persists across calls
+  (`y = x * 2` → `10`), errors surface (`UndefinedFunction`), and
+  `workspace_size()` reports 2. Result: "wasm smoke: all checks passed".
+- Debug wasm is ~14 MB unoptimised (wasm-bindgen output); a release/profiled
+  build and a size gate are still open.
