@@ -1701,9 +1701,18 @@ impl Vm {
             }
             Insn::Display => {
                 let value = pop(stack)?;
-                let text = format_display(&value, self.format);
-                self.output
-                    .push_str(&format!("ans =\n\n{}\n\n", indent_block(&text)));
+                let mut overloaded = false;
+                if let Value::ClassObject(obj) = &value {
+                    if let Some(method) = self.resolve_method(&obj.class, "display") {
+                        self.call_named(&method, vec![value.clone()], 0)?;
+                        overloaded = true;
+                    }
+                }
+                if !overloaded {
+                    let text = format_display(&value, self.format);
+                    self.output
+                        .push_str(&format!("ans =\n\n{}\n\n", indent_block(&text)));
+                }
                 self.last_value = Some(value.clone());
                 frame.locals.insert("ans".into(), value);
             }
@@ -2867,6 +2876,16 @@ impl Vm {
                     }
                 }
                 Ok(Some(Vec::new()))
+            }
+            "disp" => {
+                // disp(obj) calls the class disp method when defined.
+                if let Some(Value::ClassObject(obj)) = args.first() {
+                    if let Some(method) = self.resolve_method(&obj.class, "disp") {
+                        self.call_named(&method, vec![args[0].clone()], 0)?;
+                        return Ok(Some(Vec::new()));
+                    }
+                }
+                Ok(None)
             }
             "isa" => {
                 let value = args
@@ -6395,6 +6414,18 @@ mod tests {
         let bad = "o = Emitter();\nnotify(o, 'Nope');\nclassdef Emitter < handle\n  events\n    Changed\n  end\nend\n";
         let err = eval_capture(bad, "events_bad", "x").unwrap_err();
         assert!(err.to_string().contains("UnrecognizedEvent"), "err: {err}");
+    }
+
+    #[test]
+    fn disp_and_display_overloading() {
+        let source = "p = Pt(3, 4);\ndisp(p);\np;\nclassdef Pt\n  properties\n    x = 0\n    y = 0\n  end\n  methods\n    function obj = Pt(x, y)\n      obj.x = x; obj.y = y;\n    end\n    function disp(obj)\n      fprintf('disp: %d, %d\n', obj.x, obj.y);\n    end\n    function display(obj)\n      fprintf('display: %d, %d\n', obj.x, obj.y);\n    end\n  end\nend\n";
+        let run = run(source, "disp_test").unwrap();
+        assert!(run.output.contains("disp: 3, 4"), "output: {}", run.output);
+        assert!(
+            run.output.contains("display: 3, 4"),
+            "output: {}",
+            run.output
+        );
     }
 
     #[test]
