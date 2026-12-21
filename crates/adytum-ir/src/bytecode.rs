@@ -282,6 +282,8 @@ pub struct ClassInfo {
     pub name: String,
     /// Property names in declaration order.
     pub properties: Vec<String>,
+    /// Literal default values for properties (parallel to `properties`).
+    pub property_defaults: Vec<Option<Value>>,
     /// Method function names in the unit function table (mangled
     /// `ClassName.method`), in declaration order.
     pub methods: Vec<String>,

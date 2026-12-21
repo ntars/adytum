@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Bench regression gate: compares `adytum bench --suite perf --json` with a
+checked-in baseline and fails when any case is more than THRESHOLD slower.
+
+Baseline format (bench/baseline.json):
+    {"schema": "adytum.bench.baseline/v1",
+     "machine_note": "...", "cases": {"perf.case": 123.4, ...}}
+
+Times vary by machine, so the default threshold is deliberately loose (25%)
+and cases may be skipped with --skip. Regenerate the baseline on a quiet
+machine with --update.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import subprocess
+import sys
+
+THRESHOLD = 0.25
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--binary", default="target/release/adytum")
+    parser.add_argument("--baseline", default="bench/baseline.json")
+    parser.add_argument("--update", action="store_true", help="write the baseline instead of checking")
+    parser.add_argument("--threshold", type=float, default=THRESHOLD)
+    parser.add_argument("--noise-floor", type=float, default=5.0, help="skip cases faster than this (ms)")
+    args = parser.parse_args()
+
+    # Micro-benchmarks are noisy: run three times and take the per-case median.
+    runs: list[dict[str, float]] = []
+    for _ in range(3):
+        proc = subprocess.run(
+            [args.binary, "bench", "--suite", "perf", "--json"],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode != 0:
+            print(proc.stderr, file=sys.stderr)
+            return 1
+        report = json.loads(proc.stdout)
+        runs.append({c["name"]: c["duration_ms"] for c in report["cases"]})
+    current: dict[str, float] = {}
+    for name in runs[0]:
+        values = sorted(r[name] for r in runs if name in r)
+        current[name] = values[len(values) // 2]
+
+    baseline_path = pathlib.Path(args.baseline)
+    if args.update or not baseline_path.exists():
+        baseline_path.parent.mkdir(parents=True, exist_ok=True)
+        baseline_path.write_text(
+            json.dumps(
+                {
+                    "schema": "adytum.bench.baseline/v1",
+                    "machine_note": "regenerate on a quiet machine with scripts/bench_gate.py --update",
+                    "cases": current,
+                },
+                indent=2,
+            )
+            + "\n"
+        )
+        print(f"baseline written to {baseline_path}")
+        return 0
+
+    baseline = json.loads(baseline_path.read_text())
+    failures = 0
+    for name, base_ms in baseline.get("cases", {}).items():
+        if base_ms < args.noise_floor:
+            print(f"skip       {name}: baseline {base_ms:.3f} ms below noise floor")
+            continue
+        if name not in current:
+            print(f"MISSING {name} (baseline has it, current run does not)")
+            failures += 1
+            continue
+        cur = current[name]
+        limit = base_ms * (1.0 + args.threshold)
+        status = "ok" if cur <= limit else "REGRESSION"
+        print(f"{status:10} {name}: {cur:.3f} ms (baseline {base_ms:.3f}, limit {limit:.3f})")
+        if cur > limit:
+            failures += 1
+    if failures:
+        print(f"bench gate failed: {failures} case(s) regressed > {args.threshold:.0%}")
+        return 1
+    print("bench gate passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

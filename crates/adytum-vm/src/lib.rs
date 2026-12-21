@@ -191,6 +191,7 @@ struct Vm {
     normal_cache: Option<f64>,
     path_dirs: Vec<PathBuf>,
     loaded_files: HashMap<String, FunctionCode>,
+    loaded_class_files: std::collections::HashSet<String>,
     imported_pkgs: Vec<String>,
     last_error: Option<String>,
     classes: HashMap<String, adytum_ir::ClassInfo>,
@@ -230,6 +231,7 @@ impl Vm {
             normal_cache: None,
             path_dirs: Vec::new(),
             loaded_files: HashMap::new(),
+            loaded_class_files: std::collections::HashSet::new(),
             imported_pkgs: Vec::new(),
             last_error: None,
             classes,
@@ -522,6 +524,17 @@ impl Vm {
             });
         }
         let mut unit = lower(&parsed.program, name);
+        if !unit.classes.is_empty() {
+            // A classdef file (e.g. pt.m): register the class and its methods.
+            let offset = self.unit.functions.len();
+            adytum_ir::shift_anonymous(&mut unit, offset);
+            for class in &unit.classes {
+                self.classes.insert(class.name.clone(), class.clone());
+            }
+            self.unit.functions.extend(unit.functions);
+            self.loaded_class_files.insert(name.to_string());
+            return Ok(None);
+        }
         if unit.kind != FileKind::Function {
             return Ok(None);
         }
@@ -631,16 +644,14 @@ impl Vm {
         }
     }
 
-    /// Calls a user/local/anonymous function or a builtin by name.
-    fn call_named(
+    /// Constructs class instances (constructor path shared by in-file classes
+    /// and classes loaded from standalone `.m` files).
+    fn construct_class(
         &mut self,
         name: &str,
         args: Vec<Value>,
         nout: usize,
-    ) -> Result<Vec<Value>, AdytumError> {
-        if let Some(func) = self.find_function(name) {
-            return self.call_user(&func, args, nout, Vec::new());
-        }
+    ) -> Result<Option<Vec<Value>>, AdytumError> {
         if let Some(class) = self.classes.get(name).cloned() {
             // Constructor: create an instance with default properties and
             // call the class method with the same name to initialise it.
@@ -662,11 +673,37 @@ impl Vm {
                     break;
                 }
             }
+            // Apply literal property defaults (own class and ancestors).
+            let mut defaults: Vec<(String, Value)> = Vec::new();
+            let mut chain_seen = std::collections::HashSet::new();
+            let mut chain = Some(class.name.clone());
+            while let Some(cname) = chain {
+                if !chain_seen.insert(cname.clone()) {
+                    break;
+                }
+                if let Some(ci) = self.classes.get(&cname) {
+                    for (prop, default) in ci.properties.iter().zip(ci.property_defaults.iter()) {
+                        if let Some(v) = default {
+                            if !defaults.iter().any(|(k, _)| k == prop) {
+                                defaults.push((prop.clone(), v.clone()));
+                            }
+                        }
+                    }
+                    chain = ci.superclass.clone();
+                } else {
+                    break;
+                }
+            }
             let mut obj = Value::ClassObject(adytum_core::ClassObject::new(
                 &class.name,
                 &all_props,
                 class.handle,
             ));
+            if let Value::ClassObject(obj_mut) = &mut obj {
+                for (k, v) in defaults {
+                    obj_mut.set(&k, v);
+                }
+            }
             if let Some(ctor) = &class.constructor {
                 if let Some(func) = self.find_function(ctor) {
                     // The constructor's output variable doubles as .
@@ -675,10 +712,25 @@ impl Vm {
                     obj = values.pop().unwrap_or_else(Value::empty_double);
                 }
             }
-            return Ok(if nout == 0 { Vec::new() } else { vec![obj] });
+            return Ok(Some(if nout == 0 { Vec::new() } else { vec![obj] }));
+        }
+        Ok(None)
+    }
+
+    fn call_named(
+        &mut self,
+        name: &str,
+        args: Vec<Value>,
+        nout: usize,
+    ) -> Result<Vec<Value>, AdytumError> {
+        if let Some(func) = self.find_function(name) {
+            return self.call_user(&func, args, nout, Vec::new());
         }
         if let Some(func) = self.load_external_function(name)? {
             return self.call_user(&func, args, nout, Vec::new());
+        }
+        if let Some(values) = self.construct_class(name, args.clone(), nout)? {
+            return Ok(values);
         }
         if adytum_builtins::is_builtin(name) {
             let result = adytum_builtins::call(name, &args, nout)?;
@@ -2064,7 +2116,27 @@ impl Vm {
                         Value::Double(_) | Value::Complex(_) | Value::Single(_)
                     ),
                     "integer" => matches!(value, Value::Int(_)),
-                    other => value.class_name() == other,
+                    other => match &value {
+                        Value::ClassObject(obj) => {
+                            // isa(obj, 'Child') is true for the class and ancestors.
+                            let mut current = Some(obj.class.clone());
+                            let mut found = false;
+                            let mut seen = std::collections::HashSet::new();
+                            while let Some(cname) = current {
+                                if !seen.insert(cname.clone()) {
+                                    break;
+                                }
+                                if cname == other {
+                                    found = true;
+                                    break;
+                                }
+                                current =
+                                    self.classes.get(&cname).and_then(|c| c.superclass.clone());
+                            }
+                            found
+                        }
+                        other_value => other_value.class_name() == other,
+                    },
                 };
                 Ok(Some(vec![Value::logical_scalar(matches)]))
             }

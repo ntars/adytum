@@ -108,3 +108,31 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release -p adytum-capi
       - run: make capi-smoke
+
+  oracle:
+    name: Track T oracle (golden, no Octave)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build -q -p adytum-cli
+      - name: core
+        run: ./target/debug/adytum oracle run --suite core --json
+      - name: builtins
+        run: ./target/debug/adytum oracle run --suite builtins --json
+      - name: linalg
+        run: ./target/debug/adytum oracle run --suite linalg --json
+      - name: program
+        run: ./target/debug/adytum oracle run --suite program --json
+
+  bench-regression:
+    name: bench regression gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build -q --release -p adytum-cli
+      - name: Compare perf against baseline
+        run: python3 scripts/bench_gate.py --binary target/release/adytum --baseline bench/baseline.json

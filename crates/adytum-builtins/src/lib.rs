@@ -371,7 +371,14 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             let d = first_arg(args)?.dims();
             single(Value::logical_scalar(d.cols() == 1 && d.ndims() == 2))
         }
-        "class" => single(Value::Char(CharArray::row(first_arg(args)?.class_name()))),
+        "class" => {
+            let value = first_arg(args)?;
+            let name = match value {
+                Value::ClassObject(o) => o.class.clone(),
+                other => other.class_name().to_string(),
+            };
+            single(Value::Char(CharArray::row(&name)))
+        }
         "isnumeric" => single(Value::logical_scalar(first_arg(args)?.is_numeric())),
         "isreal" => {
             let real = match first_arg(args)? {

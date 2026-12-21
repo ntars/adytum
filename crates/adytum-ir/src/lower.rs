@@ -109,6 +109,20 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             continue;
         };
         let properties: Vec<String> = class.properties.iter().map(|p| p.name.clone()).collect();
+        let property_defaults: Vec<Option<Value>> = class
+            .properties
+            .iter()
+            .map(|p| {
+                p.default.as_ref().and_then(|expr| match &expr.kind {
+                    ExprKind::Number(n) if !n.imaginary => Some(Value::scalar(n.value)),
+                    ExprKind::String(text) => Some(Value::Char(adytum_core::CharArray::row(text))),
+                    ExprKind::DqString(text) => Some(Value::String(
+                        adytum_core::StringArray::scalar(text.clone()),
+                    )),
+                    _ => None,
+                })
+            })
+            .collect();
         let mut methods = Vec::new();
         let mut constructor = None;
         for def in &class.methods {
@@ -124,6 +138,7 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
         unit.classes.push(crate::bytecode::ClassInfo {
             name: class.name.clone(),
             properties,
+            property_defaults,
             methods,
             constructor,
             handle: class.handle,

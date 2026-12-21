@@ -1,0 +1,12 @@
+{
+  "schema": "adytum.bench.baseline/v1",
+  "machine_note": "regenerate on a quiet machine with scripts/bench_gate.py --update",
+  "cases": {
+    "perf.scalar_loop_1e7": 7068.377,
+    "perf.vec_index_inc": 80.71,
+    "perf.fibonacci_recursive": 146.096,
+    "perf.matmul_1000x1000": 174.353,
+    "perf.sum_vector_1e6": 0.968,
+    "perf.string_concat": 0.376
+  }
+}
