@@ -1884,6 +1884,69 @@ impl Vm {
                     )),
                 }
             }
+            "frewind" => {
+                let id = args.first().and_then(Value::as_f64).unwrap_or(-1.0) as i64;
+                if let Some(handle) = self.files.get_mut(&id) {
+                    if let Some(reader) = handle.reader.as_mut() {
+                        use std::io::Seek;
+                        let _ = reader.seek(std::io::SeekFrom::Start(0));
+                    }
+                }
+                Ok(Some(Vec::new()))
+            }
+            "fseek" => {
+                let id = args.first().and_then(Value::as_f64).unwrap_or(-1.0) as i64;
+                let offset = args.get(1).and_then(Value::as_f64).unwrap_or(0.0) as i64;
+                let origin = args
+                    .get(2)
+                    .and_then(Value::as_f64)
+                    .map(|x| x as i32)
+                    .unwrap_or(-1);
+                if let Some(handle) = self.files.get_mut(&id) {
+                    if let Some(reader) = handle.reader.as_mut() {
+                        use std::io::Seek;
+                        // MATLAB origins: -1 beginning (default), 0 current, 1 end.
+                        let from = match origin {
+                            -1 => std::io::SeekFrom::Start(offset.max(0) as u64),
+                            0 => std::io::SeekFrom::Current(offset),
+                            _ => std::io::SeekFrom::End(offset),
+                        };
+                        match reader.seek(from) {
+                            Ok(_) => return Ok(Some(vec![Value::scalar(0.0)])),
+                            Err(_) => return Ok(Some(vec![Value::scalar(-1.0)])),
+                        }
+                    }
+                }
+                Ok(Some(vec![Value::scalar(-1.0)]))
+            }
+            "ftell" => {
+                let id = args.first().and_then(Value::as_f64).unwrap_or(-1.0) as i64;
+                let pos = self
+                    .files
+                    .get_mut(&id)
+                    .and_then(|h| h.reader.as_mut())
+                    .and_then(|r| {
+                        use std::io::Seek;
+                        r.stream_position().ok()
+                    })
+                    .map(|x| x as f64)
+                    .unwrap_or(-1.0);
+                Ok(Some(vec![Value::scalar(pos)]))
+            }
+            "feof" => {
+                let id = args.first().and_then(Value::as_f64).unwrap_or(-1.0) as i64;
+                let at_end = self
+                    .files
+                    .get_mut(&id)
+                    .and_then(|h| h.reader.as_mut())
+                    .map(|r| {
+                        use std::io::BufRead;
+                        r.fill_buf().map(|b| b.is_empty()).unwrap_or(true)
+                    })
+                    .unwrap_or(true);
+                Ok(Some(vec![Value::logical_scalar(at_end)]))
+            }
+            "ferror" => Ok(Some(vec![Value::Char(CharArray::row(""))])),
             "fgetl" | "fgets" => {
                 let id = args
                     .first()
@@ -1921,7 +1984,7 @@ impl Vm {
                 // goes to the console output.
                 let is_fid = matches!(args.first(), Some(v) if v.as_f64().map(|x| x >= 0.0).unwrap_or(false))
                     && args.len() >= 2
-                    && matches!(args.get(1), Some(Value::Char(_)));
+                    && matches!(args.get(1), Some(Value::Char(_)) | Some(Value::String(_)));
                 if is_fid {
                     let id = args[0].as_f64().unwrap() as i64;
                     let fmt = char_value_text(&args[1]);
@@ -2972,6 +3035,7 @@ fn scalar_number(value: &Value) -> Option<f64> {
 fn char_arg(args: &[Value], index: usize, name: &str) -> Result<String, AdytumError> {
     match args.get(index) {
         Some(Value::Char(a)) => Ok(a.as_string()),
+        Some(Value::String(a)) => Ok(a.data().first().cloned().unwrap_or_default()),
         _ => Err(rt_error(
             "Adytum:InvalidArgument",
             format!("{name}: argument {index} must be a char value"),
