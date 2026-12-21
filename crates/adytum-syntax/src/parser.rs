@@ -952,6 +952,19 @@ impl<'a> Parser<'a> {
             match self.cur_kind() {
                 TokenKind::Keyword(Keyword::Properties) => {
                     self.bump();
+                    // Optional attribute list `properties (Access=private)`.
+                    if matches!(self.cur().kind, TokenKind::LParen) {
+                        let mut depth = 1;
+                        self.bump();
+                        while !self.at_eof() && depth > 0 {
+                            match self.cur_kind() {
+                                TokenKind::LParen => depth += 1,
+                                TokenKind::RParen => depth -= 1,
+                                _ => {}
+                            }
+                            self.bump();
+                        }
+                    }
                     self.skip_seps();
                     loop {
                         self.skip_seps();
@@ -982,6 +995,35 @@ impl<'a> Parser<'a> {
                             TokenKind::Newline | TokenKind::Semicolon | TokenKind::Comma
                         ) {
                             self.skip_seps();
+                        }
+                    }
+                }
+                TokenKind::Keyword(Keyword::Events) | TokenKind::Keyword(Keyword::Enumeration) => {
+                    // Events/enumeration blocks are parsed as opaque groups:
+                    // names and attributes are skipped until the matching end.
+                    self.bump();
+                    self.skip_seps();
+                    let mut depth = 1usize;
+                    while !self.at_eof() && depth > 0 {
+                        match self.cur_kind() {
+                            TokenKind::Keyword(Keyword::End) => {
+                                let is_field = self.pos > 0
+                                    && matches!(
+                                        self.tokens[self.pos - 1].kind,
+                                        TokenKind::Op(Op::Dot)
+                                    );
+                                self.bump();
+                                if !is_field {
+                                    depth -= 1;
+                                }
+                            }
+                            TokenKind::Keyword(k) if k.opens_block() => {
+                                depth += 1;
+                                self.bump();
+                            }
+                            _ => {
+                                self.bump();
+                            }
                         }
                     }
                 }
@@ -1148,6 +1190,51 @@ impl<'a> Parser<'a> {
                 _ => {}
             }
 
+            // Superclass constructor call: `obj@Parent(args)`.
+            if matches!(self.cur().kind, TokenKind::Op(Op::At)) {
+                if let ExprKind::Ident(var) = &lhs.kind {
+                    let var = var.clone();
+                    self.bump(); // @
+                    let class = match self.cur_kind() {
+                        TokenKind::Ident(text) => {
+                            self.bump();
+                            text
+                        }
+                        _ => {
+                            self.error_here(codes::EXPECTED, "expected superclass name after '@'");
+                            break;
+                        }
+                    };
+                    let mut args = Vec::new();
+                    if matches!(self.cur().kind, TokenKind::LParen) {
+                        self.bump();
+                        loop {
+                            self.skip_newlines();
+                            if matches!(self.cur().kind, TokenKind::RParen) || self.at_eof() {
+                                break;
+                            }
+                            args.push(self.parse_expr());
+                            if matches!(self.cur().kind, TokenKind::Comma) {
+                                self.bump();
+                                continue;
+                            }
+                            break;
+                        }
+                        if matches!(self.cur().kind, TokenKind::RParen) {
+                            self.bump();
+                        } else {
+                            self.error_here(
+                                codes::UNCLOSED_DELIMITER,
+                                "expected ')' after superclass arguments",
+                            );
+                        }
+                    }
+                    let span = Span::new(lhs.span.start, self.prev_end());
+                    lhs = Expr::new(ExprKind::SuperCall { var, class, args }, span);
+                    continue;
+                }
+                break;
+            }
             let op = match self.cur().kind {
                 TokenKind::Op(op) => op,
                 _ => break,

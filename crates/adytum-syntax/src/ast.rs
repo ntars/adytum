@@ -279,6 +279,15 @@ pub enum ExprKind {
         /// it; whitespace is preserved as written).
         text: String,
     },
+    /// Superclass constructor call `obj@Parent(args)`.
+    SuperCall {
+        /// Variable holding the object (the name before `@`).
+        var: String,
+        /// Superclass name.
+        class: String,
+        /// Constructor arguments.
+        args: Vec<Expr>,
+    },
     /// Named function handle `@name` or `@pkg.name`.
     FunctionHandle {
         /// Referenced function name.

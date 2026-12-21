@@ -233,6 +233,17 @@ pub enum Insn {
         /// Expected dimensions (trailing dimensions beyond this list must be 1).
         dims: Vec<usize>,
     },
+    /// Call the superclass constructor with the current object as `self`:
+    /// `obj@Parent(args)`. Pops `nargs` arguments and stores the returned
+    /// object back into `var`.
+    SuperCtor {
+        /// Superclass name.
+        class: String,
+        /// Variable holding the object.
+        var: String,
+        /// Number of constructor arguments.
+        nargs: usize,
+    },
     /// Stop execution of the current function.
     Halt,
 }

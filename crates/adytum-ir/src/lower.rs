@@ -1175,6 +1175,16 @@ fn lower_expr(
                 text: text.clone(),
             });
         }
+        ExprKind::SuperCall { var, class, args } => {
+            for arg in args {
+                lower_expr(arg, code, scope, functions, temps);
+            }
+            code.push(Insn::SuperCtor {
+                class: class.clone(),
+                var: var.clone(),
+                nargs: args.len(),
+            });
+        }
         ExprKind::FunctionHandle { name } => {
             code.push(Insn::HandleRef(name.clone()));
         }

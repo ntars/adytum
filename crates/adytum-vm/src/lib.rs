@@ -1522,6 +1522,27 @@ impl Vm {
                     ));
                 }
             }
+            Insn::SuperCtor { class, var, nargs } => {
+                let call_args = pop_slots(stack, frame, *nargs)?;
+                let obj = frame.load(var, self).unwrap_or_else(Value::empty_double);
+                let Some(ctor) = self.classes.get(class).and_then(|c| c.constructor.clone()) else {
+                    return Err(rt_error(
+                        "Adytum:UndefinedMethod",
+                        format!("superclass constructor for '{class}' not found"),
+                    ));
+                };
+                let func = self.find_function(&ctor).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:UndefinedMethod",
+                        format!("superclass constructor '{ctor}' not found"),
+                    )
+                })?;
+                let captured_obj = vec![(var.clone(), obj)];
+                let mut values = self.call_user(&func, call_args, 1, captured_obj)?;
+                let updated = values.pop().unwrap_or_else(Value::empty_double);
+                frame.store(var, updated.clone(), self);
+                stack.push(updated);
+            }
             Insn::Halt => return Ok(true),
         }
         *pc += 1;
@@ -2178,6 +2199,61 @@ impl Vm {
                 let value = std::env::var(&name).unwrap_or_default();
                 Ok(Some(vec![Value::Char(CharArray::row(&value))]))
             }
+            "methods" | "properties" | "superclass" => {
+                // Introspection on class instances (or class names as char).
+                let class_name = match args.first() {
+                    Some(Value::ClassObject(obj)) => Some(obj.class.clone()),
+                    Some(v) => adytum_builtins::display::format_value(v, self.format)
+                        .split_whitespace()
+                        .next()
+                        .map(str::to_string),
+                    None => None,
+                };
+                let Some(class_name) = class_name else {
+                    return Ok(Some(Vec::new()));
+                };
+                if name == "superclass" {
+                    let parent = self
+                        .classes
+                        .get(&class_name)
+                        .and_then(|c| c.superclass.clone())
+                        .unwrap_or_default();
+                    return Ok(Some(vec![Value::Char(CharArray::row(&parent))]));
+                }
+                let mut names: Vec<String> = Vec::new();
+                let mut current = Some(class_name.clone());
+                let mut seen = std::collections::HashSet::new();
+                while let Some(cname) = current {
+                    if !seen.insert(cname.clone()) {
+                        break;
+                    }
+                    if let Some(cls) = self.classes.get(&cname) {
+                        let list = if name == "methods" {
+                            &cls.methods
+                        } else {
+                            &cls.properties
+                        };
+                        for item in list {
+                            let short = item.rsplit('.').next().unwrap_or(item).to_string();
+                            if !names.contains(&short) {
+                                names.push(short);
+                            }
+                        }
+                        current = cls.superclass.clone();
+                    } else {
+                        break;
+                    }
+                }
+                let data: Vec<Value> = names
+                    .iter()
+                    .map(|n| Value::Char(CharArray::row(n)))
+                    .collect();
+                let n = data.len();
+                Ok(Some(vec![Value::Cell(CellArray::from_column_major(
+                    Dims::matrix(n, 1),
+                    data,
+                ))]))
+            }
             "isa" => {
                 let value = args
                     .first()
@@ -2649,6 +2725,7 @@ fn char_arg(args: &[Value], index: usize, name: &str) -> Result<String, AdytumEr
 fn char_value_text(value: &Value) -> String {
     match value {
         Value::Char(a) => a.as_string(),
+        Value::String(a) => a.data().first().cloned().unwrap_or_default(),
         other => adytum_builtins::display::format_value(other, Format::Short),
     }
 }
