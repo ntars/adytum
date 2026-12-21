@@ -25,24 +25,30 @@ No MATLAB license, no GPL code, no cloud, no Python.
 | CLI | single binary `adytum`, multiple subcommands | developers, CI, scripts |
 | REPL | `adytum repl` | exploration, teaching |
 
-## 3. Workspace crates (M0 creates eight)
+## 3. Workspace crates (15 as of 2026-12-21)
 
 | Crate | Responsibility | Delivery |
 |---|---|---|
-| `adytum-core` | Value model: `Dims`, numeric arrays, logical, char, cell, struct, function handles; `AdytumError`; class precedence | M0 start, frozen in M2 |
-| `adytum-syntax` | Lexer + parser + CST/AST + spans + diagnostic recovery | M1 |
-| `adytum-ir` | Name resolution, scopes, constant pool, bytecode | M2 |
-| `adytum-vm` | Frames and call stack, indexing/assignment, cs-lists, try/catch, global/persistent | M2/M3 |
-| `adytum-builtins` | Operators, builtin table, display formatting | M3/M4 |
+| `adytum-core` | Value model: `Dims`, numeric/logical/char/cell/struct/string/table/sparse/class objects, function handles; `AdytumError`; class precedence | M0 start, frozen in M2 (additive since) |
+| `adytum-syntax` | Lexer + parser + AST + spans + diagnostic recovery | M1 |
+| `adytum-ir` | Scope analysis, lowering, bytecode, constant-folding pass | M2 |
+| `adytum-vm` | Frames, indexing/assignment, cs-lists, try/catch, global/persistent, path and package resolution, class runtime, `Session` REPL state, MAT/MLX save-load | M2 onward |
+| `adytum-builtins` | Builtin function table, string class functions, display formatting | M3 onward |
 | `adytum-linalg` | Dense LU/QR/Cholesky/SVD/eig and operator kernels | M4 |
-| `adytum-bench` | `adytum.bench/v1` harness, `adytum.oracle/v1` runner, corpus manifest | M0 onward |
-| `adytum-cli` | The `adytum` binary | M0 onward |
+| `adytum-jit` | Cranelift JIT fast path for straight-line scalar bodies (host targets) | M5 |
+| `adytum-mat` | MAT Level 5 v5/v6 read/write, `miCOMPRESSED` read/write | M6 |
+| `adytum-mat73` | MAT v7.3 (HDF5) read/write via pure-Rust `hdf5-pure` | M6+ |
+| `adytum-mlx` | Minimal `.mlx` OPC zip code extraction/packing | M6+ |
+| `adytum-wasm` | Browser REPL bindings (`WasmRepl`) for `wasm32-unknown-unknown` | M6+ |
+| `adytum-capi` | `libadytum` cdylib + `include/adytum.h` C ABI | M6+ |
+| `adytum-bench` | `adytum.bench/v1` harness, `adytum.oracle/v1` Track T runner, corpus manifest | M0 onward |
+| `adytum-cli` | The `adytum` binary (`run eval repl parse check oracle bench mat mlx version`) | M0 onward |
 
-### Deferred crates (not in M0–M4)
+### Not built as crates
 
-`adytum-jit` (M5, Cranelift), `adytum-mat` (M6+, `.mat` v5/v7),
-`adytum-classes` (M6, `classdef`), `adytum-toolbox` (deferred `.m` subset),
-`adytum-gpu` (M6+ evaluation), `adytum-capi` (cdylib + C header).
+`adytum-classes` (classdef lives in `adytum-ir`/`adytum-vm`/`adytum-core`),
+`adytum-toolbox` (the `.m` toolbox lives in `stdlib/`), `adytum-gpu`
+(evaluated in ADR 0011, no backend yet).
 
 ## 4. CLI contract
 
@@ -54,6 +60,8 @@ adytum parse   file.m [--json]
 adytum check   file.m
 adytum oracle  run --suite <name> --json
 adytum bench   --suite <name> --json
+adytum mat     ls <file.mat>
+adytum mlx     extract <file.mlx> [out.m] | pack <in.m> <out.mlx>
 adytum version
 ```
 
