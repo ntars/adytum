@@ -183,3 +183,29 @@ Header: `include/adytum.h`; smoke: `examples/capi/smoke.c` (`make capi-smoke`).
 - `void adytum_string_free(char *)`
 - ADR 0010 documents the FFI/`unsafe` boundary; `adytum-capi` and
   `adytum-jit` are the only crates not under `unsafe_code = "forbid"`.
+
+## `adytum-mat73` (M6+, HDF5)
+
+- `read_mat73(path) -> Result<Vec<(String, Value)>, AdytumError>` and
+  `write_mat73(path, vars)`: MAT v7.3 read/write built on pure-Rust
+  `hdf5-pure` (no C library).
+- Bridges values through `serde_json::Value`; supports numeric/complex
+  matrices, char, struct, cell and table columns. Struct field order is
+  preserved (`serde_json` `preserve_order`).
+- `load(file)` auto-detects v7.3 by the HDF5 signature (offset 0 or 512 in
+  the MATLAB userblock); `save(file, ..., '-v7.3')` writes it.
+
+## `adytum-mlx` (M6+)
+
+- `read_mlx(path) -> Result<String, AdytumError>` extracts embedded `.m`
+  code from `matlab/document.xml`.
+- `write_mlx(path, code)` writes a minimal OPC package.
+- `extract_code(xml)` is the pure text extractor (runs → paragraph lines).
+- CLI: `adytum mlx extract <file.mlx> [out.m]`,
+  `adytum mlx pack <in.m> <out.mlx>`; `adytum run file.mlx` runs the code.
+
+## `adytum-wasm` (M6+)
+
+- `Repl::new()`, `Repl::eval(code) -> String` (console output or error text),
+  `Repl::workspace_size()`; on wasm32 exported to JS as `WasmRepl` via
+  `wasm-bindgen` (checked in `examples/wasm/index.html` usage).
