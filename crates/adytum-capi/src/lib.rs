@@ -131,46 +131,6 @@ fn to_c_string(text: String) -> *mut c_char {
         .into_raw()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn c_abi_roundtrip() {
-        let session = adytum_session_new();
-        let code = CString::new("x = 2 + 3").unwrap();
-        let mut out: *mut c_char = std::ptr::null_mut();
-        let rc = unsafe { adytum_session_eval(session, code.as_ptr(), &mut out) };
-        assert_eq!(rc, 0);
-        let text = unsafe { CStr::from_ptr(out) }.to_str().unwrap().to_string();
-        assert!(text.contains("5"), "got {text}");
-        unsafe { adytum_string_free(out) };
-        assert_eq!(unsafe { adytum_session_workspace_len(session) }, 1);
-        unsafe { adytum_session_free(session) };
-    }
-
-    #[test]
-    fn c_abi_error_path() {
-        let session = adytum_session_new();
-        let code = CString::new("no_such_fn_capi()").unwrap();
-        let mut out: *mut c_char = std::ptr::null_mut();
-        let rc = unsafe { adytum_session_eval(session, code.as_ptr(), &mut out) };
-        assert_eq!(rc, 1);
-        let text = unsafe { CStr::from_ptr(out) }.to_str().unwrap().to_string();
-        assert!(text.contains("UndefinedFunction"));
-        unsafe {
-            adytum_string_free(out);
-            adytum_session_free(session);
-        }
-        assert_eq!(
-            unsafe {
-                adytum_session_eval(std::ptr::null_mut(), std::ptr::null(), std::ptr::null_mut())
-            },
-            2
-        );
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Extended API: named workspace access, file execution, ABI version
 // ---------------------------------------------------------------------------
@@ -227,9 +187,9 @@ pub unsafe extern "C" fn adytum_session_get(
         return std::ptr::null_mut();
     };
     match session.inner.workspace().get(name) {
-        Some(value) => to_c_string(format!(
-            "{}",
-            adytum_builtins::display::format_value(value, adytum_builtins::display::Format::Short)
+        Some(value) => to_c_string(adytum_builtins::display::format_value(
+            value,
+            adytum_builtins::display::Format::Short,
         )),
         None => std::ptr::null_mut(),
     }
@@ -260,5 +220,45 @@ pub unsafe extern "C" fn adytum_session_run_file(
     match session.inner.eval(&source) {
         Ok(_) => 0,
         Err(_) => 1,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn c_abi_roundtrip() {
+        let session = adytum_session_new();
+        let code = CString::new("x = 2 + 3").unwrap();
+        let mut out: *mut c_char = std::ptr::null_mut();
+        let rc = unsafe { adytum_session_eval(session, code.as_ptr(), &mut out) };
+        assert_eq!(rc, 0);
+        let text = unsafe { CStr::from_ptr(out) }.to_str().unwrap().to_string();
+        assert!(text.contains("5"), "got {text}");
+        unsafe { adytum_string_free(out) };
+        assert_eq!(unsafe { adytum_session_workspace_len(session) }, 1);
+        unsafe { adytum_session_free(session) };
+    }
+
+    #[test]
+    fn c_abi_error_path() {
+        let session = adytum_session_new();
+        let code = CString::new("no_such_fn_capi()").unwrap();
+        let mut out: *mut c_char = std::ptr::null_mut();
+        let rc = unsafe { adytum_session_eval(session, code.as_ptr(), &mut out) };
+        assert_eq!(rc, 1);
+        let text = unsafe { CStr::from_ptr(out) }.to_str().unwrap().to_string();
+        assert!(text.contains("UndefinedFunction"));
+        unsafe {
+            adytum_string_free(out);
+            adytum_session_free(session);
+        }
+        assert_eq!(
+            unsafe {
+                adytum_session_eval(std::ptr::null_mut(), std::ptr::null(), std::ptr::null_mut())
+            },
+            2
+        );
     }
 }
