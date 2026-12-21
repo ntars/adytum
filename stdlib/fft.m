@@ -1,7 +1,7 @@
 function y = fft(x)
 % Naive DFT (O(n^2)); sufficient for small signals.
 n = numel(x);
-y = zeros(size(x));
+y = complex(zeros(size(x)));
 for k = 0:n-1
   acc = 0;
   for j = 0:n-1

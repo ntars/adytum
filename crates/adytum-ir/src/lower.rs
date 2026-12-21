@@ -162,11 +162,9 @@ fn compile_function(
             .cloned()
             .collect(),
         params: def.params.clone(),
-        min_args: def
-            .params
-            .iter()
-            .filter(|p| p.as_str() != "varargin")
-            .count(),
+        // Plain functions accept fewer trailing parameters (the body checks
+        // nargin); arguments blocks raise the minimum below.
+        min_args: 0,
         code: Vec::new(),
         is_function: true,
         globals: Vec::new(),
@@ -276,7 +274,7 @@ fn compile_body(
             }
             let _ = idx;
         }
-        out.min_args = min_args.min(out.min_args);
+        out.min_args = min_args;
         // Extract name-value declarations (opts.Name = default) from the
         // arguments block into the function code for runtime binding.
         let mut nv = Vec::new();

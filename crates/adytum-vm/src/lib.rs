@@ -229,7 +229,7 @@ impl Vm {
             next_file_id: 3, // 0/1/2 reserved for stdin/stdout/stderr
             rng: rng::Mt19937::new(0),
             normal_cache: None,
-            path_dirs: Vec::new(),
+            path_dirs: default_path_dirs(),
             loaded_files: HashMap::new(),
             loaded_class_files: std::collections::HashSet::new(),
             imported_pkgs: Vec::new(),
@@ -1002,6 +1002,12 @@ impl Vm {
                     let values = self.call_named(name, Vec::new(), 1)?;
                     stack.extend(values);
                 } else {
+                    if frame.param_names.iter().any(|p| p == name) {
+                        return Err(rt_error(
+                            "Adytum:NotEnoughInputs",
+                            format!("not enough input arguments ('{name}' missing)"),
+                        ));
+                    }
                     return Err(rt_error(
                         "Adytum:UndefinedVariable",
                         format!("undefined function or variable '{name}'"),
@@ -1143,7 +1149,11 @@ impl Vm {
                     }
                 }
                 // Fast scalar path: single linear index into a numeric variable.
-                if !*brace && args.len() == 1 {
+                let real_rhs = match &value {
+                    Value::Complex(a) => a.data().iter().all(|z| z.im == 0.0),
+                    _ => true,
+                };
+                if !*brace && args.len() == 1 && real_rhs {
                     if let (Some(pos), Some(v)) = (scalar_index(&args[0]), scalar_number(&value)) {
                         if let Some(Value::Double(arr)) = frame.locals.get_mut(name) {
                             let n = arr.numel();
@@ -2723,6 +2733,7 @@ impl Vm {
 
 struct Frame {
     locals: HashMap<String, Value>,
+    param_names: Vec<String>,
     temps: HashMap<usize, Value>,
     stack_marks: Vec<usize>,
     provided: usize,
@@ -2756,6 +2767,7 @@ impl Frame {
     fn new(func: &FunctionCode) -> Self {
         Self {
             locals: HashMap::new(),
+            param_names: func.params.clone(),
             temps: HashMap::new(),
             stack_marks: Vec::new(),
             provided: 0,
@@ -2795,6 +2807,39 @@ impl Frame {
         }
         self.locals.insert(name.to_string(), value);
     }
+}
+
+/// Default library search path: `ADYTUM_PATH` / `ADYTUM_STDLIB`, the
+/// installed `$PREFIX/share/adytum/stdlib` next to the executable, and the
+/// in-repo `stdlib/` for development builds.
+fn default_path_dirs() -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    let mut push = |dir: PathBuf| {
+        if dir.is_dir() && !dirs.contains(&dir) {
+            dirs.push(dir);
+        }
+    };
+    for var in ["ADYTUM_PATH", "ADYTUM_STDLIB"] {
+        if let Ok(value) = std::env::var(var) {
+            for part in value.split(':') {
+                if !part.is_empty() {
+                    push(PathBuf::from(part));
+                }
+            }
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(bin_dir) = exe.parent() {
+            push(bin_dir.join("../share/adytum/stdlib"));
+            push(bin_dir.join("stdlib"));
+        }
+    }
+    // Development fallback: the repository's stdlib next to the crate.
+    let dev = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../stdlib");
+    if let Ok(canonical) = std::fs::canonicalize(&dev) {
+        push(canonical);
+    }
+    dirs
 }
 
 /// Collects directories under `root` (including `root`) for `genpath`.
@@ -4253,6 +4298,16 @@ fn wrap_like(original: &Value, dims: Dims, data: Vec<f64>) -> Value {
             let flags: Vec<bool> = data.iter().map(|&x| x != 0.0).collect();
             Value::Logical(LogicalArray::from_column_major(dims, flags))
         }
+        Value::Complex(a) => {
+            // Preserve existing imaginary parts when only real data changed.
+            let im: Vec<f64> = a.data().iter().take(data.len()).map(|z| z.im).collect();
+            let combined: Vec<Complex> = data
+                .into_iter()
+                .zip(im.into_iter().chain(std::iter::repeat(0.0)))
+                .map(|(re, im)| Complex::new(re, im))
+                .collect();
+            Value::Complex(ComplexArray::from_column_major(dims, combined))
+        }
         _ => Value::Double(NumericArray::from_column_major(dims, data)),
     }
 }
@@ -4264,6 +4319,14 @@ fn rhs_values(value: &Value) -> Vec<f64> {
     }
 }
 
+/// Imaginary parts of a RHS value (zeros for real values).
+fn rhs_imag_values(value: &Value) -> Vec<f64> {
+    match value {
+        Value::Complex(a) => a.data().iter().map(|z| z.im).collect(),
+        other => vec![0.0; other.numel().max(1)],
+    }
+}
+
 /// Index plan for assignment: like `expand_plan` but positions beyond the
 /// current size are allowed so the array can grow.
 fn write_plan(arg: &Value, dim_size: usize) -> Result<Vec<usize>, AdytumError> {
@@ -4271,6 +4334,25 @@ fn write_plan(arg: &Value, dim_size: usize) -> Result<Vec<usize>, AdytumError> {
         IdxArg::All => Ok((1..=dim_size).collect()),
         IdxArg::Positions(p) => Ok(p),
     }
+}
+
+/// Merges an imaginary vector into a numeric value, producing a complex
+/// array when any imaginary part is nonzero.
+fn merge_imag(value: Value, imag: Vec<f64>) -> Value {
+    if !imag.iter().any(|&x| x != 0.0) {
+        return value;
+    }
+    let (dims, re) = match value {
+        Value::Double(a) => (a.dims().clone(), a.data().to_vec()),
+        Value::Complex(a) => (a.dims().clone(), a.data().iter().map(|z| z.re).collect()),
+        other => return other,
+    };
+    let data: Vec<Complex> = re
+        .into_iter()
+        .zip(imag)
+        .map(|(r, i)| Complex::new(r, i))
+        .collect();
+    Value::Complex(ComplexArray::from_column_major(dims, data))
 }
 
 fn index_write(
@@ -4323,7 +4405,7 @@ fn index_write(
             "use brace assignment for cell arrays",
         ));
     }
-    let Some((dims, mut data, is_complex)) = to_f64_data(&target) else {
+    let Some((dims, mut data, _is_complex)) = to_f64_data(&target) else {
         return Err(rt_error(
             "Adytum:Unsupported",
             "indexed assignment supports numeric, char and logical arrays",
@@ -4366,9 +4448,12 @@ fn index_write(
                         return delete_linear(target, &dims, &data, &positions);
                     }
                     let rhs = rhs_values(&value);
+                    let rhs_im = rhs_imag_values(&value);
+                    let mut imag: Vec<f64> = match &target {
+                        Value::Complex(a) => a.data().iter().map(|z| z.im).collect(),
+                        _ => vec![0.0; data.len()],
+                    };
                     if value.is_scalar() {
-                        // Grow the array if needed (linear growth follows the
-                        // vector orientation rule: row stays row).
                         let max_p = positions.iter().copied().max().unwrap_or(0);
                         if max_p > n {
                             let new_dims = if rows == 1 || !(cols == 1) {
@@ -4379,14 +4464,18 @@ fn index_write(
                             let mut grown = vec![0.0; new_dims.numel()];
                             grown[..data.len()].copy_from_slice(&data);
                             data = grown;
-                            for &p in &positions {
-                                data[p - 1] = rhs[0];
+                            imag = vec![0.0; new_dims.numel()];
+                            for &q in &positions {
+                                data[q - 1] = rhs[0];
+                                imag[q - 1] = rhs_im.first().copied().unwrap_or(0.0);
                             }
-                            return Ok(wrap_like(&original_class(&target, &dims), new_dims, data));
+                            let out = wrap_like(&original_class(&target, &dims), new_dims, data);
+                            return Ok(merge_imag(out, imag));
                         }
-                        for &p in &positions {
-                            check_bound(p, n)?;
-                            data[p - 1] = rhs[0];
+                        for &q in &positions {
+                            check_bound(q, n)?;
+                            data[q - 1] = rhs[0];
+                            imag[q - 1] = rhs_im.first().copied().unwrap_or(0.0);
                         }
                     } else {
                         if rhs.len() != positions.len() {
@@ -4399,27 +4488,14 @@ fn index_write(
                                 ),
                             ));
                         }
-                        for (&p, &v) in positions.iter().zip(rhs.iter()) {
-                            check_bound(p, n)?;
-                            data[p - 1] = v;
+                        for (k, &q) in positions.iter().enumerate() {
+                            check_bound(q, n)?;
+                            data[q - 1] = rhs[k];
+                            imag[q - 1] = rhs_im.get(k).copied().unwrap_or(0.0);
                         }
                     }
-                    if is_complex {
-                        let re = data.clone();
-                        let im = match &target {
-                            Value::Complex(a) => a.data().iter().map(|z| z.im).collect(),
-                            _ => vec![0.0; re.len()],
-                        };
-                        let combined: Vec<Complex> = re
-                            .into_iter()
-                            .zip(im)
-                            .map(|(r, i)| Complex::new(r, i))
-                            .collect();
-                        return Ok(Value::Complex(ComplexArray::from_column_major(
-                            dims, combined,
-                        )));
-                    }
-                    return Ok(wrap_like(&original_class(&target, &dims), dims, data));
+                    let out = wrap_like(&original_class(&target, &dims), dims, data);
+                    return Ok(merge_imag(out, imag));
                 }
             }
         }

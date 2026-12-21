@@ -129,6 +129,8 @@ jobs:
         run: ./target/debug/adytum oracle run --suite sparse --json
       - name: lang
         run: ./target/debug/adytum oracle run --suite lang --json
+      - name: toolbox
+        run: ./target/debug/adytum oracle run --suite toolbox --json
 
   bench-regression:
     name: bench regression gate

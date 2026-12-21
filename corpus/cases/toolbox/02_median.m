@@ -1,0 +1,1 @@
+result = median([5 1 3 2 4]);

@@ -361,12 +361,22 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                     0
                 };
                 single(Value::scalar(value as f64))
-            } else {
+            } else if nout <= 1 {
+                // One output: MATLAB returns the size row vector.
                 let mut out: Vec<f64> = dims.as_slice().iter().map(|&d| d as f64).collect();
-                if nout > 2 {
-                    let extra = nout - out.len();
-                    out.extend(std::iter::repeat_n(1.0, extra));
+                if out.is_empty() {
+                    out = vec![1.0, 1.0];
                 }
+                let n = out.len();
+                single(Value::Double(adytum_core::NumericArray::from_column_major(
+                    Dims::matrix(1, n),
+                    out,
+                )))
+            } else {
+                // Multiple outputs: one scalar per dimension.
+                let mut out: Vec<f64> = dims.as_slice().iter().map(|&d| d as f64).collect();
+                let extra = nout.saturating_sub(out.len());
+                out.extend(std::iter::repeat_n(1.0, extra));
                 let values: Vec<Value> = out.into_iter().map(Value::scalar).collect();
                 Ok(BuiltinResult {
                     values,
@@ -770,9 +780,11 @@ fn dims_from_shape(args: &[Value], start: usize) -> Result<Dims, AdytumError> {
     if rest.len() == 1 {
         // zeros(n) → n x n; zeros([r c]) → r x c.
         let first = &rest[0];
-        if let Some(n) = first.as_f64() {
-            let n = n.max(0.0) as usize;
-            return Ok(Dims::matrix(n, n));
+        if first.dims().is_scalar() {
+            if let Some(n) = first.as_f64() {
+                let n = n.max(0.0) as usize;
+                return Ok(Dims::matrix(n, n));
+            }
         }
         if let Value::Double(a) = first {
             let dims: Vec<usize> = a.data().iter().map(|&x| x.max(0.0) as usize).collect();
