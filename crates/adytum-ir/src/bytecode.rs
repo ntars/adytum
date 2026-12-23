@@ -328,6 +328,11 @@ pub struct ClassInfo {
     pub private_methods: Vec<String>,
     /// Declared event names.
     pub events: Vec<String>,
+    /// `Access = protected` properties and methods.
+    pub protected_properties: Vec<String>,
+    pub protected_methods: Vec<String>,
+    /// `Constant` properties.
+    pub constant_properties: Vec<String>,
 }
 
 /// File kind of a compiled unit.

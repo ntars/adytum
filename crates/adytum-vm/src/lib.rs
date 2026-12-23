@@ -402,12 +402,83 @@ impl Vm {
         result
     }
 
+    /// Enforces `Access = private/protected` and `Constant` on property reads
+    /// and writes.
+    fn check_property_access(
+        &self,
+        target: &Value,
+        name: &str,
+        writing: bool,
+    ) -> Result<(), AdytumError> {
+        let Value::ClassObject(obj) = target else {
+            return Ok(());
+        };
+        let Some(info) = self.classes.get(&obj.class) else {
+            return Ok(());
+        };
+        if info.private_properties.iter().any(|p| p == name) && !self.in_class(&obj.class) {
+            return Err(rt_error(
+                "Adytum:AccessViolation",
+                format!("'{name}' has private access in class '{}'", obj.class),
+            ));
+        }
+        if info.protected_properties.iter().any(|p| p == name)
+            && !self.in_class_or_subclass(&obj.class)
+        {
+            return Err(rt_error(
+                "Adytum:AccessViolation",
+                format!("'{name}' has protected access in class '{}'", obj.class),
+            ));
+        }
+        if writing
+            && info.constant_properties.iter().any(|p| p == name)
+            && !self.in_class(&obj.class)
+        {
+            return Err(rt_error(
+                "Adytum:AccessViolation",
+                format!("'{name}' is a Constant property of class '{}'", obj.class),
+            ));
+        }
+        Ok(())
+    }
+
     /// True when the current call stack is inside `class` (its methods or
     /// constructor), used for `Access = private` enforcement.
     fn in_class(&self, class: &str) -> bool {
         self.call_stack
             .iter()
             .any(|name| name == class || name.starts_with(&format!("{class}.")))
+    }
+
+    /// True when the calling method belongs to `class` or a subclass of it,
+    /// used for `Access = protected` enforcement.
+    fn is_subclass_of(&self, class: &str, ancestor: &str) -> bool {
+        let mut cur = class.to_string();
+        for _ in 0..32 {
+            if cur == ancestor {
+                return true;
+            }
+            match self.classes.get(&cur).and_then(|c| c.superclass.clone()) {
+                Some(parent) => cur = parent,
+                None => return false,
+            }
+        }
+        false
+    }
+
+    fn in_class_or_subclass(&self, class: &str) -> bool {
+        if self.in_class(class) {
+            return true;
+        }
+        let caller = self
+            .call_stack
+            .iter()
+            .rev()
+            .find_map(|name| name.split_once('.').map(|(c, _)| c));
+        match caller {
+            Some(c) => self.is_subclass_of(c, class),
+            None => false,
+        }
     }
 
     /// Converts class-object index arguments through their `subsindex`
@@ -831,6 +902,14 @@ impl Vm {
                     return Err(rt_error(
                         "Adytum:AccessViolation",
                         format!("'{method}' has private access in class '{class}'"),
+                    ));
+                }
+                if info.protected_methods.iter().any(|m| m == method)
+                    && !self.in_class_or_subclass(class)
+                {
+                    return Err(rt_error(
+                        "Adytum:AccessViolation",
+                        format!("'{method}' has protected access in class '{class}'"),
                     ));
                 }
             }
@@ -1415,36 +1494,12 @@ impl Vm {
             }
             Insn::FieldRead(name) => {
                 let target = pop(stack)?;
-                if let Value::ClassObject(obj) = &target {
-                    let private = self
-                        .classes
-                        .get(&obj.class)
-                        .map(|c| c.private_properties.iter().any(|p| p == name))
-                        .unwrap_or(false);
-                    if private && !self.in_class(&obj.class) {
-                        return Err(rt_error(
-                            "Adytum:AccessViolation",
-                            format!("'{name}' has private access in class '{}'", obj.class),
-                        ));
-                    }
-                }
+                self.check_property_access(&target, name, false)?;
                 stack.push(field_read(&target, name)?);
             }
             Insn::FieldReadAll(name) => {
                 let target = pop(stack)?;
-                if let Value::ClassObject(obj) = &target {
-                    let private = self
-                        .classes
-                        .get(&obj.class)
-                        .map(|c| c.private_properties.iter().any(|p| p == name))
-                        .unwrap_or(false);
-                    if private && !self.in_class(&obj.class) {
-                        return Err(rt_error(
-                            "Adytum:AccessViolation",
-                            format!("'{name}' has private access in class '{}'", obj.class),
-                        ));
-                    }
-                }
+                self.check_property_access(&target, name, false)?;
                 match &target {
                     Value::Struct(st) if st.numel() > 1 => {
                         let slot = st.slot_of(name).ok_or_else(|| {
@@ -1464,19 +1519,7 @@ impl Vm {
             Insn::FieldWrite(name) => {
                 let value = pop(stack)?;
                 let target = pop(stack)?;
-                if let Value::ClassObject(obj) = &target {
-                    let private = self
-                        .classes
-                        .get(&obj.class)
-                        .map(|c| c.private_properties.iter().any(|p| p == name))
-                        .unwrap_or(false);
-                    if private && !self.in_class(&obj.class) {
-                        return Err(rt_error(
-                            "Adytum:AccessViolation",
-                            format!("'{name}' has private access in class '{}'", obj.class),
-                        ));
-                    }
-                }
+                self.check_property_access(&target, name, true)?;
                 stack.push(field_write(target, name, value)?);
             }
             Insn::DynFieldRead => {
@@ -6477,6 +6520,19 @@ mod tests {
             err.to_string().contains("specified more than once"),
             "err: {err}"
         );
+    }
+
+    #[test]
+    fn protected_and_constant_access_modifiers() {
+        let source = "b = Base();\ntry\n  x = b.prot;\ncatch E\n  x = strcmp(E.identifier, 'Adytum:AccessViolation');\nend\ntry\n  b.K = 99;\ncatch E2\n  y = strcmp(E2.identifier, 'Adytum:AccessViolation');\nend\nd = Derived();\nresult = [x, y, b.pub, d.read_prot()];\nclassdef Base\n  properties\n    pub = 1\n  end\n  properties (Access = protected)\n    prot = 7\n  end\n  properties (Constant)\n    K = 10\n  end\n  methods (Access = protected)\n    function r = prot_method(obj)\n      r = obj.prot;\n    end\n  end\nend\nclassdef Derived < Base\n  methods\n    function r = read_prot(obj)\n      r = obj.prot_method() + obj.K;\n    end\n  end\nend\n";
+        let v = eval_capture(source, "prot_test", "result").unwrap();
+        match &v {
+            Value::Double(a) => {
+                assert_eq!(a.data(), &[1.0, 1.0, 1.0, 17.0]);
+                assert!(a.is_logical() || a.data()[0] == 1.0);
+            }
+            other => panic!("unexpected {other:?}"),
+        }
     }
 
     #[test]

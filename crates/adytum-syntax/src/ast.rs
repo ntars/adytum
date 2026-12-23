@@ -147,6 +147,12 @@ pub struct ClassDef {
     pub private_properties: Vec<String>,
     /// Method names declared in `methods (Access = private)` blocks.
     pub private_methods: Vec<String>,
+    /// Property names declared in `properties (Access = protected)` blocks.
+    pub protected_properties: Vec<String>,
+    /// Method names declared in `methods (Access = protected)` blocks.
+    pub protected_methods: Vec<String>,
+    /// Property names declared in `properties (Constant)` blocks.
+    pub constant_properties: Vec<String>,
     /// Optional superclass name (single inheritance).
     pub superclass: Option<String>,
 }

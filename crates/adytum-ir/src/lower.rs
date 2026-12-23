@@ -183,6 +183,9 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             private_properties: class.private_properties.clone(),
             private_methods: class.private_methods.clone(),
             events: class.events.clone(),
+            protected_properties: class.protected_properties.clone(),
+            protected_methods: class.protected_methods.clone(),
+            constant_properties: class.constant_properties.clone(),
         });
     }
 }

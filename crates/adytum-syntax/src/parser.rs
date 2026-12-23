@@ -991,6 +991,9 @@ impl<'a> Parser<'a> {
         let mut events: Vec<String> = Vec::new();
         let mut private_properties: Vec<String> = Vec::new();
         let mut private_methods: Vec<String> = Vec::new();
+        let mut protected_properties: Vec<String> = Vec::new();
+        let mut protected_methods: Vec<String> = Vec::new();
+        let mut constant_properties: Vec<String> = Vec::new();
         // Parse blocks until matching final `end`.
         loop {
             self.skip_seps();
@@ -1006,6 +1009,8 @@ impl<'a> Parser<'a> {
                     self.bump();
                     // Optional attribute list `properties (Access=private)`.
                     let mut private_block = false;
+                    let mut protected_block = false;
+                    let mut constant_block = false;
                     if matches!(self.cur().kind, TokenKind::LParen) {
                         self.bump();
                         let mut depth = 1;
@@ -1019,7 +1024,10 @@ impl<'a> Parser<'a> {
                             }
                             self.bump();
                         }
-                        private_block = words.join(",").contains("private");
+                        let joined = words.join(",");
+                        private_block = joined.contains("private");
+                        protected_block = joined.contains("protected");
+                        constant_block = words.iter().any(|w| w == "Constant");
                     }
                     self.skip_seps();
                     loop {
@@ -1041,6 +1049,12 @@ impl<'a> Parser<'a> {
                             };
                             if private_block {
                                 private_properties.push(pname.clone());
+                            }
+                            if protected_block {
+                                protected_properties.push(pname.clone());
+                            }
+                            if constant_block {
+                                constant_properties.push(pname.clone());
                             }
                             properties.push(ClassProperty {
                                 name: pname,
@@ -1122,6 +1136,7 @@ impl<'a> Parser<'a> {
                     // Optional attribute list `methods (Static, Access=...)`.
                     let mut static_block = false;
                     let mut private_block = false;
+                    let mut protected_block = false;
                     if matches!(self.cur().kind, TokenKind::LParen) {
                         self.bump();
                         let mut depth = 1;
@@ -1137,6 +1152,7 @@ impl<'a> Parser<'a> {
                         }
                         static_block = words.iter().any(|w| w == "Static");
                         private_block = words.join(",").contains("private");
+                        protected_block = words.join(",").contains("protected");
                     }
                     self.skip_seps();
                     loop {
@@ -1156,6 +1172,9 @@ impl<'a> Parser<'a> {
                                 }
                                 if private_block {
                                     private_methods.push(def.name.clone());
+                                }
+                                if protected_block {
+                                    protected_methods.push(def.name.clone());
                                 }
                                 methods.push(def);
                             }
@@ -1181,6 +1200,9 @@ impl<'a> Parser<'a> {
                 events,
                 private_properties,
                 private_methods,
+                protected_properties,
+                protected_methods,
+                constant_properties,
             }),
             span,
         )
