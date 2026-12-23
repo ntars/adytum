@@ -180,6 +180,99 @@ impl Session {
     }
 }
 
+const VM_BUILTIN_NAMES: &[&str] = &[
+    "MException",
+    "addlistener",
+    "addpath",
+    "addvars",
+    "all",
+    "arrayfun",
+    "assert",
+    "assignin",
+    "cellfun",
+    "clear",
+    "colon",
+    "ctranspose",
+    "dbstack",
+    "disp",
+    "display",
+    "eq",
+    "eval",
+    "evalc",
+    "evalin",
+    "exist",
+    "fclose",
+    "feof",
+    "ferror",
+    "feval",
+    "fgetl",
+    "fgets",
+    "fopen",
+    "fprintf",
+    "fread",
+    "frewind",
+    "fscanf",
+    "fseek",
+    "ftell",
+    "functions",
+    "fwrite",
+    "ge",
+    "genpath",
+    "getReport",
+    "getenv",
+    "global",
+    "gt",
+    "import",
+    "input",
+    "inputname",
+    "isa",
+    "lasterr",
+    "ldivide",
+    "le",
+    "load",
+    "lt",
+    "methods",
+    "minus",
+    "mldivide",
+    "mpower",
+    "mrdivide",
+    "mtimes",
+    "narginchk",
+    "nargoutchk",
+    "ne",
+    "notify",
+    "path",
+    "persistent",
+    "plus",
+    "power",
+    "printf",
+    "properties",
+    "rand",
+    "randi",
+    "randn",
+    "rdivide",
+    "removevars",
+    "renamevars",
+    "rethrow",
+    "rmpath",
+    "rng",
+    "save",
+    "str2func",
+    "structfun",
+    "superclass",
+    "throw",
+    "throwAsCaller",
+    "times",
+    "transpose",
+    "uminus",
+    "uplus",
+    "varfun",
+    "version",
+    "warning",
+    "which",
+    "whos",
+];
+
 struct Vm {
     unit: Unit,
     globals: HashMap<String, Value>,
@@ -352,6 +445,7 @@ impl Vm {
         frame.name = func.name.clone();
         frame.provided = args_len;
         // Copy-in: pre-populate nested frame with parent locals
+        let parent_keys: Vec<String> = parent_locals.keys().cloned().collect();
         for (k, v) in parent_locals.iter() {
             if k != "nargin" && k != "nargout" && k != "mfilename" {
                 frame.locals.insert(k.clone(), v.clone());
@@ -390,7 +484,17 @@ impl Vm {
             }
             Ok(outputs)
         })();
-        // Copy-out: write back all non-system locals to parent
+        // Copy-out: write back all non-system locals to parent, and propagate
+        // `clear` inside the nested function to the shared parent workspace.
+        for key in &parent_keys {
+            if key != "nargin"
+                && key != "nargout"
+                && key != "mfilename"
+                && !frame.locals.contains_key(key)
+            {
+                parent_locals.remove(key);
+            }
+        }
         for (k, v) in frame.locals.iter() {
             if k != "nargin" && k != "nargout" && k != "mfilename" {
                 parent_locals.insert(k.clone(), v.clone());
@@ -2622,7 +2726,9 @@ impl Vm {
                     if is_class { 8.0 } else { 2.0 }
                 } else if self.find_function(&name).is_some() {
                     2.0
-                } else if adytum_builtins::is_builtin(&name) {
+                } else if adytum_builtins::is_builtin(&name)
+                    || VM_BUILTIN_NAMES.contains(&name.as_str())
+                {
                     5.0
                 } else {
                     let path = std::path::Path::new(&name);
@@ -6663,6 +6769,19 @@ mod tests {
         let source = "r = inc(3) + inc();\nfunction y = inc(x = 5)\n  y = x + 1;\nend\n";
         let v = eval_capture(source, "param_defaults", "r").unwrap();
         assert_eq!(v.as_f64(), Some(10.0)); // (3+1) + (5+1)
+    }
+
+    #[test]
+    fn nested_eval_evalin_clear_and_end_share_workspace() {
+        let eval_case = "r = outer();\nfunction r = outer()\n  a = 1;\n  v = [10 20 30];\n  inner();\n  r = a + v(end);\n  function inner()\n    eval('a = a + 2;');\n    v(end) = 99;\n  end\nend\n";
+        let v = eval_capture(eval_case, "nested_eval", "r").unwrap();
+        assert_eq!(v.as_f64(), Some(102.0));
+        let evalin_case = "r = outer2();\nfunction r = outer2()\n  a = 1;\n  inner();\n  r = a;\n  function inner()\n    evalin('caller', 'a = a + 7;');\n  end\nend\n";
+        let v = eval_capture(evalin_case, "nested_evalin", "r").unwrap();
+        assert_eq!(v.as_f64(), Some(8.0));
+        let clear_case = "r = outer3();\nfunction r = outer3()\n  a = 5;\n  inner();\n  r = exist('a');\n  function inner()\n    clear a\n  end\nend\n";
+        let v = eval_capture(clear_case, "nested_clear", "r").unwrap();
+        assert_eq!(v.as_f64(), Some(0.0));
     }
 
     #[test]
