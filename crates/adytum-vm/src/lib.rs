@@ -6529,7 +6529,6 @@ mod tests {
         match &v {
             Value::Double(a) => {
                 assert_eq!(a.data(), &[1.0, 1.0, 1.0, 17.0]);
-                assert!(a.is_logical() || a.data()[0] == 1.0);
             }
             other => panic!("unexpected {other:?}"),
         }
