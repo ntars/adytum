@@ -334,6 +334,11 @@ pub struct ClassInfo {
     pub protected_methods: Vec<String>,
     /// `Constant` properties.
     pub constant_properties: Vec<String>,
+    /// `GetAccess`/`SetAccess` property lists.
+    pub get_private_properties: Vec<String>,
+    pub set_private_properties: Vec<String>,
+    pub get_protected_properties: Vec<String>,
+    pub set_protected_properties: Vec<String>,
 }
 
 /// File kind of a compiled unit.

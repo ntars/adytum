@@ -416,15 +416,27 @@ impl Vm {
         let Some(info) = self.classes.get(&obj.class) else {
             return Ok(());
         };
-        if info.private_properties.iter().any(|p| p == name) && !self.in_class(&obj.class) {
+        let private_restricted = if writing {
+            info.private_properties.iter().any(|p| p == name)
+                || info.set_private_properties.iter().any(|p| p == name)
+        } else {
+            info.private_properties.iter().any(|p| p == name)
+                || info.get_private_properties.iter().any(|p| p == name)
+        };
+        if private_restricted && !self.in_class(&obj.class) {
             return Err(rt_error(
                 "Adytum:AccessViolation",
                 format!("'{name}' has private access in class '{}'", obj.class),
             ));
         }
-        if info.protected_properties.iter().any(|p| p == name)
-            && !self.in_class_or_subclass(&obj.class)
-        {
+        let protected_restricted = if writing {
+            info.protected_properties.iter().any(|p| p == name)
+                || info.set_protected_properties.iter().any(|p| p == name)
+        } else {
+            info.protected_properties.iter().any(|p| p == name)
+                || info.get_protected_properties.iter().any(|p| p == name)
+        };
+        if protected_restricted && !self.in_class_or_subclass(&obj.class) {
             return Err(rt_error(
                 "Adytum:AccessViolation",
                 format!("'{name}' has protected access in class '{}'", obj.class),
@@ -6530,6 +6542,16 @@ mod tests {
             Value::Double(a) => {
                 assert_eq!(a.data(), &[1.0, 1.0, 1.0, 17.0]);
             }
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn get_set_access_modifiers() {
+        let source = "o = GA();\ntry\n  x = o.readable;\ncatch E0\n  x = strcmp(E0.identifier, 'Adytum:AccessViolation');\nend\ntry\n  o.writable = 99;\ncatch E1\n  y = strcmp(E1.identifier, 'Adytum:AccessViolation');\nend\nresult = [x, y, o.writable];\nclassdef GA\n  properties (GetAccess = public, SetAccess = private)\n    writable = 5\n  end\n  properties (GetAccess = private, SetAccess = public)\n    readable = 3\n  end\nend\n";
+        let v = eval_capture(source, "getset_test", "result").unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[1.0, 1.0, 5.0]),
             other => panic!("unexpected {other:?}"),
         }
     }

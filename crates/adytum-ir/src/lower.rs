@@ -186,6 +186,10 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             protected_properties: class.protected_properties.clone(),
             protected_methods: class.protected_methods.clone(),
             constant_properties: class.constant_properties.clone(),
+            get_private_properties: class.get_private_properties.clone(),
+            set_private_properties: class.set_private_properties.clone(),
+            get_protected_properties: class.get_protected_properties.clone(),
+            set_protected_properties: class.set_protected_properties.clone(),
         });
     }
 }

@@ -994,6 +994,10 @@ impl<'a> Parser<'a> {
         let mut protected_properties: Vec<String> = Vec::new();
         let mut protected_methods: Vec<String> = Vec::new();
         let mut constant_properties: Vec<String> = Vec::new();
+        let mut get_private_properties: Vec<String> = Vec::new();
+        let mut set_private_properties: Vec<String> = Vec::new();
+        let mut get_protected_properties: Vec<String> = Vec::new();
+        let mut set_protected_properties: Vec<String> = Vec::new();
         // Parse blocks until matching final `end`.
         loop {
             self.skip_seps();
@@ -1011,6 +1015,8 @@ impl<'a> Parser<'a> {
                     let mut private_block = false;
                     let mut protected_block = false;
                     let mut constant_block = false;
+                    let (mut get_private, mut set_private) = (false, false);
+                    let (mut get_protected, mut set_protected) = (false, false);
                     if matches!(self.cur().kind, TokenKind::LParen) {
                         self.bump();
                         let mut depth = 1;
@@ -1025,8 +1031,38 @@ impl<'a> Parser<'a> {
                             self.bump();
                         }
                         let joined = words.join(",");
-                        private_block = joined.contains("private");
-                        protected_block = joined.contains("protected");
+                        for pair in words.windows(2) {
+                            match (pair[0].as_str(), pair[1].as_str()) {
+                                ("Access", "private") => {
+                                    get_private = true;
+                                    set_private = true;
+                                }
+                                ("Access", "protected") => {
+                                    get_protected = true;
+                                    set_protected = true;
+                                }
+                                ("GetAccess", "private") => {
+                                    get_private = true;
+                                    get_protected = false;
+                                }
+                                ("GetAccess", "protected") => {
+                                    get_protected = true;
+                                    get_private = false;
+                                }
+                                ("SetAccess", "private") => {
+                                    set_private = true;
+                                    set_protected = false;
+                                }
+                                ("SetAccess", "protected") => {
+                                    set_protected = true;
+                                    set_private = false;
+                                }
+                                _ => {}
+                            }
+                        }
+                        constant_block = words.iter().any(|w| w == "Constant");
+                        private_block = get_private && set_private;
+                        protected_block = get_protected && set_protected;
                         constant_block = words.iter().any(|w| w == "Constant");
                     }
                     self.skip_seps();
@@ -1055,6 +1091,18 @@ impl<'a> Parser<'a> {
                             }
                             if constant_block {
                                 constant_properties.push(pname.clone());
+                            }
+                            if get_private {
+                                get_private_properties.push(pname.clone());
+                            }
+                            if set_private {
+                                set_private_properties.push(pname.clone());
+                            }
+                            if get_protected {
+                                get_protected_properties.push(pname.clone());
+                            }
+                            if set_protected {
+                                set_protected_properties.push(pname.clone());
                             }
                             properties.push(ClassProperty {
                                 name: pname,
@@ -1203,6 +1251,10 @@ impl<'a> Parser<'a> {
                 protected_properties,
                 protected_methods,
                 constant_properties,
+                get_private_properties,
+                set_private_properties,
+                get_protected_properties,
+                set_protected_properties,
             }),
             span,
         )
