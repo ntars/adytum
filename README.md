@@ -8,7 +8,7 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-Status: `1.0.0-rc.1` (M0–M6: parser, bytecode VM, builtins, linear algebra, Cranelift JIT, Track T against Octave, `.mat`/`.mlx`, C ABI, WASM REPL) · Maintained: active · License: MIT
+Status: `1.0.0` (M0–M6: parser, bytecode VM, builtins, linear algebra, Cranelift JIT, Track T against Octave, `.mat`/`.mlx`, C ABI, WASM REPL) · Maintained: active · License: MIT
 
 ---
 
@@ -83,7 +83,7 @@ cargo build --release --locked
 ./target/release/adytum --version
 ```
 
-Expected output: `adytum 1.0.0-rc.1`. Upgrade with `git pull && cargo build --release --locked`; remove with `cargo clean` and delete the clone. There is no container image or package registry publication at M0.
+Expected output: `adytum 1.0.0`. Upgrade with `git pull && cargo build --release --locked`; remove with `cargo clean` and delete the clone. There is no container image or package registry publication at M0.
 
 ## 8. Quick Start
 
@@ -147,7 +147,7 @@ Not supported: 32-bit targets, big-endian targets, GPUs, and MATLAB proprietary 
 
 ## 15. Known Issues and Limitations
 
-- Status is **1.0.0-rc.1**: evaluation, Track T, `.mat`/`.mlx`, C ABI and WASM bindings exist; the remaining gaps are tracked in the checklist and `docs/compat.md` (classdef edge semantics, table/string function breadth, GPU backend).
+- Status is **1.0.0**: evaluation, Track T, `.mat`/`.mlx`, C ABI and WASM bindings exist; the remaining gaps are tracked in the checklist and `docs/compat.md` (classdef edge semantics, table/string function breadth, GPU backend).
 - Syntax support covers the subset recorded in `CHANGELOG.md`; unsupported syntax returns `A1xx`/`A2xx` diagnostics or exits `1`.
 - No MATLAB or Octave compatibility is claimed beyond the cases listed in `docs/compat.md`.
 

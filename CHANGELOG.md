@@ -184,6 +184,13 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Bench smoke: `vm.eval_stub_m2` replaced by `vm.eval_sum` executing
   `x = 0; for k = 1:10; x = x + k; end; x` → 55.
 
+## [1.0.0] - 2026-12-23
+
+Stable release: the rc.1 surface plus Octave default parameter values,
+`table` self-golden suite, golden gate, compressed-v7 default `save`,
+Dependent/Constant/protected access modifiers, stdlib expansion and the
+public-corpus parse/execution sampling fixes.
+
 ## [1.0.0-rc.1] - 2026-12-23
 
 ### First release candidate

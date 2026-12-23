@@ -10,7 +10,7 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "adytum-bench"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-core",
  "adytum-ir",
@@ -23,7 +23,7 @@ dependencies = [
 
 [[package]]
 name = "adytum-builtins"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-core",
  "adytum-linalg",
@@ -31,7 +31,7 @@ dependencies = [
 
 [[package]]
 name = "adytum-capi"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-builtins",
  "adytum-core",
@@ -40,7 +40,7 @@ dependencies = [
 
 [[package]]
 name = "adytum-cli"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-bench",
  "adytum-builtins",
@@ -54,11 +54,11 @@ dependencies = [
 
 [[package]]
 name = "adytum-core"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 
 [[package]]
 name = "adytum-ir"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-core",
  "adytum-syntax",
@@ -66,7 +66,7 @@ dependencies = [
 
 [[package]]
 name = "adytum-jit"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-core",
  "adytum-ir",
@@ -78,14 +78,14 @@ dependencies = [
 
 [[package]]
 name = "adytum-linalg"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-core",
 ]
 
 [[package]]
 name = "adytum-mat"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-core",
  "flate2",
@@ -93,7 +93,7 @@ dependencies = [
 
 [[package]]
 name = "adytum-mat73"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-core",
  "hdf5-pure",
@@ -102,7 +102,7 @@ dependencies = [
 
 [[package]]
 name = "adytum-mlx"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-core",
  "zip",
@@ -110,11 +110,11 @@ dependencies = [
 
 [[package]]
 name = "adytum-syntax"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 
 [[package]]
 name = "adytum-vm"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-builtins",
  "adytum-core",
@@ -128,7 +128,7 @@ dependencies = [
 
 [[package]]
 name = "adytum-wasm"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "adytum-core",
  "adytum-vm",
