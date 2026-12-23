@@ -1008,6 +1008,7 @@ impl<'a> Parser<'a> {
         let mut set_private_properties: Vec<String> = Vec::new();
         let mut get_protected_properties: Vec<String> = Vec::new();
         let mut set_protected_properties: Vec<String> = Vec::new();
+        let mut dependent_properties: Vec<String> = Vec::new();
         // Parse blocks until matching final `end`.
         loop {
             self.skip_seps();
@@ -1027,6 +1028,7 @@ impl<'a> Parser<'a> {
                     let mut constant_block = false;
                     let (mut get_private, mut set_private) = (false, false);
                     let (mut get_protected, mut set_protected) = (false, false);
+                    let mut dependent_block = false;
                     if matches!(self.cur().kind, TokenKind::LParen) {
                         self.bump();
                         let mut depth = 1;
@@ -1072,6 +1074,7 @@ impl<'a> Parser<'a> {
                         constant_block = words.iter().any(|w| w == "Constant");
                         private_block = get_private && set_private;
                         protected_block = get_protected && set_protected;
+                        dependent_block = words.iter().any(|w| w == "Dependent");
                     }
                     self.skip_seps();
                     loop {
@@ -1096,6 +1099,9 @@ impl<'a> Parser<'a> {
                             }
                             if protected_block {
                                 protected_properties.push(pname.clone());
+                            }
+                            if dependent_block {
+                                dependent_properties.push(pname.clone());
                             }
                             if constant_block {
                                 constant_properties.push(pname.clone());
@@ -1263,6 +1269,7 @@ impl<'a> Parser<'a> {
                 set_private_properties,
                 get_protected_properties,
                 set_protected_properties,
+                dependent_properties,
             })),
             span,
         )

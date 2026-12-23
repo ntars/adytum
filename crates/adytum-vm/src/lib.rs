@@ -506,6 +506,74 @@ impl Vm {
         result
     }
 
+    /// True when `class` (or an ancestor) declares `name` as `Dependent`.
+    fn is_dependent_property(&self, class: &str, name: &str) -> bool {
+        let mut current = Some(class.to_string());
+        let mut seen = std::collections::HashSet::new();
+        while let Some(cname) = current {
+            if !seen.insert(cname.clone()) {
+                break;
+            }
+            let Some(info) = self.classes.get(&cname) else {
+                break;
+            };
+            if info.dependent_properties.iter().any(|p| p == name) {
+                return true;
+            }
+            current = info.superclass.clone();
+        }
+        false
+    }
+
+    /// Calls `get.Name(obj)` for a Dependent property; `None` if not dependent
+    /// or no getter is defined.
+    fn dependent_get(&mut self, target: &Value, name: &str) -> Result<Option<Value>, AdytumError> {
+        let Value::ClassObject(obj) = target else {
+            return Ok(None);
+        };
+        if !self.is_dependent_property(&obj.class, name) {
+            return Ok(None);
+        }
+        let method = format!("get.{name}");
+        let Some(resolved) = self.resolve_method(&obj.class, &method) else {
+            return Ok(None);
+        };
+        let values = self.call_named(&resolved, vec![target.clone()], 1)?;
+        Ok(Some(
+            values
+                .into_iter()
+                .next()
+                .unwrap_or_else(Value::empty_double),
+        ))
+    }
+
+    /// Calls `set.Name(obj, value)` for a Dependent property; returns the
+    /// updated object.
+    fn dependent_set(
+        &mut self,
+        target: &Value,
+        name: &str,
+        value: Value,
+    ) -> Result<Option<Value>, AdytumError> {
+        let Value::ClassObject(obj) = target else {
+            return Ok(None);
+        };
+        if !self.is_dependent_property(&obj.class, name) {
+            return Ok(None);
+        }
+        let method = format!("set.{name}");
+        let Some(resolved) = self.resolve_method(&obj.class, &method) else {
+            return Ok(None);
+        };
+        let values = self.call_named(&resolved, vec![target.clone(), value], 1)?;
+        Ok(Some(
+            values
+                .into_iter()
+                .next()
+                .unwrap_or_else(Value::empty_double),
+        ))
+    }
+
     /// Enforces `Access = private/protected` and `Constant` on property reads
     /// and writes.
     fn check_property_access(
@@ -1611,32 +1679,47 @@ impl Vm {
             Insn::FieldRead(name) => {
                 let target = pop(stack)?;
                 self.check_property_access(&target, name, false)?;
-                stack.push(field_read(&target, name)?);
+                if let Some(value) = self.dependent_get(&target, name)? {
+                    stack.push(value);
+                } else {
+                    stack.push(field_read(&target, name)?);
+                }
             }
             Insn::FieldReadAll(name) => {
                 let target = pop(stack)?;
                 self.check_property_access(&target, name, false)?;
-                match &target {
-                    Value::Struct(st) if st.numel() > 1 => {
-                        let slot = st.slot_of(name).ok_or_else(|| {
-                            rt_error("Adytum:NonExistentField", format!("no such field '{name}'"))
-                        })?;
-                        let n = st.numel();
-                        let nf = st.nfields();
-                        let start = stack.len();
-                        for e in 0..n {
-                            stack.push(st.data()[e * nf + slot].clone());
+                if let Some(value) = self.dependent_get(&target, name)? {
+                    stack.push(value);
+                } else {
+                    match &target {
+                        Value::Struct(st) if st.numel() > 1 => {
+                            let slot = st.slot_of(name).ok_or_else(|| {
+                                rt_error(
+                                    "Adytum:NonExistentField",
+                                    format!("no such field '{name}'"),
+                                )
+                            })?;
+                            let n = st.numel();
+                            let nf = st.nfields();
+                            let start = stack.len();
+                            for e in 0..n {
+                                stack.push(st.data()[e * nf + slot].clone());
+                            }
+                            frame.expansions.push(Expansion { start, len: n });
                         }
-                        frame.expansions.push(Expansion { start, len: n });
+                        _ => stack.push(field_read(&target, name)?),
                     }
-                    _ => stack.push(field_read(&target, name)?),
                 }
             }
             Insn::FieldWrite(name) => {
                 let value = pop(stack)?;
                 let target = pop(stack)?;
                 self.check_property_access(&target, name, true)?;
-                stack.push(field_write(target, name, value)?);
+                if let Some(updated) = self.dependent_set(&target, name, value.clone())? {
+                    stack.push(updated);
+                } else {
+                    stack.push(field_write(target, name, value)?);
+                }
             }
             Insn::DynFieldRead => {
                 let name_val = pop(stack)?;
@@ -6782,6 +6865,16 @@ mod tests {
         let clear_case = "r = outer3();\nfunction r = outer3()\n  a = 5;\n  inner();\n  r = exist('a');\n  function inner()\n    clear a\n  end\nend\n";
         let v = eval_capture(clear_case, "nested_clear", "r").unwrap();
         assert_eq!(v.as_f64(), Some(0.0));
+    }
+
+    #[test]
+    fn dependent_property_accessors() {
+        let source = "p = DepObj(3);\nv = p.doubled;\np.doubled = 5;\nresult = [v, p.base];\nclassdef DepObj\n  properties\n    base = 0\n  end\n  properties (Dependent)\n    doubled\n  end\n  methods\n    function obj = DepObj(x)\n      obj.base = x;\n    end\n    function v = get.doubled(obj)\n      v = obj.base * 2;\n    end\n    function obj = set.doubled(obj, v)\n      obj.base = v / 2;\n    end\n  end\nend\n";
+        let v = eval_capture(source, "dep_test", "result").unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[6.0, 2.5]),
+            other => panic!("unexpected {other:?}"),
+        }
     }
 
     #[test]

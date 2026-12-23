@@ -153,6 +153,8 @@ pub struct ClassDef {
     pub protected_methods: Vec<String>,
     /// Property names declared in `properties (Constant)` blocks.
     pub constant_properties: Vec<String>,
+    /// `Dependent` properties (accessors `get.Name` / `set.Name`).
+    pub dependent_properties: Vec<String>,
     /// Properties with `GetAccess = private` / `SetAccess = private`.
     /// Properties with `GetAccess = private`.
     pub get_private_properties: Vec<String>,

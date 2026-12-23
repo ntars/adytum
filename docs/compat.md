@@ -219,7 +219,10 @@ GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
   semantics; access modifiers are not enforced.
 - `arguments` blocks: positional defaults, class and size validators,
   `{mustBe...}` validator lists, name-value structs with defaults,
-  case-insensitive names and unknown-name errors.
+  case-insensitive names and unknown-name errors. `Dependent` properties
+  call `get.Name`/`set.Name` accessors on read/write; `Constant` blocks writes
+  outside the class; `Access`/`GetAccess`/`SetAccess` = private/protected are
+  enforced with `Adytum:AccessViolation`.
 - `sscanf`/`fscanf` parse `%d %f %g %s %c %%` with widths and literal
   separators; multiple conversions are returned as multiple values
   (`[a,b,c] = sscanf(...)`).

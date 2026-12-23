@@ -342,6 +342,8 @@ pub struct ClassInfo {
     pub get_protected_properties: Vec<String>,
     /// `SetAccess = protected` properties.
     pub set_protected_properties: Vec<String>,
+    /// `Dependent` properties (value computed by `get.Name`/`set.Name`).
+    pub dependent_properties: Vec<String>,
 }
 
 /// File kind of a compiled unit.

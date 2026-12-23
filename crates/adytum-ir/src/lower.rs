@@ -190,6 +190,7 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             set_private_properties: class.set_private_properties.clone(),
             get_protected_properties: class.get_protected_properties.clone(),
             set_protected_properties: class.set_protected_properties.clone(),
+            dependent_properties: class.dependent_properties.clone(),
         });
     }
 }
