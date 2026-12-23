@@ -2819,6 +2819,15 @@
       "sha256": "48cc5f9f630b48e571a89739fd8014c9e3214adf0c4a279de29c5bf6328fecd0",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/15_compressed_v7.m",
+      "suite": "io",
+      "topic": "compressed_v7",
+      "expect": "ok",
+      "sha256": "f55a0a8548c825e5ffa14f390f439a3a23d6f1a790fd5d727013043933f4d2e4",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

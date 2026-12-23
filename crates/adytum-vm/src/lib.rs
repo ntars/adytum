@@ -3045,13 +3045,15 @@ impl Vm {
                 let mut names: Vec<String> = Vec::new();
                 let mut v73 = false;
                 let mut ascii = false;
+                let mut v7 = false;
                 let mut file: Option<String> = None;
                 for arg in args.iter() {
                     let text = char_value_text(arg);
                     match text.as_str() {
                         "-v7.3" => v73 = true,
                         "-ascii" => ascii = true,
-                        "-v6" | "-v7" | "-v5" | "-mat" => {}
+                        "-v7" => v7 = true,
+                        "-v6" | "-v5" | "-mat" => {}
                         _ => {
                             if file.is_none() {
                                 file = Some(text);
@@ -3142,6 +3144,8 @@ impl Vm {
                     })?;
                 } else if v73 {
                     adytum_mat73::write_mat73(&path, &vars)?;
+                } else if v7 {
+                    adytum_mat::write_mat_compressed(&path, &vars)?;
                 } else {
                     adytum_mat::write_mat(&path, &vars)?;
                 }
