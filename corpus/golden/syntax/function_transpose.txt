@@ -10,6 +10,9 @@ Program {
                     params: [
                         "x",
                     ],
+                    param_defaults: [
+                        None,
+                    ],
                     body: [
                         Stmt {
                             kind: Assign {
