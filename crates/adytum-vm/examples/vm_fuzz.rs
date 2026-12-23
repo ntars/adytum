@@ -112,8 +112,8 @@ fn main() {
     while Instant::now() < deadline {
         for _ in 0..50 {
             let source = random_source(&mut rng);
-            let _ = adytum_vm::eval_capture(&source, "fuzz", "x");
-            if adytum_vm::eval(&source).is_ok() {
+            let _ = adytum_vm::eval_capture_bounded(&source, "fuzz", "x", 20_000);
+            if adytum_vm::eval_bounded(&source, 20_000).is_ok() {
                 ok += 1;
             }
             executed += 1;

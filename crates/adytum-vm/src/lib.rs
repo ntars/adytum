@@ -68,6 +68,58 @@ pub fn eval_capture(source: &str, unit_name: &str, out_var: &str) -> Result<Valu
     })
 }
 
+/// Like [`eval_capture`] but aborts after `max_steps` bytecode instructions.
+/// Used by the fuzz harness to keep random programs from looping forever.
+pub fn eval_capture_bounded(
+    source: &str,
+    unit_name: &str,
+    out_var: &str,
+    max_steps: u64,
+) -> Result<Value, AdytumError> {
+    let parsed = adytum_syntax::parse(source);
+    if let Some(first) = parsed.diagnostics.first() {
+        return Err(AdytumError::Syntax {
+            offset: first.offset,
+            message: format!("{}: {}", first.code, first.message),
+        });
+    }
+    let unit = lower(&parsed.program, unit_name);
+    let main = unit.main.clone();
+    let mut vm = Vm::new(unit);
+    vm.step_limit = Some(max_steps);
+    if vm.unit.kind == FileKind::Function {
+        return Err(rt_error(
+            "Adytum:OracleCase",
+            "bounded cases must be scripts that assign `result`",
+        ));
+    }
+    let mut frame = Frame::new(&main);
+    frame.name = "<case>".into();
+    vm.run_frame(&main, &mut frame)?;
+    frame.locals.get(out_var).cloned().ok_or_else(|| {
+        rt_error(
+            "Adytum:UnboundResult",
+            format!("case did not assign variable '{out_var}'"),
+        )
+    })
+}
+
+/// Like [`eval`] but with an instruction budget.
+pub fn eval_bounded(source: &str, max_steps: u64) -> Result<Value, AdytumError> {
+    let parsed = adytum_syntax::parse(source);
+    if let Some(first) = parsed.diagnostics.first() {
+        return Err(AdytumError::Syntax {
+            offset: first.offset,
+            message: format!("{}: {}", first.code, first.message),
+        });
+    }
+    let unit = lower(&parsed.program, "eval");
+    let mut vm = Vm::new(unit);
+    vm.step_limit = Some(max_steps);
+    let result = vm.execute_unit()?;
+    Ok(result.value.unwrap_or_else(Value::empty_double))
+}
+
 /// Compiles and runs a source fragment; scripts run in a fresh base workspace
 /// and function files call their primary function with no arguments.
 pub fn run(source: &str, unit_name: &str) -> Result<RunResult, AdytumError> {
@@ -299,6 +351,10 @@ struct Vm {
     format: Format,
     /// Names of the functions currently on the call stack (for access checks).
     call_stack: Vec<String>,
+    /// Optional instruction budget (used by the fuzz harness to bound runs).
+    step_limit: Option<u64>,
+    /// Instructions executed so far in this VM.
+    steps: u64,
 }
 
 /// Open-file state for `fopen`/`fclose`/`fgetl`/`fprintf`.
@@ -340,6 +396,8 @@ impl Vm {
             depth: 0,
             format: Format::Short,
             call_stack: Vec::new(),
+            step_limit: None,
+            steps: 0,
         }
     }
 
@@ -1388,6 +1446,15 @@ impl Vm {
         loop {
             if pc >= code.len() {
                 break;
+            }
+            if let Some(limit) = self.step_limit {
+                if self.steps >= limit {
+                    return Err(rt_error(
+                        "Adytum:StepLimit",
+                        format!("instruction budget exceeded ({limit} steps)"),
+                    ));
+                }
+                self.steps += 1;
             }
             match self.step(&code[pc], &mut stack, frame, &mut pc) {
                 Ok(true) => break,
@@ -7147,7 +7214,8 @@ mod tests {
 
     #[test]
     fn load_variable_selection_missing_and_overwrite() {
-        let path = "/tmp/adytum_load_test.mat";
+        let path_buf = std::env::temp_dir().join("adytum_load_test.mat");
+        let path = path_buf.to_str().unwrap().replace('\\', "/");
         let source = format!(
             "A = 1; B = 2;\nsave('-v6', '{path}', 'A', 'B');\nclear A B\nload('{path}', 'B');\nhas_a = exist('A');\nhas_b = exist('B');\nA = 99;\nload('{path}');\noverwritten = A;\ntry\n  load('{path}', 'missing_var');\n  missing_err = 0;\ncatch E\n  missing_err = strcmp(E.identifier, 'Adytum:UndefinedVariable');\nend\nresult = [has_a, has_b, overwritten, missing_err];\n"
         );
