@@ -30,3 +30,11 @@ Octave `switch`/`case` in function bodies, `unwind_protect` and GNU-specific
 syntax.
 The Adytum Track T corpus (`corpus/cases/`, 314 entries, MIT self-authored) is
 the execution oracle; this sampling is a parse-compatibility indicator only.
+
+
+## Public BSD toolbox parse sample (2026-12-23)
+
+`matlab2tikz` (BSD-2-Clause, fetched to a temp directory only; 65 `.m` files)
+was parsed unmodified with `adytum parse --json`: **65/65 = 100%** after
+fixing dotted keyword fields (`s.function`) and catch-less `try ... end`
+(Octave syntax). No third-party sources are stored in this repository.

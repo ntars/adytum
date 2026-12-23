@@ -466,9 +466,9 @@ impl<'a> Parser<'a> {
             self.skip_seps();
             catch_body = self.parse_body_until(&[Keyword::End]);
         }
-        if !had_catch {
-            self.error_here(codes::EXPECTED, "expected 'catch' in 'try' statement");
-        }
+        // Octave allows `try ... end` without a catch block; MATLAB code with
+        // an explicit catch keeps `had_catch = true`.
+        let _ = had_catch;
         if !self.eat_kw(Keyword::End) {
             self.error_here(codes::MISSING_END, "missing 'end' for 'try'");
         }
@@ -760,7 +760,13 @@ impl<'a> Parser<'a> {
                 }
                 TokenKind::Eof => return false,
                 _ if bracket == 0 => match kind {
-                    TokenKind::Keyword(keyword) if keyword.opens_block() => depth += 1,
+                    TokenKind::Keyword(keyword)
+                        if keyword.opens_block()
+                            && !(i > 0
+                                && matches!(self.tokens[i - 1].kind, TokenKind::Op(Op::Dot))) =>
+                    {
+                        depth += 1
+                    }
                     TokenKind::Keyword(Keyword::End) => {
                         let is_field =
                             i > 0 && matches!(self.tokens[i - 1].kind, TokenKind::Op(Op::Dot));
@@ -2058,6 +2064,16 @@ mod tests {
             "classdef Point\n  properties\n    x\n  end\n  methods\n    function obj = Point(x)\n      obj.x = x;\n    end\n  end\nend\n",
         );
         assert!(matches!(&program.body[0].kind, StmtKind::Classdef(_)));
+    }
+
+    #[test]
+    fn dotted_keyword_fields_and_catchless_try() {
+        let source = "function s = f(x)\n  try\n    s.function = func2str(x);\n  end\nend\n";
+        let result = parse(source);
+        assert!(result.ast_ok(), "diagnostics: {:?}", result.diagnostics);
+        let source = "try\n  x = 1;\nend\n";
+        let result = parse(source);
+        assert!(result.ast_ok(), "diagnostics: {:?}", result.diagnostics);
     }
 
     #[test]
