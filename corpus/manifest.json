@@ -2810,6 +2810,15 @@
       "sha256": "982ebe25971256bd6d45f743a34fa67280533a3271b5a4472bd867013c967e38",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/14_binary_precision.m",
+      "suite": "io",
+      "topic": "binary_precision",
+      "expect": "ok",
+      "sha256": "48cc5f9f630b48e571a89739fd8014c9e3214adf0c4a279de29c5bf6328fecd0",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

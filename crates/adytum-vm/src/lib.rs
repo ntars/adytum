@@ -2436,9 +2436,34 @@ impl Vm {
                         "fread: file is not open for reading",
                     ));
                 };
+                // fread(fid, count, precision) / fread(fid, precision)
+                let mut idx = 1;
+                let count = match args.get(idx) {
+                    Some(v) if v.as_f64().is_some() => {
+                        idx += 1;
+                        v.as_f64().unwrap() as usize
+                    }
+                    _ => usize::MAX,
+                };
+                let precision = args
+                    .get(idx)
+                    .map(char_value_text)
+                    .unwrap_or_else(|| "uint8".to_string());
+                let width = precision_width(&precision).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidArgument",
+                        format!("fread: unrecognized precision '{precision}'"),
+                    )
+                })?;
                 let mut buf = Vec::new();
-                let _ = std::io::Read::read_to_end(reader, &mut buf);
-                let data: Vec<f64> = buf.iter().map(|&b| b as f64).collect();
+                if count == usize::MAX {
+                    let _ = std::io::Read::read_to_end(reader, &mut buf);
+                } else {
+                    let target = count.saturating_mul(width);
+                    let mut limited = std::io::Read::take(reader, target as u64);
+                    let _ = std::io::Read::read_to_end(&mut limited, &mut buf);
+                }
+                let data = decode_precision(&precision, &buf);
                 let n = data.len();
                 single(Value::Double(NumericArray::from_column_major(
                     Dims::matrix(n, 1),
@@ -2498,12 +2523,22 @@ impl Vm {
                     ));
                 };
                 use std::io::Write;
+                let precision = args
+                    .get(2)
+                    .map(char_value_text)
+                    .unwrap_or_else(|| "uint8".to_string());
+                if precision_width(&precision).is_none() {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        format!("fwrite: unrecognized precision '{precision}'"),
+                    ));
+                }
                 let bytes: Vec<u8> = data
                     .iter()
-                    .map(|&x| (x.round().clamp(0.0, 255.0)) as u8)
+                    .flat_map(|&x| encode_precision(&precision, x))
                     .collect();
                 let _ = writer.write_all(&bytes);
-                single(Value::scalar(bytes.len() as f64))
+                single(Value::scalar(data.len() as f64))
             }
             "rand" | "randn" | "randi" | "rng" => self.random_builtin(name, &args),
             "import" => {
@@ -3641,6 +3676,69 @@ fn scalar_number(value: &Value) -> Option<f64> {
         value.as_f64()
     } else {
         None
+    }
+}
+
+/// Byte width of a binary IO precision string (native endian).
+fn precision_width(name: &str) -> Option<usize> {
+    match name {
+        "uint8" | "uchar" | "int8" | "schar" | "char" => Some(1),
+        "uint16" | "ushort" | "int16" | "short" => Some(2),
+        "uint32" | "uint" | "int32" | "int" => Some(4),
+        "uint64" | "ulong" | "int64" | "long" => Some(8),
+        "single" | "float32" => Some(4),
+        "double" | "float64" => Some(8),
+        _ => None,
+    }
+}
+
+fn decode_precision(precision: &str, bytes: &[u8]) -> Vec<f64> {
+    let width = precision_width(precision).unwrap_or(1);
+    let mut out = Vec::with_capacity(bytes.len() / width);
+    for chunk in bytes.chunks_exact(width) {
+        let val = match (precision, width) {
+            ("int8" | "schar", 1) => i8::from_ne_bytes([chunk[0]]) as f64,
+            ("uint16" | "ushort", 2) => u16::from_ne_bytes(chunk.try_into().unwrap()) as f64,
+            ("int16" | "short", 2) => i16::from_ne_bytes(chunk.try_into().unwrap()) as f64,
+            ("uint32" | "uint", 4) => u32::from_ne_bytes(chunk.try_into().unwrap()) as f64,
+            ("int32" | "int", 4) => i32::from_ne_bytes(chunk.try_into().unwrap()) as f64,
+            ("uint64" | "ulong", 8) => u64::from_ne_bytes(chunk.try_into().unwrap()) as f64,
+            ("int64" | "long", 8) => i64::from_ne_bytes(chunk.try_into().unwrap()) as f64,
+            ("single" | "float32", 4) => f32::from_ne_bytes(chunk.try_into().unwrap()) as f64,
+            ("double" | "float64", 8) => f64::from_ne_bytes(chunk.try_into().unwrap()),
+            _ => chunk[0] as f64,
+        };
+        out.push(val);
+    }
+    out
+}
+
+fn encode_precision(precision: &str, value: f64) -> Vec<u8> {
+    match (precision, precision_width(precision).unwrap_or(1)) {
+        ("int8" | "schar", 1) => (value.round().clamp(i8::MIN as f64, i8::MAX as f64) as i8)
+            .to_ne_bytes()
+            .to_vec(),
+        ("uint16" | "ushort", 2) => (value.round().clamp(0.0, u16::MAX as f64) as u16)
+            .to_ne_bytes()
+            .to_vec(),
+        ("int16" | "short", 2) => (value.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16)
+            .to_ne_bytes()
+            .to_vec(),
+        ("uint32" | "uint", 4) => (value.round().clamp(0.0, u32::MAX as f64) as u32)
+            .to_ne_bytes()
+            .to_vec(),
+        ("int32" | "int", 4) => (value.round().clamp(i32::MIN as f64, i32::MAX as f64) as i32)
+            .to_ne_bytes()
+            .to_vec(),
+        ("uint64" | "ulong", 8) => (value.round().clamp(0.0, u64::MAX as f64) as u64)
+            .to_ne_bytes()
+            .to_vec(),
+        ("int64" | "long", 8) => (value.round().clamp(i64::MIN as f64, i64::MAX as f64) as i64)
+            .to_ne_bytes()
+            .to_vec(),
+        ("single" | "float32", 4) => (value as f32).to_ne_bytes().to_vec(),
+        ("double" | "float64", 8) => value.to_ne_bytes().to_vec(),
+        _ => vec![value.round().clamp(0.0, 255.0) as u8],
     }
 }
 
