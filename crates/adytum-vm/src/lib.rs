@@ -965,34 +965,38 @@ impl Vm {
             }
         }
         // Bind name-value arguments: remaining args are (name, value) pairs
-        // assigned as fields of the declared options struct.
+        // assigned as fields of the declared options struct. With `varargin`,
+        // the name-value pairs live in `varargin` (after the fixed params).
         if !func.name_values.is_empty() {
-            // Name-value pairs start right after the last fixed positional
-            // parameter (the options struct itself is not a positional arg).
-            let struct_param = func
-                .name_values
+            let fixed = func
+                .params
                 .iter()
-                .filter_map(|info| func.params.iter().position(|p| p == &info.struct_name))
-                .min()
-                .unwrap_or_else(|| {
-                    func.params
-                        .iter()
-                        .filter(|p| p.as_str() != "varargin")
-                        .count()
-                });
-            let pairs = &raw_args[struct_param.min(raw_args.len())..];
-            let mut groups: Vec<(String, Vec<(String, Value)>)> = Vec::new();
+                .filter(|p| p.as_str() != "varargin")
+                .count();
+            let pairs: &[Value] = if has_varargin {
+                &raw_args[fixed.min(raw_args.len())..]
+            } else {
+                let struct_param = func
+                    .name_values
+                    .iter()
+                    .filter_map(|info| func.params.iter().position(|p| p == &info.struct_name))
+                    .min()
+                    .unwrap_or(fixed);
+                &raw_args[struct_param.min(raw_args.len())..]
+            };
+            // Field order: (struct_name, field_name, default, repeating).
+            let mut fields: Vec<(String, String, Value, bool)> = Vec::new();
             for info in &func.name_values {
                 let default = info.default.clone().unwrap_or_else(Value::empty_double);
-                if let Some((_, fields)) = groups.iter_mut().find(|(n, _)| n == &info.struct_name) {
-                    fields.push((info.field.clone(), default));
-                } else {
-                    groups.push((
-                        info.struct_name.clone(),
-                        vec![(info.field.clone(), default)],
-                    ));
-                }
+                fields.push((
+                    info.struct_name.clone(),
+                    info.field.clone(),
+                    default,
+                    info.repeating,
+                ));
             }
+            let mut seen: Vec<bool> = vec![false; fields.len()];
+            let mut repeated: Vec<Vec<Value>> = vec![Vec::new(); fields.len()];
             let mut i = 0;
             while i + 1 < pairs.len() {
                 let name = match &pairs[i] {
@@ -1000,18 +1004,24 @@ impl Vm {
                     Value::String(a) => a.data().first().cloned().unwrap_or_default(),
                     _ => String::new(),
                 };
-                let mut matched = false;
-                for (_, fields) in &mut groups {
-                    // MATLAB matches name-value names case-insensitively.
-                    if let Some((_, slot)) = fields
-                        .iter_mut()
-                        .find(|(f, _)| f.eq_ignore_ascii_case(&name))
-                    {
-                        *slot = pairs[i + 1].clone();
-                        matched = true;
+                if let Some((idx, (_, _, _, repeating))) = fields
+                    .iter()
+                    .enumerate()
+                    .find(|(_, (_, field, _, _))| field.eq_ignore_ascii_case(&name))
+                {
+                    if *repeating {
+                        repeated[idx].push(pairs[i + 1].clone());
+                    } else {
+                        if seen[idx] {
+                            return Err(rt_error(
+                                "Adytum:InvalidParameterName",
+                                format!("Parameter '{name}' is specified more than once."),
+                            ));
+                        }
+                        seen[idx] = true;
+                        fields[idx].2 = pairs[i + 1].clone();
                     }
-                }
-                if !matched {
+                } else {
                     return Err(rt_error(
                         "Adytum:InvalidParameterName",
                         format!("Unrecognized parameter name '{name}'."),
@@ -1019,13 +1029,28 @@ impl Vm {
                 }
                 i += 2;
             }
-            for (name, fields) in groups {
+            let mut groups: Vec<(String, Vec<(String, Value)>)> = Vec::new();
+            for (idx, (struct_name, field, default, repeating)) in fields.into_iter().enumerate() {
+                let value = if repeating {
+                    let vals = repeated[idx].clone();
+                    let n = vals.len();
+                    Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), vals))
+                } else {
+                    default
+                };
+                if let Some((_, group)) = groups.iter_mut().find(|(n, _)| n == &struct_name) {
+                    group.push((field, value));
+                } else {
+                    groups.push((struct_name, vec![(field, value)]));
+                }
+            }
+            for (name, group) in groups {
                 frame.locals.insert(
                     name,
                     Value::Struct(adytum_core::StructArray::from_column_major(
                         Dims::scalar(),
-                        fields.iter().map(|(f, _)| f.clone()).collect(),
-                        fields.into_iter().map(|(_, v)| v).collect(),
+                        group.iter().map(|(f, _)| f.clone()).collect(),
+                        group.into_iter().map(|(_, v)| v).collect(),
                     )),
                 );
             }
@@ -6436,6 +6461,22 @@ mod tests {
             Value::Double(a) => assert_eq!(a.data(), &[2.0, 2.0]),
             other => panic!("unexpected {other:?}"),
         }
+    }
+
+    #[test]
+    fn arguments_repeating_and_varargin_mixing() {
+        let repeating = "r = rep_test(2, 'Scale', 3, 'Scale', 4);\nfunction y = rep_test(x, opts)\narguments\n  x double\nend\narguments (Repeating)\n  opts.Scale double = 1\nend\ny = x * sum(cell2mat(opts.Scale));\nend\n";
+        let v = eval_capture(repeating, "rep_test", "r").unwrap();
+        assert_eq!(v.as_f64(), Some(14.0));
+        let mixed = "r = vmix(2, 'Scale', 3);\nfunction y = vmix(x, varargin)\narguments\n  x double\nend\narguments\n  opts.Scale double = 1\nend\ny = x * opts.Scale + numel(varargin);\nend\n";
+        let v = eval_capture(mixed, "vmix", "r").unwrap();
+        assert_eq!(v.as_f64(), Some(8.0));
+        let dup = "r = dup_test(2, 'Scale', 3, 'Scale', 4);\nfunction y = dup_test(x, opts)\narguments\n  x double\nend\narguments\n  opts.Scale double = 1\nend\ny = x * opts.Scale;\nend\n";
+        let err = eval_capture(dup, "dup_test", "r").unwrap_err();
+        assert!(
+            err.to_string().contains("specified more than once"),
+            "err: {err}"
+        );
     }
 
     #[test]

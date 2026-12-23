@@ -300,6 +300,8 @@ pub struct NameValueInfo {
     pub field: String,
     /// Optional default value (literal expressions only at M6).
     pub default: Option<Value>,
+    /// True for `arguments (Repeating)` entries (collect multiple values).
+    pub repeating: bool,
 }
 
 /// Compiled class definition (value-class subset).

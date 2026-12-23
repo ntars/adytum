@@ -255,9 +255,23 @@ fn compile_body(
     let mut temps = Temps::default();
     // `arguments` block prologue: defaults for missing positional parameters
     // and runtime class checks, emitted before the function body.
-    if let Some(StmtKind::ArgumentsBlock(block)) = stmts.first().map(|s| &s.kind) {
+    // MATLAB allows multiple consecutive `arguments` blocks (typically a
+    // positional block followed by `arguments (Repeating)` name-value blocks).
+    let arg_blocks: Vec<&adytum_syntax::ast::ArgumentsBlock> = stmts
+        .iter()
+        .take_while(|s| matches!(s.kind, StmtKind::ArgumentsBlock(_)))
+        .filter_map(|s| match &s.kind {
+            StmtKind::ArgumentsBlock(b) => Some(b),
+            _ => None,
+        })
+        .collect();
+    if !arg_blocks.is_empty() {
         let mut min_args = params.iter().filter(|p| p.as_str() != "varargin").count();
-        for (idx, entry) in block.entries.iter().enumerate() {
+        let mut entries: Vec<&adytum_syntax::ast::ArgEntry> = Vec::new();
+        for block in &arg_blocks {
+            entries.extend(block.entries.iter());
+        }
+        for (idx, entry) in entries.iter().enumerate() {
             // Name-value entry (opts.Name) is handled at runtime by the VM;
             // it also makes the options struct optional when it has defaults.
             if entry.field.is_some() {
@@ -333,7 +347,7 @@ fn compile_body(
         // Extract name-value declarations (opts.Name = default) from the
         // arguments block into the function code for runtime binding.
         let mut nv = Vec::new();
-        for entry in block.entries.iter() {
+        for entry in entries.iter() {
             if let Some(field) = &entry.field {
                 let default = entry.default.as_ref().and_then(|expr| match &expr.kind {
                     ExprKind::Number(n) => Some(Value::scalar(n.value)),
@@ -347,6 +361,7 @@ fn compile_body(
                     struct_name: entry.name.clone(),
                     field: field.clone(),
                     default,
+                    repeating: entry.repeating,
                 });
             }
         }

@@ -166,6 +166,8 @@ pub struct ArgEntry {
     pub size: Vec<Expr>,
     /// Validator function names from `{mustBePositive, mustBeInteger}`.
     pub validators: Vec<String>,
+    /// True in an `arguments (Repeating)` block.
+    pub repeating: bool,
 }
 
 /// Parsed `arguments` block (positional parameters; name-value structs are

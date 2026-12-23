@@ -272,7 +272,8 @@ impl<'a> Parser<'a> {
                 _ => Some(self.parse_simple_statement()),
             },
             TokenKind::Ident(ref name)
-                if name == "arguments" && matches!(self.peek_kind(1), TokenKind::Newline) =>
+                if name == "arguments"
+                    && matches!(self.peek_kind(1), TokenKind::Newline | TokenKind::LParen) =>
             {
                 Some(self.parse_arguments_block())
             }
@@ -781,6 +782,21 @@ impl<'a> Parser<'a> {
     fn parse_arguments_block(&mut self) -> Stmt {
         let start = self.cur().span.start;
         let open = self.bump().span; // the `arguments` identifier
+        // Optional `arguments (Repeating)` header.
+        let mut repeating = false;
+        if matches!(self.cur().kind, TokenKind::LParen) {
+            self.bump();
+            let mut depth = 1;
+            while !self.at_eof() && depth > 0 {
+                match self.cur_kind() {
+                    TokenKind::LParen => depth += 1,
+                    TokenKind::RParen => depth -= 1,
+                    TokenKind::Ident(text) if text == "Repeating" => repeating = true,
+                    _ => {}
+                }
+                self.bump();
+            }
+        }
         let mut entries: Vec<ArgEntry> = Vec::new();
         // Skip the rest of the opening line.
         self.skip_seps();
@@ -907,6 +923,7 @@ impl<'a> Parser<'a> {
                 field: field_name,
                 size,
                 validators,
+                repeating,
             });
             // Entry must end at a newline / semicolon / comma.
             if matches!(
