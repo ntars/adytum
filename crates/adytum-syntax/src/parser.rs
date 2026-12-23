@@ -1236,7 +1236,7 @@ impl<'a> Parser<'a> {
         }
         let span = Span::new(start, self.prev_end());
         Stmt::new(
-            StmtKind::Classdef(ClassDef {
+            StmtKind::Classdef(Box::new(ClassDef {
                 name,
                 properties,
                 methods,
@@ -1253,7 +1253,7 @@ impl<'a> Parser<'a> {
                 set_private_properties,
                 get_protected_properties,
                 set_protected_properties,
-            }),
+            })),
             span,
         )
     }

@@ -116,7 +116,7 @@ pub enum StmtKind {
     /// `arguments` block: positional parameter defaults and class checks.
     ArgumentsBlock(ArgumentsBlock),
     /// `classdef` block (value class subset, M6).
-    Classdef(ClassDef),
+    Classdef(Box<ClassDef>),
 }
 
 /// One property declaration in a classdef `properties` block.
@@ -154,10 +154,13 @@ pub struct ClassDef {
     /// Property names declared in `properties (Constant)` blocks.
     pub constant_properties: Vec<String>,
     /// Properties with `GetAccess = private` / `SetAccess = private`.
+    /// Properties with `GetAccess = private`.
     pub get_private_properties: Vec<String>,
+    /// Properties with `SetAccess = private`.
     pub set_private_properties: Vec<String>,
-    /// Properties with `GetAccess = protected` / `SetAccess = protected`.
+    /// Properties with `GetAccess = protected`.
     pub get_protected_properties: Vec<String>,
+    /// Properties with `SetAccess = protected`.
     pub set_protected_properties: Vec<String>,
     /// Optional superclass name (single inheritance).
     pub superclass: Option<String>,
