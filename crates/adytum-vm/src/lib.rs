@@ -4683,19 +4683,68 @@ fn multiply(a: &Value, b: &Value) -> Result<Value, AdytumError> {
         let a_re: Vec<f64> = va.iter().map(|z| z.re).collect();
         let b_re: Vec<f64> = vb.iter().map(|z| z.re).collect();
         let mut c = vec![0.0f64; m * n];
-        for j in 0..n {
-            let b_col = &b_re[j * k..(j + 1) * k];
-            let c_col = &mut c[j * m..(j + 1) * m];
-            for p in 0..k {
-                let b_pj = b_col[p];
-                if b_pj == 0.0 {
-                    continue;
+        // Column-wise ikj kernel; each column is independent so the result is
+        // bit-identical whether or not columns are split across threads.
+        let mul_cols = |cols: &mut [f64], j_start: usize, cols_count: usize| {
+            // Block columns so each A column is loaded once per block and
+            // reused across several C columns resident in L2.
+            const BC: usize = 64;
+            let mut jb = 0;
+            while jb < cols_count {
+                let jend = (jb + BC).min(cols_count);
+                for p in 0..k {
+                    let a_col = &a_re[p * m..(p + 1) * m];
+                    for jj in jb..jend {
+                        let b_pj = b_re[(j_start + jj) * k + p];
+                        if b_pj == 0.0 {
+                            continue;
+                        }
+                        let c_col = &mut cols[jj * m..(jj + 1) * m];
+                        // 4-lane chunks let LLVM emit vector FMA for the
+                        // common f64 kernel; the tail handles the remainder.
+                        let cv_chunks = c_col.chunks_exact_mut(4);
+                        let av_chunks = a_col.chunks_exact(4);
+                        for (cv, av) in cv_chunks.zip(av_chunks) {
+                            cv[0] += av[0] * b_pj;
+                            cv[1] += av[1] * b_pj;
+                            cv[2] += av[2] * b_pj;
+                            cv[3] += av[3] * b_pj;
+                        }
+                        let done = (m / 4) * 4;
+                        for i in done..m {
+                            c_col[i] += a_col[i] * b_pj;
+                        }
+                    }
                 }
-                let a_col = &a_re[p * m..(p + 1) * m];
-                for i in 0..m {
-                    c_col[i] += a_col[i] * b_pj;
-                }
+                jb = jend;
             }
+        };
+        let work = m.saturating_mul(k).saturating_mul(n);
+        #[cfg(not(target_arch = "wasm32"))]
+        let threads = if work >= 4_000_000 {
+            std::thread::available_parallelism()
+                .map(|n| n.get())
+                .unwrap_or(1)
+                .min(n.max(1))
+        } else {
+            1
+        };
+        #[cfg(target_arch = "wasm32")]
+        let threads = 1;
+        if threads > 1 {
+            let block = n.div_ceil(threads);
+            std::thread::scope(|scope| {
+                let mut j0 = 0usize;
+                for chunk in c.chunks_mut(m * block) {
+                    let cols = chunk.len() / m;
+                    let start = j0;
+                    j0 += cols;
+                    let kernel = &mul_cols;
+                    scope.spawn(move || kernel(chunk, start, cols));
+                }
+            });
+        } else {
+            mul_cols(&mut c, 0, n);
         }
         return Ok(Value::Double(NumericArray::from_column_major(
             Dims::matrix(m, n),
