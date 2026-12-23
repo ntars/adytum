@@ -184,7 +184,24 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Bench smoke: `vm.eval_stub_m2` replaced by `vm.eval_sum` executing
   `x = 0; for k = 1:10; x = x + k; end; x` → 55.
 
-## Pre-release summary (1.0.0-alpha.1 → next)
+## [1.0.0-rc.1] - 2026-12-23
+
+### First release candidate
+
+- Full Track T: 8 suites (core/builtins/linalg/program/sparse/lang/toolbox/io),
+  310 oracle cases matched against GNU Octave 11.3.0.
+- Syntax: arguments (positional, name-value, Repeating, validators, dynamic
+  sizes), classdef (value/handle, inheritance, access modifiers, events,
+  subsref/subsasgn, overloads), nested functions with shared workspaces,
+  Octave default parameters.
+- Data: `.mat` v5/v6/v7/v7.3 (big-endian read, sparse, string/table roundtrip),
+  `.mlx` read/write/run, C ABI (shared + static, wasm-bindgen REPL).
+- JIT: straight-line scalar + branches/while loops, 120 generated consistency
+  programs; IR constant folding and dead-code elimination.
+- Verification: `make ci` (fmt/clippy/deny/test/bench/capi/wasm/oracle),
+  headless Chromium WASM smoke, MAT/MLX fuzz targets, external corpus sampling.
+
+## Pre-release summary (1.0.0-alpha.1 → 1.0.0-rc.1)
 
 ### What Adytum is
 

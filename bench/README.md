@@ -25,7 +25,7 @@ cargo run -q -p adytum-cli -- bench --suite smoke --json
 ### 2026-12-19 — M0 skeleton
 
 - Host: macOS (aarch64), 18 logical CPUs
-- Tool: `adytum 1.0.0-alpha.1`
+- Tool: `adytum 1.0.0-rc.1`
 - Command: `adytum bench --suite smoke --json`
 
 | Metric | Value |

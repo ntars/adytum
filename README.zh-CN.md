@@ -8,7 +8,7 @@
 
 [English](./README.md) | **简体中文**
 
-状态：`1.0.0-alpha.1`（M0–M6：解析器、字节码 VM、内置库、线性代数、Cranelift JIT、Track T 对拍、`.mat`/`.mlx`、C ABI、WASM REPL） · 维护：活跃 · 许可：MIT
+状态：`1.0.0-rc.1`（M0–M6：解析器、字节码 VM、内置库、线性代数、Cranelift JIT、Track T 对拍、`.mat`/`.mlx`、C ABI、WASM REPL） · 维护：活跃 · 许可：MIT
 
 ---
 
@@ -81,7 +81,7 @@ cargo build --release --locked
 ./target/release/adytum --version
 ```
 
-预期输出：`adytum 1.0.0-alpha.1`。升级：`git pull && cargo build --release --locked`；卸载：`cargo clean` 并删除克隆目录。当前不提供容器镜像或包管理器发布。
+预期输出：`adytum 1.0.0-rc.1`。升级：`git pull && cargo build --release --locked`；卸载：`cargo clean` 并删除克隆目录。当前不提供容器镜像或包管理器发布。
 
 ## 8. 快速开始
 
@@ -145,7 +145,7 @@ CHANGELOG.md       面向使用者的变更记录
 
 ## 15. 已知问题与限制
 
-- 当前状态为 **1.0.0-alpha.1（M0 骨架）**：求值（`run`/`eval`/`repl`）与 Track T oracle 套件尚未实现。
+- 当前状态为 **1.0.0-rc.1**：求值（`run`/`eval`/`repl`）、Track T oracle 套件、`.mat`/`.mlx`、C ABI 与 WASM REPL 均已实现。
 - 语法支持范围以 `CHANGELOG.md` 记录为准；未覆盖语法返回 `A1xx`/`A2xx` 诊断或以退出码 `1` 结束。
 - 除 `docs/compat.md` 列出的用例外，不声称与 MATLAB 或 Octave 兼容。
 

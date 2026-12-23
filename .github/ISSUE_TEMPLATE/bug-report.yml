@@ -13,7 +13,7 @@ body:
     attributes:
       label: Adytum version
       description: Output of `adytum --version`
-      placeholder: "adytum 1.0.0-alpha.1"
+      placeholder: "adytum 1.0.0-rc.1"
     validations:
       required: true
   - type: input
