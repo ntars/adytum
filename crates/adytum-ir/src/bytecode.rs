@@ -330,6 +330,7 @@ pub struct ClassInfo {
     pub events: Vec<String>,
     /// `Access = protected` properties and methods.
     pub protected_properties: Vec<String>,
+    /// Protected method names.
     pub protected_methods: Vec<String>,
     /// `Constant` properties.
     pub constant_properties: Vec<String>,
