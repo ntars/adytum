@@ -2884,6 +2884,24 @@
       "origin": "self-authored"
     },
     {
+      "path": "cases/io/16_default_save.m",
+      "suite": "io",
+      "topic": "default_save",
+      "expect": "ok",
+      "sha256": "ef8076512c89208e76b413ea90b3f4ca87238dbbffcb8d43e19afc89e9d62e7a",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/17_large_array.m",
+      "suite": "io",
+      "topic": "large_array",
+      "expect": "ok",
+      "sha256": "2b9709ce81e58c1eaa619468441ca5618fc7c87f1f46b8a6ad92e28b969b20b7",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
       "path": "cases/table/01_construct_index.m",
       "suite": "table",
       "topic": "construct_index",

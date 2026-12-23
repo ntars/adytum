@@ -194,7 +194,9 @@ GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
   write `-v7.3`, so this path is verified by round-trip tests rather than the
   Track T oracle. Big-endian MAT files are read (endian-aware Reader, tested with a hand-built big-endian fixture).
 - `save(file, names...)` writes selected variables (bare `save(file)` writes
-  all workspace variables); `load(file)` assigns into the workspace and, when
+  all workspace variables); the default format is compressed MAT v7
+  (`miCOMPRESSED`, matching MATLAB R2020a+), `-v6`/`-v5` write the
+  uncompressed Level 5 layout, `-v7.3` writes HDF5, `-ascii` writes text; `load(file)` assigns into the workspace and, when
   assigned (`s = load(file)`), also returns the struct of variables — unlike
   MATLAB, Adytum assigns the variables in that form too.
 - VM: a dotted name whose root is a workspace variable (`s.b`, `s.b(2)`)

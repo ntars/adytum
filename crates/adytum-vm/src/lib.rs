@@ -3235,6 +3235,7 @@ impl Vm {
                 let mut v73 = false;
                 let mut ascii = false;
                 let mut v7 = false;
+                let mut uncompressed = false;
                 let mut file: Option<String> = None;
                 for arg in args.iter() {
                     let text = char_value_text(arg);
@@ -3242,7 +3243,8 @@ impl Vm {
                         "-v7.3" => v73 = true,
                         "-ascii" => ascii = true,
                         "-v7" => v7 = true,
-                        "-v6" | "-v5" | "-mat" => {}
+                        "-v6" | "-v5" => uncompressed = true,
+                        "-mat" => {}
                         _ => {
                             if file.is_none() {
                                 file = Some(text);
@@ -3255,6 +3257,7 @@ impl Vm {
                 let file =
                     file.ok_or_else(|| rt_error("Adytum:InvalidCall", "save needs a file name"))?;
                 let path = std::path::PathBuf::from(&file);
+                let default_compressed = !uncompressed;
                 let mut vars: Vec<(String, Value)> = Vec::new();
                 if names.is_empty() {
                     for (k, v) in frame.locals.iter() {
@@ -3333,7 +3336,9 @@ impl Vm {
                     })?;
                 } else if v73 {
                     adytum_mat73::write_mat73(&path, &vars)?;
-                } else if v7 {
+                } else if v7 || default_compressed {
+                    // MATLAB R2020a+ default is compressed MAT v7 (miCOMPRESSED);
+                    // -v6/-v5 write the uncompressed Level 5 layout.
                     adytum_mat::write_mat_compressed(&path, &vars)?;
                 } else {
                     adytum_mat::write_mat(&path, &vars)?;
@@ -6873,6 +6878,19 @@ mod tests {
         let v = eval_capture(source, "dep_test", "result").unwrap();
         match &v {
             Value::Double(a) => assert_eq!(a.data(), &[6.0, 2.5]),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn load_variable_selection_missing_and_overwrite() {
+        let path = "/tmp/adytum_load_test.mat";
+        let source = format!(
+            "A = 1; B = 2;\nsave('-v6', '{path}', 'A', 'B');\nclear A B\nload('{path}', 'B');\nhas_a = exist('A');\nhas_b = exist('B');\nA = 99;\nload('{path}');\noverwritten = A;\ntry\n  load('{path}', 'missing_var');\n  missing_err = 0;\ncatch E\n  missing_err = strcmp(E.identifier, 'Adytum:UndefinedVariable');\nend\nresult = [has_a, has_b, overwritten, missing_err];\n"
+        );
+        let v = eval_capture(&source, "load_sel", "result").unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[0.0, 1.0, 1.0, 1.0]),
             other => panic!("unexpected {other:?}"),
         }
     }
