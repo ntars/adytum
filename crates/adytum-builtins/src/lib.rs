@@ -6,8 +6,8 @@
 //! unavailable until their milestone lands.
 
 use adytum_core::{
-    CharArray, Complex, Dims, IntKind, LogicalArray, NumericArray, Promoted, SingleArray,
-    StructArray, Value, promote_binary, rt_error,
+    CellArray, CharArray, Complex, ComplexArray, Dims, IntArray, IntKind, LogicalArray,
+    NumericArray, Promoted, SingleArray, StructArray, Value, promote_binary, rt_error,
 };
 
 pub mod display;
@@ -958,8 +958,69 @@ fn reshape(args: &[Value]) -> Result<Value, AdytumError> {
             ),
         ));
     }
-    let (_, data) = real_vec(value)?;
-    Ok(Value::Double(NumericArray::from_column_major(dims, data)))
+    match value {
+        Value::Double(a) => Ok(Value::Double(NumericArray::from_column_major(
+            dims,
+            a.data().to_vec(),
+        ))),
+        Value::Complex(a) => Ok(Value::Complex(ComplexArray::from_column_major(
+            dims,
+            a.data().to_vec(),
+        ))),
+        Value::Single(a) => Ok(Value::Single(SingleArray::from_column_major(
+            dims,
+            a.data().to_vec(),
+        ))),
+        Value::Int(a) => Ok(Value::Int(IntArray::from_column_major_saturating(
+            a.kind(),
+            dims,
+            a.data().to_vec(),
+        ))),
+        Value::Logical(a) => Ok(Value::Logical(LogicalArray::from_column_major(
+            dims,
+            a.data().to_vec(),
+        ))),
+        Value::Char(a) => Ok(Value::Char(CharArray::from_column_major(
+            dims,
+            a.data().to_vec(),
+        ))),
+        Value::String(a) => Ok(Value::String(adytum_core::StringArray::from_column_major(
+            dims,
+            a.data().to_vec(),
+        ))),
+        Value::Cell(a) => Ok(Value::Cell(CellArray::from_column_major(
+            dims,
+            a.data().to_vec(),
+        ))),
+        Value::Struct(a) => {
+            // Element reordering keeps the per-element field block.
+            let nf = a.nfields();
+            let data = a.data().to_vec();
+            let numel = dims.numel();
+            if numel % nf != 0 {
+                return Err(rt_error(
+                    "Adytum:ReshapeError",
+                    "struct element count is incompatible with its fields",
+                ));
+            }
+            let ne = data.len() / nf;
+            let mut out = Vec::with_capacity(data.len());
+            for e in 0..ne {
+                for f in 0..nf {
+                    out.push(data[e * nf + f].clone());
+                }
+            }
+            Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+                dims,
+                a.fields().to_vec(),
+                out,
+            )))
+        }
+        other => Err(rt_error(
+            "Adytum:ReshapeError",
+            format!("reshape is not supported for {}", other.class_name()),
+        )),
+    }
 }
 
 fn repmat(args: &[Value]) -> Result<Value, AdytumError> {

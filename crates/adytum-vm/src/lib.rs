@@ -267,6 +267,7 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "uminus",
     "uplus",
     "varfun",
+    "ver",
     "version",
     "warning",
     "which",
@@ -444,6 +445,12 @@ impl Vm {
         let mut frame = Frame::new(func);
         frame.name = func.name.clone();
         frame.provided = args_len;
+        // Persistent variables start as `[]` (MATLAB semantics).
+        for p in &func.persistents {
+            self.persistents
+                .entry((func.name.clone(), p.clone()))
+                .or_insert_with(Value::empty_double);
+        }
         // Copy-in: pre-populate nested frame with parent locals
         let parent_keys: Vec<String> = parent_locals.keys().cloned().collect();
         for (k, v) in parent_locals.iter() {
@@ -1189,6 +1196,12 @@ impl Vm {
         let mut frame = Frame::new(func);
         frame.name = func.name.clone();
         frame.provided = args_len;
+        // Persistent variables start as `[]` (MATLAB semantics).
+        for p in &func.persistents {
+            self.persistents
+                .entry((func.name.clone(), p.clone()))
+                .or_insert_with(Value::empty_double);
+        }
         for (name, value) in captured {
             frame.locals.insert(name, value);
         }
@@ -2982,6 +2995,30 @@ impl Vm {
                 let text = adytum_builtins::display::format_value(&value, self.format);
                 self.output.push_str(&format!("{text}\n\n"));
                 Ok(Some(Vec::new()))
+            }
+            "ver" => {
+                // Minimal `ver`: 1x1 struct with Name/Version/Release/Date.
+                let name = args
+                    .first()
+                    .map(char_value_text)
+                    .unwrap_or_else(|| "Adytum".to_string());
+                let version = env!("CARGO_PKG_VERSION").to_string();
+                let st = Value::Struct(adytum_core::StructArray::from_column_major(
+                    Dims::scalar(),
+                    vec![
+                        "Name".into(),
+                        "Version".into(),
+                        "Release".into(),
+                        "Date".into(),
+                    ],
+                    vec![
+                        Value::Char(CharArray::row(&name)),
+                        Value::Char(CharArray::row(&version)),
+                        Value::Char(CharArray::row("")),
+                        Value::Char(CharArray::row("")),
+                    ],
+                ));
+                Ok(Some(vec![st]))
             }
             "version" => Ok(Some(vec![Value::Char(CharArray::row(env!(
                 "CARGO_PKG_VERSION"
@@ -5482,11 +5519,21 @@ fn index_write(
             "cannot index-assign into a function handle",
         ));
     }
-    // Convert Cell targets? Not supported for bracket assignment.
-    if matches!(target, Value::Cell(_)) {
+    // `c(rows, cols) = otherCell` assigns cell elements (parenthesis
+    // indexing), unlike brace assignment which stores raw values.
+    if let Value::Cell(cell) = &target {
+        if let Value::Cell(rhs) = &value {
+            return cell_paren_assign(cell.clone(), args, rhs);
+        }
+        if value.numel() == 0 {
+            return cell_delete(cell.clone(), args);
+        }
         return Err(rt_error(
             "Adytum:CellIndex",
-            "use brace assignment for cell arrays",
+            format!(
+                "conversion to cell from {} is not possible",
+                value.class_name()
+            ),
         ));
     }
     let Some((dims, mut data, _is_complex)) = to_f64_data(&target) else {
@@ -5727,6 +5774,173 @@ fn delete_linear(
     Ok(Value::Double(NumericArray::from_column_major(
         new_dims, remaining,
     )))
+}
+
+/// Parenthesis assignment on a cell array: `c(1, :) = {'a', 'b'}`.
+fn cell_paren_assign(
+    cell: CellArray,
+    args: &[Value],
+    rhs: &CellArray,
+) -> Result<Value, AdytumError> {
+    let dims = cell.dims().clone();
+    let rows = dims.rows();
+    let cols = dims.cols();
+    let n = dims.numel();
+    let src = rhs.data();
+    let mut data = cell.data().to_vec();
+    match args.len() {
+        1 => {
+            let plan = parse_index_arg(&args[0], n, true)?;
+            let positions = match plan {
+                IdxArg::All => (1..=n).collect::<Vec<_>>(),
+                IdxArg::Positions(p) => p,
+            };
+            if src.len() != 1 && src.len() != positions.len() {
+                return Err(rt_error(
+                    "Adytum:DimensionsMismatch",
+                    format!(
+                        "cell assignment: {} elements into {} positions",
+                        src.len(),
+                        positions.len()
+                    ),
+                ));
+            }
+            let max_pos = positions.iter().copied().max().unwrap_or(n);
+            let new_dims = if max_pos > n {
+                if rows == 1 || !(cols == 1) {
+                    Dims::matrix(1, max_pos)
+                } else {
+                    Dims::matrix(max_pos, 1)
+                }
+            } else {
+                dims.clone()
+            };
+            while data.len() < new_dims.numel() {
+                data.push(Value::empty_double());
+            }
+            for (k, &p) in positions.iter().enumerate() {
+                let v = if src.len() == 1 { 0 } else { k };
+                data[p - 1] = src[v].clone();
+            }
+            Ok(Value::Cell(CellArray::from_column_major(new_dims, data)))
+        }
+        2 => {
+            let ii = match parse_index_arg(&args[0], rows, false)? {
+                IdxArg::All => (1..=rows).collect::<Vec<_>>(),
+                IdxArg::Positions(p) => p,
+            };
+            let jj = match parse_index_arg(&args[1], cols, false)? {
+                IdxArg::All => (1..=cols).collect::<Vec<_>>(),
+                IdxArg::Positions(p) => p,
+            };
+            let count = ii.len() * jj.len();
+            if src.len() != 1 && src.len() != count {
+                return Err(rt_error(
+                    "Adytum:DimensionsMismatch",
+                    format!(
+                        "cell assignment: {} elements into {count} positions",
+                        src.len()
+                    ),
+                ));
+            }
+            let new_rows = rows.max(ii.iter().copied().max().unwrap_or(0));
+            let new_cols = cols.max(jj.iter().copied().max().unwrap_or(0));
+            if new_rows != rows || new_cols != cols {
+                let mut grown = vec![Value::empty_double(); new_rows * new_cols];
+                for r in 0..rows {
+                    for c in 0..cols {
+                        grown[r + c * new_rows] = data[r + c * rows].clone();
+                    }
+                }
+                data = grown;
+            }
+            let mut k = 0;
+            for &c in &jj {
+                for &r in &ii {
+                    let v = if src.len() == 1 { 0 } else { k };
+                    data[(r - 1) + (c - 1) * new_rows] = src[v].clone();
+                    k += 1;
+                }
+            }
+            Ok(Value::Cell(CellArray::from_column_major(
+                Dims::matrix(new_rows, new_cols),
+                data,
+            )))
+        }
+        _ => Err(rt_error(
+            "Adytum:InvalidIndex",
+            "too many index arguments for cell assignment",
+        )),
+    }
+}
+
+/// Deletion assignment on a cell array: `c(2) = []` or `c(:, 2) = []`.
+fn cell_delete(cell: CellArray, args: &[Value]) -> Result<Value, AdytumError> {
+    let dims = cell.dims().clone();
+    let rows = dims.rows();
+    let cols = dims.cols();
+    let n = dims.numel();
+    let data = cell.data();
+    if args.len() == 1 {
+        let plan = parse_index_arg(&args[0], n, true)?;
+        let positions = match plan {
+            IdxArg::All => (1..=n).collect::<Vec<_>>(),
+            IdxArg::Positions(p) => p,
+        };
+        let kept: Vec<Value> = (0..n)
+            .filter(|i| !positions.contains(&(i + 1)))
+            .map(|i| data[i].clone())
+            .collect();
+        let new_dims = if rows == 1 {
+            Dims::matrix(1, kept.len())
+        } else if cols == 1 {
+            Dims::matrix(kept.len(), 1)
+        } else {
+            Dims::matrix(1, kept.len())
+        };
+        return Ok(Value::Cell(CellArray::from_column_major(new_dims, kept)));
+    }
+    if args.len() == 2 {
+        // Only whole-row/whole-column deletion is supported here.
+        if matches!(args[0], Value::Colon) {
+            let jj = match parse_index_arg(&args[1], cols, false)? {
+                IdxArg::All => (1..=cols).collect::<Vec<_>>(),
+                IdxArg::Positions(p) => p,
+            };
+            let kept_cols: Vec<usize> = (1..=cols).filter(|j| !jj.contains(j)).collect();
+            let mut out = Vec::with_capacity(rows * kept_cols.len());
+            for c in &kept_cols {
+                for r in 0..rows {
+                    out.push(data[r + (c - 1) * rows].clone());
+                }
+            }
+            return Ok(Value::Cell(CellArray::from_column_major(
+                Dims::matrix(rows, kept_cols.len()),
+                out,
+            )));
+        }
+        if matches!(args[1], Value::Colon) {
+            let ii = match parse_index_arg(&args[0], rows, false)? {
+                IdxArg::All => (1..=rows).collect::<Vec<_>>(),
+                IdxArg::Positions(p) => p,
+            };
+            let kept_rows: Vec<usize> = (1..=rows).filter(|r| !ii.contains(r)).collect();
+            let mut out = Vec::with_capacity(kept_rows.len() * cols);
+            for c in 0..cols {
+                for r in &kept_rows {
+                    out.push(data[(r - 1) + c * rows].clone());
+                }
+            }
+            return Ok(Value::Cell(CellArray::from_column_major(
+                Dims::matrix(kept_rows.len(), cols),
+                out,
+            )));
+        }
+    }
+    Err(rt_error(
+        "Adytum:Unsupported",
+        "cell deletion supports linear indices or whole rows/columns",
+    ))
 }
 
 fn cell_assign(target: Value, args: &[Value], value: Value) -> Result<Value, AdytumError> {
@@ -6891,6 +7105,23 @@ mod tests {
         let v = eval_capture(&source, "load_sel", "result").unwrap();
         match &v {
             Value::Double(a) => assert_eq!(a.data(), &[0.0, 1.0, 1.0, 1.0]),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn cell_paren_assign_reshape_and_persistent_empty() {
+        let source = "nw = cell(2, 3);\nc = {'a', 'b', 'c'};\nnw(1, :) = reshape(c, 1, 3);\nd = nw{1, 2};\ne = nw(2, 3);\nv = ver('MATLAB');\nresult = [strcmp(d, 'b'), isempty(e{1}), strcmp(v.Version, version())];\n";
+        let v = eval_capture(source, "cell_paren", "result").unwrap();
+        match &v {
+            Value::Logical(a) => assert_eq!(a.data(), &[true, true, true]),
+            other => panic!("unexpected {other:?}"),
+        }
+        // Persistent variable starts as [] instead of undefined.
+        let persistent = "x = counter();\ny = counter();\nresult = [x, y];\nfunction n = counter()\n  persistent c\n  if isempty(c)\n    c = 0;\n  end\n  c = c + 1;\n  n = c;\nend\n";
+        let v = eval_capture(persistent, "persist_init", "result").unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[1.0, 2.0]),
             other => panic!("unexpected {other:?}"),
         }
     }

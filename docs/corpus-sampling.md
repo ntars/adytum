@@ -38,3 +38,10 @@ the execution oracle; this sampling is a parse-compatibility indicator only.
 was parsed unmodified with `adytum parse --json`: **65/65 = 100%** after
 fixing dotted keyword fields (`s.function`) and catch-less `try ... end`
 (Octave syntax). No third-party sources are stored in this repository.
+
+
+Execution sample (same BSD-2 matlab2tikz copy, temp dir only):
+`m2tstrjoin({'a','b','c'}, '-')` -> `a-b-c` and `m2tstrjoin({'x'})` -> `x`,
+identical to Octave. Along the way these gaps were fixed: persistent variables
+start as `[]`, cell parenthesis assignment (`c(1,:) = {...}`) and deletion,
+`reshape` for cell/struct/char/string/logical arrays, and a minimal `ver`.
