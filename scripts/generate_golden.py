@@ -28,9 +28,10 @@ def main() -> int:
     failures = 0
     for case in files:
         out = golden_dir / f"{case.stem}.json"
+        rel_case = case.relative_to(ROOT).as_posix()
         code = (
             "addpath('%s'); oracle_case('%s', '%s');"
-            % (ROOT / "scripts", case, out)
+            % (ROOT / "scripts", rel_case, out)
         )
         proc = subprocess.run(
             ["octave", "--no-gui", "--quiet", "--eval", code],

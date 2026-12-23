@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/builtins/67_isequal.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"logical","size":[1,2],"value":{"kind":"logical","bits":[1,0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/builtins/67_isequal.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"logical","size":[1,2],"value":{"kind":"logical","bits":[1,0]}}

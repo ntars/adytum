@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/core/57_transpose_char.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"char","size":[3,1],"value":{"kind":"char","units":[97,98,99]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/core/57_transpose_char.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"char","size":[3,1],"value":{"kind":"char","units":[97,98,99]}}

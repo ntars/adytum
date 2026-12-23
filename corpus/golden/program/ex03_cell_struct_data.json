@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/program/ex03_cell_struct_data.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,2],"value":{"kind":"numeric","re":[15,3],"im":[0,0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/program/ex03_cell_struct_data.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,2],"value":{"kind":"numeric","re":[15,3],"im":[0,0]}}

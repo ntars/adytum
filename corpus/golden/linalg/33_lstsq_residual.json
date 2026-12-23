@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"/Users/ntars/Documents/Github/adytum/corpus/cases/linalg/33_lstsq_residual.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,1],"value":{"kind":"numeric","re":[0.40824829046386298],"im":[0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/linalg/33_lstsq_residual.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,1],"value":{"kind":"numeric","re":[0.40824829046386298],"im":[0]}}
