@@ -22,3 +22,12 @@
 
 Track T (Octave golden) suites: `core` (89), `builtins` (72), `linalg` (41),
 `program` (6), `sparse` (12), `lang` (29), `toolbox` (18), `io` (10).
+
+## Golden gate
+
+`python3 scripts/golden_gate.py` (CI job `oracle`, before the suites) checks
+that every corpus case has a golden and vice versa, that each golden's
+`oracle` matches `corpus/oracle.json` (GNU Octave 11.3.0), that `case` paths
+are repo-relative (`corpus/cases/...`), and that goldens match git HEAD.
+Regenerating goldens (`scripts/generate_golden.py`) must be a separate
+commit; pass `--allow-diff` only for local inspection.
