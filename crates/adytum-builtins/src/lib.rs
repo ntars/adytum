@@ -1324,6 +1324,23 @@ fn find(args: &[Value]) -> Result<Value, AdytumError> {
             idx.push((i + 1) as f64);
         }
     }
+    // find(X, k [, 'first'|'last']): limit to k results from either end.
+    if let Some(k) = args.get(1).and_then(Value::as_f64) {
+        let k = k.max(0.0) as usize;
+        let direction = args
+            .get(2)
+            .map(|v| match v {
+                Value::Char(a) => a.as_string(),
+                _ => String::new(),
+            })
+            .unwrap_or_else(|| "first".to_string());
+        if direction == "last" {
+            let skip = idx.len().saturating_sub(k);
+            idx.drain(..skip);
+        } else {
+            idx.truncate(k);
+        }
+    }
     let n = idx.len();
     if dims.rows() == 1 {
         return Ok(Value::Double(NumericArray::from_column_major(

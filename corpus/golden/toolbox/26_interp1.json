@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox/26_interp1.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,2],"value":{"kind":"numeric","re":[15,25],"im":[0,0]}}

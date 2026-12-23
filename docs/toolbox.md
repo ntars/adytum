@@ -22,6 +22,11 @@ override any function with `addpath` or their own file earlier on the path.
 | `fminbnd` | golden-section minimisation | toolbox/21 |
 | `fsolve` | secant root finder | unit test only |
 | `norminv` | inverse normal CDF (bisection) | unit test only |
+| `trapz` `cumtrapz` | trapezoidal integration | toolbox/22-23 |
+| `polyval` `polyder` `polyint` | polynomial eval/derivative/integral | toolbox/24 |
+| `gradient` | central-difference gradient | toolbox/25 |
+| `interp1` | piecewise-linear interpolation | toolbox/26 |
+| `find(x, k, 'first'/'last')` | builtin count/direction (toolbox/27) | toolbox/27 |
 
 Notes:
 - `mean`, `median`, `std`, `var`, `diff`, `cumprod`, `factorial` are Rust

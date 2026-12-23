@@ -2695,6 +2695,60 @@
       "origin": "self-authored"
     },
     {
+      "path": "cases/toolbox/22_trapz.m",
+      "suite": "toolbox",
+      "topic": "trapz",
+      "expect": "ok",
+      "sha256": "3b5796325caee54f1d569936d8eaf79e4347df1353ea239d778e370d781a8045",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/23_cumtrapz.m",
+      "suite": "toolbox",
+      "topic": "cumtrapz",
+      "expect": "ok",
+      "sha256": "6551ee1b1558ac0e190a4bc11f1246e246bebcda9e26cb28fd9ecad9dcd545c5",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/24_polyval_der_int.m",
+      "suite": "toolbox",
+      "topic": "polyval_der_int",
+      "expect": "ok",
+      "sha256": "5467f0d48bd341561a2413d98af272d6b50b44b85876348c1ecabbb54ebb97c8",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/25_gradient.m",
+      "suite": "toolbox",
+      "topic": "gradient",
+      "expect": "ok",
+      "sha256": "a1446512f99de3e690295115a76caed48c81c7a930fda9ec14df8282676bd6d4",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/26_interp1.m",
+      "suite": "toolbox",
+      "topic": "interp1",
+      "expect": "ok",
+      "sha256": "b06c5e3f1039545a72e6a6a1eab35cfd618154b7f29adcb0034742a77e294c13",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/27_find_k.m",
+      "suite": "toolbox",
+      "topic": "find_k",
+      "expect": "ok",
+      "sha256": "3a47b203ec772027629edc3bfbd669501e0574548d33d312ed6f66b7d5e2f3dd",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
       "path": "cases/io/01_save_load_v6.m",
       "suite": "io",
       "topic": "save_load_v6",

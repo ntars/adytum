@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox/22_trapz.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,2],"value":{"kind":"numeric","re":[4,4],"im":[0,0]}}
