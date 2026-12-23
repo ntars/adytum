@@ -20,10 +20,31 @@ fn err(msg: impl Into<String>) -> AdytumError {
     rt_error("Adytum:Mat73", msg)
 }
 
-fn rows_cols(map: &Map<String, Json>) -> Option<(usize, usize, &Vec<Json>)> {
-    let rows = map.get("rows")?.as_u64()? as usize;
-    let cols = map.get("cols")?.as_u64()? as usize;
-    let data = map.get("data")?.as_array()?;
+fn scalar_from_matrix_or_number(node: &Json) -> Option<usize> {
+    if let Some(n) = node.as_u64() {
+        return Some(n as usize);
+    }
+    if let Json::Object(map) = node {
+        if let Some((r, c, data)) = rows_cols(map) {
+            if r == 1 && c == 1 && data.len() == 1 {
+                return data[0].as_u64().map(|n| n as usize);
+            }
+        }
+    }
+    None
+}
+
+/// Recognises our matrix encoding `{"rows": R, "cols": C, "data": ...}`.
+/// `data` may be a scalar number for 1x1 matrices (hdf5-pure collapses
+/// single-element arrays), or an array.
+fn rows_cols(map: &Map<String, Json>) -> Option<(usize, usize, Vec<Json>)> {
+    let rows = scalar_from_matrix_or_number(map.get("rows")?)?;
+    let cols = scalar_from_matrix_or_number(map.get("cols")?)?;
+    let data_node = map.get("data")?;
+    let data = match data_node {
+        Json::Array(items) => items.clone(),
+        scalar => vec![scalar.clone()],
+    };
     Some((rows, cols, data))
 }
 
@@ -167,10 +188,62 @@ fn matrix_json(dims: &Dims, column_major: Vec<Json>) -> Json {
     json!({"rows": rows, "cols": cols, "data": row_major})
 }
 
+/// HDF5 groups are stored alphabetically by hdf5-pure; embed the declared
+/// field order in a `__field_order__` metadata key so reads restore it.
+fn annotate_field_order(node: Json) -> Json {
+    match node {
+        Json::Object(map) => {
+            if rows_cols(&map).is_some() {
+                return Json::Object(map);
+            }
+            let order: Vec<Json> = map.keys().cloned().map(Json::String).collect();
+            let mut out = Map::new();
+            out.insert("__field_order__".to_string(), Json::Array(order));
+            for (k, v) in map {
+                out.insert(k, annotate_field_order(v));
+            }
+            Json::Object(out)
+        }
+        Json::Array(items) => Json::Array(items.into_iter().map(annotate_field_order).collect()),
+        other => other,
+    }
+}
+
+fn restore_field_order(node: Json) -> Json {
+    match node {
+        Json::Object(map) => {
+            let order: Option<Vec<String>> = map
+                .get("__field_order__")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect()
+                });
+            let mut out = Map::new();
+            if let Some(keys) = order {
+                for k in keys {
+                    if let Some(v) = map.get(&k) {
+                        out.insert(k, restore_field_order(v.clone()));
+                    }
+                }
+            } else {
+                for (k, v) in map {
+                    out.insert(k, restore_field_order(v));
+                }
+            }
+            Json::Object(out)
+        }
+        Json::Array(items) => Json::Array(items.into_iter().map(restore_field_order).collect()),
+        other => other,
+    }
+}
+
 /// Reads all variables of a MAT v7.3 file.
 pub fn read_mat73(path: &Path) -> Result<Vec<(String, Value)>, AdytumError> {
-    let root: Json = hdf5_pure::mat::from_file(path)
+    let raw: Json = hdf5_pure::mat::from_file(path)
         .map_err(|e| err(format!("cannot read {}: {e}", path.display())))?;
+    let root = restore_field_order(raw);
     let Json::Object(map) = root else {
         return Ok(vec![("ans".to_string(), json_to_value(&root)?)]);
     };
@@ -187,7 +260,7 @@ pub fn write_mat73(path: &Path, vars: &[(String, Value)]) -> Result<(), AdytumEr
     for (name, value) in vars {
         map.insert(name.clone(), value_to_json(value)?);
     }
-    hdf5_pure::mat::to_file(&Json::Object(map), path)
+    hdf5_pure::mat::to_file(&annotate_field_order(Json::Object(map)), path)
         .map_err(|e| err(format!("cannot write {}: {e}", path.display())))
 }
 
@@ -238,6 +311,30 @@ mod tests {
     }
 
     #[test]
+    fn v73_struct_field_order_preserved() {
+        let tmp = std::env::temp_dir().join("adytum_mat73_order.mat");
+        let st = Value::Struct(StructArray::from_column_major(
+            Dims::scalar(),
+            vec!["zeta".to_string(), "alpha".to_string(), "mid".to_string()],
+            vec![Value::scalar(1.0), Value::scalar(2.0), Value::scalar(3.0)],
+        ));
+        let vars = vec![("s".to_string(), st)];
+        write_mat73(&tmp, &vars).unwrap();
+        let loaded = read_mat73(&tmp).unwrap();
+        let s = loaded
+            .iter()
+            .find(|(n, _)| n == "s")
+            .map(|(_, v)| v)
+            .unwrap();
+        if let Value::Struct(st) = s {
+            assert_eq!(st.fields(), &["zeta", "alpha", "mid"]);
+        } else {
+            panic!("expected struct, got {}", s.class_name());
+        }
+        let _ = std::fs::remove_file(&tmp);
+    }
+
+    #[test]
     fn mat73_file_roundtrip() {
         let dir = std::env::temp_dir().join(format!("adytum_mat73_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
@@ -259,5 +356,112 @@ mod tests {
             "vars: {back:?}"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod v73_cross {
+    use super::*;
+    use adytum_core::arrays::{CellArray, CharArray, NumericArray};
+    use adytum_core::{Complex, Dims, StructArray, Value};
+
+    #[test]
+    fn comprehensive_roundtrip() {
+        // Covers every type the writer advertises, including nested struct and
+        // mixed cell, with non-trivial values (negative, fractional, complex).
+        let tmp = std::env::temp_dir().join("adytum_v73_cross.mat");
+        let inner = Value::Struct(StructArray::from_column_major(
+            Dims::scalar(),
+            vec!["z".to_string(), "w".to_string()],
+            vec![Value::scalar(-3.25), Value::Char(CharArray::row("inner"))],
+        ));
+        let outer = Value::Struct(StructArray::from_column_major(
+            Dims::scalar(),
+            vec!["inner".to_string(), "label".to_string(), "mat".to_string()],
+            vec![
+                inner,
+                Value::Char(CharArray::row("lbl")),
+                Value::Double(NumericArray::from_column_major(
+                    Dims::matrix(2, 2),
+                    vec![1.0, 2.0, 3.0, 4.0],
+                )),
+            ],
+        ));
+        let vars = vec![
+            ("scalar".to_string(), Value::scalar(42.0)),
+            ("neg".to_string(), Value::scalar(-1.5)),
+            (
+                "vec".to_string(),
+                Value::Double(NumericArray::from_column_major(
+                    Dims::matrix(1, 4),
+                    vec![1.0, 2.0, 3.0, 4.0],
+                )),
+            ),
+            (
+                "complex".to_string(),
+                Value::complex_scalar(Complex::new(1.5, -2.0)),
+            ),
+            ("char".to_string(), Value::Char(CharArray::row("adytum"))),
+            (
+                "cell".to_string(),
+                Value::Cell(CellArray::from_column_major(
+                    Dims::matrix(1, 3),
+                    vec![
+                        Value::scalar(1.0),
+                        Value::Char(CharArray::row("x")),
+                        Value::scalar(3.0),
+                    ],
+                )),
+            ),
+            ("st".to_string(), outer),
+        ];
+        write_mat73(&tmp, &vars).unwrap();
+        let loaded = read_mat73(&tmp).unwrap();
+        assert_eq!(loaded.len(), vars.len(), "variable count");
+        for (name, expected) in &vars {
+            let actual = loaded
+                .iter()
+                .find(|(n, _)| n == name)
+                .map(|(_, v)| v)
+                .unwrap();
+            assert_eq!(actual.class_name(), expected.class_name(), "{name} class"); // scalar -> 1x1 double
+            assert_eq!(actual.numel(), expected.numel(), "{name} numel");
+            match (actual, expected) {
+                (Value::Double(a), Value::Double(b)) => {
+                    assert_eq!(a.data(), b.data(), "{name} data")
+                }
+                (Value::Char(a), Value::Char(b)) => {
+                    assert_eq!(a.as_string(), b.as_string(), "{name} char")
+                }
+                (Value::Struct(a), Value::Struct(b)) => {
+                    assert_eq!(a.fields(), b.fields(), "{name} field order");
+                }
+                _ => {}
+            }
+        }
+        let _ = std::fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn v73_field_order_is_preserved_on_disk() {
+        let tmp = std::env::temp_dir().join("adytum_v73_order.mat");
+        let st = Value::Struct(StructArray::from_column_major(
+            Dims::scalar(),
+            vec!["zeta".to_string(), "alpha".to_string(), "mid".to_string()],
+            vec![Value::scalar(1.0), Value::scalar(2.0), Value::scalar(3.0)],
+        ));
+        write_mat73(&tmp, &[("s".to_string(), st)]).unwrap();
+        let loaded = read_mat73(&tmp).unwrap();
+        let s = loaded
+            .iter()
+            .find(|(n, _)| n == "s")
+            .map(|(_, v)| v)
+            .unwrap();
+        if let Value::Struct(st) = s {
+            assert_eq!(st.fields(), &["zeta", "alpha", "mid"]);
+        } else {
+            panic!("expected struct");
+        }
+        let _ = std::fs::remove_file(&tmp);
     }
 }
