@@ -202,6 +202,8 @@ pub struct FunctionDef {
     pub outputs: Vec<String>,
     /// Parameter names; `~` placeholders appear as `~`.
     pub params: Vec<String>,
+    /// Optional default-value expressions for parameters (Octave `f(x=1)`).
+    pub param_defaults: Vec<Option<Expr>>,
     /// Function body statements.
     pub body: Vec<Stmt>,
 }

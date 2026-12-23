@@ -648,6 +648,7 @@ impl<'a> Parser<'a> {
         }
 
         let mut params = Vec::new();
+        let mut param_defaults: Vec<Option<Expr>> = Vec::new();
         if matches!(self.cur().kind, TokenKind::LParen) {
             self.bump();
             self.paren_depth += 1;
@@ -661,9 +662,17 @@ impl<'a> Parser<'a> {
                     TokenKind::Ident(text) => {
                         params.push(text);
                         self.bump();
+                        // Octave default parameter value: `function f(x = 1)`.
+                        if self.at_op(Op::Assign) {
+                            self.bump();
+                            param_defaults.push(Some(self.parse_expr()));
+                        } else {
+                            param_defaults.push(None);
+                        }
                     }
                     TokenKind::Op(Op::Not) => {
                         params.push("~".into());
+                        param_defaults.push(None);
                         self.bump();
                     }
                     TokenKind::Comma => {
@@ -696,6 +705,7 @@ impl<'a> Parser<'a> {
                 name,
                 outputs,
                 params,
+                param_defaults,
                 body,
             }),
             span,

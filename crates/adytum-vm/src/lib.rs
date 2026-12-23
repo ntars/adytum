@@ -6659,6 +6659,13 @@ mod tests {
     }
 
     #[test]
+    fn octave_default_parameter_values() {
+        let source = "r = inc(3) + inc();\nfunction y = inc(x = 5)\n  y = x + 1;\nend\n";
+        let v = eval_capture(source, "param_defaults", "r").unwrap();
+        assert_eq!(v.as_f64(), Some(10.0)); // (3+1) + (5+1)
+    }
+
+    #[test]
     fn rng_is_deterministic_and_randi_bounded() {
         let a = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();
         let b = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();

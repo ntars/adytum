@@ -89,7 +89,7 @@ pub fn lower(program: &Program, unit_name: &str) -> Unit {
         nested: false,
         name_values: Vec::new(),
     };
-    compile_body(&main_stmts, &[], &mut main, &mut functions);
+    compile_body(&main_stmts, &[], &[], &mut main, &mut functions);
     let mut unit = Unit {
         name: unit_name.to_string(),
         kind: FileKind::Script,
@@ -229,7 +229,13 @@ fn compile_function(
             functions.push(nf);
         }
     }
-    compile_body(&def.body, &def.params, &mut code, functions);
+    compile_body(
+        &def.body,
+        &def.params,
+        &def.param_defaults,
+        &mut code,
+        functions,
+    );
     code
 }
 
@@ -238,6 +244,7 @@ fn compile_function(
 fn compile_body(
     stmts: &[Stmt],
     params: &[String],
+    param_defaults: &[Option<Expr>],
     out: &mut FunctionCode,
     functions: &mut Vec<FunctionCode>,
 ) {
@@ -260,6 +267,21 @@ fn compile_body(
     out.persistents = scope.persistents.iter().cloned().collect();
     let mut loops: Vec<LoopCtx> = Vec::new();
     let mut temps = Temps::default();
+    // Octave-style parameter default values (`function f(x = 1)`).
+    for (idx, default) in param_defaults.iter().enumerate() {
+        if let Some(default) = default {
+            if idx < out.params.len() && out.params[idx] != "~" {
+                out.code.push(Insn::ParamMissing(idx));
+                let guard = out.code.len();
+                out.code.push(Insn::JumpIfFalse(usize::MAX));
+                lower_expr(default, &mut out.code, &scope, functions, &mut temps);
+                out.code.push(Insn::Store(out.params[idx].clone()));
+                let end = out.code.len();
+                out.code[guard] = Insn::JumpIfFalse(end);
+                out.min_args = out.min_args.min(idx);
+            }
+        }
+    }
     // `arguments` block prologue: defaults for missing positional parameters
     // and runtime class checks, emitted before the function body.
     // MATLAB allows multiple consecutive `arguments` blocks (typically a

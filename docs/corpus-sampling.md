@@ -21,10 +21,12 @@ counts are stored in `docs/corpus-sampling.json`.
 |---|---|
 | Total Octave `.m` files | 1051 |
 | Sample size | 150 |
-| Parsed cleanly | 80 / 150 (**53.3%**) |
-| Most common diagnostics | A208 (28), A201 (13), A203 (13), A204 (12), A207 (3), A101 (1) |
+| Parsed cleanly | 90 / 150 (**60.0%**) |
+| Most common diagnostics | A201 (20), A204 (18), A203 (16), A207 (3), A101 (2), A202 (1) |
 
-Typical remaining causes: Octave default parameter values `function f(x=1)`,
-`switch`/`case` in function bodies, `unwind_protect` and GNU-specific syntax.
+Default parameter values (`function f(x=1)`) are now supported natively and
+improved the parse rate from 53.3% to 60.0%. Typical remaining causes are
+Octave `switch`/`case` in function bodies, `unwind_protect` and GNU-specific
+syntax.
 The Adytum Track T corpus (`corpus/cases/`, 314 entries, MIT self-authored) is
 the execution oracle; this sampling is a parse-compatibility indicator only.
