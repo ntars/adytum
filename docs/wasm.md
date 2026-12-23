@@ -52,3 +52,12 @@ stdio/file paths compile for wasm but have no browser shim.
   `adytum_builtins::display`, so native and wasm builds agree (unit test
   `repl_evaluates_and_keeps_state` covers `disp` of numeric and string values
   on the native target).
+
+## Real browser smoke (2026-12-23)
+
+`scripts/wasm_smoke.sh` serves `examples/wasm/` over HTTP, opens
+`index.html?smoke=1` in headless Chromium (`--virtual-time-budget=20000`),
+and asserts `data-smoke="ok"`. Checks: `eval('1 + 1')` → output contains 2,
+workspace persistence (`x = 6 * 7; disp(x)` → 42), error display
+(`UndefinedFunction`), string display (`"hi"`), and `workspace_size()`.
+Result: "wasm smoke: all checks passed (headless Chromium)".
