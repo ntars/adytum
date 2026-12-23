@@ -20,8 +20,10 @@
 | `adytum-bench` | smoke/perf suite self-tests, manifest validation, oracle report schema |
 | `adytum-cli` | CLI contract tests (version/help/exit codes/eval/run/repl/parse/oracle/mlx) |
 
-Track T (Octave golden) suites: `core` (89), `builtins` (72), `linalg` (41),
-`program` (6), `sparse` (12), `lang` (29), `toolbox` (18), `io` (10).
+Track T suites: `core` (89), `builtins` (72), `linalg` (41), `program` (6),
+`sparse` (12), `lang` (29), `toolbox` (18), `io` (15) run against GNU Octave
+goldens; `table` (6) is a self-golden regression suite because GNU Octave has
+no `table` class (`adytum oracle record --suite table`, oracle = adytum).
 
 ## Golden gate
 

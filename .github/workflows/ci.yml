@@ -135,6 +135,8 @@ jobs:
         run: ./target/debug/adytum oracle run --suite toolbox --json
       - name: io
         run: ./target/debug/adytum oracle run --suite io --json
+      - name: table (Adytum self-goldens; Octave has no table)
+        run: ./target/debug/adytum oracle run --suite table --json
 
   bench-regression:
     name: bench regression gate

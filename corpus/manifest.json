@@ -2828,6 +2828,60 @@
       "sha256": "f55a0a8548c825e5ffa14f390f439a3a23d6f1a790fd5d727013043933f4d2e4",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/01_construct_index.m",
+      "suite": "table",
+      "topic": "construct_index",
+      "expect": "ok",
+      "sha256": "95f417152db1788d1c033c5cb53d011fd27de858a77cf8b34a44f18702584676",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/02_varfun.m",
+      "suite": "table",
+      "topic": "varfun",
+      "expect": "ok",
+      "sha256": "e8e587c02fd0a5b92234786df5d36e8ff131fc2afa017dd944c92ba93d0c3c98",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/03_column_ops.m",
+      "suite": "table",
+      "topic": "column_ops",
+      "expect": "ok",
+      "sha256": "87821fa628762dbceda94ebaae8edcf0d2fa32ee66471cc15a0c2dfff4a22be6",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/04_mixed_columns.m",
+      "suite": "table",
+      "topic": "mixed_columns",
+      "expect": "ok",
+      "sha256": "1bcd38ab10c556dc298e211d58e6c4143bb5c2297d713b4a94f274336d6a5a91",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/05_mat_roundtrip.m",
+      "suite": "table",
+      "topic": "mat_roundtrip",
+      "expect": "ok",
+      "sha256": "ae8f8e501f6314566b5561a99e8aede5c99de7e59665e930f60f95002f16ed19",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/06_element_assign.m",
+      "suite": "table",
+      "topic": "element_assign",
+      "expect": "ok",
+      "sha256": "81fa3ac96f0a0200858fa5d6bbc1a30336d30abc140870736cf3a3202a94a4c3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

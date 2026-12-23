@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SUITES = ["core", "builtins", "linalg", "program", "sparse", "lang", "toolbox", "io"]
+SUITES = ["core", "builtins", "linalg", "program", "sparse", "lang", "toolbox", "io", "table"]
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -36,7 +36,12 @@ def main() -> int:
             total += 1
             doc = json.loads(goldens[stem].read_text())
             oracle = doc.get("oracle", {})
-            if oracle.get("name") != lock["name"] or oracle.get("version") != lock["version"]:
+            if suite == "table":
+                # GNU Octave has no table class: table goldens are self-goldens
+                # recorded with `adytum oracle record --suite table`.
+                if oracle.get("name") != "adytum":
+                    errors.append(f"{suite}/{stem}: expected adytum self-golden, got {oracle}")
+            elif oracle.get("name") != lock["name"] or oracle.get("version") != lock["version"]:
                 errors.append(
                     f"{suite}/{stem}: oracle {oracle} != locked "
                     f"{lock['name']} {lock['version']}"

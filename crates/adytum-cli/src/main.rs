@@ -335,6 +335,44 @@ fn oracle_command(args: &[String]) -> u8 {
         println!("{usage}");
         return 0;
     }
+    if args[0] == "record" {
+        let mut suite: Option<&str> = None;
+        let mut corpus = "corpus".to_string();
+        let mut i = 1;
+        while i < args.len() {
+            match args[i].as_str() {
+                "--suite" => {
+                    i += 1;
+                    suite = args.get(i).map(String::as_str);
+                }
+                "--corpus" => {
+                    i += 1;
+                    if let Some(v) = args.get(i) {
+                        corpus = v.clone();
+                    }
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+        let Some(suite) = suite else {
+            eprintln!("adytum oracle record: missing --suite <name>");
+            return 2;
+        };
+        return match adytum_bench::oracle::record_self_golden(
+            std::path::Path::new(&corpus),
+            suite,
+        ) {
+            Ok(n) => {
+                println!("recorded {n} self-goldens for suite {suite}");
+                0
+            }
+            Err(error) => {
+                eprintln!("adytum oracle record: {error}");
+                1
+            }
+        };
+    }
     if args[0] != "run" {
         eprintln!("adytum oracle: unknown subcommand '{}'\n\n{usage}", args[0]);
         return 2;

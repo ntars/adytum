@@ -481,6 +481,66 @@ pub fn run_oracle_suite(corpus_dir: &Path, suite: &str) -> Result<Vec<CaseOutcom
     Ok(outcomes)
 }
 
+/// Records self-goldens for suites with no external oracle (e.g. `table`,
+/// which GNU Octave lacks). Documents `oracle: {name: adytum, version}`.
+pub fn record_self_golden(corpus_dir: &Path, suite: &str) -> Result<usize, AdytumError> {
+    let cases_dir = corpus_dir.join("cases").join(suite);
+    let golden_dir = corpus_dir.join("golden").join(suite);
+    std::fs::create_dir_all(&golden_dir)
+        .map_err(|e| rt_error("Adytum:OracleIo", format!("cannot create goldens: {e}")))?;
+    let mut files: Vec<_> = std::fs::read_dir(&cases_dir)
+        .map_err(|e| rt_error("Adytum:OracleIo", format!("cannot read {}: {e}", cases_dir.display())))?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("m"))
+        .collect();
+    files.sort();
+    let mut count = 0usize;
+    for file in files {
+        let name = file
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("case")
+            .to_string();
+        let source = std::fs::read_to_string(&file)
+            .map_err(|e| rt_error("Adytum:OracleIo", format!("cannot read {}: {e}", file.display())))?;
+        let rel = format!("corpus/cases/{suite}/{name}.m");
+        let (error, class, size, value) = match adytum_vm::eval_capture(&source, &name, "result") {
+            Ok(v) => {
+                let dims = v.dims();
+                let size: Vec<usize> = dims.as_slice().to_vec();
+                (serde_json::Value::Null, v.class_name().to_string(), size, dump_value(&v))
+            }
+            Err(AdytumError::Runtime { id, message }) => (
+                serde_json::json!({"identifier": id, "message": message}),
+                String::new(),
+                Vec::new(),
+                serde_json::json!({"kind": "none"}),
+            ),
+            Err(other) => (
+                serde_json::json!({"identifier": "Adytum:Fatal", "message": other.to_string()}),
+                String::new(),
+                Vec::new(),
+                serde_json::json!({"kind": "none"}),
+            ),
+        };
+        let doc = serde_json::json!({
+            "schema": GOLDEN_SCHEMA,
+            "case": rel,
+            "oracle": {"name": "adytum", "version": env!("CARGO_PKG_VERSION")},
+            "error": error,
+            "class": class,
+            "size": size,
+            "value": value,
+        });
+        let out = golden_dir.join(format!("{name}.json"));
+        std::fs::write(&out, format!("{doc}\n"))
+            .map_err(|e| rt_error("Adytum:OracleIo", format!("cannot write {}: {e}", out.display())))?;
+        count += 1;
+    }
+    Ok(count)
+}
+
 /// Reads the oracle identity from `corpus/oracle.json` if present.
 pub fn oracle_identity(corpus_dir: &Path) -> (String, String) {
     let path = corpus_dir.join("oracle.json");
