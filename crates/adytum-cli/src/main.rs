@@ -359,10 +359,8 @@ fn oracle_command(args: &[String]) -> u8 {
             eprintln!("adytum oracle record: missing --suite <name>");
             return 2;
         };
-        return match adytum_bench::oracle::record_self_golden(
-            std::path::Path::new(&corpus),
-            suite,
-        ) {
+        return match adytum_bench::oracle::record_self_golden(std::path::Path::new(&corpus), suite)
+        {
             Ok(n) => {
                 println!("recorded {n} self-goldens for suite {suite}");
                 0

@@ -131,7 +131,30 @@ fn format_real_matrix(data: &[f64], dims: &Dims, format: Format) -> String {
     if dims.numel() == 0 {
         return "[]".into();
     }
-    let cells: Vec<String> = data.iter().map(|&x| format_scalar(x, format)).collect();
+    // MATLAB/Octave `disp` picks one numeric format for the whole matrix:
+    // integers stay integer-formatted, mixed/non-integer values share 4
+    // decimals (or scientific notation outside the short range).
+    let all_finite = data.iter().all(|x| x.is_finite());
+    let all_int = data.iter().all(|x| x.fract() == 0.0 && x.abs() < 1e5);
+    let cells: Vec<String> = if format == Format::Short && all_finite && !all_int {
+        let max_abs = data.iter().fold(0.0f64, |m, x| m.max(x.abs()));
+        let min_nonzero = data
+            .iter()
+            .filter(|x| **x != 0.0)
+            .fold(f64::INFINITY, |m, x| m.min(x.abs()));
+        let sci = max_abs >= 1e5 || min_nonzero < 1e-3;
+        data.iter()
+            .map(|&x| {
+                if sci {
+                    format_scientific_four(x)
+                } else {
+                    format!("{x:.4}")
+                }
+            })
+            .collect()
+    } else {
+        data.iter().map(|&x| format_scalar(x, format)).collect()
+    };
     let width = max_width(&cells);
     let rows = dims.rows();
     let cols = dims.cols();
@@ -152,6 +175,18 @@ fn format_real_matrix(data: &[f64], dims: &Dims, format: Format) -> String {
         out.push(line);
     }
     out.join("\n")
+}
+
+/// `1.0000e+10` style (C/Octave exponent with sign and at least two digits).
+fn format_scientific_four(x: f64) -> String {
+    let raw = format!("{x:.4e}");
+    match raw.split_once('e') {
+        Some((mantissa, exp)) => {
+            let value: i32 = exp.parse().unwrap_or(0);
+            format!("{mantissa}e{value:+03}")
+        }
+        None => raw,
+    }
 }
 
 fn format_complex_matrix(data: &[Complex], dims: &Dims, format: Format) -> String {
