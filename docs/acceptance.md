@@ -1,7 +1,7 @@
 # Clean-Clone Acceptance — Adytum 1.0.0 (2026-12-23)
 
 Run against a fresh `git clone --branch 1.0.0` of the local repository
-(annotated tag `1.0.0`) on macOS aarch64 (Octave 11.3.0, Chrome, warmed cargo
+(annotated tag `1.0.0`, includes the v7.3 fixes and blocked matmul kernel) on macOS aarch64 (Octave 11.3.0, Chrome, warmed cargo
 cache, `CARGO_NET_OFFLINE=true`).
 
 | Step | Command | Result |
