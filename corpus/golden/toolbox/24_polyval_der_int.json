@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox/24_polyval_der_int.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,6],"value":{"kind":"numeric","re":[11,2,2,1,4,0],"im":[0,0,0,0,0,0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox/24_polyval_der_int.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,6],"value":{"kind":"numeric","re":[11.0,2.0,2.0,1.0,4.0,0.0],"im":[0.0,0.0,0.0,0.0,0.0,0.0]}}

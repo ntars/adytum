@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/linalg/02_solve_3x3.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[3,1],"value":{"kind":"numeric","re":[0.2222222222222222,0.1111111111111111,1.4444444444444445],"im":[0,0,0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/linalg/02_solve_3x3.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[3,1],"value":{"kind":"numeric","re":[0.22222222222222224,0.11111111111111104,1.4444444444444446],"im":[0.0,0.0,0.0]}}

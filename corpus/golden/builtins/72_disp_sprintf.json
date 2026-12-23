@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/builtins/72_disp_sprintf.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"char","size":[1,9],"value":{"kind":"char","units":[51,124,97,98,124,49,46,53,48]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/builtins/72_disp_sprintf.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"char","size":[1,9],"value":{"kind":"char","units":[51,124,97,98,124,49,46,53,48]}}

@@ -169,10 +169,10 @@ pub fn verify_manifest(json: &str, corpus_dir: &std::path::Path) -> Result<usize
     Ok(count)
 }
 
-/// Identity of the external oracle (for example GNU Octave) used for a run.
+/// Identity of the self-developed golden corpus used for a run.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OracleInfo {
-    /// Oracle executable name, e.g. `octave`.
+    /// Golden corpus identity name, e.g. `adytum`.
     pub name: String,
     /// Oracle version string, e.g. `9.2.0`.
     pub version: String,

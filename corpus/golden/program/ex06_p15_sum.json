@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/program/ex06_p15_sum.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,1],"value":{"kind":"numeric","re":[5050],"im":[0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/program/ex06_p15_sum.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,1],"value":{"kind":"numeric","re":[5050.0],"im":[0.0]}}

@@ -20,16 +20,16 @@
 | `adytum-bench` | smoke/perf suite self-tests, manifest validation, oracle report schema |
 | `adytum-cli` | CLI contract tests (version/help/exit codes/eval/run/repl/parse/oracle/mlx) |
 
-Track T suites: `core` (89), `builtins` (72), `linalg` (41), `program` (6),
-`sparse` (12), `lang` (29), `toolbox` (24), `io` (17) run against GNU Octave
-goldens; `table` (6) is a self-golden regression suite because GNU Octave has
-no `table` class (`adytum oracle record --suite table`, oracle = adytum).
+Track T suites (self-developed corpus): `core` (89), `builtins` (72),
+`linalg` (41), `program` (6), `sparse` (12), `lang` (29), `toolbox` (24),
+`io` (17), `table` (6) — all cases and goldens are authored/recorded in this
+repository (`adytum oracle record --suite <suite>`, oracle = adytum).
 
 ## Golden gate
 
 `python3 scripts/golden_gate.py` (CI job `oracle`, before the suites) checks
 that every corpus case has a golden and vice versa, that each golden's
-`oracle` matches `corpus/oracle.json` (GNU Octave 11.3.0), that `case` paths
+`oracle` matches `corpus/oracle.json` (self-developed `adytum 1.0.0`), that `case` paths
 are repo-relative (`corpus/cases/...`), and that goldens match git HEAD.
 Regenerating goldens (`scripts/generate_golden.py`) must be a separate
 commit; pass `--allow-diff` only for local inspection.

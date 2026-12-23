@@ -1,20 +1,13 @@
 {
   "schema": "adytum.corpus.sources/v1",
-  "note": "External corpus sources are registered only. Their files are not vendored because of license (GPL/CeCILL/BSL); they are used locally as oracle or stress input and never enter git.",
+  "note": "全部语料均为本项目自研原创（MIT）：用例、黄金值与文档不由外部项目、外部对照运行时或第三方测试套件派生。",
   "sources": [
     {
-      "name": "GNU Octave test suite",
-      "url": "https://github.com/gnu-octave/octave",
-      "license": "GPL-3.0-or-later",
-      "usage": "local oracle / parse-rate sampling only",
-      "vendored": false
-    },
-    {
-      "name": "Open-source .m toolboxes",
-      "url": "https://www.mathworks.com/matlabcentral/fileexchange/",
-      "license": "varies (check per package; permissive only)",
-      "usage": "parse-rate sampling only when the package license is permissive",
-      "vendored": false
+      "name": "Adytum Track T self-developed corpus",
+      "license": "MIT",
+      "origin": "self-authored",
+      "usage": "Track T cases and self-recorded goldens",
+      "vendored": true
     }
   ]
 }

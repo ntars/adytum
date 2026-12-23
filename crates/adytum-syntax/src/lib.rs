@@ -1,4 +1,4 @@
-//! Lexer, parser and diagnostics for MATLAB/Octave `.m` source.
+//! Lexer, parser and diagnostics for MATLAB-compatible `.m` source.
 //!
 //! M1 provides a hand-written lexer (`lex`) and a recursive-descent parser
 //! (`parse`) for the statement, expression, function, control-flow, matrix

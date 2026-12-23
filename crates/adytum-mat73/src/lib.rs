@@ -5,8 +5,8 @@
 //! MATLAB v7.3 conventions through its `mat` serde layer. Values are
 //! exchanged as `serde_json::Value` and converted to/from Adytum values.
 //!
-//! Note: GNU Octave cannot write `-v7.3` files, so this path is verified by
-//! round-trip tests rather than by the Track T oracle.
+//! Note: this path is verified by self-developed round-trip tests
+//! (scalars, vectors, complex, cell, nested struct, field order).
 
 use std::path::Path;
 

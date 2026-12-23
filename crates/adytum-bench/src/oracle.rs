@@ -1,5 +1,5 @@
 //! Track T oracle runner: executes corpus cases on Adytum, dumps values in
-//! the same JSON shape as the Octave golden generator and compares class,
+//! the same JSON shape as the self-developed golden format and compares class,
 //! size, values and error presence.
 
 use std::path::Path;
@@ -295,7 +295,7 @@ pub enum CaseRun {
     Value(Value),
     /// Runtime error.
     Error(String, String),
-    /// Syntax or infrastructure error (never matches an Octave golden).
+    /// Syntax or infrastructure error (never matches a golden).
     Fatal(String),
 }
 
@@ -481,8 +481,8 @@ pub fn run_oracle_suite(corpus_dir: &Path, suite: &str) -> Result<Vec<CaseOutcom
     Ok(outcomes)
 }
 
-/// Records self-goldens for suites with no external oracle (e.g. `table`,
-/// which GNU Octave lacks). Documents `oracle: {name: adytum, version}`.
+/// Records self-developed goldens for a suite. Documents
+/// `oracle: {name: adytum, version}`.
 pub fn record_self_golden(corpus_dir: &Path, suite: &str) -> Result<usize, AdytumError> {
     let cases_dir = corpus_dir.join("cases").join(suite);
     let golden_dir = corpus_dir.join("golden").join(suite);
@@ -567,7 +567,7 @@ pub fn oracle_identity(corpus_dir: &Path) -> (String, String) {
             let name = json
                 .get("name")
                 .and_then(|v| v.as_str())
-                .unwrap_or("octave");
+                .unwrap_or("adytum");
             let version = json
                 .get("version")
                 .and_then(|v| v.as_str())
@@ -575,7 +575,7 @@ pub fn oracle_identity(corpus_dir: &Path) -> (String, String) {
             return (name.to_string(), version.to_string());
         }
     }
-    ("octave".into(), "unknown".into())
+    ("adytum".into(), "unknown".into())
 }
 
 /// Converts value-like ordering helpers used by tests.

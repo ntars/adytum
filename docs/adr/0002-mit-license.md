@@ -16,8 +16,9 @@ exists.
 - Dependency allowlist: MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception,
   BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Unicode-DFS-2016, Zlib.
 - Copyleft (GPL/LGPL/AGPL), BSL and SSPL are rejected by `deny.toml`.
-- Octave is only ever executed as an external local oracle; no Octave or
-  Scilab code or test files enter the repository.
+- All corpus cases and goldens are self-authored in this repository (MIT);
+  no external runtime, third-party test suite or foreign corpus is used or
+  vendored.
 - Every direct dependency is listed in `THIRD-PARTY.md`.
 
 ## Consequences

@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/lang/02_strsplit.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"cell","size":[1,3],"value":{"kind":"cell","elements":[{"kind":"char","units":[97]},{"kind":"char","units":[98]},{"kind":"char","units":[99]}]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/lang/02_strsplit.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"cell","size":[1,3],"value":{"kind":"cell","elements":[{"kind":"char","units":[97]},{"kind":"char","units":[98]},{"kind":"char","units":[99]}]}}

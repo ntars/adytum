@@ -24,11 +24,11 @@ The authoritative list is produced by `cargo tree` and checked in CI with
 `cargo deny check licenses`. Any newly added crate must be added to this table
 in the same pull request.
 
-## External tools (not distributed)
+## Corpus origin (self-developed)
 
-GNU Octave is used locally as an external differential oracle. No Octave code
-or test files are copied into this repository, and Octave is not linked,
-bundled or required at runtime.
+All corpus cases, golden values and generators are authored in this repository
+under MIT (`corpus/sources.json`). No external oracle runtime, third-party test
+suite or foreign corpus is used, linked or distributed.
 
 ## No third-party code
 

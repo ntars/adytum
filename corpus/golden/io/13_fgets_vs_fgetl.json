@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/io/13_fgets_vs_fgetl.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[1,10],"value":{"kind":"numeric","re":[97,98,0,10,0,2,0,-1,0,-1],"im":[0,0,0,0,0,0,0,0,0,0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/io/13_fgets_vs_fgetl.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,10],"value":{"kind":"numeric","re":[97.0,98.0,0.0,10.0,0.0,2.0,0.0,-1.0,0.0,-1.0],"im":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}}

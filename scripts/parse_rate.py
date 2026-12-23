@@ -6,9 +6,8 @@ Usage:
 
 Each <path> is a `.m` file or a directory searched recursively. The script
 runs `adytum parse --json` for every file and reports how many parsed
-cleanly (`ast_ok == true`). External corpora (for example an Octave source
-tree) are only passed on the command line and are never copied into the
-repository.
+cleanly (`ast_ok == true`). All corpus files are expected to be self-authored
+under MIT; no third-party corpus is copied into the repository.
 """
 from __future__ import annotations
 

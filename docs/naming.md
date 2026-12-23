@@ -29,8 +29,8 @@ The name was adopted on 2026-12-18 after collision checks. Registration status (
 ## 3. Repository Metadata Rules
 
 - **Description (bilingual merged format)**: English first (primary audience), then Simplified Chinese, separated by ` | `.
-  `A MATLAB-compatible .m runtime in Rust for engineers: MIT, single binary, differential-tested against Octave | 给工程师的 Rust MATLAB 兼容运行时：运行 .m 文件、MIT 许可、单一二进制、与 Octave 逐值对拍`
-- **Topics** (lowercase English, hyphenated, maximum 20): `cli`, `differential-testing`, `interpreter`, `linear-algebra`, `matlab`, `matlab-compatible`, `mit-license`, `numerical-computing`, `octave`, `runtime`, `rust`, `scientific-computing`.
+  `A self-developed MATLAB-compatible .m runtime in Rust for engineers: MIT, single binary, self-authored golden corpus | 自主研制的 Rust MATLAB 兼容运行时：运行 .m 文件、MIT 许可、单一二进制、全自研语料与黄金值`
+- **Topics** (lowercase English, hyphenated, maximum 20): `cli`, `golden-corpus`, `interpreter`, `linear-algebra`, `matlab`, `matlab-compatible`, `mit-license`, `numerical-computing`, `runtime`, `rust`, `scientific-computing`.
 - The README header block, the README.zh-CN.md header block, the GitHub About description and this file must state the same description and topics.
 
 ## 4. File and Document Conventions

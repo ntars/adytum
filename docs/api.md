@@ -119,14 +119,14 @@ results stay `Complex`, real results collapse to `Double`):
 - `run_oracle_suite(corpus_dir, suite) -> Vec<CaseOutcome>` compares each
   `corpus/cases/<suite>/*.m` (script assigning `result`) against
   `corpus/golden/<suite>/*.json` on class, size, value (rel/abs 1e-12, NaN
-  equal), and error identifier (mapped Octave ↔ Adytum names).
-- `dump_value(&Value)` emits the Octave-mirroring JSON dump
+  equal), and error identifier (`Adytum:*`).
+- `dump_value(&Value)` emits the canonical Track T JSON dump
   (`numeric`/`complex`/`logical`/`char`/`cell`/`struct`).
 - `adytum oracle run --suite <core|builtins|linalg> [--json] [--corpus DIR]`
   emits `adytum.oracle/v1`; exit 0 only when every case matches.
 - Goldens are produced locally by `scripts/generate_golden.py` driving
-  `scripts/oracle_case.m` on GNU Octave 11.3.0 (`corpus/oracle.json`);
-  Octave is never linked or vendored.
+  `adytum oracle record --suite <suite>` (self-developed corpus,
+  `corpus/oracle.json`); no external oracle or third-party corpus is used.
 
 ## `adytum-ir` optimisation pass (M5)
 

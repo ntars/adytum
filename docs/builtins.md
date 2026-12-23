@@ -1,7 +1,7 @@
 # Builtins Coverage
 
 Status legend: `done` = implemented and covered by tests; `oracle` = also
-matched against GNU Octave 11.3.0 via Track T goldens; `later` = scheduled
+matched against self-developed Track T goldens; `later` = scheduled
 after M4.
 
 ## Constructors and shape
@@ -9,7 +9,7 @@ after M4.
 | Function | Status |
 |---|---|
 | `zeros` `ones` `eye` `linspace` `logspace` `diag` `reshape` `repmat` | done (builtins suite + tests) |
-| `magic` | oracle (builtins/08 rank via magic(4); odd/doubly-even/singly-even vs Octave magic(6), magic(10)) |
+| `magic` | self-developed golden (builtins/08 rank via magic(4); odd/doubly-even/singly-even cases) |
 | `cat` `horzcat` `vertcat` | done |
 | `flip` `fliplr` `flipud` `rot90` `circshift` `permute` `ipermute` `squeeze` `tril` `triu` | done (circshift oracle) |
 | `meshgrid` `ndgrid` | done (2-output) |

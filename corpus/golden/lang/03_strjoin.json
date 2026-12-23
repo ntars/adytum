@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/lang/03_strjoin.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"char","size":[1,5],"value":{"kind":"char","units":[97,43,98,43,99]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/lang/03_strjoin.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"char","size":[1,5],"value":{"kind":"char","units":[97,43,98,43,99]}}

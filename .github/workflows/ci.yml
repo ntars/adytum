@@ -110,7 +110,7 @@ jobs:
       - run: make capi-smoke
 
   oracle:
-    name: Track T oracle (golden, no Octave)
+    name: Track T golden (self-developed corpus)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

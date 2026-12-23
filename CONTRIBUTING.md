@@ -4,14 +4,13 @@ Thanks for helping build a clean-room, MIT-licensed `.m` runtime.
 
 ## Ground rules
 
-1. **License hygiene.** Every line you contribute is offered under MIT. Do not
-   copy code, tests, or documentation text from GNU Octave (GPLv3), Scilab
-   (CeCILL-2.1), RunMat (BSL 1.1) or MathWorks documentation. Octave is only
-   ever run as an external oracle on your machine; its files never enter the
-   repository.
-2. **Semantics need evidence.** Behaviour changes must come with a Track T
-   case (or a syntax corpus case) and an entry in `docs/compat.md` recording
-   whether Adytum matches MATLAB/Octave or deliberately differs.
+1. **License hygiene / 自研语料.** Every line you contribute is offered under
+   MIT and must be self-authored. Do not copy code, tests, documentation text,
+   corpora or golden values from any external runtime or third-party project.
+   All corpus cases and expected values come from this repository.
+2. **Semantics need evidence.** Behaviour changes must come with a self-authored
+   Track T case (or syntax corpus case) and an entry in `docs/compat.md`
+   recording whether Adytum matches MATLAB or deliberately differs.
 3. **Dependencies need permission.** New dependencies must be on the allowlist
    in `deny.toml` (MIT / Apache-2.0 / Apache-2.0 WITH LLVM-exception / BSD /
    ISC / Unicode / Zlib) and listed in `THIRD-PARTY.md`.

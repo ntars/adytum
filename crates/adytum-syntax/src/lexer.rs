@@ -1,4 +1,4 @@
-//! Hand-written lexer for MATLAB/Octave `.m` source.
+//! Hand-written lexer for MATLAB-compatible `.m` source.
 //!
 //! The lexer never panics on arbitrary input: every byte produces a token or
 //! a diagnostic. It emits `Newline` tokens as statement separators, handles

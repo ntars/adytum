@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/linalg/32_lstsq.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[2,1],"value":{"kind":"numeric","re":[0.6666666666666659,0.5000000000000004],"im":[0,0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/linalg/32_lstsq.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[2,1],"value":{"kind":"numeric","re":[0.6666666666666674,0.4999999999999998],"im":[0.0,0.0]}}

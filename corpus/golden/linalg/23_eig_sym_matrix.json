@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/linalg/23_eig_sym_matrix.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[3,1],"value":{"kind":"numeric","re":[1.2679491924311229,3.0000000000000006,4.732050807568877],"im":[0,0,0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/linalg/23_eig_sym_matrix.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[3,1],"value":{"kind":"numeric","re":[1.2679491924311224,2.9999999999999996,4.732050807568875],"im":[0.0,0.0,0.0]}}

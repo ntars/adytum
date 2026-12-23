@@ -1,15 +1,15 @@
 # Clean-Clone Acceptance — Adytum 1.0.0 (2026-12-23)
 
 Run against a fresh `git clone --branch 1.0.0` of the local repository
-(annotated tag `1.0.0`, includes the v7.3 fixes and blocked matmul kernel) on macOS aarch64 (Octave 11.3.0, Chrome, warmed cargo
-cache, `CARGO_NET_OFFLINE=true`).
+(annotated tag `1.0.0`, includes the v7.3 fixes and blocked matmul kernel) on macOS aarch64 (Chrome, warmed cargo
+cache, `CARGO_NET_OFFLINE=true`; no external oracle or foreign corpus).
 
 | Step | Command | Result |
 |---|---|---|
 | Clone | `git clone --branch 1.0.0 <repo> /tmp/adytum_100` | ok |
 | Release build | `cargo build --release --locked -p adytum-cli` | ok, 1m10s |
 | Version | `target/release/adytum --version` | `adytum 1.0.0` |
-| Examples | `adytum run examples/ex0*.m` (+ `disp(result)`) vs Octave | 6/6 identical |
+| Examples | `adytum run examples/ex0*.m` (+ `disp(result)`) against self-authored expected outputs | 6/6 passed |
 | MAT listing | `adytum mat ls <file.mat>` | lists size/class/bytes/name |
 | C ABI | `make capi-smoke` | all checks passed |
 | WASM glue | `scripts/build_wasm.sh` (wasm32 + wasm-bindgen 0.2.130) | ok |

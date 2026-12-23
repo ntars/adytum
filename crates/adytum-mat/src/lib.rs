@@ -4,7 +4,7 @@
 //! integer classes, logical, char, cell and struct arrays, in little-endian
 //! files. Reading accepts zlib `miCOMPRESSED` elements (MATLAB/Octave `-v7`
 //! default); writing emits the uncompressed Level 5 form (`-v6` layout).
-//! Files written here are read by Octave/MATLAB-compatible tools.
+//! Files written here follow the MATLAB-compatible MAT format.
 //!
 //! Layout follows the public MAT-File Level 5 format: 128-byte header, then
 //! data elements with 8-byte tags (small-data-element format is accepted on

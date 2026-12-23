@@ -2,11 +2,10 @@
 
 Self-contained `.m` cases used by Track T and the syntax corpus.
 
-- All cases under `corpus/cases/` are written by Adytum contributors and are
-  MIT-licensed.
-- External corpora (for example the GNU Octave test suite or open-source `.m`
-  packages) are **registered by source and hash only** in `sources.json`;
-  their files never enter this repository because they are GPL/other-licensed.
+- All cases, goldens and metadata under `corpus/` are written by Adytum
+  contributors and are MIT-licensed (自研语料，不引入任何外部语料或外部测试套件).
+- `sources.json` declares the self-developed origin; no third-party corpus or
+  foreign test suite is used or registered.
 - `manifest.json` lists every in-repository case with its SHA-256, license and
   origin.
 - `cases/<suite>/<topic>/<case>.m` – one self-contained case per file; optional
@@ -17,7 +16,7 @@ Self-contained `.m` cases used by Track T and the syntax corpus.
 ```
 corpus/
   manifest.json   # index of in-repo cases (MIT)
-  sources.json    # external sources, registry only
+  sources.json    # self-developed origin declaration
   cases/
     syntax/       # M1 parse-only cases
     core/         # M2 value/VM semantics (Track T)

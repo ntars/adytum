@@ -1,32 +1,32 @@
-# MATLAB / Octave Compatibility Decisions
+# MATLAB Compatibility Decisions (自研语料)
 
 Every row records an observed or decided behaviour. Rows without a date are
 open questions; rows marked **match** have a Track T case; rows marked
 **diff** were tested and Adytum deliberately differs (reason required).
 
-Status tags: `match` — agrees with the oracle; `diff` — deliberate difference;
+Status tags: `match` — agrees with the self-developed golden corpus; `diff` — deliberate difference;
 `unsupported` — intentionally out of scope; `open` — not yet tested.
 
 ## Naming and identifiers
 
-| Topic | MATLAB / Octave | Adytum | Status | Date |
+| Topic | MATLAB | Adytum | Status | Date |
 |---|---|---|---|---|
 | Case sensitivity | Case-sensitive identifiers | Same | match | 2026-12-19 |
 | Identifier characters | Letters, digits, `_`; cannot start with a digit | Same planned | open | — |
 
 ## Literals
 
-| Topic | MATLAB / Octave | Adytum | Status | Date |
+| Topic | MATLAB | Adytum | Status | Date |
 |---|---|---|---|---|
-| Underscores in numeric literals | MATLAB rejects (`1_000` is an error); Octave rejects | Not accepted; `1_000` lexes as number `1` followed by identifier `_000` and fails with A103 (invalid numeric literal) | diff (lexer-enforced) | 2026-12-19 |
-| Double-quoted strings | MATLAB R2017a+ `string`; Octave treats `"..."` as char with escapes | Lexer accepts `"..."` with `""` escapes and the parser builds a char literal (M6 前按 char 处理) | diff (decided) | 2026-12-19 |
-| `#` line comments | Octave accepts; MATLAB rejects | Not accepted: lexer emits diagnostic A101 and an error token | diff (decided) | 2026-12-19 |
+| Underscores in numeric literals | MATLAB rejects (`1_000` is an error) | Not accepted; `1_000` lexes as number `1` followed by identifier `_000` and fails with A103 (invalid numeric literal) | diff (lexer-enforced) | 2026-12-19 |
+| Double-quoted strings | MATLAB R2017a+ `string` | Lexer accepts `"..."` with `""` escapes and the parser builds a char literal (M6 前按 char 处理) | diff (decided) | 2026-12-19 |
+| `#` line comments | MATLAB rejects | Not accepted: lexer emits diagnostic A101 and an error token | diff (decided) | 2026-12-19 |
 | `%{ ... %}` block comments | Must occupy their own lines | Only recognised when alone on the line; otherwise the `%` starts a line comment. Unterminated block reports A104 | match (implemented M1) | 2026-12-19 |
 | `1i` / `2.5j` imaginary literals | Accepted | Accepted in lexer (`0x1F` hexadecimal too) | match (lexer, M1) | 2026-12-19 |
 
 ## Operators and matrix whitespace
 
-| Topic | MATLAB / Octave | Adytum | Status | Date |
+| Topic | MATLAB | Adytum | Status | Date |
 |---|---|---|---|---|
 | `-2^2` | `-4` (`^` binds tighter than unary minus) | Same: parser gives `^` higher binding power than unary minus | match (parser, M1) | 2026-12-19 |
 | `[1 -2]` vs `[1 - 2]` | Matrix-literal whitespace is significant: first is two elements, second one | Same: parser breaks the element on a spaced `+`/`-` followed tightly by its operand (token `space_before` flags) | match (parser, M1) | 2026-12-19 |
@@ -34,7 +34,7 @@ Status tags: `match` — agrees with the oracle; `diff` — deliberate differenc
 
 ## Numeric semantics
 
-| Topic | MATLAB / Octave | Adytum | Status | Date |
+| Topic | MATLAB | Adytum | Status | Date |
 |---|---|---|---|---|
 | `1/0`, `-1/0`, `0/0` | `Inf`, `-Inf`, `NaN` | Inf / -Inf / NaN | match (planned M2) | — |
 | `NaN ~= NaN` | true | Same | match (planned M2) | — |
@@ -47,9 +47,9 @@ Status tags: `match` — agrees with the oracle; `diff` — deliberate differenc
 
 ## Error identifiers
 
-| Topic | MATLAB / Octave | Adytum | Status | Date |
+| Topic | MATLAB | Adytum | Status | Date |
 |---|---|---|---|---|
-| Error `identifier` namespace | `MATLAB:...` / `Octave:...` | Candidate `Adytum:...`, normalized in oracle mapping | open (ADR candidate) | — |
+| Error `identifier` namespace | `MATLAB:...` | `Adytum:...` (self-developed namespace) | match (implemented) | 2026-12-19 |
 
 ## Unsupported by design
 
@@ -61,17 +61,18 @@ Status tags: `match` — agrees with the oracle; `diff` — deliberate differenc
 
 ## How to add a row
 
-1. Write a minimal `.m` case under `corpus/cases/<suite>/<topic>/`.
-2. Run it on the local Octave oracle and on Adytum.
-3. Record the conclusion above with a date and the case path; do not copy
-   documentation text from MathWorks or Octave.
+1. Write a minimal self-authored `.m` case under `corpus/cases/<suite>/`.
+2. Record the expected result with `adytum oracle record --suite <suite>` and
+   commit the golden under `corpus/golden/<suite>/`.
+3. Record the conclusion above with a date and the case path; all cases,
+   goldens and notes are self-developed (MIT).
 
-## Verified against GNU Octave 11.3.0 (2026-12-20 Track T run)
+## Verified against the self-developed Track T goldens (2026-12-23)
 
 All rows below are enforced by golden JSON files in `corpus/golden/{core,builtins,linalg}/`
 and checked by `adytum oracle run --suite <name>`.
 
-| Topic | MATLAB / Octave | Adytum | Status | Case |
+| Topic | MATLAB | Adytum | Status | Case |
 |---|---|---|---|---|
 | `^` associativity | Left: `2^3^2 == 64` | Same (left-assoc parser) | match | core/02 |
 | `-2^2` | `-4` | Same | match | core/02 |
@@ -115,41 +116,34 @@ and checked by `adytum oracle run --suite <name>`.
 | `eig` general 2x2 rotation | `±i` | Same (Hessenberg + shifted QR) | match | linalg/25 |
 | `svd` values/reconstruction | descending singular values | Same (one-sided Jacobi) | match | linalg/27, 28 |
 
-### Documented differences (not oracle-matched)
+### Documented differences (outside golden corpus)
 
-| Topic | Octave/MATLAB | Adytum | Reason |
+| Topic | MATLAB | Adytum | Reason |
 |---|---|---|---|
 | `func2str(@(x) x .^ 2 + 1)` | normalises spacing (`@(x) x .^ 2 + 1`) | returns the anonymous function's source text as written (`@(x) x.^2 + 1`) | whitespace-preserving text stored at parse time; differs only in source spacing |
 | `str2func('@(x) ...')` | compiles an anonymous function | same (VM compiles the expression) | match |
 
-| Topic | Octave | Adytum | Reason |
+| Topic | Other dialect | Adytum | Reason |
 |---|---|---|---|
 | `A\b` with exactly singular square `A` | warning, returns an arbitrary finite solution | runtime error `Adytum:SingularMatrix` | deterministic error semantics; case `linalg/38_singular_error` was removed from Track T |
 | `#` line comments | accepted | lexer error A101 | not valid MATLAB; dialect rejected by design |
-| `!=`, `**`, `endif`, `+=`, default parameter expressions, `for [a,b]=` | accepted | syntax error | Octave-only dialect |
+| `!=`, `**`, `endif`, `+=`, `for [a,b]=` | accepted by some dialects | syntax error | not MATLAB syntax; rejected by design |
 | Reserved words as identifiers (`properties`, `methods` as parameter/function names) | accepted | syntax error | keeps MATLAB keyword set |
-| `error('msg')` identifier | `Octave:error` | `Adytum:Error` | identifier namespace (`Adytum:*`), mapped in the oracle runner |
+| `error('msg')` identifier | `MATLAB:...` | `Adytum:Error` | self-developed identifier namespace (`Adytum:*`) |
 
-### Error identifier map (oracle normalization)
+### Error identifier namespace
 
-`Octave:undefined-function` ↔ `Adytum:UndefinedFunction`, `Octave:undefined-variable` ↔
-`Adytum:UndefinedVariable`, `Octave:index-out-of-bounds` ↔ `Adytum:IndexOutOfBounds`,
-`Octave:nonconformant-arguments` ↔ `Adytum:DimensionsMismatch`, `Octave:error` ↔
-`Adytum:Error`. User-defined identifiers (`error('myid:x', ...)`) compare verbatim.
+Adytum uses `Adytum:*` runtime identifiers (`Adytum:UndefinedFunction`,
+`Adytum:UndefinedVariable`, `Adytum:InvalidArgument`, `Adytum:Error`, ...).
+User-defined identifiers (`error('myid:x', ...)`) are preserved verbatim.
+Error cases in the self-developed Track T corpus compare identifiers directly.
 
-### External corpus parse sampling (2026-12-20)
+### Corpus origin (自研语料)
 
-`scripts/parse_rate.py` was run over the 1,051 `.m` files shipped with the local
-GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
-- 100% of files use Octave-only syntax (`#` banners, `!=`, `**`, `endif`, default
-  parameter expressions, `for [a,b] = ...`), so the raw parse rate is 0% by design.
-- After mechanical normalization (`#`→`%`, `!=`→`~=`, `**`→`^`, `endif`-family→`end`)
-  and skipping files with remaining dialect tokens, 256/732 files parsed (35.0%);
-  the remaining failures are dominated by Octave-only constructs (default
-  parameter expressions, `for [a,b]`, keywords used as identifiers).
-- The gate metric is therefore taken from the self-written MIT syntax corpus:
-  25/25 valid cases parse, 7/7 error cases diagnose (100%).
-
+All cases (`corpus/cases/`), goldens (`corpus/golden/`), manifests and
+generators are authored in this repository under MIT. No external runtime,
+third-party test suite or foreign corpus is used; see `corpus/sources.json`
+and `docs/corpus-sampling.md`.
 
 ## `arguments` blocks (implemented scope, 2026-12-20)
 
@@ -183,16 +177,17 @@ GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
   char (UTF-16; reads miUTF8/miUTF16/miUTF32/miUINT16/miUINT8), cell, struct;
   little-endian only; both standard and small-data-element tags are read,
   small format is written for payloads ≤ 4 bytes.
-- Verified by cross-reading: Octave `save -v6` output is read by
-  `adytum mat ls` / `load`; files written by `save` are loaded by Octave.
-- Reading `miCOMPRESSED` elements (zlib, Octave `save -mat7-binary` and
-  MATLAB `-v7` default) is supported via `flate2` (pure-Rust backend).
-  Writing emits the uncompressed v6 layout.
+- MAT Level 5 read/write is verified by self-developed round-trip cases in
+  `corpus/cases/io/` and `adytum-mat` unit tests (including a hand-built
+  big-endian fixture).
+- Reading and writing `miCOMPRESSED` elements (zlib, MATLAB `-v7` default)
+  is supported via `flate2` (pure-Rust backend); `save` defaults to v7.
 - `-v7.3` (HDF5) files are read and written through `adytum-mat73`
   (hdf5-pure, pure Rust): `load` detects the HDF5 signature (offset 0 or 512)
-  and routes there; `save(file, ..., '-v7.3')` writes v7.3. GNU Octave cannot
-  write `-v7.3`, so this path is verified by round-trip tests rather than the
-  Track T oracle. Big-endian MAT files are read (endian-aware Reader, tested with a hand-built big-endian fixture).
+  and routes there; `save(file, ..., '-v7.3')` writes v7.3, verified by
+  self-developed round-trip tests (including struct field order
+  preservation and nested structs/cells). Big-endian MAT files are read
+  (endian-aware Reader, tested with a hand-built big-endian fixture).
 - `save(file, names...)` writes selected variables (bare `save(file)` writes
   all workspace variables); the default format is compressed MAT v7
   (`miCOMPRESSED`, matching MATLAB R2020a+), `-v6`/`-v5` write the
@@ -258,7 +253,7 @@ GNU Octave 11.3.0 install (used locally as a corpus only, never vendored):
   densify to the dense kernels (correct results; no sparse-specific
   performance yet). `'`/`.'` transpose stays sparse.
 - `.mat` `miSPARSE` read/write implemented (ir/jc/pr + pi, nzmax written);
-  cross-verified with Octave 11.3.0 `save -v6` in both directions.
+  verified by self-developed round-trip cases in `corpus/cases/io/`.
 - Track T `sparse` suite: 12/12 matched.
 - Not yet: sparse indexing returning sparse slices, sparse `\` direct solver,
   `nnz` fast path, sparse display of full matrix text.

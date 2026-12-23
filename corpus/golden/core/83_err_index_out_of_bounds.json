@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/core/83_err_index_out_of_bounds.m","oracle":{"name":"octave","version":"11.3.0"},"error":{"identifier":"Octave:index-out-of-bounds","message":"A(7): out of bound 3 (dimensions are 1x3)"},"class":"","size":[],"value":{"kind":"none"}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/core/83_err_index_out_of_bounds.m","oracle":{"name":"adytum","version":"1.0.0"},"error":{"identifier":"Adytum:IndexOutOfBounds","message":"index (7) out of bounds; value has 3 elements"},"class":"","size":[],"value":{"kind":"none"}}

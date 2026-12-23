@@ -1,14 +1,14 @@
 # Adytum
 
-**Repository Description**: A MATLAB-compatible .m runtime in Rust for engineers: MIT, single binary, differential-tested against Octave | 给工程师的 Rust MATLAB 兼容运行时：运行 .m 文件、MIT 许可、单一二进制、与 Octave 逐值对拍
+**Repository Description**: A self-developed MATLAB-compatible .m runtime in Rust for engineers: MIT, single binary, self-authored golden corpus | 自主研制的 Rust MATLAB 兼容运行时：运行 .m 文件、MIT 许可、单一二进制、全自研语料与黄金值
 
-**Topics**: `cli` · `differential-testing` · `interpreter` · `linear-algebra` · `matlab` · `matlab-compatible` · `mit-license` · `numerical-computing` · `octave` · `runtime` · `rust` · `scientific-computing`
+**Topics**: `cli` · `golden-corpus` · `interpreter` · `linear-algebra` · `matlab` · `matlab-compatible` · `mit-license` · `numerical-computing` · `runtime` · `rust` · `scientific-computing`
 
-**MATLAB-compatible runtime in Rust: MIT, single binary, differential-tested against Octave.**
+**MATLAB-compatible runtime in Rust: MIT, single binary, 100% self-developed corpus and goldens.**
 
 **English** | [简体中文](./README.zh-CN.md)
 
-Status: `1.0.0` (M0–M6: parser, bytecode VM, builtins, linear algebra, Cranelift JIT, Track T against Octave, `.mat`/`.mlx`, C ABI, WASM REPL) · Maintained: active · License: MIT
+Status: `1.0.0` (M0–M6: parser, bytecode VM, builtins, linear algebra, Cranelift JIT, Track T self-developed golden corpus, `.mat`/`.mlx`, C ABI, WASM REPL) · Maintained: active · License: MIT
 
 ---
 
@@ -22,13 +22,13 @@ Status: `1.0.0` (M0–M6: parser, bytecode VM, builtins, linear algebra, Craneli
 
 ## 2. Project Introduction
 
-MATLAB's language is widely used in engineering and research, yet its runtime is proprietary and licence-bound; existing open runtimes are copyleft or incomplete for embedding. Adytum keeps the core small and auditable: a hand-written lexer and parser, a bytecode VM, column-major arrays with MATLAB class rules, and a differential test track (Track T) whose expected results come from GNU Octave run as an external oracle.
+MATLAB's language is widely used in engineering and research, yet its runtime is proprietary and licence-bound; existing open runtimes are copyleft or incomplete for embedding. Adytum keeps the core small and auditable: a hand-written lexer and parser, a bytecode VM, column-major arrays with MATLAB class rules, and a self-developed golden test track (Track T): all cases, expected values and generators are authored and recorded entirely within this repository (MIT), with no external oracle or foreign corpus.
 
-**Applies to**: running `.m` scripts, embedding `.m` evaluation in Rust or C hosts, and differential verification against Octave.  
+**Applies to**: running `.m` scripts, embedding `.m` evaluation in Rust or C hosts, and self-developed golden verification.  
 **Does not apply to**: Simulink model execution, proprietary toolboxes, or GUI apps. Those are out of scope.
 
-**Strengths**: MIT throughout; single binary; Octave-diffed semantics.  
-**Limits**: alpha-stage MATLAB compatibility subset (see `docs/compat.md` for the tested surface); no GUI, no Simulink, no GPU backend yet. Run `adytum oracle run --suite core --json` to check semantics against the committed Octave goldens.
+**Strengths**: MIT throughout; single binary; 100% self-developed corpus and goldens.  
+**Limits**: alpha-stage MATLAB compatibility subset (see `docs/compat.md` for the tested surface); no GUI, no Simulink, no GPU backend yet. Run `adytum oracle run --suite core --json` to check semantics against the committed self-developed goldens.
 
 ## 3. Core Features
 
@@ -39,7 +39,7 @@ MATLAB's language is widely used in engineering and research, yet its runtime is
 | Parse `.m` input | `adytum parse <file.m> [--json]` | `adytum.parse/v1` report with diagnostics (`A1xx`/`A2xx`) |
 | Check `.m` input | `adytum check <file.m>` | Parse diagnostics without running code |
 | Evaluate `.m` | `adytum run <file.m>` / `adytum eval "<code>"` / `adytum repl` | Executes scripts and function files on the bytecode VM |
-| Differential oracle suite | `adytum oracle run --suite <core\|builtins\|linalg\|program\|sparse> --json` | Track T compares Adytum against committed GNU Octave goldens and reports per-case equality |
+| Self-developed golden suite | `adytum oracle run --suite <core\|builtins\|linalg\|program\|sparse\|lang\|toolbox\|io\|table> --json` | Track T compares Adytum against committed self-authored goldens and reports per-case equality |
 
 Exit codes: `0` success · `1` runtime error / not yet available · `2` usage error · `3` validation gate failure.
 
@@ -49,7 +49,7 @@ Exit codes: `0` success · `1` runtime error / not yet available · `2` usage er
 | --- | --- |
 | One binary, no runtime dependency | `cargo build --release` produces `target/release/adytum`; no Python, no JVM, no MATLAB |
 | Licence-clean embedding | MIT `LICENSE`; `deny.toml` blocks copyleft dependencies |
-| Semantics pinned by differential tests | Track T cases compare value, class, size, error behaviour and displayed text against GNU Octave |
+| Semantics pinned by self-developed goldens | Track T cases compare value, class, size, error behaviour and displayed text against self-authored goldens |
 | Column-major value model | `adytum-core` defines `Dims` and the column-major `NumericArray` |
 
 ## 5. Design Details and Engineering Trade-offs
@@ -58,7 +58,7 @@ Exit codes: `0` success · `1` runtime error / not yet available · `2` usage er
 - **Column-major values** ([ADR 0004](./docs/adr/0004-column-major-values.md)): matches MATLAB memory layout so linear-algebra kernels and `size`/indexing rules stay natural.
 - **Rust** ([ADR 0001](./docs/adr/0001-rust.md)): memory safety without a GC and a clean C ABI for embedding.
 - **MIT** ([ADR 0002](./docs/adr/0002-mit-license.md)): embedding in closed-source hosts is the point; copyleft sources are not linked.
-- **Octave as an external oracle, never linked**: GNU Octave is GPL, so it runs only as a separate local process for Track T; no Octave code or test files enter the repository.
+- **Self-developed corpus only (自研语料)**: all cases, goldens, generators and documentation are authored in this repository under MIT; no foreign corpus, external oracle or third-party test suite is used.
 
 ## 6. Tech Stack and Dependency List
 
@@ -68,7 +68,7 @@ Exit codes: `0` success · `1` runtime error / not yet available · `2` usage er
 | Build | Cargo workspace, resolver 3 | `cargo build --release` |
 | Lint / policy | `rustfmt`, `clippy -D warnings`, `cargo-deny` | `Makefile`, `clippy.toml`, `deny.toml` |
 | Runtime dependency | `serde_json` (bench/CLI JSON) | See [THIRD-PARTY.md](./THIRD-PARTY.md) |
-| External test oracle | GNU Octave | Local only; never linked or redistributed |
+| Test corpus | Self-developed Track T (MIT) | Cases + goldens recorded by `adytum oracle record` |
 
 Exact dependency versions are in `Cargo.lock`; licence inventory is in [THIRD-PARTY.md](./THIRD-PARTY.md).
 
@@ -149,7 +149,7 @@ Not supported: 32-bit targets, big-endian targets, GPUs, and MATLAB proprietary 
 
 - Status is **1.0.0**: evaluation, Track T, `.mat`/`.mlx`, C ABI and WASM bindings exist; the remaining gaps are tracked in the checklist and `docs/compat.md` (classdef edge semantics, table/string function breadth, GPU backend).
 - Syntax support covers the subset recorded in `CHANGELOG.md`; unsupported syntax returns `A1xx`/`A2xx` diagnostics or exits `1`.
-- No MATLAB or Octave compatibility is claimed beyond the cases listed in `docs/compat.md`.
+- No language compatibility is claimed beyond the cases listed in `docs/compat.md`.
 
 ## 16. Changelog
 
@@ -163,7 +163,7 @@ See [CHANGELOG.md](./CHANGELOG.md). Versions follow Semantic Versioning; tags ca
 | --- | --- | --- |
 | M1 | Lexer/parser, `.m` syntax corpus, `parse` report | Done |
 | M2 | Value model, bytecode VM, `run` / `eval` / `repl` | Done |
-| M3 | Built-ins and Track T differential suite against Octave | Done |
+| M3 | Built-ins and self-developed Track T golden suite | Done |
 | M4 | Linear algebra and array kernels | Done |
 | M5 | Copy-on-write kernels, optional Cranelift JIT, benchmark gates | Done (scalar JIT subset) |
 | M6+ | `.mat` v5/v6/v7.3, `.mlx`, C ABI, WASM REPL, classdef/string/table basics | In progress |
@@ -178,7 +178,7 @@ Copyright © 2026 Adytum contributors. Licensed under MIT (SPDX: `MIT`). The ful
 
 ## 20. THIRD-PARTY.md Compliance Statement
 
-Third-party dependencies, their licences and the Octave-oracle boundary are listed in [THIRD-PARTY.md](./THIRD-PARTY.md).
+Third-party dependencies and their licences are listed in [THIRD-PARTY.md](./THIRD-PARTY.md); corpus origin is declared in [corpus/sources.json](./corpus/sources.json).
 
 ## Related Files
 

@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/core/15_complex_transpose.m","oracle":{"name":"octave","version":"11.3.0"},"error":[],"class":"double","size":[2,2],"value":{"kind":"complex","re":[1,0,3,4],"im":[0,-2,0,-1]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/core/15_complex_transpose.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[2,2],"value":{"kind":"complex","re":[1.0,0.0,3.0,4.0],"im":[-0.0,-2.0,-0.0,-1.0]}}

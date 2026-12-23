@@ -184,6 +184,14 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Bench smoke: `vm.eval_stub_m2` replaced by `vm.eval_sum` executing
   `x = 0; for k = 1:10; x = x + k; end; x` → 55.
 
+## Corpus origin notice (2026-12-23)
+
+All Track T cases, golden values, generators and documentation are now
+self-developed under MIT (`corpus/sources.json`, `corpus/oracle.json`,
+`docs/corpus-sampling.md`). The self-developed engine records its own goldens
+via `adytum oracle record`; no external oracle runtime or third-party corpus
+is used, linked or distributed.
+
 ## [1.0.0] - 2026-12-23
 
 Stable release: the rc.1 surface plus Octave default parameter values,

@@ -84,6 +84,6 @@ implemented subcommands, which print `scheduled for Mx`); `2` usage error
 ## 6. Track T
 
 Each semantic point is a self-contained `.m` case executed twice: on a local
-GNU Octave (external oracle, never vendored or linked) and on Adytum. Five
+the self-developed golden corpus (`corpus/golden/`). Five
 comparison dimensions: value, class, size, error behaviour, displayed text.
 See `docs/compat.md` for decisions and `corpus/` for the case layout.

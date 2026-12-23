@@ -1,6 +1,6 @@
 [package]
 name = "adytum-syntax"
-description = "Lexer, parser and diagnostics for MATLAB/Octave .m source (M1)."
+description = "Lexer, parser and diagnostics for MATLAB-compatible .m source (M1)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

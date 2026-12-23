@@ -11,14 +11,14 @@ override any function with `addpath` or their own file earlier on the path.
 | `ifft` | via `fft`, exact inverse | toolbox/11 |
 | `filter` | direct-form IIR | toolbox/12 |
 | `conv` | polynomial convolution | toolbox/13 |
-| `normpdf` | Gaussian pdf (mu/sigma optional) | unit test only (Octave lacks it) |
-| `normcdf` | A&S erf approximation | unit test only (Octave lacks it) |
+| `normpdf` | Gaussian pdf (mu/sigma optional) | unit test only |
+| `normcdf` | A&S erf approximation | unit test only |
 | `fminsearch` | coordinate descent | toolbox/14 |
 | `fzero` | bisection, accepts interval `[a b]` | toolbox/15 |
 | `+containers/Map` | handle class with subsref/subsasgn | vm unit test |
 | `cov` `corrcoef` | covariance / correlation matrix | toolbox/16-17 |
 | `fftshift` | shift vector halves | toolbox/18 |
-| `hann` `hamming` | window functions | toolbox/20 (hann unit test only; Octave lacks hann) |
+| `hann` `hamming` | window functions | toolbox/20 (hann unit test only) |
 | `fminbnd` | golden-section minimisation | toolbox/21 |
 | `fsolve` | secant root finder | unit test only |
 | `norminv` | inverse normal CDF (bisection) | unit test only |

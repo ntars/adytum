@@ -1,14 +1,14 @@
 # 洞渊 / Adytum
 
-**Repository Description**: A MATLAB-compatible .m runtime in Rust for engineers: MIT, single binary, differential-tested against Octave | 给工程师的 Rust MATLAB 兼容运行时：运行 .m 文件、MIT 许可、单一二进制、与 Octave 逐值对拍
+**Repository Description**: A self-developed MATLAB-compatible .m runtime in Rust for engineers: MIT, single binary, self-authored golden corpus | 自主研制的 Rust MATLAB 兼容运行时：运行 .m 文件、MIT 许可、单一二进制、全自研语料与黄金值
 
-**Topics**: `cli` · `differential-testing` · `interpreter` · `linear-algebra` · `matlab` · `matlab-compatible` · `mit-license` · `numerical-computing` · `octave` · `runtime` · `rust` · `scientific-computing`
+**Topics**: `cli` · `golden-corpus` · `interpreter` · `linear-algebra` · `matlab` · `matlab-compatible` · `mit-license` · `numerical-computing` · `runtime` · `rust` · `scientific-computing`
 
-**用 Rust 写的 MATLAB 兼容运行时：MIT 许可、单一二进制、与 Octave 逐值对拍。**
+**用 Rust 自主研制的 MATLAB 兼容运行时：MIT 许可、单一二进制、全自研语料与黄金值。**
 
 [English](./README.md) | **简体中文**
 
-状态：`1.0.0`（M0–M6：解析器、字节码 VM、内置库、线性代数、Cranelift JIT、Track T 对拍、`.mat`/`.mlx`、C ABI、WASM REPL） · 维护：活跃 · 许可：MIT
+状态：`1.0.0`（M0–M6：解析器、字节码 VM、内置库、线性代数、Cranelift JIT、Track T 自研黄金值语料、`.mat`/`.mlx`、C ABI、WASM REPL） · 维护：活跃 · 许可：MIT
 
 ---
 
@@ -22,11 +22,11 @@
 
 ## 2. 项目简介
 
-MATLAB 语言在工程与科研中广泛使用，但运行时闭源且绑定许可；现有开源运行时有 copyleft 或嵌入能力不足。洞渊把核心做小、做可审计：手写词法与语法分析器、字节码 VM、列主序并按 MATLAB 类型规则处理的数组，以及一条差分测试线（Track T）——预期结果来自作为外部 oracle 运行的 GNU Octave。
+MATLAB 语言在工程与科研中广泛使用，但运行时闭源且绑定许可；现有开源运行时有 copyleft 或嵌入能力不足。洞渊把核心做小、做可审计：手写词法与语法分析器、字节码 VM、列主序并按 MATLAB 类型规则处理的数组，以及一条全自研黄金值测试线（Track T）——用例、预期结果与生成脚本全部在本仓库内原创完成（MIT），不使用任何外部对照运行时或第三方语料。
 
-**适用场景**：运行 `.m` 脚本、在 Rust 或 C 宿主中嵌入 `.m` 求值、与 Octave 做逐值对拍。**不适用场景**：Simulink 模型执行、专有工具箱、图形界面应用。
+**适用场景**：运行 `.m` 脚本、在 Rust 或 C 宿主中嵌入 `.m` 求值、自研语料黄金值回归验证。**不适用场景**：Simulink 模型执行、专有工具箱、图形界面应用。
 
-**优势**：全仓库 MIT；单一二进制；语义由 Octave 对拍钉住。**局限**：alpha 阶段，MATLAB 兼容面见 `docs/compat.md`；无 GUI、无 Simulink、暂无 GPU 后端。可用 `adytum oracle run --suite core --json` 对照已提交的 Octave golden 检查语义。
+**优势**：全仓库 MIT；单一二进制；语料与黄金值 100% 自研。**局限**：MATLAB 兼容面见 `docs/compat.md`；无 GUI、无 Simulink、暂无 GPU 后端。可用 `adytum oracle run --suite core --json` 对照已提交的自研 golden 检查语义。
 
 ## 3. 核心功能
 
@@ -37,7 +37,7 @@ MATLAB 语言在工程与科研中广泛使用，但运行时闭源且绑定许�
 | 解析 `.m` | `adytum parse <file.m> [--json]` | 输出 `adytum.parse/v1` 报告与诊断（`A1xx`/`A2xx`） |
 | 检查 `.m` | `adytum check <file.m>` | 只报解析诊断，不执行代码 |
 | 求值 `.m`（M2） | `adytum run <file.m>` / `adytum eval "<code>"` | 计划中；M2 前返回 `not yet available`，退出码 1 |
-| 差分 oracle 套件（M3） | `adytum oracle run --suite <name> --json` | 计划中；Track T 与本地 Octave 对比并报告逐用例一致性 |
+| 自研黄金值套件（M3） | `adytum oracle run --suite <name> --json` | 已完成；Track T 与自研 golden 逐用例比对并报告一致性 |
 
 退出码：`0` 成功；`1` 运行时错误 / 尚未实现；`2` 用法错误；`3` 校验门禁未过。
 
@@ -47,7 +47,7 @@ MATLAB 语言在工程与科研中广泛使用，但运行时闭源且绑定许�
 | --- | --- |
 | 单一二进制、零运行时依赖 | `cargo build --release` 产出 `target/release/adytum`；无 Python、JVM、MATLAB |
 | 许可干净的嵌入 | MIT [LICENSE](./LICENSE)；`deny.toml` 拦截 copyleft 依赖 |
-| 语义由差分测试钉死 | Track T 用例比较值、class、size、报错行为与显示文本，对照 GNU Octave |
+| 语义由自研黄金值钉死 | Track T 用例比较值、class、size、报错行为与显示文本，对照自研 golden |
 | 列主序值模型 | `adytum-core` 定义 `Dims` 与列主序 `NumericArray` |
 
 ## 5. 设计细节与工程取舍
@@ -56,7 +56,7 @@ MATLAB 语言在工程与科研中广泛使用，但运行时闭源且绑定许�
 - **列主序值**（[ADR 0004](./docs/adr/0004-column-major-values.md)）：对齐 MATLAB 内存布局，`size` 与索引规则自然一致。
 - **Rust**（[ADR 0001](./docs/adr/0001-rust.md)）：无 GC 的内存安全，并提供干净的 C ABI 供嵌入。
 - **MIT**（[ADR 0002](./docs/adr/0002-mit-license.md)）：嵌入闭源宿主是目的，因此不链接 copyleft 源码。
-- **Octave 只作外部 oracle，绝不链接**：GNU Octave 是 GPL，只在本地以独立进程运行供 Track T 对拍；Octave 的源码与测试文件不进入仓库。
+- **语料 100% 自研（自研语料）**：用例、黄金值、生成与校验脚本全部在本仓库原创完成并采用 MIT；不引入任何外部语料、对照运行时或第三方测试套件。
 
 ## 6. 技术栈与依赖清单
 
@@ -66,7 +66,7 @@ MATLAB 语言在工程与科研中广泛使用，但运行时闭源且绑定许�
 | 构建 | Cargo workspace，resolver 3 | `cargo build --release` |
 | 检查与策略 | `rustfmt`、`clippy -D warnings`、`cargo-deny` | `Makefile`、`clippy.toml`、`deny.toml` |
 | 运行时依赖 | `serde_json`（bench/CLI JSON） | 见 [THIRD-PARTY.md](./THIRD-PARTY.md) |
-| 外部测试 oracle | GNU Octave | 仅本地运行，不链接、不再分发 |
+| 测试语料 | 自研 Track T（MIT） | 由 `adytum oracle record` 在仓库内自产 |
 
 精确版本见 `Cargo.lock`；许可清单见 [THIRD-PARTY.md](./THIRD-PARTY.md)。
 
@@ -147,7 +147,7 @@ CHANGELOG.md       面向使用者的变更记录
 
 - 当前状态为 **1.0.0**：求值（`run`/`eval`/`repl`）、Track T oracle 套件、`.mat`/`.mlx`、C ABI 与 WASM REPL 均已实现。
 - 语法支持范围以 `CHANGELOG.md` 记录为准；未覆盖语法返回 `A1xx`/`A2xx` 诊断或以退出码 `1` 结束。
-- 除 `docs/compat.md` 列出的用例外，不声称与 MATLAB 或 Octave 兼容。
+- 除 `docs/compat.md` 列出的用例外，不声称与任何外部语言实现兼容。
 
 ## 16. 更新日志
 
@@ -161,7 +161,7 @@ CHANGELOG.md       面向使用者的变更记录
 | --- | --- | --- |
 | M1 | 词法/语法、`.m` 语法语料、`parse` 报告 | 推进中 |
 | M2 | 值模型、字节码 VM、`run` / `eval` / `repl` | 计划 |
-| M3 | 内置库与 Track T 差分套件（对照 Octave） | 计划 |
+| M3 | 内置库与自研 Track T 黄金值套件 | 已完成 |
 | M4 | 线性代数与数组内核 | 计划 |
 | M5 | 写时复制内核、可选 Cranelift JIT、基准门禁 | 计划 |
 
@@ -175,7 +175,7 @@ Copyright © 2026 Adytum contributors。采用 MIT 许可（SPDX：`MIT`），�
 
 ## 20. THIRD-PARTY.md 合规声明
 
-第三方依赖、许可与 Octave oracle 的边界见 [THIRD-PARTY.md](./THIRD-PARTY.md)。
+第三方依赖与许可见 [THIRD-PARTY.md](./THIRD-PARTY.md)；语料来源声明见 [corpus/sources.json](./corpus/sources.json)。
 
 ## 相关文件
 

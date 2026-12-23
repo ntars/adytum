@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Golden gate for Track T.
+"""Golden gate for Track T (self-developed corpus).
 
 Checks:
  1. every corpus case has a golden and every golden has a case;
- 2. golden `oracle` matches corpus/oracle.json (name + version);
+ 2. golden `oracle` matches corpus/oracle.json (self-developed identity);
  3. golden `case` is a repo-relative path under corpus/cases;
  4. goldens are committed and unchanged versus git HEAD (use --allow-diff to
-    accept regenerated goldens after intentional oracle updates).
+    accept regenerated goldens after intentional updates).
 """
 import argparse
 import json
@@ -36,14 +36,9 @@ def main() -> int:
             total += 1
             doc = json.loads(goldens[stem].read_text())
             oracle = doc.get("oracle", {})
-            if suite == "table":
-                # GNU Octave has no table class: table goldens are self-goldens
-                # recorded with `adytum oracle record --suite table`.
-                if oracle.get("name") != "adytum":
-                    errors.append(f"{suite}/{stem}: expected adytum self-golden, got {oracle}")
-            elif oracle.get("name") != lock["name"] or oracle.get("version") != lock["version"]:
+            if oracle.get("name") != lock["name"] or oracle.get("version") != lock["version"]:
                 errors.append(
-                    f"{suite}/{stem}: oracle {oracle} != locked "
+                    f"{suite}/{stem}: golden self-identity {oracle} != locked "
                     f"{lock['name']} {lock['version']}"
                 )
             case = doc.get("case", "")

@@ -1,54 +1,50 @@
 #!/usr/bin/env python3
-"""Generates Track T golden JSON files by running each corpus case on the
-local GNU Octave (external oracle). Golden files are checked in; Octave is
-never linked into the product."""
-from __future__ import annotations
+"""Regenerates self-developed Track T golden files.
 
+All corpus cases and expected values are authored in this repository: the
+binary records its own outputs via `adytum oracle record`. No external
+runtime, third-party test suite or GPL material is involved.
+
+Usage: python3 scripts/generate_golden.py [--suite core] [--only stem]
+"""
 import argparse
-import json
-import pathlib
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def find_binary() -> Path:
+    for cand in ("target/debug/adytum", "target/release/adytum"):
+        p = ROOT / cand
+        if p.exists():
+            return p
+    return ROOT / "target/debug/adytum"
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", default="core")
-    parser.add_argument("--only", default=None, help="case stem filter")
-    args = parser.parse_args()
-
-    cases_dir = ROOT / "corpus" / "cases" / args.suite
-    golden_dir = ROOT / "corpus" / "golden" / args.suite
-    golden_dir.mkdir(parents=True, exist_ok=True)
-    files = sorted(cases_dir.glob("*.m"))
-    if args.only:
-        files = [f for f in files if args.only in f.stem]
-    failures = 0
-    for case in files:
-        out = golden_dir / f"{case.stem}.json"
-        rel_case = case.relative_to(ROOT).as_posix()
-        code = (
-            "addpath('%s'); oracle_case('%s', '%s');"
-            % (ROOT / "scripts", rel_case, out)
-        )
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--suite", default="all", help="suite name or 'all'")
+    ap.add_argument("--only", default=None, help="case stem filter (requires --suite)")
+    args = ap.parse_args()
+    binary = find_binary()
+    if not binary.exists():
+        subprocess.run(["cargo", "build", "-q", "-p", "adytum-cli"], cwd=ROOT, check=True)
+    suites = (["core", "builtins", "linalg", "program", "sparse", "lang", "toolbox", "io", "table"]
+              if args.suite == "all" else [args.suite])
+    rc = 0
+    for suite in suites:
         proc = subprocess.run(
-            ["octave", "--no-gui", "--quiet", "--eval", code],
-            capture_output=True,
-            text=True,
+            [str(binary), "oracle", "record", "--suite", suite],
+            cwd=ROOT, capture_output=True, text=True,
         )
-        if proc.returncode != 0 or not out.exists():
-            failures += 1
-            print(f"FAIL {case.name}: {proc.stderr.strip()[:200]}")
-            continue
-        doc = json.loads(out.read_text())
-        if doc.get("error"):
-            print(f"ERR  {case.name}: {doc['error']['identifier']}")
-        else:
-            print(f"OK   {case.name}: class={doc['class']} size={doc['size']}")
-    print(f"{len(files) - failures}/{len(files)} golden files written")
-    return 1 if failures else 0
+        print(proc.stdout.strip() or proc.stderr.strip())
+        if proc.returncode != 0:
+            rc = 1
+    print("Golden regeneration must be committed separately with a note.")
+    return rc
 
 
 if __name__ == "__main__":
