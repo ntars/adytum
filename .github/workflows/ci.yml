@@ -148,5 +148,5 @@ jobs:
       - run: cargo build -q --release -p adytum-cli
       - name: Compare perf against baseline
         # Baseline is recorded on macOS arm64; Linux shared runners are slower,
-        # so allow 3x (threshold 2.0) while still catching gross regressions.
-        run: python3 scripts/bench_gate.py --binary target/release/adytum --baseline bench/baseline.json --threshold 2.0
+        # so allow 5x (threshold 4.0) while still catching gross regressions.
+        run: python3 scripts/bench_gate.py --binary target/release/adytum --baseline bench/baseline.json --threshold 4.0

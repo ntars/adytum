@@ -2823,7 +2823,10 @@ impl Vm {
             "addpath" => {
                 for arg in &args {
                     let text = char_value_text(arg);
-                    for part in text.split(':') {
+                    // On Windows the path separator is ';', and ':' appears in
+                    // drive letters (C:\...); on Unix it is ':'.
+                    let separator = if cfg!(windows) { ';' } else { ':' };
+                    for part in text.split(separator) {
                         if part.is_empty() {
                             continue;
                         }
@@ -6689,8 +6692,9 @@ mod tests {
             "function y = adytum_priv_x(x)\ny = x - 1;\nend\n",
         )
         .unwrap();
+        let path_str = dir.to_str().unwrap().replace('\\', "/");
         let source = format!(
-            "addpath('{}');\nr1 = adytum_ext_fn(4);\nr2 = adytum_pkg.helper_y(5);\nimport adytum_pkg.*;\nr3 = helper_y(3);\nres = [r1 r2 r3];\n",
+            "addpath('{path_str}');\nr1 = adytum_ext_fn(4);\nr2 = adytum_pkg.helper_y(5);\nimport adytum_pkg.*;\nr3 = helper_y(3);\nres = [r1 r2 r3];\n",
             dir.display()
         );
         let value = eval_capture(&source, "path_test", "res").unwrap();
