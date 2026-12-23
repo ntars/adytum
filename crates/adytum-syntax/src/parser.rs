@@ -1030,7 +1030,6 @@ impl<'a> Parser<'a> {
                             }
                             self.bump();
                         }
-                        let joined = words.join(",");
                         for pair in words.windows(2) {
                             match (pair[0].as_str(), pair[1].as_str()) {
                                 ("Access", "private") => {
@@ -1063,7 +1062,6 @@ impl<'a> Parser<'a> {
                         constant_block = words.iter().any(|w| w == "Constant");
                         private_block = get_private && set_private;
                         protected_block = get_protected && set_protected;
-                        constant_block = words.iter().any(|w| w == "Constant");
                     }
                     self.skip_seps();
                     loop {
