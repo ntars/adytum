@@ -60,7 +60,7 @@ pub fn eval_capture(source: &str, unit_name: &str, out_var: &str) -> Result<Valu
     // Script bodies in the scalar subset can run through the JIT (same
     // bytecode subset, bit-identical results); anything else stays on the VM.
     #[cfg(not(target_arch = "wasm32"))]
-    if main.outputs.is_empty() && main.params.is_empty() {
+    if main.outputs.is_empty() && main.params.is_empty() && !stores_logical_output(&main, out_var) {
         if let Ok(adytum_jit::JitResult::Compiled(jit)) = adytum_jit::compile(&main, out_var) {
             if let Some(value) = jit.run_with(&[]) {
                 return Ok(Value::scalar(value));
@@ -128,6 +128,36 @@ pub fn eval_bounded(source: &str, max_steps: u64) -> Result<Value, AdytumError> 
     vm.step_limit = Some(max_steps);
     let result = vm.execute_unit()?;
     Ok(result.value.unwrap_or_else(Value::empty_double))
+}
+
+/// True when the bytecode contains `Store(out_var)` fed directly by a
+/// comparison/logical operator. Those values are Logical in the VM but the JIT
+/// represents them as f64, so such scripts keep the interpreter path.
+#[cfg(not(target_arch = "wasm32"))]
+fn stores_logical_output(func: &FunctionCode, out_var: &str) -> bool {
+    let mut i = 0;
+    while i < func.code.len() {
+        if let Insn::Store(name) = &func.code[i] {
+            if name == out_var && i > 0 {
+                match &func.code[i - 1] {
+                    Insn::Bin(
+                        BinOp::Eq
+                        | BinOp::Ne
+                        | BinOp::Lt
+                        | BinOp::Le
+                        | BinOp::Gt
+                        | BinOp::Ge
+                        | BinOp::And
+                        | BinOp::Or,
+                    )
+                    | Insn::Un(UnOp::Not) => return true,
+                    _ => {}
+                }
+            }
+        }
+        i += 1;
+    }
+    false
 }
 
 /// Compiles and runs a source fragment; scripts run in a fresh base workspace
