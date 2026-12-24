@@ -57,6 +57,16 @@ pub fn eval_capture(source: &str, unit_name: &str, out_var: &str) -> Result<Valu
             "oracle cases must be scripts that assign `result`",
         ));
     }
+    // Script bodies in the scalar subset can run through the JIT (same
+    // bytecode subset, bit-identical results); anything else stays on the VM.
+    #[cfg(not(target_arch = "wasm32"))]
+    if main.outputs.is_empty() && main.params.is_empty() {
+        if let Ok(adytum_jit::JitResult::Compiled(jit)) = adytum_jit::compile(&main, out_var) {
+            if let Some(value) = jit.run_with(&[]) {
+                return Ok(Value::scalar(value));
+            }
+        }
+    }
     let mut frame = Frame::new(&main);
     frame.name = "<case>".into();
     vm.run_frame(&main, &mut frame)?;

@@ -2,14 +2,14 @@
   "schema": "adytum.bench.baseline/v1",
   "machine_note": "regenerate on a quiet machine with scripts/bench_gate.py --update",
   "cases": {
-    "perf.scalar_loop_1e7": 8236.929,
-    "perf.vec_index_inc": 82.387,
-    "perf.fibonacci_recursive": 142.65,
-    "perf.matmul_1000x1000": 21.78,
-    "perf.sum_vector_1e6": 1.081,
-    "perf.string_concat": 0.457,
-    "perf.cell_struct": 81.946,
-    "perf.linalg_solve": 0.165,
-    "perf.string_ops": 1.33
+    "perf.scalar_loop_1e7": 7.0,
+    "perf.vec_index_inc": 79.045,
+    "perf.fibonacci_recursive": 128.11,
+    "perf.matmul_1000x1000": 17.322,
+    "perf.sum_vector_1e6": 0.847,
+    "perf.string_concat": 0.362,
+    "perf.cell_struct": 78.473,
+    "perf.linalg_solve": 0.142,
+    "perf.string_ops": 1.171
   }
 }
