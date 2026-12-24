@@ -28,7 +28,7 @@ MATLAB's language is widely used in engineering and research, yet its runtime is
 **Does not apply to**: Simulink model execution, proprietary toolboxes, or GUI apps. Those are out of scope.
 
 **Strengths**: MIT throughout; single binary; 100% self-developed corpus and goldens.  
-**Limits**: alpha-stage MATLAB compatibility subset (see `docs/compat.md` for the tested surface); no GUI, no Simulink, no GPU backend yet. Run `adytum oracle run --suite core --json` to check semantics against the committed self-developed goldens.
+**Limits**: MATLAB compatibility subset (see `docs/compat.md` for the tested surface); no GUI, no Simulink, no GPU backend (deliberately out of scope per [ADR 0011](./docs/adr/0011-non-goals.md)). Run `adytum oracle run --suite core --json` to check semantics against the committed self-developed goldens.
 
 ## 3. Core Features
 
@@ -99,7 +99,7 @@ Expected output (one JSON line, fields abridged):
 
 ## 9. Configuration
 
-No configuration file or environment variable is read at M0. Behaviour is selected entirely by CLI arguments; `--json` switches report output to machine-readable JSON. Unknown flags exit with code `2`.
+Behaviour is selected by CLI arguments and `ADYTUM_PATH` (add-path search directories); `--json` switches report output to machine-readable JSON. Unknown flags exit with code `2`.
 
 ## 10. API and Module Reference
 
@@ -119,7 +119,7 @@ Full API reference: [docs/api.md](./docs/api.md). CLI and report schemas are des
 ## 11. Directory Structure
 
 ```text
-crates/            15 workspace crates (core, syntax, ir, vm, builtins, linalg, mat, mat73, mlx, jit, wasm, capi, bench, cli)
+crates/            14 workspace crates (core, syntax, ir, vm, builtins, linalg, mat, mat73, mlx, jit, wasm, capi, bench, cli)
 docs/              architecture, API, compatibility, naming, release, ADRs
 bench/             benchmark harness documentation and records
 corpus/            input corpus manifest and hashes
@@ -129,7 +129,7 @@ CHANGELOG.md       user-visible changes
 
 ## 12. Performance
 
-Measured on 2026-12-19 (`bench/README.md`): the `smoke` suite passes **6 / 6** cases. This is a correctness harness, not a performance claim; latency and throughput numbers will be recorded per milestone with machine details in `bench/README.md`.
+Measured on 2026-12-19 (`bench/README.md`): the `smoke` suite passes **7 / 7** cases. This is a correctness harness, not a performance claim; latency and throughput numbers will be recorded per milestone with machine details in `bench/README.md`.
 
 ## 13. Security and Privacy
 

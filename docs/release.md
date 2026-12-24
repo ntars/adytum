@@ -36,7 +36,7 @@ git push origin 1.0.0-alpha.2
 ```
 
 - Only annotated numeric tags (no `v` prefix) are release tags.
-- No release workflow exists at M0: release artifacts are built locally or from the CI build until a release workflow is added in a later milestone.
+- Releases are built and drafted automatically by `.github/workflows/release.yml` on numeric tags (`1.0.0`, `1.0.0-rc.1`); review the generated notes and publish the draft when all platform builds are green.
 - Release notes are taken from the matching `CHANGELOG.md` section; do not invent numbers that are not backed by recorded gates.
 
 ## 5. Post-Release Verification

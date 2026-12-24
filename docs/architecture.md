@@ -25,7 +25,7 @@ No MATLAB license, no GPL code, no cloud, no Python.
 | CLI | single binary `adytum`, multiple subcommands | developers, CI, scripts |
 | REPL | `adytum repl` | exploration, teaching |
 
-## 3. Workspace crates (15 as of 2026-12-21)
+## 3. Workspace crates (14 as of 2026-12-24)
 
 | Crate | Responsibility | Delivery |
 |---|---|---|

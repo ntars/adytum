@@ -71,8 +71,7 @@ and versions follow Semantic Versioning without a `v` prefix.
   QR general eig with inverse iteration vectors, `inv det rank trace norm
   cond pinv null orth kron` and `matrix_power`; complex throughout.
 - Track T harness: `scripts/oracle_dump.m`, `scripts/oracle_case.m`,
-  `scripts/generate_golden.py`, `corpus/oracle.json` (GNU Octave 11.3.0),
-  `corpus/cases/{core,builtins,linalg}` + `corpus/golden/*` (193 cases),
+  `scripts/generate_golden.py`, `corpus/self_cases/*` + `corpus/golden/*` (193 cases),
   `adytum-bench::oracle` runner and `adytum oracle run --suite <name> [--json]`
   (exit 0 only when every case matches, `adytum.oracle/v1` report).
 - `scripts/parse_rate.py --skip-octave-dialect` and external sampling notes
@@ -204,7 +203,7 @@ public-corpus parse/execution sampling fixes.
 ### First release candidate
 
 - Full Track T: 8 suites (core/builtins/linalg/program/sparse/lang/toolbox/io),
-  310 oracle cases matched against GNU Octave 11.3.0.
+  310 self-developed golden cases across 8 suites (core/builtins/linalg/program/sparse/lang/toolbox/io).
 - Syntax: arguments (positional, name-value, Repeating, validators, dynamic
   sizes), classdef (value/handle, inheritance, access modifiers, events,
   subsref/subsasgn, overloads), nested functions with shared workspaces,
@@ -223,7 +222,7 @@ public-corpus parse/execution sampling fixes.
 Adytum (洞渊) is a MATLAB-compatible `.m` runtime in Rust: a hand-written
 lexer/parser, a bytecode VM, column-major values with MATLAB class rules,
 a builtin library, pure-Rust dense linear algebra, an optional Cranelift JIT,
-Track T differential testing against GNU Octave, `.mat` v5/v6/v7.3 and `.mlx`
+Track T self-developed golden corpus, `.mat` v5/v6/v7.3 and `.mlx`
 I/O, a C ABI and WASM bindings. MIT-licensed with a permissive-only
 dependency allowlist.
 

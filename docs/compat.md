@@ -213,7 +213,8 @@ and `docs/corpus-sampling.md`.
   `class`/`isa`/`methods`/`properties`/`superclass` introspection, and
   standalone class files (`pt.m` on the path) plus package classes
   (`+pkg/Class.m`). Events/enumeration blocks parse but have no runtime
-  semantics; access modifiers are not enforced.
+  semantics; `Access`/`GetAccess`/`SetAccess` = private/protected are enforced
+  with `Adytum:AccessViolation` (see below).
 - `arguments` blocks: positional defaults, class and size validators,
   `{mustBe...}` validator lists, name-value structs with defaults,
   case-insensitive names and unknown-name errors. `Dependent` properties
