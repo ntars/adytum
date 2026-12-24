@@ -281,6 +281,7 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "arrayfun",
     "assert",
     "assignin",
+    "bsxfun",
     "cellfun",
     "clear",
     "colon",
@@ -1240,6 +1241,35 @@ impl Vm {
                 values.truncate(nout);
             }
             return Ok(values);
+        }
+        // Function handles to VM-context builtins (`@plus`, `@eq`, ...): the
+        // VM builtin table is normally reached from `Insn::Call`, so handles
+        // and `feval` need this fallback with a scratch frame.
+        if VM_BUILTIN_NAMES.contains(&name) {
+            let dummy = adytum_ir::FunctionCode {
+                name: name.to_string(),
+                outputs: Vec::new(),
+                params: Vec::new(),
+                min_args: 0,
+                code: Vec::new(),
+                is_function: true,
+                globals: Vec::new(),
+                persistents: Vec::new(),
+                nested: false,
+                name_values: Vec::new(),
+            };
+            let mut frame = Frame::new(&dummy);
+            if let Some(mut values) = self.call_vm_builtin(name, args.clone(), &mut frame, nout)? {
+                if nout == 0 {
+                    values.clear();
+                } else {
+                    while values.len() < nout {
+                        values.push(Value::empty_double());
+                    }
+                    values.truncate(nout);
+                }
+                return Ok(values);
+            }
         }
         Err(rt_error(
             "Adytum:UndefinedFunction",
@@ -2369,6 +2399,26 @@ impl Vm {
                 let _ = std::io::stdin().read_line(&mut line);
                 let text = line.trim_end_matches(['\n', '\r']).to_string();
                 Ok(Some(vec![Value::Char(CharArray::row(&text))]))
+            }
+            "bsxfun" => {
+                // bsxfun(f, A, B): elementwise apply f with singleton expansion.
+                let func = args
+                    .first()
+                    .cloned()
+                    .ok_or_else(|| rt_error("Adytum:InvalidCall", "bsxfun needs a function"))?;
+                let a = args
+                    .get(1)
+                    .cloned()
+                    .ok_or_else(|| rt_error("Adytum:InvalidCall", "bsxfun needs two operands"))?;
+                let b = args
+                    .get(2)
+                    .cloned()
+                    .ok_or_else(|| rt_error("Adytum:InvalidCall", "bsxfun needs two operands"))?;
+                let res = broadcast_dims(&a.dims(), &b.dims())?;
+                let ea = broadcast_expand(&a, &res)?;
+                let eb = broadcast_expand(&b, &res)?;
+                let values = self.call_any(&func, vec![ea, eb], 1)?;
+                Ok(Some(values))
             }
             "renamevars" | "removevars" | "addvars" => {
                 // Table column utilities: renamevars(t, old, new),
@@ -4829,6 +4879,56 @@ fn to_complex_parts(value: &Value) -> Option<(Dims, Vec<Complex>)> {
             ))
         }
         _ => None,
+    }
+}
+
+/// Expands `value` to `res` dims (MATLAB broadcasting) for numeric/logical
+/// arrays. Non-numeric values are replicated elementwise where possible.
+fn broadcast_expand(value: &Value, res: &Dims) -> Result<Value, AdytumError> {
+    let src = &value.dims();
+    let n = res.numel();
+    match value {
+        Value::Double(_)
+        | Value::Single(_)
+        | Value::Int(_)
+        | Value::Logical(_)
+        | Value::Complex(_) => {
+            let (_, data) = to_complex_parts(value).ok_or_else(|| {
+                rt_error("Adytum:InvalidOperand", "bsxfun: expected numeric input")
+            })?;
+            let out: Vec<Complex> = (0..n)
+                .map(|i| data[linear_index_for(i, res, src)])
+                .collect();
+            Ok(wrap_result(res.clone(), out, promote_tag(value)))
+        }
+        Value::Char(a) => {
+            let out: Vec<u16> = (0..n)
+                .map(|i| a.data()[linear_index_for(i, res, src)])
+                .collect();
+            Ok(Value::Char(adytum_core::CharArray::from_column_major(
+                res.clone(),
+                out,
+            )))
+        }
+        Value::Cell(a) => {
+            let out: Vec<Value> = (0..n)
+                .map(|i| a.data()[linear_index_for(i, res, src)].clone())
+                .collect();
+            Ok(Value::Cell(CellArray::from_column_major(res.clone(), out)))
+        }
+        other => Err(rt_error(
+            "Adytum:Unsupported",
+            format!("bsxfun does not support {} values", other.class_name()),
+        )),
+    }
+}
+
+fn promote_tag(value: &Value) -> Promoted {
+    match value {
+        Value::Single(_) => Promoted::Single,
+        Value::Int(a) => Promoted::Int(a.kind()),
+        Value::Complex(_) => Promoted::Complex,
+        _ => Promoted::Real,
     }
 }
 

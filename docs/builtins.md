@@ -47,6 +47,7 @@ after M4.
 | `sin cos tan asin acos atan atan2 sinh cosh tanh` | done |
 | `mod rem hypot power gcd lcm factorial nchoosek primes isprime` | done |
 | `erf` `erfc` `gammaln` `nthroot` `idivide` `factor` | done |
+| `bsxfun` | done (singleton expansion; function handles to VM builtins supported) |
 | `real imag conj angle complex` | done |
 | `pi Inf inf NaN nan eps` | done (0-arg scalars) |
 | `nextpow2 eps(x) bit*` | later |
