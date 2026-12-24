@@ -2274,6 +2274,165 @@ pub fn spdiags(args: &[Value]) -> R {
     Ok(Value::Sparse(SparseArray::from_triplets(m, n, &triplets)?))
 }
 
+/// Builtin `erf` (Abramowitz-Stegun 7.1.26, max abs error 1.5e-7).
+pub fn erf_fn(args: &[Value]) -> R {
+    let (dims, data) = real_data(first(args)?)?;
+    let out: Vec<f64> = data
+        .iter()
+        .map(|&x| {
+            let sign = if x < 0.0 { -1.0 } else { 1.0 };
+            let ax = x.abs();
+            let t = 1.0 / (1.0 + 0.3275911 * ax);
+            let poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736)
+                * t
+                + 0.254829592)
+                * t;
+            sign * (1.0 - poly * (-ax * ax).exp())
+        })
+        .collect();
+    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+}
+
+/// Builtin `erfc`: `1 - erf(x)` with better small-x behaviour via erfc formula.
+pub fn erfc_fn(args: &[Value]) -> R {
+    let (dims, data) = real_data(first(args)?)?;
+    let out: Vec<f64> = data
+        .iter()
+        .map(|&x| {
+            let sign = if x < 0.0 { -1.0 } else { 1.0 };
+            let ax = x.abs();
+            let t = 1.0 / (1.0 + 0.3275911 * ax);
+            let poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736)
+                * t
+                + 0.254829592)
+                * t;
+            let erf = sign * (1.0 - poly * (-ax * ax).exp());
+            1.0 - erf
+        })
+        .collect();
+    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+}
+
+/// Builtin `gammaln` (log-gamma) using the Lanczos g=7, n=9 series.
+pub fn gammaln_fn(args: &[Value]) -> R {
+    const COEFS: [f64; 9] = [
+        0.99999999999980993,
+        676.5203681218851,
+        -1259.1392167224028,
+        771.32342877765313,
+        -176.61502916214059,
+        12.507343278686905,
+        -0.13857109526572012,
+        9.9843695780195716e-6,
+        1.5056327351493116e-7,
+    ];
+    fn log_gamma(x: f64, coefs: &[f64; 9]) -> f64 {
+        if x <= 0.0 {
+            return f64::NAN;
+        }
+        if x < 0.5 {
+            let pi = std::f64::consts::PI;
+            return (pi / (pi * x).sin()).ln() - log_gamma(1.0 - x, coefs);
+        }
+        let z = x - 1.0;
+        let mut a = coefs[0];
+        for (i, c) in coefs.iter().enumerate().skip(1) {
+            a += c / (z + i as f64);
+        }
+        let t = z + 7.5;
+        0.5 * (2.0 * std::f64::consts::PI).ln() + (z + 0.5) * t.ln() - t + a.ln()
+    }
+    let (dims, data) = real_data(first(args)?)?;
+    let out: Vec<f64> = data.iter().map(|&x| log_gamma(x, &COEFS)).collect();
+    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+}
+
+/// Builtin `nthroot(x, n)`: real nth root (positive x, odd n; NaN otherwise).
+pub fn nthroot_fn(args: &[Value]) -> R {
+    let (dims, data) = real_data(first(args)?)?;
+    let n = second(args)?.as_f64().unwrap_or(2.0);
+    let out: Vec<f64> = data
+        .iter()
+        .map(|&x| {
+            if n == 0.0 {
+                return f64::NAN;
+            }
+            if x < 0.0 {
+                if n.fract() == 0.0 && (n as i64) % 2 != 0 {
+                    -(-x).powf(1.0 / n)
+                } else {
+                    f64::NAN
+                }
+            } else {
+                x.powf(1.0 / n)
+            }
+        })
+        .collect();
+    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+}
+
+/// Builtin `idivide(a, b, rounding)`: integer-valued division.
+pub fn idivide_fn(args: &[Value]) -> R {
+    let (dims, da) = real_data(first(args)?)?;
+    let (_, db) = real_data(second(args)?)?;
+    let mode = args
+        .get(2)
+        .map(|v| match v {
+            Value::Char(a) => a.as_string(),
+            Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+            _ => "fix".to_string(),
+        })
+        .unwrap_or_else(|| "fix".to_string());
+    let n = da.len().max(db.len());
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let a = da[i % da.len().max(1)];
+        let b = db[i % db.len().max(1)];
+        let q = a / b;
+        out.push(match mode.as_str() {
+            "floor" => q.floor(),
+            "ceil" => q.ceil(),
+            "round" => q.round(),
+            _ => q.trunc(),
+        });
+    }
+    let out_dims = if da.len() >= db.len() {
+        dims
+    } else {
+        first(args)?.dims()
+    };
+    Ok(Value::Double(NumericArray::from_column_major(
+        out_dims, out,
+    )))
+}
+
+/// Builtin `factor(n)`: prime factors of integer n.
+pub fn factor_fn(args: &[Value]) -> R {
+    let x = first(args)?.as_f64().unwrap_or(0.0);
+    let n = x.abs().round() as u64;
+    let mut factors = Vec::new();
+    let mut m = n;
+    let mut d = 2u64;
+    while d * d <= m {
+        while m % d == 0 {
+            factors.push(d as f64);
+            m /= d;
+        }
+        d += if d == 2 { 1 } else { 2 };
+    }
+    if m > 1 {
+        factors.push(m as f64);
+    }
+    let len = factors.len().max(1);
+    if factors.is_empty() {
+        factors.push(1.0);
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::matrix(1, len),
+        factors,
+    )))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

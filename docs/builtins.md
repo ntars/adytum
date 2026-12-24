@@ -46,6 +46,7 @@ after M4.
 | `abs sqrt exp log log2 log10 floor ceil round fix sign` | done |
 | `sin cos tan asin acos atan atan2 sinh cosh tanh` | done |
 | `mod rem hypot power gcd lcm factorial nchoosek primes isprime` | done |
+| `erf` `erfc` `gammaln` `nthroot` `idivide` `factor` | done |
 | `real imag conj angle complex` | done |
 | `pi Inf inf NaN nan eps` | done (0-arg scalars) |
 | `nextpow2 eps(x) bit*` | later |
