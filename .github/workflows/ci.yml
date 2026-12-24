@@ -59,6 +59,14 @@ jobs:
       - run: cargo install cargo-deny --locked
       - run: cargo deny check
 
+  cleanroom:
+    name: provenance and cleanroom
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/cleanroom_check.sh
+      - run: python3 scripts/golden_gate.py
+
   release-build:
     name: release build (${{ matrix.os }})
     timeout-minutes: 60

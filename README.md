@@ -83,7 +83,14 @@ cargo build --release --locked
 ./target/release/adytum --version
 ```
 
-Expected output: `adytum 1.0.0`. Upgrade with `git pull && cargo build --release --locked`; remove with `cargo clean` and delete the clone. There is no container image or package registry publication at M0.
+Expected output: `adytum 1.0.0`. To install the binary and the standard library under a prefix without root:
+
+```sh
+bash scripts/install.sh --prefix "$HOME/.local"
+"$HOME/.local/bin/adytum" --version
+```
+
+Upgrade with `git pull && cargo build --release --locked`; remove with `cargo clean` and delete the clone. Prebuilt binaries for Linux, macOS and Windows are attached to each [GitHub Release](https://github.com/ntars/adytum/releases).
 
 ## 8. Quick Start
 
@@ -178,7 +185,7 @@ Copyright © 2026 Adytum contributors. Licensed under MIT (SPDX: `MIT`). The ful
 
 ## 20. THIRD-PARTY.md Compliance Statement
 
-Third-party dependencies and their licences are listed in [THIRD-PARTY.md](./THIRD-PARTY.md); corpus origin is declared in [corpus/sources.json](./corpus/sources.json).
+Third-party dependencies and their licences are listed in [THIRD-PARTY.md](./THIRD-PARTY.md); corpus origin is declared in [corpus/sources.json](./corpus/sources.json), and the cleanroom/provenance statement is in [docs/provenance.md](./docs/provenance.md) (enforced by `scripts/cleanroom_check.sh`).
 
 ## Related Files
 

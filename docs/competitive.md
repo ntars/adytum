@@ -6,7 +6,7 @@ numbers copied from vendors.
 
 | Project | License | Status 2026-12 | Watch point |
 |---|---|---|---|
-| GNU Octave | GPLv3 | GPLv3 interpreter; not used by Adytum | baseline compatibility reference only |
+| GNU Octave | GPLv3 | GPLv3 interpreter; not used by Adytum | observed as a competitor only — not a compatibility reference for acceptance |
 | Scilab | CeCILL-2.1 | interpreter + Xcos; different language target | whether it moves toward `.m` compatibility (currently no) |
 | RunMat | BSL 1.1 from 0.7.0 (Apache-2.0 after 3 years) | Cranelift JIT, GPU, large function count | compatibility depth, license change, Octave test-suite coverage |
 | Beita Tianyuan (北太天元) | closed source commercial | plugins open-sourced; personal edition; university adoption | whether the core is ever opened, MIT plugin possibilities |

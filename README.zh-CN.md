@@ -81,7 +81,14 @@ cargo build --release --locked
 ./target/release/adytum --version
 ```
 
-预期输出：`adytum 1.0.0`。升级：`git pull && cargo build --release --locked`；卸载：`cargo clean` 并删除克隆目录。当前不提供容器镜像或包管理器发布。
+预期输出：`adytum 1.0.0`。也可用安装脚本把二进制与标准库装到前缀目录（无需 root）：
+
+```sh
+bash scripts/install.sh --prefix "$HOME/.local"
+"$HOME/.local/bin/adytum" --version
+```
+
+升级：`git pull && cargo build --release --locked`；卸载：`cargo clean` 并删除克隆目录。每个 [GitHub Release](https://github.com/ntars/adytum/releases) 附带 Linux / macOS / Windows 预编译包。
 
 ## 8. 快速开始
 
@@ -175,7 +182,7 @@ Copyright © 2026 Adytum contributors。采用 MIT 许可（SPDX：`MIT`），�
 
 ## 20. THIRD-PARTY.md 合规声明
 
-第三方依赖与许可见 [THIRD-PARTY.md](./THIRD-PARTY.md)；语料来源声明见 [corpus/sources.json](./corpus/sources.json)。
+第三方依赖与许可见 [THIRD-PARTY.md](./THIRD-PARTY.md)；语料来源声明见 [corpus/sources.json](./corpus/sources.json)；洁净室/起源声明见 [docs/provenance.md](./docs/provenance.md)（由 `scripts/cleanroom_check.sh` 执行）。
 
 ## 相关文件
 

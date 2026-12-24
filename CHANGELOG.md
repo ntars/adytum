@@ -83,7 +83,7 @@ and versions follow Semantic Versioning without a `v` prefix.
   ADR 0007 documents the single allowed `unsafe` boundary.
 - `adytum bench --suite perf --json`: six benchmarks (scalar loop 1e7,
   `A(i)=A(i)+1`, Fibonacci recursion, 1000×1000 matmul, `sum`, string
-  concat); record vs Octave 11.3.0 in `bench/README.md`.
+  concat); recorded in `bench/README.md`.
 - Fixed empty-array concatenation filter (`[s 'ab']` with `s=''`).
 - M5: `adytum-ir::opt` constant-folding peephole pass (to fixpoint, branch
   remap) wired into `lower()`; `adytum-jit` parameterised functions
@@ -114,9 +114,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - M6 start: `adytum-mat` MAT Level 5 (v5/v6 uncompressed) reader/writer
   (double/complex/single/int*/uint*/logical/char/cell/struct, small+standard
   tags, UTF-8/16/32 char payloads on read); VM `save`/`load`/`clear`/`whos`;
-  CLI `adytum mat ls`; cross-verified both directions with Octave 11.3.0
-  (`save -v6`). Reading zlib `miCOMPRESSED` elements (`-mat7-binary` / `-v7`)
-  is supported (flate2 rust_backend); `-v7.3` HDF5 remains open.
+  CLI `adytum mat ls`; round-trip verified with the self-developed MAT
+  writer and reader. Reading zlib `miCOMPRESSED` elements (`-mat7-binary` /
+  `-v7`) is supported (flate2 rust_backend); `-v7.3` HDF5 remains open.
 - C ABI (`adytum-capi` → `libadytum` cdylib + `include/adytum.h`): opaque
   session handle, eval with console output/error strings, workspace length,
   version, string free; C smoke program `examples/capi/smoke.c`, Makefile
@@ -229,7 +229,7 @@ dependency allowlist.
 ### Highlights since alpha.1
 
 - M1–M5 complete: syntax, value model/VM, builtins, linear algebra, JIT.
-- Track T: 8 suites, 300+ cases matched against Octave 11.3.0.
+- Track T: 8 suites, 300+ cases matched against self-authored golden values (early releases used an external reference, removed and re-recorded on 2026-12-23).
 - M6+: string/table/classdef (value+handle, inheritance, subsref),
   arguments validators + name-value, nested functions with shared
   workspaces, sparse matrices, `.mat` v7.3 (HDF5, pure Rust), `.mlx`,
