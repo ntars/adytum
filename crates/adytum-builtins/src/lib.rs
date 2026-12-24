@@ -480,7 +480,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         }
         "mod" | "rem" => single(pairwise(name, args)?),
         "sum" | "prod" => single(reduction(name, args)?),
-        "cumsum" => single(cumsum(first_arg(args)?)?),
+        "cumsum" => single(cumsum(args)?),
         "mean" => single(mean(args)?),
         "min" | "max" => single(minmax(name, args)?),
         "find" => single(find(args)?),
@@ -1291,65 +1291,104 @@ fn pairwise(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
     )))
 }
 
+/// First non-singleton dimension (1-based), MATLAB's default reduction axis.
+fn first_non_singleton(dims: &Dims) -> usize {
+    dims.as_slice()
+        .iter()
+        .position(|&d| d != 1)
+        .map(|i| i + 1)
+        .unwrap_or(1)
+}
+
+/// Reduces column-major `data` along the 1-based dimension `dim`.
+fn reduce_along(
+    dims: &Dims,
+    data: &[f64],
+    dim: usize,
+    init: f64,
+    f: impl Fn(f64, f64) -> f64,
+) -> (Dims, Vec<f64>) {
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let len = shape[d];
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out_dims = shape.clone();
+    out_dims[d] = 1;
+    let mut out = Vec::with_capacity(stride * outer);
+    for o in 0..outer {
+        for s in 0..stride {
+            let mut acc = init;
+            for k in 0..len {
+                acc = f(acc, data[o * stride * len + k * stride + s]);
+            }
+            out.push(acc);
+        }
+    }
+    (Dims::new(out_dims), out)
+}
+
 fn reduction(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
     let (dims, data) = real_vec(value)?;
+    let is_sum = name == "sum";
+    let identity = if is_sum { 0.0 } else { 1.0 };
     if dims.numel() == 0 {
-        let identity = if name == "sum" { 0.0 } else { 1.0 };
         return Ok(Value::scalar(identity));
     }
-    let rows = dims.rows();
-    let cols = dims.cols();
-    // Row vector: reduce across the first non-singleton dimension → scalar.
-    if rows == 1 {
-        let acc = if name == "sum" {
-            data.iter().sum::<f64>()
-        } else {
-            data.iter().product::<f64>()
-        };
-        return Ok(Value::scalar(acc));
+    if let Some(Value::Char(a)) = args.get(1) {
+        if a.as_string() == "all" {
+            let acc = data
+                .iter()
+                .fold(identity, |acc, &x| if is_sum { acc + x } else { acc * x });
+            return Ok(Value::scalar(acc));
+        }
     }
-    let mut out = Vec::with_capacity(cols);
-    for c in 0..cols {
-        let slice = &data[c * rows..(c + 1) * rows];
-        let acc = if name == "sum" {
-            slice.iter().sum::<f64>()
-        } else {
-            slice.iter().product::<f64>()
-        };
-        out.push(acc);
-    }
-    if cols == 1 {
-        Ok(Value::scalar(out[0]))
-    } else {
-        Ok(Value::Double(NumericArray::from_column_major(
-            Dims::matrix(1, cols),
-            out,
-        )))
-    }
+    let dim = args
+        .get(1)
+        .and_then(Value::as_f64)
+        .map(|d| d.max(1.0) as usize)
+        .unwrap_or_else(|| first_non_singleton(&dims));
+    let (out_dims, out) = reduce_along(&dims, &data, dim, identity, |a, b| {
+        if is_sum { a + b } else { a * b }
+    });
+    Ok(Value::Double(NumericArray::from_column_major(
+        out_dims, out,
+    )))
 }
 
-fn cumsum(value: &Value) -> Result<Value, AdytumError> {
+fn cumsum(args: &[Value]) -> Result<Value, AdytumError> {
+    let value = first_arg(args)?;
     let (dims, data) = real_vec(value)?;
-    let rows = dims.rows();
-    let cols = dims.cols();
+    let dim = args
+        .get(1)
+        .and_then(Value::as_f64)
+        .map(|d| d.max(1.0) as usize)
+        .unwrap_or_else(|| first_non_singleton(&dims));
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let len = shape[d];
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
     let mut out = vec![0.0; data.len()];
-    if rows == 1 {
-        let mut acc = 0.0;
-        for c in 0..cols {
-            acc += data[c];
-            out[c] = acc;
-        }
-    } else {
-        for c in 0..cols {
+    for o in 0..outer {
+        for s in 0..stride {
             let mut acc = 0.0;
-            for r in 0..rows {
-                acc += data[r + c * rows];
-                out[r + c * rows] = acc;
+            for k in 0..len {
+                let idx = o * stride * len + k * stride + s;
+                acc += data[idx];
+                out[idx] = acc;
             }
         }
     }
-    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::new(shape),
+        out,
+    )))
 }
 
 fn mean(args: &[Value]) -> Result<Value, AdytumError> {
@@ -1358,30 +1397,22 @@ fn mean(args: &[Value]) -> Result<Value, AdytumError> {
     if data.is_empty() {
         return Ok(Value::scalar(f64::NAN));
     }
-    let sum: f64 = data.iter().sum();
-    let rows = dims.rows();
-    if dims.cols() == 1 || rows == 1 {
-        return Ok(Value::scalar(sum / data.len() as f64));
-    }
-    let mut out = Vec::with_capacity(dims.cols());
-    for c in 0..dims.cols() {
-        let s: f64 = data[c * rows..(c + 1) * rows].iter().sum();
-        out.push(s / rows as f64);
-    }
+    let dim = args
+        .get(1)
+        .and_then(Value::as_f64)
+        .map(|d| d.max(1.0) as usize)
+        .unwrap_or_else(|| first_non_singleton(&dims));
+    let count = dims.as_slice().get(dim - 1).copied().unwrap_or(1).max(1) as f64;
+    let (out_dims, out) = reduce_along(&dims, &data, dim, 0.0, |a, b| a + b);
+    let scaled: Vec<f64> = out.into_iter().map(|x| x / count).collect();
     Ok(Value::Double(NumericArray::from_column_major(
-        Dims::matrix(1, dims.cols()),
-        out,
+        out_dims, scaled,
     )))
 }
 
 fn minmax(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
     let (dims, data) = real_vec(value)?;
-    if dims.numel() == 0 {
-        return Ok(Value::empty_double());
-    }
-    let rows = dims.rows();
-    let cols = dims.cols();
     let pick = |a: f64, b: f64| -> f64 {
         let a_nan = a.is_nan();
         let b_nan = b.is_nan();
@@ -1393,25 +1424,43 @@ fn minmax(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
         }
         if name == "min" { a.min(b) } else { a.max(b) }
     };
-    let mut out = Vec::with_capacity(cols);
-    for c in 0..cols {
-        let mut acc = data[c * rows];
-        for &v in &data[c * rows + 1..(c + 1) * rows] {
-            acc = pick(acc, v);
+    // max(A, B): elementwise when B is a non-empty numeric argument.
+    if let Some(second) = args.get(1) {
+        let is_empty_double = matches!(second, Value::Double(a) if a.numel() == 0);
+        if !is_empty_double {
+            if let Ok((db, dbb)) = real_vec(second) {
+                if !dbb.is_empty() {
+                    let n = data.len().max(dbb.len());
+                    let mut out = Vec::with_capacity(n);
+                    for i in 0..n {
+                        let x = data[if data.len() == 1 { 0 } else { i % data.len() }];
+                        let y = dbb[if dbb.len() == 1 { 0 } else { i % dbb.len() }];
+                        out.push(pick(x, y));
+                    }
+                    let out_dims = if data.len() >= dbb.len() {
+                        dims.clone()
+                    } else {
+                        db
+                    };
+                    return Ok(Value::Double(NumericArray::from_column_major(
+                        out_dims, out,
+                    )));
+                }
+            }
         }
-        out.push(acc);
     }
-    if rows == 1 || cols == 1 {
-        let v = if rows == 1 && cols > 1 {
-            out.into_iter().fold(f64::NAN, pick)
-        } else {
-            out[0]
-        };
-        return Ok(Value::scalar(v));
+    if dims.numel() == 0 {
+        return Ok(Value::empty_double());
     }
+    let dim = args
+        .get(2)
+        .and_then(Value::as_f64)
+        .or_else(|| args.get(1).and_then(Value::as_f64))
+        .map(|d| d.max(1.0) as usize)
+        .unwrap_or_else(|| first_non_singleton(&dims));
+    let (out_dims, out) = reduce_along(&dims, &data, dim, f64::NAN, pick);
     Ok(Value::Double(NumericArray::from_column_major(
-        Dims::matrix(1, cols),
-        out,
+        out_dims, out,
     )))
 }
 

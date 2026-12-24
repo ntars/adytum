@@ -167,7 +167,43 @@ pub fn nnz(args: &[Value]) -> R {
 
 /// Sorts a vector ascending (NaN last); matrices sort each column.
 pub fn sort(args: &[Value]) -> R {
-    let (dims, data) = real_data(first(args)?)?;
+    let value = first(args)?;
+    let (dims, data) = real_data(value)?;
+    if args.len() > 1 {
+        let dim = args[1].as_f64().map(|d| d.max(1.0) as usize);
+        if let Some(d) = dim {
+            let mut shape: Vec<usize> = dims.as_slice().to_vec();
+            let nd = shape.len().max(d).max(2);
+            shape.resize(nd, 1);
+            let d0 = d - 1;
+            let len = shape[d0];
+            if len <= 1 {
+                return Ok(Value::Double(NumericArray::from_column_major(
+                    Dims::new(shape),
+                    data.to_vec(),
+                )));
+            }
+            let stride: usize = shape[..d0].iter().product::<usize>();
+            let outer: usize = shape[d0 + 1..].iter().product::<usize>();
+            let mut out = vec![0.0; data.len()];
+            for o in 0..outer {
+                for s in 0..stride {
+                    let mut slice: Vec<f64> = Vec::with_capacity(len);
+                    for k in 0..len {
+                        slice.push(data[o * stride * len + k * stride + s]);
+                    }
+                    slice.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+                    for k in 0..len {
+                        out[o * stride * len + k * stride + s] = slice[k];
+                    }
+                }
+            }
+            return Ok(Value::Double(NumericArray::from_column_major(
+                Dims::new(shape),
+                out,
+            )));
+        }
+    }
     let rows = dims.rows();
     let cols = dims.cols();
     if dims.is_scalar() || is_row_vector(&dims) || is_col_vector(&dims) {
