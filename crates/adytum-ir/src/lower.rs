@@ -1199,8 +1199,19 @@ fn lower_expr(
                     }
                     lower_expr(target, code, scope, functions, temps);
                     if field_root_assigned {
-                        for arg in args {
-                            lower_expr(arg, code, scope, functions, temps);
+                        // `s.a(end, 2)`: CallOrIndex pops the end marker, so
+                        // push it and lower index args through `end` support.
+                        let linear = args.len() == 1;
+                        code.push(Insn::EndPush);
+                        for (index, arg) in args.iter().enumerate() {
+                            lower_index_arg(
+                                arg,
+                                if linear { usize::MAX } else { index },
+                                code,
+                                scope,
+                                functions,
+                                temps,
+                            );
                         }
                         code.push(Insn::CallOrIndex {
                             nargs: args.len(),

@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/lang/33_end_field_index.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,5],"value":{"kind":"numeric","re":[5.0,2.0,6.0,2.0,9.0],"im":[0.0,0.0,0.0,0.0,0.0]}}

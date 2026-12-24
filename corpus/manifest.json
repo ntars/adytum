@@ -2990,6 +2990,15 @@
       "sha256": "a5a0cf9adab89347a5c9ffe116dbf3fc825dbcdcd4034c214b27d3088465032f",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/lang/33_end_field_index.m",
+      "suite": "lang",
+      "topic": "end_field_index",
+      "expect": "ok",
+      "sha256": "3f239d6d0d803148251d6b08129d6b0cfb94389359663cbacdc44d765826f62d",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -7780,6 +7780,16 @@ mod tests {
     }
 
     #[test]
+    fn end_in_field_index_and_slicing() {
+        let src = "s.a = [1 2 3; 4 5 6];\nv1 = s.a(end, 2);\nv2 = s.a(1, 2:end);\nA = [1 2 3; 4 5 6];\nlast = A(:, end);\nB = A(:, 2:end);\nresult = [v1, numel(v2), last(2), size(B, 2)];\n";
+        let v = eval_capture(src, "end_field", "result").unwrap();
+        match &v {
+            Value::Double(a) => assert_eq!(a.data(), &[5.0, 2.0, 6.0, 2.0]),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
     fn for_break_and_continue_semantics() {
         let src = "s = 0;\
 for k = 1:10\n  if k == 5\n    continue;\n  end\n  if k == 8\n    break;\n  end\n  s = s + k;\nend\nresult = s;\n";
