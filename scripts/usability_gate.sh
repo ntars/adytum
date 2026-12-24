@@ -67,6 +67,8 @@ check_contains "struct array indexed assignment" "2" "$bin" eval "s=struct(); s(
 check_contains "regexp" "1,22" "$bin" eval "s=regexp('a1b22','[0-9]+','match'); disp(strjoin(s,','))"
 check_contains "double-quoted string class" "string" "$bin" eval "disp(class(\"abc\"))"
 check_contains "table construction" "2" "$bin" eval "T = table('A', [1;2], 'B', [3;4]); disp(height(T))"
+printf '1,2\n3,4\n' > "$tmp/data.csv"
+check_contains "readmatrix CSV" "1  2" "$bin" eval "disp(readmatrix('$tmp/data.csv'))"
 
 # U4: help and diagnostics.
 check_contains "help plot" "plot" "$bin" eval "help plot"
