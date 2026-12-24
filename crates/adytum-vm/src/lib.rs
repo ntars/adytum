@@ -3367,15 +3367,19 @@ impl Vm {
                 ))]))
             }
             "help" => {
-                // Minimal `help`: with no argument lists available function
-                // names; with a name prints a one-line note.
+                // Minimal `help`: prints to the console (works in both
+                // expression and command syntax). With no argument lists
+                // available function names; with a name prints a one-line
+                // note.
                 if args.is_empty() {
-                    let mut lines = String::new();
+                    let mut lines = String::from("Adytum functions:\n");
                     for name in VM_BUILTIN_NAMES {
+                        lines.push_str("  ");
                         lines.push_str(name);
                         lines.push('\n');
                     }
-                    return Ok(Some(vec![Value::Char(CharArray::row(&lines))]));
+                    self.output.push_str(&lines);
+                    return Ok(Some(Vec::new()));
                 }
                 let target_name = match &args[0] {
                     Value::Char(a) => a.as_string(),
@@ -3388,8 +3392,9 @@ impl Vm {
                     .map(str::to_string)
                     .unwrap_or_default(),
                 };
-                let text = format!("{}: built-in (help text pending)", target_name);
-                Ok(Some(vec![Value::Char(CharArray::row(&text))]))
+                let text = format!("{}: built-in function (Adytum help index)\n", target_name);
+                self.output.push_str(&text);
+                Ok(Some(Vec::new()))
             }
             "ver" => {
                 // Minimal `ver`: 1x1 struct with Name/Version/Release/Date.

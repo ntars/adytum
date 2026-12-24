@@ -25,7 +25,7 @@ Commands:
   mat ls <file.mat>          List variables in a .mat file
   mlx extract|pack           Read/write .mlx live scripts
   version                     Print the version
-  help                        Print this help
+  help [<name>]               Print this help, or builtin help for <name>
 
 Options:
   -h, --help                  Print help
@@ -56,9 +56,20 @@ fn run(args: &[String]) -> u8 {
     };
 
     match command {
-        "-h" | "--help" | "help" => {
+        "-h" | "--help" => {
             print!("{USAGE}");
             0
+        }
+        "help" => {
+            if let Some(topic) = args.get(1) {
+                // `adytum help <name>` prints the builtin help text for the
+                // named function (same as `adytum eval "help <name>"`).
+                let code = format!("help('{}');", topic.replace('\'', "''"));
+                run_source_command(&code, "help")
+            } else {
+                print!("{USAGE}");
+                0
+            }
         }
         "-V" | "--version" | "version" => {
             println!("adytum {VERSION}");
@@ -690,6 +701,12 @@ mod tests {
         }
         let _ = std::fs::remove_file(&plain);
         let _ = std::fs::remove_file(&shebang);
+    }
+
+    #[test]
+    fn cli_help_subcommand_and_name() {
+        assert_eq!(run(&["help".to_string()]), 0);
+        assert_eq!(run(&["help".to_string(), "disp".to_string()]), 0);
     }
 
     #[test]
