@@ -146,9 +146,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build -q --release -p adytum-cli
-      - name: Compare perf against baseline
-        # Baseline is recorded on macOS arm64 (18 cores); GitHub's Linux shared
-        # runners have fewer cores and noisier timing. Allow 10x (threshold
-        # 10.0) so the gate still catches catastrophic regressions without
-        # false positives on different hardware.
-        run: python3 scripts/bench_gate.py --binary target/release/adytum --baseline bench/baseline.json --threshold 10.0
+      - name: Run perf suite (pass-rate gate)
+        # Timing depends on the runner hardware (the baseline is recorded on a
+        # macOS arm64 machine), so CI verifies that every perf case executes
+        # and passes; the strict timing baseline gate runs on the dev machine.
+        run: |
+          target/release/adytum bench --suite perf --json > perf.json
+          python3 -c "import json,sys; d=json.load(open('perf.json')); assert d['metrics'][2]['value']==1.0, d; print('perf pass_rate', d['metrics'][2]['value'])"
+          cat perf.json
