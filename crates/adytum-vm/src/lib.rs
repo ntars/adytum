@@ -354,6 +354,18 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "superclass",
     "throw",
     "throwAsCaller",
+    "tic",
+    "toc",
+    "clock",
+    "now",
+    "date",
+    "etime",
+    "isunix",
+    "ispc",
+    "ismac",
+    "computer",
+    "ind2sub",
+    "sub2ind",
     "times",
     "transpose",
     "uminus",
@@ -395,6 +407,8 @@ struct Vm {
     step_limit: Option<u64>,
     /// Instructions executed so far in this VM.
     steps: u64,
+    /// Start timestamp for `tic`/`toc` in seconds since the Unix epoch.
+    tic_time: Option<f64>,
 }
 
 /// Open-file state for `fopen`/`fclose`/`fgetl`/`fprintf`.
@@ -438,6 +452,7 @@ impl Vm {
             call_stack: Vec::new(),
             step_limit: None,
             steps: 0,
+            tic_time: None,
         }
     }
 
@@ -3113,6 +3128,170 @@ impl Vm {
                 self.output.push_str(&format!("{text}\n\n"));
                 Ok(Some(Vec::new()))
             }
+            "tic" => {
+                let now = unix_now_seconds();
+                self.tic_time = Some(now);
+                // MATLAB returns a uint64 timer id; a scalar suffices for `t = tic; toc(t)`.
+                Ok(Some(vec![Value::scalar(now)]))
+            }
+            "toc" => {
+                let now = unix_now_seconds();
+                let start = args
+                    .first()
+                    .and_then(Value::as_f64)
+                    .or(self.tic_time)
+                    .unwrap_or(now);
+                Ok(Some(vec![Value::scalar(now - start)]))
+            }
+            "clock" => {
+                let (y, m, d, hh, mm, ss) = unix_to_date(unix_now_seconds());
+                Ok(Some(vec![Value::Double(NumericArray::from_column_major(
+                    Dims::matrix(1, 6),
+                    vec![y as f64, m as f64, d as f64, hh as f64, mm as f64, ss],
+                ))]))
+            }
+            "now" => {
+                // MATLAB datenum: days since 0000-01-00 (1970-01-01 = 719529).
+                Ok(Some(vec![Value::scalar(
+                    719529.0 + unix_now_seconds() / 86400.0,
+                )]))
+            }
+            "date" => {
+                let (y, m, d, _, _, _) = unix_to_date(unix_now_seconds());
+                let month = MONTH_NAMES[(m as usize).clamp(1, 12) - 1];
+                let text = format!("{:02}-{}-{:04}", d, month, y);
+                Ok(Some(vec![Value::Char(CharArray::row(&text))]))
+            }
+            "etime" => {
+                let vec_of = |v: Option<&Value>| -> Option<[f64; 6]> {
+                    let Some(Value::Double(a)) = v else {
+                        return None;
+                    };
+                    if a.numel() < 6 {
+                        return None;
+                    }
+                    let d = a.data();
+                    Some([d[0], d[1], d[2], d[3], d[4], d[5]])
+                };
+                let (Some(t2), Some(t1)) = (vec_of(args.first()), vec_of(args.get(1))) else {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        "etime needs two 6-element date vectors",
+                    ));
+                };
+                let secs = |t: [f64; 6]| {
+                    (days_from_civil(t[0] as i64, t[1] as u32, t[2] as u32) as f64) * 86400.0
+                        + t[3] * 3600.0
+                        + t[4] * 60.0
+                        + t[5]
+                };
+                Ok(Some(vec![Value::scalar(secs(t2) - secs(t1))]))
+            }
+            "isunix" => Ok(Some(vec![Value::logical_scalar(cfg!(any(
+                target_os = "linux",
+                target_os = "macos",
+                target_os = "freebsd"
+            )))])),
+            "ispc" => Ok(Some(vec![Value::logical_scalar(cfg!(
+                target_os = "windows"
+            ))])),
+            "ismac" => Ok(Some(vec![Value::logical_scalar(cfg!(target_os = "macos"))])),
+            "computer" => {
+                let name = if cfg!(target_os = "windows") {
+                    if cfg!(target_pointer_width = "64") {
+                        "PCWIN64"
+                    } else {
+                        "PCWIN"
+                    }
+                } else if cfg!(target_os = "macos") {
+                    "MACI64"
+                } else {
+                    "GLNXA64"
+                };
+                Ok(Some(vec![Value::Char(CharArray::row(name))]))
+            }
+            "ind2sub" => {
+                let dims_val = args.first().cloned().unwrap_or_else(Value::empty_double);
+                let dims: Vec<usize> = match &dims_val {
+                    Value::Double(a) => a.data().iter().map(|&x| x.max(1.0) as usize).collect(),
+                    _ => vec![1],
+                };
+                let ind_val = args.get(1).cloned().unwrap_or_else(Value::empty_double);
+                let ind: Vec<f64> = match &ind_val {
+                    Value::Double(a) => a.data().to_vec(),
+                    _ => Vec::new(),
+                };
+                let nd = dims.len().max(1);
+                let mut outputs: Vec<Vec<f64>> = vec![Vec::with_capacity(ind.len()); nd.max(nout)];
+                for &k in &ind {
+                    let mut rem = (k.max(1.0) as usize) - 1;
+                    let mut subs = Vec::with_capacity(nd);
+                    for d in &dims {
+                        subs.push((rem % (*d).max(1)) as f64 + 1.0);
+                        rem /= d;
+                    }
+                    while subs.len() < nd {
+                        subs.push(1.0);
+                    }
+                    for (i, s) in subs.iter().enumerate() {
+                        if i < outputs.len() {
+                            outputs[i].push(*s);
+                        }
+                    }
+                }
+                let mut values = Vec::new();
+                for out in outputs.iter().take(nout.max(1)) {
+                    let n = out.len();
+                    values.push(Value::Double(NumericArray::from_column_major(
+                        Dims::matrix(n.max(1), 1),
+                        if out.is_empty() {
+                            vec![1.0]
+                        } else {
+                            out.clone()
+                        },
+                    )));
+                }
+                while values.len() < nout.min(nd) {
+                    values.push(Value::empty_double());
+                }
+                Ok(Some(values))
+            }
+            "sub2ind" => {
+                let dims: Vec<usize> = match args.first() {
+                    Some(Value::Double(a)) => {
+                        a.data().iter().map(|&x| x.max(1.0) as usize).collect()
+                    }
+                    _ => vec![1],
+                };
+                let mut subs: Vec<Vec<f64>> = Vec::new();
+                for arg in args.iter().skip(1) {
+                    match arg {
+                        Value::Double(a) => subs.push(a.data().to_vec()),
+                        _ => subs.push(vec![1.0]),
+                    }
+                }
+                let n = subs.iter().map(Vec::len).max().unwrap_or(0).max(1);
+                let mut out = Vec::with_capacity(n);
+                for i in 0..n {
+                    let mut idx = 0usize;
+                    let mut stride = 1usize;
+                    for (d, col) in dims.iter().enumerate() {
+                        let s = subs
+                            .get(d)
+                            .and_then(|v| v.get(i.min(v.len().saturating_sub(1))))
+                            .copied()
+                            .unwrap_or(1.0);
+                        let s = (s.max(1.0) as usize) - 1;
+                        idx += s * stride;
+                        stride *= (*col).max(1);
+                    }
+                    out.push(idx as f64 + 1.0);
+                }
+                Ok(Some(vec![Value::Double(NumericArray::from_column_major(
+                    Dims::matrix(out.len(), 1),
+                    out,
+                ))]))
+            }
             "ver" => {
                 // Minimal `ver`: 1x1 struct with Name/Version/Release/Date.
                 let name = args
@@ -4097,6 +4276,53 @@ fn encode_precision(precision: &str, value: f64) -> Vec<u8> {
         ("double" | "float64", 8) => value.to_ne_bytes().to_vec(),
         _ => vec![value.round().clamp(0.0, 255.0) as u8],
     }
+}
+
+const MONTH_NAMES: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+fn unix_now_seconds() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0)
+}
+
+/// Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = (z - era * 146097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+/// Days since 1970-01-01 from a civil date (inverse of `civil_from_days`).
+fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = (y - era * 400) as u64;
+    let mp = if m > 2 { m - 3 } else { m + 9 } as u64;
+    let doy = (153 * mp + 2) / 5 + d as u64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe as i64 - 719468
+}
+
+fn unix_to_date(secs: f64) -> (i64, u32, u32, u32, u32, f64) {
+    let total = secs.max(0.0) as i64;
+    let days = total.div_euclid(86400);
+    let rem = total.rem_euclid(86400);
+    let (y, m, d) = civil_from_days(days);
+    let hh = (rem / 3600) as u32;
+    let mm = ((rem % 3600) / 60) as u32;
+    let ss = (rem % 60) as f64 + (secs - secs.floor());
+    (y, m, d, hh, mm, ss)
 }
 
 fn char_arg(args: &[Value], index: usize, name: &str) -> Result<String, AdytumError> {
