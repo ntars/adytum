@@ -202,6 +202,11 @@ pub enum Insn {
         /// columns to iterate).
         exit: usize,
     },
+    /// Pop the innermost loop state and jump (used by `break` in `for`).
+    LoopBreak {
+        /// Target program counter after leaving the loop.
+        target: usize,
+    },
     /// Advance the loop; jump back to `target` when a column remains.
     LoopNext {
         /// Loop variable name.

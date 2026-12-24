@@ -2121,6 +2121,11 @@ impl Vm {
                 });
                 frame.store(var, first, self);
             }
+            Insn::LoopBreak { target } => {
+                frame.loops.pop();
+                *pc = *target;
+                return Ok(false);
+            }
             Insn::LoopNext { var, target } => {
                 let Some(state) = frame.loops.last() else {
                     return Err(rt_error("Adytum:Internal", "LoopNext without LoopInit"));
@@ -7772,6 +7777,17 @@ mod tests {
             Value::Double(a) => assert_eq!(a.data(), &[1.0, 2.0]),
             other => panic!("unexpected {other:?}"),
         }
+    }
+
+    #[test]
+    fn for_break_and_continue_semantics() {
+        let src = "s = 0;\
+for k = 1:10\n  if k == 5\n    continue;\n  end\n  if k == 8\n    break;\n  end\n  s = s + k;\nend\nresult = s;\n";
+        let v = eval_capture(src, "loop_cf", "result").unwrap();
+        assert_eq!(v.as_f64(), Some(23.0));
+        let nested = "n = 0;\nfor a = 1:3\n  for b = 1:3\n    if b == 2\n      break;\n    end\n    n = n + 1;\n  end\nend\nresult = n;\n";
+        let v = eval_capture(nested, "loop_nested", "result").unwrap();
+        assert_eq!(v.as_f64(), Some(3.0));
     }
 
     #[test]

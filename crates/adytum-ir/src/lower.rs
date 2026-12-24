@@ -601,6 +601,7 @@ fn lower_stmt(
                 lower_stmt(s, code, scope, functions, loops, temps);
             }
             let ctx = loops.pop().unwrap_or_default();
+            let next_pc = code.len();
             code.push(Insn::LoopNext {
                 var: var.clone(),
                 target,
@@ -611,10 +612,15 @@ fn lower_stmt(
                 exit,
             };
             for at in ctx.breaks {
-                code[at] = Insn::Jump(exit);
+                // `break` in a `for` loop must pop the pending LoopState
+                // before leaving, otherwise the next enclosing LoopNext
+                // would operate on the wrong frame's loop state.
+                code[at] = Insn::LoopBreak { target: exit };
             }
             for at in ctx.continues {
-                code[at] = Insn::Jump(target);
+                // `continue` must advance the loop variable (LoopNext), not
+                // re-run the body at `target` with the same element.
+                code[at] = Insn::Jump(next_pc);
             }
         }
         StmtKind::While { cond, body } => {

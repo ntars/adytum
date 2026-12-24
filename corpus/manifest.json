@@ -2981,6 +2981,15 @@
       "sha256": "b9888835a589e73dd9cdf159176f0e9402b18e9b421f8410f5ff57d35ce9410e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/lang/32_loop_break_continue.m",
+      "suite": "lang",
+      "topic": "loop_break_continue",
+      "expect": "ok",
+      "sha256": "a5a0cf9adab89347a5c9ffe116dbf3fc825dbcdcd4034c214b27d3088465032f",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
