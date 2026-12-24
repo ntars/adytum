@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/io/22_readtable_mixed.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,3],"value":{"kind":"numeric","re":[1.0,21.5,-3.0],"im":[0.0,0.0,0.0]}}

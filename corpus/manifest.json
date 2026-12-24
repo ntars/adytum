@@ -3035,6 +3035,51 @@
       "sha256": "301ba7fb90dad1fd1ef00849dc64e50a7cda70d78ac6be6517ebf7a553a9ff0e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/18_readmatrix_writematrix.m",
+      "suite": "io",
+      "topic": "readmatrix_writematrix",
+      "expect": "ok",
+      "sha256": "197c54ece267c7f7ddd3ae38d516b27bc4c68440b0ef58dd55f8596d019e2c86",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/19_readtable_basic.m",
+      "suite": "io",
+      "topic": "readtable_basic",
+      "expect": "ok",
+      "sha256": "e52336300675a071192266d1ac0966382f7a4af1c2a1c8e65190153f2899f25f",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/20_writetable_roundtrip.m",
+      "suite": "io",
+      "topic": "writetable_roundtrip",
+      "expect": "ok",
+      "sha256": "dd4ae501040bf8a9c52abb1613fb9a650d365ab194ac8a54ad966378cc92fa83",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/21_readmatrix_delimiter.m",
+      "suite": "io",
+      "topic": "readmatrix_delimiter",
+      "expect": "ok",
+      "sha256": "2d7a9c9139aa50d673a87abb3ff4c9fdaaf766f6805f883d29d96dfd9325ff29",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/22_readtable_mixed.m",
+      "suite": "io",
+      "topic": "readtable_mixed",
+      "expect": "ok",
+      "sha256": "bdada6f6c0c97b865d9da98c6fba202f084047c32c422a86fe5f6c9b7f84c1dc",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

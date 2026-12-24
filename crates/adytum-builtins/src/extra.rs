@@ -1515,9 +1515,20 @@ pub fn fieldnames(args: &[Value]) -> R {
                 data,
             )))
         }
+        Value::Table(t) => {
+            let data: Vec<Value> = t
+                .names
+                .iter()
+                .map(|n| Value::Char(CharArray::row(n)))
+                .collect();
+            Ok(Value::Cell(CellArray::from_column_major(
+                Dims::matrix(t.names.len(), 1),
+                data,
+            )))
+        }
         _ => Err(rt_error(
             "Adytum:InvalidArgument",
-            "fieldnames: expected a struct",
+            "fieldnames: expected a struct or table",
         )),
     }
 }

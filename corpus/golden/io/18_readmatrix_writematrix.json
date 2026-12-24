@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/io/18_readmatrix_writematrix.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[2,3],"value":{"kind":"numeric","re":[1.0,-4.0,2.5,5.0,3.0,6.25],"im":[0.0,0.0,0.0,0.0,0.0,0.0]}}
