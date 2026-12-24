@@ -11,6 +11,7 @@ authors.workspace = true
 [dependencies]
 adytum-core.workspace = true
 adytum-linalg.workspace = true
+regex = { version = "1", default-features = false, features = ["std"] }
 
 [lints]
 workspace = true

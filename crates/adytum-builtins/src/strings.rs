@@ -141,6 +141,8 @@ pub fn dispatch(name: &str, args: &[Value]) -> Option<R> {
         "pad" => Some(pad_fn(args)),
         "erase" => Some(erase_fn(args)),
         "replaceBetween" => Some(replace_between(args)),
+        "regexp" | "regexpi" => Some(regexp_fn(name, args)),
+        "regexprep" => Some(regexprep_fn(args)),
         _ => None,
     }
 }
@@ -620,6 +622,156 @@ fn replace_between(args: &[Value]) -> R {
             };
             format!("{}{}{}", &text[..after], new_text, &rest[j..])
         })
+        .collect();
+    let value = match &v {
+        Value::Char(_) => Value::Char(CharArray::row(
+            out.first().cloned().unwrap_or_default().as_str(),
+        )),
+        _ => string_array_like(&v, out),
+    };
+    one(value)
+}
+
+/// MATLAB-style regular expression helpers (`regexp`, `regexpi`, `regexprep`)
+/// built on the Rust `regex` crate.
+fn parse_regexp_opts(args: &[Value], start: usize) -> (bool, String) {
+    let mut once = false;
+    let mut mode = String::from("start");
+    for arg in args.iter().skip(start) {
+        let text = match arg {
+            Value::Char(a) => a.as_string(),
+            Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+            _ => continue,
+        };
+        match text.as_str() {
+            "once" => once = true,
+            "match" | "split" | "tokens" | "start" | "end" => mode = text,
+            _ => {}
+        }
+    }
+    (once, mode)
+}
+
+fn regexp_fn(name: &str, args: &[Value]) -> R {
+    let text = char_value(&string_arg(args, 0, name)?);
+    let pattern = char_value(&string_arg(args, 1, name)?);
+    let (once, mode) = parse_regexp_opts(args, 2);
+    let re = regex::RegexBuilder::new(&pattern)
+        .case_insensitive(name == "regexpi")
+        .build()
+        .map_err(|e| rt_error("Adytum:InvalidArgument", format!("{name}: {e}")))?;
+    let matches: Vec<(usize, usize, String)> = re
+        .find_iter(&text)
+        .map(|m| (m.start(), m.end(), m.as_str().to_string()))
+        .collect();
+    match mode.as_str() {
+        "match" => {
+            let data: Vec<Value> = matches
+                .iter()
+                .map(|(_, _, m)| Value::Char(CharArray::row(m)))
+                .collect();
+            if once {
+                one(data
+                    .into_iter()
+                    .next()
+                    .unwrap_or_else(|| Value::Char(CharArray::row(""))))
+            } else {
+                let n = data.len();
+                one(Value::Cell(CellArray::from_column_major(
+                    Dims::matrix(1, n),
+                    data,
+                )))
+            }
+        }
+        "split" => {
+            let mut parts: Vec<Value> = Vec::new();
+            let mut last = 0usize;
+            for (s, e, _) in &matches {
+                parts.push(Value::Char(CharArray::row(&text[last..*s])));
+                last = *e;
+            }
+            parts.push(Value::Char(CharArray::row(&text[last..])));
+            let n = parts.len();
+            one(Value::Cell(CellArray::from_column_major(
+                Dims::matrix(1, n),
+                parts,
+            )))
+        }
+        "tokens" => {
+            // Each match's capture groups as a nested cell.
+            let mut groups: Vec<Value> = Vec::new();
+            for caps in re.captures_iter(&text) {
+                let mut inner = Vec::new();
+                for i in 1..caps.len() {
+                    inner.push(Value::Char(CharArray::row(
+                        caps.get(i).map(|m| m.as_str()).unwrap_or(""),
+                    )));
+                }
+                let n = inner.len();
+                groups.push(Value::Cell(CellArray::from_column_major(
+                    Dims::matrix(1, n),
+                    inner,
+                )));
+            }
+            if once {
+                one(groups
+                    .into_iter()
+                    .next()
+                    .unwrap_or_else(Value::empty_double))
+            } else {
+                let n = groups.len();
+                one(Value::Cell(CellArray::from_column_major(
+                    Dims::matrix(1, n),
+                    groups,
+                )))
+            }
+        }
+        "end" => {
+            let idx: Vec<f64> = matches.iter().map(|(_, e, _)| (*e + 1) as f64).collect();
+            if once {
+                one(Value::scalar(idx.first().copied().unwrap_or(0.0)))
+            } else {
+                one(Value::Double(adytum_core::NumericArray::from_column_major(
+                    Dims::matrix(1, idx.len()),
+                    idx,
+                )))
+            }
+        }
+        _ => {
+            let idx: Vec<f64> = matches.iter().map(|(s, _, _)| (*s + 1) as f64).collect();
+            if once {
+                one(Value::scalar(idx.first().copied().unwrap_or(0.0)))
+            } else {
+                one(Value::Double(adytum_core::NumericArray::from_column_major(
+                    Dims::matrix(1, idx.len()),
+                    idx,
+                )))
+            }
+        }
+    }
+}
+
+fn char_value(value: &Value) -> String {
+    strings_of(value)
+        .and_then(|s| s.first().cloned())
+        .unwrap_or_default()
+}
+
+fn regexprep_fn(args: &[Value]) -> R {
+    let v = string_arg(args, 0, "regexprep")?;
+    let pattern = char_value(&string_arg(args, 1, "regexprep")?);
+    let replacement = char_value(&string_arg(args, 2, "regexprep")?);
+    let re = regex::Regex::new(&pattern)
+        .map_err(|e| rt_error("Adytum:InvalidArgument", format!("regexprep: {e}")))?;
+    let items = strings_of(&v).ok_or_else(|| {
+        rt_error(
+            "Adytum:InvalidArgument",
+            "regexprep: expected char or string",
+        )
+    })?;
+    let out: Vec<String> = items
+        .iter()
+        .map(|text| re.replace_all(text, replacement.as_str()).into_owned())
         .collect();
     let value = match &v {
         Value::Char(_) => Value::Char(CharArray::row(
