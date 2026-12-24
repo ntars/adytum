@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/builtins/75_multi_output.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,19],"value":{"kind":"numeric","re":[3.0,2.0,3.0,3.0,1.0,0.0,2.0,0.0,2.0,1.0,2.0,3.0,1.0,1.0,2.0,6.0,3.0,1.0,1.0],"im":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}}

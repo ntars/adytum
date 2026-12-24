@@ -14,7 +14,7 @@ cache, `CARGO_NET_OFFLINE=true`; no external oracle or foreign corpus).
 | C ABI | `make capi-smoke` | all checks passed |
 | WASM glue | `scripts/build_wasm.sh` (wasm32 + wasm-bindgen 0.2.130) | ok |
 | WASM REPL | `scripts/wasm_smoke.sh` (headless Chromium, `?smoke=1`) | all checks passed |
-| Golden gate | `python3 scripts/golden_gate.py` | 302 goldens, 0 problems |
+| Golden gate | `python3 scripts/golden_gate.py` | 303 goldens, 0 problems |
 | Track T | `oracle run` — core/builtins/linalg/program/sparse/lang/toolbox/io/table | 100% (89/72/41/6/12/29/24/17/6) |
 
 Notes:

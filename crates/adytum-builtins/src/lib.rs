@@ -482,8 +482,28 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "sum" | "prod" => single(reduction(name, args)?),
         "cumsum" => single(cumsum(args)?),
         "mean" => single(mean(args)?),
-        "min" | "max" => single(minmax(name, args)?),
-        "find" => single(find(args)?),
+        "min" | "max" => {
+            let (val, idx) = minmax(name, args)?;
+            if nout >= 2 {
+                Ok(BuiltinResult {
+                    values: vec![val, idx],
+                    text: String::new(),
+                })
+            } else {
+                single(val)
+            }
+        }
+        "find" => {
+            if nout >= 2 {
+                let vals = find_multi(args, nout)?;
+                Ok(BuiltinResult {
+                    values: vals,
+                    text: String::new(),
+                })
+            } else {
+                single(find(args)?)
+            }
+        }
         "deal" => {
             let values = if args.len() == 1 {
                 vec![args[0].clone(); nout.max(1)]
@@ -520,7 +540,14 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 single(Value::Char(CharArray::row(&text)))
             }
         }
-        "num2str" | "int2str" => single(num2str(first_arg(args)?, name)),
+        "num2str" | "int2str" => {
+            let value = first_arg(args)?;
+            if let Some(prec) = args.get(1).and_then(Value::as_f64) {
+                single(num2str_precision(value, prec.max(0.0) as usize))
+            } else {
+                single(num2str(value, name))
+            }
+        }
         "double" | "single" => single(cast_float(first_arg(args)?, name)),
         "logical" => single(cast_logical(first_arg(args)?)),
         "char" => single(cast_char(first_arg(args)?)),
@@ -587,8 +614,31 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             }
         }
         "sortrows" => single(extra::sortrows(args)?),
-        "unique" => single(extra::unique(args)?),
-        "ismember" => single(extra::ismember(args)?),
+        "unique" => {
+            if nout >= 2 {
+                let vals = extra::unique_outputs(args)?;
+                let mut out = vals;
+                out.truncate(nout);
+                Ok(BuiltinResult {
+                    values: out,
+                    text: String::new(),
+                })
+            } else {
+                single(extra::unique(args)?)
+            }
+        }
+        "ismember" => {
+            if nout >= 2 {
+                let mut vals = extra::ismember_outputs(args)?;
+                vals.truncate(nout);
+                Ok(BuiltinResult {
+                    values: vals,
+                    text: String::new(),
+                })
+            } else {
+                single(extra::ismember(args)?)
+            }
+        }
         "setdiff" => single(extra::setdiff(args)?),
         "union" => single(extra::union(args)?),
         "intersect" => single(extra::intersect(args)?),
@@ -1421,47 +1471,44 @@ fn mean(args: &[Value]) -> Result<Value, AdytumError> {
     )))
 }
 
-fn minmax(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
+fn minmax(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
     let value = first_arg(args)?;
     let (dims, data) = real_vec(value)?;
-    let pick = |a: f64, b: f64| -> f64 {
-        let a_nan = a.is_nan();
-        let b_nan = b.is_nan();
-        if a_nan {
-            return b;
-        }
-        if b_nan {
-            return a;
-        }
-        if name == "min" { a.min(b) } else { a.max(b) }
-    };
+    let is_min = name == "min";
     // max(A, B): elementwise when B is a non-empty numeric argument.
     if let Some(second) = args.get(1) {
         let is_empty_double = matches!(second, Value::Double(a) if a.numel() == 0);
         if !is_empty_double {
-            if let Ok((db, dbb)) = real_vec(second) {
-                if !dbb.is_empty() {
-                    let n = data.len().max(dbb.len());
-                    let mut out = Vec::with_capacity(n);
-                    for i in 0..n {
-                        let x = data[if data.len() == 1 { 0 } else { i % data.len() }];
-                        let y = dbb[if dbb.len() == 1 { 0 } else { i % dbb.len() }];
-                        out.push(pick(x, y));
-                    }
-                    let out_dims = if data.len() >= dbb.len() {
-                        dims.clone()
+            let (db, dbb) = real_vec(second)?;
+            if !dbb.is_empty() {
+                let n = data.len().max(dbb.len());
+                let mut out = Vec::with_capacity(n);
+                let mut idx = Vec::with_capacity(n);
+                for i in 0..n {
+                    let x = data[if data.len() == 1 { 0 } else { i % data.len() }];
+                    let y = dbb[if dbb.len() == 1 { 0 } else { i % dbb.len() }];
+                    let pick_x = if x.is_nan() {
+                        false
+                    } else if y.is_nan() {
+                        true
+                    } else if is_min {
+                        x <= y
                     } else {
-                        db
+                        x >= y
                     };
-                    return Ok(Value::Double(NumericArray::from_column_major(
-                        out_dims, out,
-                    )));
+                    out.push(if pick_x { x } else { y });
+                    idx.push(1.0);
                 }
+                let out_dims = if data.len() >= dbb.len() { dims } else { db };
+                return Ok((
+                    Value::Double(NumericArray::from_column_major(out_dims.clone(), out)),
+                    Value::Double(NumericArray::from_column_major(out_dims, idx)),
+                ));
             }
         }
     }
     if dims.numel() == 0 {
-        return Ok(Value::empty_double());
+        return Ok((Value::empty_double(), Value::empty_double()));
     }
     let dim = args
         .get(2)
@@ -1469,10 +1516,45 @@ fn minmax(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
         .or_else(|| args.get(1).and_then(Value::as_f64))
         .map(|d| d.max(1.0) as usize)
         .unwrap_or_else(|| first_non_singleton(&dims));
-    let (out_dims, out) = reduce_along(&dims, &data, dim, f64::NAN, pick);
-    Ok(Value::Double(NumericArray::from_column_major(
-        out_dims, out,
-    )))
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let len = shape[d];
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out_dims = shape.clone();
+    out_dims[d] = 1;
+    let mut vals = vec![f64::NAN; stride * outer];
+    let mut idxs = vec![1.0; stride * outer];
+    for o in 0..outer {
+        for s in 0..stride {
+            let oi = o * stride + s;
+            let mut best = f64::NAN;
+            let mut bi = 1.0;
+            for k in 0..len {
+                let v = data[o * stride * len + k * stride + s];
+                if best.is_nan() {
+                    if !v.is_nan() {
+                        best = v;
+                        bi = (k + 1) as f64;
+                    }
+                } else if !v.is_nan() && (if is_min { v < best } else { v > best }) {
+                    best = v;
+                    bi = (k + 1) as f64;
+                }
+            }
+            vals[oi] = best;
+            idxs[oi] = bi;
+        }
+    }
+    Ok((
+        Value::Double(NumericArray::from_column_major(
+            Dims::new(out_dims.clone()),
+            vals,
+        )),
+        Value::Double(NumericArray::from_column_major(Dims::new(out_dims), idxs)),
+    ))
 }
 
 fn find(args: &[Value]) -> Result<Value, AdytumError> {
@@ -1613,6 +1695,103 @@ fn cast_int(value: &Value, kind: IntKind) -> Value {
     Value::Int(adytum_core::IntArray::from_column_major_saturating(
         kind, dims, nums,
     ))
+}
+
+/// Multi-output `find`: returns `[row, col, value]` (linear scan order).
+fn find_multi(args: &[Value], nout: usize) -> Result<Vec<Value>, AdytumError> {
+    let value = first_arg(args)?;
+    let (dims, data) = real_vec(value)?;
+    let rows = dims.rows().max(1);
+    let mut hits: Vec<usize> = data
+        .iter()
+        .enumerate()
+        .filter(|(_, v)| **v != 0.0)
+        .map(|(i, _)| i)
+        .collect();
+    if let Some(k) = args.get(1).and_then(Value::as_f64) {
+        let k = k.max(0.0) as usize;
+        let direction = args
+            .get(2)
+            .map(|v| match v {
+                Value::Char(a) => a.as_string(),
+                _ => String::new(),
+            })
+            .unwrap_or_else(|| "first".to_string());
+        if direction == "last" {
+            let skip = hits.len().saturating_sub(k);
+            hits.drain(..skip);
+        } else {
+            hits.truncate(k);
+        }
+    }
+    let r: Vec<f64> = hits.iter().map(|&i| (i % rows + 1) as f64).collect();
+    let c: Vec<f64> = hits.iter().map(|&i| (i / rows + 1) as f64).collect();
+    let v: Vec<f64> = hits.iter().map(|&i| data[i]).collect();
+    let n = hits.len();
+    let col = |data: Vec<f64>| {
+        Value::Double(NumericArray::from_column_major(
+            Dims::matrix(n.max(1), 1),
+            if data.is_empty() { vec![0.0] } else { data },
+        ))
+    };
+    let mut out = vec![col(r), col(c)];
+    if nout >= 3 {
+        out.push(col(v));
+    }
+    Ok(out)
+}
+
+fn format_significant(x: f64, prec: usize) -> String {
+    if x == 0.0 {
+        return "0".to_string();
+    }
+    if x.is_nan() {
+        return "NaN".to_string();
+    }
+    if x.is_infinite() {
+        return if x > 0.0 { "Inf" } else { "-Inf" }.to_string();
+    }
+    let p = prec.max(1) as i32;
+    let exp = x.abs().log10().floor() as i32;
+    if exp >= p || exp < -4 {
+        let s = format!("{:.*e}", (p - 1) as usize, x);
+        if let Some((mant, e)) = s.split_once('e') {
+            let ev: i32 = e.parse().unwrap_or(0);
+            return format!("{}e{:+03}", mant, ev);
+        }
+        return s;
+    }
+    let dec = (p - 1 - exp).max(0) as usize;
+    let mut s = format!("{:.*}", dec, x);
+    if s.contains('.') {
+        while s.ends_with('0') {
+            s.pop();
+        }
+        if s.ends_with('.') {
+            s.pop();
+        }
+    }
+    s
+}
+
+fn num2str_precision(value: &Value, prec: usize) -> Value {
+    match value {
+        Value::Double(a) if a.numel() == 1 => {
+            Value::Char(CharArray::row(&format_significant(a.data()[0], prec)))
+        }
+        Value::Double(a) => {
+            let parts: Vec<String> = a
+                .data()
+                .iter()
+                .map(|&x| format_significant(x, prec))
+                .collect();
+            Value::Char(CharArray::row(&parts.join("  ")))
+        }
+        other => Value::Char(CharArray::row(&display::format_value(
+            other,
+            display::Format::Short,
+        ))),
+    }
 }
 
 fn num2str(value: &Value, _name: &str) -> Value {

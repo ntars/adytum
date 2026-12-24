@@ -381,6 +381,83 @@ fn element_set(values: &Value) -> Result<(Vec<f64>, bool), AdytumError> {
     Ok((data, is_row_vector(&dims)))
 }
 
+fn same_number(a: f64, b: f64) -> bool {
+    (a.is_nan() && b.is_nan()) || a == b
+}
+
+/// Multi-output `unique`: returns `[C, ia, ic]`.
+pub fn unique_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
+    let (dims, data) = real_data(first(args)?)?;
+    let mut pairs: Vec<(f64, usize)> = data
+        .iter()
+        .copied()
+        .enumerate()
+        .map(|(i, v)| (v, i))
+        .collect();
+    pairs.sort_by(|a, b| sort_cmp(a.0, b.0, false));
+    let mut uniq: Vec<(f64, usize)> = Vec::new();
+    for &(v, i) in &pairs {
+        let is_new = match uniq.last() {
+            None => true,
+            Some(&(u, _)) => !same_number(u, v),
+        };
+        if is_new {
+            uniq.push((v, i));
+        }
+    }
+    let c_vals: Vec<f64> = uniq.iter().map(|p| p.0).collect();
+    let ia: Vec<f64> = uniq.iter().map(|p| (p.1 + 1) as f64).collect();
+    let mut ic = vec![0.0; data.len()];
+    for (j, &v) in data.iter().enumerate() {
+        for (k, &(u, _)) in uniq.iter().enumerate() {
+            if same_number(u, v) {
+                ic[j] = (k + 1) as f64;
+                break;
+            }
+        }
+    }
+    let n = c_vals.len();
+    let c_val = if is_row_vector(&dims) {
+        Value::Double(NumericArray::from_column_major(Dims::matrix(1, n), c_vals))
+    } else {
+        Value::Double(NumericArray::from_column_major(Dims::matrix(n, 1), c_vals))
+    };
+    let ia_val = Value::Double(NumericArray::from_column_major(
+        Dims::matrix(1, ia.len()),
+        ia,
+    ));
+    let ic_val = Value::Double(NumericArray::from_column_major(
+        Dims::matrix(ic.len(), 1),
+        ic,
+    ));
+    Ok(vec![c_val, ia_val, ic_val])
+}
+
+/// Multi-output `ismember`: returns `[tf, loc]`.
+pub fn ismember_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
+    let a = first(args)?;
+    let b = second(args)?;
+    let (dims, da) = real_data(a)?;
+    let (db, _) = element_set(b)?;
+    let flags: Vec<bool> = da
+        .iter()
+        .map(|&x| db.iter().any(|&y| same_number(x, y)))
+        .collect();
+    let loc: Vec<f64> = da
+        .iter()
+        .map(|&x| {
+            db.iter()
+                .position(|&y| same_number(x, y))
+                .map(|k| (k + 1) as f64)
+                .unwrap_or(0.0)
+        })
+        .collect();
+    Ok(vec![
+        Value::Logical(LogicalArray::from_column_major(dims.clone(), flags)),
+        Value::Double(NumericArray::from_column_major(dims, loc)),
+    ])
+}
+
 /// Builtin `ismember`.
 pub fn ismember(args: &[Value]) -> R {
     let a = first(args)?;
