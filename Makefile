@@ -23,6 +23,7 @@ deny:
 cleanroom:
 	bash scripts/cleanroom_check.sh
 	python3 scripts/golden_gate.py
+	bash scripts/verify_claims.sh
 
 bench:
 	$(CARGO) run -q -p adytum-cli -- bench --suite smoke --json

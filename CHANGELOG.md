@@ -183,14 +183,6 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Bench smoke: `vm.eval_stub_m2` replaced by `vm.eval_sum` executing
   `x = 0; for k = 1:10; x = x + k; end; x` → 55.
 
-## Corpus origin notice (2026-12-23)
-
-All Track T cases, golden values, generators and documentation are now
-self-developed under MIT (`corpus/sources.json`, `corpus/oracle.json`,
-`docs/corpus-sampling.md`). The self-developed engine records its own goldens
-via `adytum oracle record`; no external oracle runtime or third-party corpus
-is used, linked or distributed.
-
 ## [1.0.0] - 2026-12-23
 
 Stable release: the rc.1 surface plus Octave default parameter values,
@@ -198,12 +190,10 @@ Stable release: the rc.1 surface plus Octave default parameter values,
 Dependent/Constant/protected access modifiers, stdlib expansion and the
 public-corpus parse/execution sampling fixes.
 
-## [1.0.0-rc.1] - 2026-12-23
-
-### First release candidate
+### First release candidate (1.0.0-rc.1)
 
 - Full Track T: 8 suites (core/builtins/linalg/program/sparse/lang/toolbox/io),
-  310 self-developed golden cases across 8 suites (core/builtins/linalg/program/sparse/lang/toolbox/io).
+  310 self-developed golden cases across 8 suites.
 - Syntax: arguments (positional, name-value, Repeating, validators, dynamic
   sizes), classdef (value/handle, inheritance, access modifiers, events,
   subsref/subsasgn, overloads), nested functions with shared workspaces,
@@ -213,9 +203,8 @@ public-corpus parse/execution sampling fixes.
 - JIT: straight-line scalar + branches/while loops, 120 generated consistency
   programs; IR constant folding and dead-code elimination.
 - Verification: `make ci` (fmt/clippy/deny/test/bench/capi/wasm/oracle),
-  headless Chromium WASM smoke, MAT/MLX fuzz targets, external corpus sampling.
-
-## Pre-release summary (1.0.0-alpha.1 → 1.0.0-rc.1)
+  headless Chromium WASM smoke, MAT/MLX fuzz targets, self-developed corpus
+  sampling.
 
 ### What Adytum is
 
@@ -226,18 +215,23 @@ Track T self-developed golden corpus, `.mat` v5/v6/v7.3 and `.mlx`
 I/O, a C ABI and WASM bindings. MIT-licensed with a permissive-only
 dependency allowlist.
 
-### Highlights since alpha.1
+### Pre-release highlights (1.0.0-alpha.1 -> 1.0.0-rc.1)
 
-- M1–M5 complete: syntax, value model/VM, builtins, linear algebra, JIT.
-- Track T: 8 suites, 300+ cases matched against self-authored golden values (early releases used an external reference, removed and re-recorded on 2026-12-23).
+- M1-M5 complete: syntax, value model/VM, builtins, linear algebra, JIT.
+- Track T: 8 suites, 300+ cases matched against self-authored golden values
+  (early releases used an external reference, removed and re-recorded on
+  2026-12-23).
 - M6+: string/table/classdef (value+handle, inheritance, subsref),
   arguments validators + name-value, nested functions with shared
   workspaces, sparse matrices, `.mat` v7.3 (HDF5, pure Rust), `.mlx`,
   C ABI (`libadytum`), WASM REPL bindings, stdlib toolbox.
+- Initial M0 skeleton (2026-12-19): core `Dims`, column-major
+  `NumericArray`, shared `AdytumError`; CLI and benchmark harness stubs.
 
-## [1.0.0-alpha.1] - 2026-12-19
+### Corpus origin
 
-### Added
-
-- Initial M0 skeleton: core `Dims`, column-major `NumericArray`, shared
-  `AdytumError`; CLI and benchmark harness stubs.
+All Track T cases, golden values, generators and documentation are
+self-developed under MIT (`corpus/sources.json`, `corpus/oracle.json`,
+`docs/corpus-sampling.md`). The self-developed engine records its own goldens
+via `adytum oracle record`; no external oracle runtime or third-party corpus
+is used, linked or distributed.

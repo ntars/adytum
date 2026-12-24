@@ -153,21 +153,20 @@ and `docs/corpus-sampling.md`.
   expression (evaluated in the function scope) and declared class names are
   checked at runtime (`double/single/logical/char/numeric/struct/cell/
   function_handle/int*/uint*`; unknown class names are accepted).
-- Name-value struct entries (`opts.Scale`) are recognised and skipped, not
-  yet enforced. Size validators in parentheses are not enforced.
+- Name-value struct entries (`opts.Scale`) are bound from `'Scale', value`
+  call pairs, defaults are applied, unknown names error, and duplicates
+  are rejected (`Adytum:InvalidArguments`).
+- Size validators in parentheses (`x (1,1) double`) are enforced at runtime.
 - Errors: `Adytum:InvalidArgument` ("Invalid argument 'x': expected double,
   got char") and `Adytum:NotEnoughInputs` for parameters without defaults.
 
 
-## Nested functions (partial, 2026-12-20)
+## Nested functions
 
-- Nested `function` definitions inside a function body are parsed and
-  compiled into the unit function table, so calls by name resolve
-  (`outer` can call `helper` defined inside it).
-- They do **not** share the parent workspace yet: outer variables are not
-  visible inside the nested function and assignments inside it do not
-  write back to the parent. Full MATLAB nested-workspace semantics remain
-  an open item.
+- Nested `function` definitions inside a function body are parsed, compiled
+  into the unit function table, and share the parent workspace: outer
+  variables are visible inside the nested function and assignments write
+  back to the parent (`FunctionHandle::Nested` with a shared workspace).
 
 
 ## `.mat` I/O scope (M6 start, 2026-12-20)

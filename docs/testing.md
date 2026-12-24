@@ -20,8 +20,8 @@
 | `adytum-bench` | smoke/perf suite self-tests, manifest validation, oracle report schema |
 | `adytum-cli` | CLI contract tests (version/help/exit codes/eval/run/repl/parse/oracle/mlx) |
 
-Track T suites (self-developed corpus): `core` (89), `builtins` (72),
-`linalg` (41), `program` (6), `sparse` (12), `lang` (29), `toolbox` (24),
+Track T suites (self-developed corpus): `core` (89), `builtins` (77),
+`linalg` (41), `program` (6), `sparse` (12), `lang` (32), `toolbox` (25),
 `io` (17), `table` (6) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).
 
@@ -33,3 +33,15 @@ that every corpus case has a golden and vice versa, that each golden's
 are repo-relative (`corpus/cases/...`), and that goldens match git HEAD.
 Regenerating goldens (`scripts/generate_golden.py`) must be a separate
 commit; pass `--allow-diff` only for local inspection.
+
+## Claim and provenance gates
+
+- `bash scripts/cleanroom_check.sh` (CI job `cleanroom`, `make cleanroom`):
+  no copyleft or vendor copyright headers in first-party source, no external
+  oracle cited as a golden source, no-affiliation notice present,
+  `deny.toml` allowlist rejects copyleft, required provenance files exist.
+- `bash scripts/verify_claims.sh` (same job): README/document numbers must
+  match the repository and the built CLI (workspace version, crate count,
+  smoke `cases_total`, golden count and per-suite sums), and stale claims
+  ("not yet enforced" etc.) are rejected. It skips the CLI-dependent checks
+  when no binary is built, so it also runs before `cargo build`.

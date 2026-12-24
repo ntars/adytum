@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Verifies that the numbers and status claims in README / docs match the
+# repository and the built CLI. Read-only; exits 0 when consistent, 1 with a
+# list of mismatches otherwise.
+#
+# Usage: bash scripts/verify_claims.sh
+set -u
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root" || exit 1
+
+status=0
+fail() {
+    printf 'verify_claims: %s\n' "$*" >&2
+    status=1
+}
+
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+[ -n "$version" ] || fail "cannot read workspace.package.version from Cargo.toml"
+
+# Crate count: workspace members vs docs/architecture.md table rows vs README.
+members=$(awk '/^members = \[/{f=1;next}/^\]/{f=0}f' Cargo.toml | grep -c '"crates/')
+arch_rows=$(grep -c '^| `adytum-' docs/architecture.md)
+readme_crates=$(grep -oE '[0-9]+ workspace crates' README.md | grep -oE '^[0-9]+' | head -1)
+[ "$members" = "$arch_rows" ] || fail "workspace members ($members) != architecture table rows ($arch_rows)"
+if [ -n "$readme_crates" ] && [ "$readme_crates" != "$members" ]; then
+    fail "README says $readme_crates workspace crates, Cargo.toml has $members"
+fi
+
+# Smoke suite count: run the built CLI when present, else parse bench/README.md.
+bin=""
+for candidate in target/release/adytum target/debug/adytum; do
+    if [ -x "$candidate" ]; then bin="$candidate"; break; fi
+done
+if [ -n "$bin" ]; then
+    reported=$("$bin" --version 2>/dev/null | awk '{print $2}')
+    [ "$reported" = "$version" ] || fail "binary --version reports '$reported', Cargo.toml has '$version'"
+    smoke=$("$bin" bench --suite smoke --json 2>/dev/null)
+    if [ -n "$smoke" ]; then
+        cases_total=$(printf '%s' "$smoke" | python3 -c 'import json,sys
+d = json.load(sys.stdin)
+m = {x["name"]: x["value"] for x in d.get("metrics", [])}
+print(int(m.get("cases_total", 0)))' 2>/dev/null)
+        readme_smoke=$(grep -oE '[0-9]+ / [0-9]+' README.md | head -1 | tr -d ' ')
+        if [ -n "$readme_smoke" ] && [ -n "$cases_total" ]; then
+            declared=$(printf '%s' "$readme_smoke" | cut -d/ -f2)
+            [ "$declared" = "$cases_total" ] || fail "README smoke count $readme_smoke != bench cases_total $cases_total"
+        fi
+    fi
+fi
+
+# Golden count: actual JSON files vs numbers stated in docs.
+goldens=$(find corpus/golden -name '*.json' | wc -l | tr -d ' ')
+gate_claim=$(grep -oE '[0-9]+ goldens' docs/acceptance.md | head -1 | grep -oE '^[0-9]+')
+if [ -n "$gate_claim" ] && [ "$gate_claim" != "$goldens" ]; then
+    fail "docs/acceptance.md claims $gate_claim goldens; corpus/golden has $goldens"
+fi
+comp_claim=$(grep -oE '[0-9]+ cases' docs/competitive.md | head -1 | grep -oE '^[0-9]+')
+if [ -n "$comp_claim" ] && [ "$comp_claim" != "$goldens" ]; then
+    fail "docs/competitive.md claims $comp_claim cases; corpus/golden has $goldens"
+fi
+
+# Sum of per-suite counts in docs/testing.md must equal the golden count.
+suite_sum=$(grep 'Track T suites' -A2 docs/testing.md | grep -oE '\([0-9]+\)' | tr -d '()' | paste -sd+ - | bc 2>/dev/null || true)
+if [ -n "$suite_sum" ] && [ "$suite_sum" != "$goldens" ]; then
+    fail "docs/testing.md per-suite counts sum to $suite_sum; corpus/golden has $goldens"
+fi
+
+# Documentation must not carry stale claims.
+if grep -rniE "GNU Octave 11\.3\.0|not yet enforced|not enforced\.|do not share the parent workspace" docs README.md README.zh-CN.md CHANGELOG.md 2>/dev/null; then
+    fail "stale out-of-date claim found in docs"
+fi
+if grep -nE '^## \[1\.0\.0-(rc|alpha)' CHANGELOG.md >/dev/null 2>&1; then
+    fail "CHANGELOG.md still has pre-release sections"
+fi
+
+if [ "$status" -eq 0 ]; then
+    echo "verify_claims: consistent (version $version, $members crates, $goldens goldens)"
+fi
+exit "$status"
