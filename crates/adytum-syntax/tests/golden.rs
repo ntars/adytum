@@ -30,7 +30,9 @@ fn ast_snapshots_match_golden_files() {
         if update || !path.exists() {
             std::fs::write(&path, &actual).unwrap();
         }
-        let expected = std::fs::read_to_string(&path).unwrap();
+        let expected = std::fs::read_to_string(&path)
+            .unwrap()
+            .replace("\r\n", "\n");
         assert_eq!(
             actual, expected,
             "golden mismatch for {name}; re-run with UPDATE_GOLDEN=1 if intended"
