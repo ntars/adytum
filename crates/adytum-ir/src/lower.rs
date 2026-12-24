@@ -964,7 +964,7 @@ fn lower_container_read(
                     temps,
                 );
             }
-            code.push(Insn::IndexRead {
+            code.push(Insn::IndexReadMaybe {
                 brace: *brace,
                 count: args.len(),
             });

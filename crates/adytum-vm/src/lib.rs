@@ -1793,6 +1793,14 @@ impl Vm {
                 };
                 stack.push(Value::scalar(value as f64));
             }
+            Insn::IndexReadMaybe { brace, count } => {
+                let args = self.resolve_index_args(pop_slots(stack, frame, *count)?)?;
+                let target = pop(stack)?;
+                frame.end_stack.pop();
+                let value =
+                    index_read(&target, &args, *brace).unwrap_or_else(|_| Value::empty_double());
+                stack.push(value);
+            }
             Insn::IndexRead { brace, count } => {
                 let args = self.resolve_index_args(pop_slots(stack, frame, *count)?)?;
                 let target = pop(stack)?;
@@ -5953,6 +5961,131 @@ fn merge_imag(value: Value, imag: Vec<f64>) -> Value {
     Value::Complex(ComplexArray::from_column_major(dims, data))
 }
 
+/// Indexed assignment into a struct array (element replacement, growth and
+/// deletion). Field sets are aligned by name; new fields default to `[]`.
+fn struct_index_write(st: StructArray, args: &[Value], value: Value) -> Result<Value, AdytumError> {
+    let old_n = st.numel();
+    let old_rows = st.dims().rows();
+    let old_cols = st.dims().cols();
+    let old_nf = st.nfields();
+    let value_struct = match &value {
+        Value::Struct(v) => Some(v.clone()),
+        Value::Double(a) if a.numel() == 0 => None,
+        other => {
+            return Err(rt_error(
+                "Adytum:InvalidAssignment",
+                format!(
+                    "cannot assign a {} value into a struct array",
+                    other.class_name()
+                ),
+            ));
+        }
+    };
+    let mut positions: Vec<usize> = Vec::new();
+    let mut new_dims: Option<Dims> = None;
+    if args.len() == 1 {
+        match parse_index_arg(&args[0], old_n, true)? {
+            IdxArg::All => positions.extend(0..old_n),
+            IdxArg::Positions(p) => {
+                let maxp = p.iter().copied().max().unwrap_or(0);
+                let target_n = old_n.max(maxp);
+                if target_n != old_n {
+                    let nd = if old_cols == 1 && old_rows > 1 {
+                        Dims::matrix(target_n, 1)
+                    } else {
+                        Dims::matrix(1, target_n)
+                    };
+                    new_dims = Some(nd);
+                }
+                positions.extend(p.into_iter().map(|x| x - 1));
+            }
+        }
+    } else if args.len() == 2 {
+        let rows_idx = match &args[0] {
+            Value::Colon => (1..=old_rows.max(1)).collect::<Vec<_>>(),
+            _ => write_plan(&args[0], old_rows)?,
+        };
+        let cols_idx = match &args[1] {
+            Value::Colon => (1..=old_cols.max(1)).collect::<Vec<_>>(),
+            _ => write_plan(&args[1], old_cols)?,
+        };
+        let new_rows = old_rows.max(rows_idx.iter().copied().max().unwrap_or(0));
+        let new_cols = old_cols.max(cols_idx.iter().copied().max().unwrap_or(0));
+        new_dims = Some(Dims::matrix(new_rows, new_cols));
+        for &c in &cols_idx {
+            for &r in &rows_idx {
+                positions.push((c - 1) * new_rows + (r - 1));
+            }
+        }
+    } else {
+        return Err(rt_error(
+            "Adytum:InvalidIndex",
+            "struct array assignment supports at most two indices",
+        ));
+    }
+    let dims = new_dims.unwrap_or_else(|| st.dims().clone());
+    let rows = dims.rows();
+    let new_n = dims.numel();
+    if value_struct.is_none() {
+        let keep: Vec<usize> = (0..old_n).filter(|e| !positions.contains(e)).collect();
+        let nn = keep.len();
+        let nd = if old_rows <= 1 {
+            Dims::matrix(1, nn)
+        } else {
+            Dims::matrix(nn, 1)
+        };
+        let mut data = Vec::with_capacity(nn * old_nf);
+        for &e in &keep {
+            data.extend_from_slice(&st.data()[e * old_nf..(e + 1) * old_nf]);
+        }
+        return Ok(Value::Struct(StructArray::from_column_major(
+            nd,
+            st.fields().to_vec(),
+            data,
+        )));
+    }
+    let vst = value_struct.unwrap();
+    let mut fields: Vec<String> = st.fields().to_vec();
+    for f in vst.fields() {
+        if !fields.contains(f) {
+            fields.push(f.clone());
+        }
+    }
+    let nf = fields.len();
+    let mut data = vec![Value::empty_double(); new_n * nf];
+    for e in 0..old_n {
+        let (r, c) = if old_rows == 0 {
+            (0, e)
+        } else {
+            (e % old_rows, e / old_rows)
+        };
+        let ne = if old_rows == 0 { e } else { r + c * rows };
+        if ne >= new_n {
+            continue;
+        }
+        for (fi, fname) in fields.iter().enumerate() {
+            if let Some(slot) = st.slot_of(fname) {
+                data[ne * nf + fi] = st.data()[e * old_nf + slot].clone();
+            }
+        }
+    }
+    let nvals = vst.numel().max(1);
+    for (k, &pos) in positions.iter().enumerate() {
+        if pos >= new_n {
+            continue;
+        }
+        let vi = if nvals == 1 { 0 } else { k.min(nvals - 1) };
+        for (fi, fname) in fields.iter().enumerate() {
+            if let Some(slot) = vst.slot_of(fname) {
+                data[pos * nf + fi] = vst.data()[vi * vst.nfields() + slot].clone();
+            }
+        }
+    }
+    Ok(Value::Struct(StructArray::from_column_major(
+        dims, fields, data,
+    )))
+}
+
 fn index_write(
     target: Value,
     args: &[Value],
@@ -6038,6 +6171,17 @@ fn index_write(
                 value.class_name()
             ),
         ));
+    }
+    if let Value::Struct(st) = &target {
+        if !brace {
+            return struct_index_write(st.clone(), args, value);
+        }
+    }
+    if let Value::Double(a) = &target {
+        if a.numel() == 0 && matches!(value, Value::Struct(_)) {
+            let empty = StructArray::from_column_major(a.dims().clone(), Vec::new(), Vec::new());
+            return struct_index_write(empty, args, value);
+        }
     }
     let Some((dims, mut data, _is_complex)) = to_f64_data(&target) else {
         return Err(rt_error(

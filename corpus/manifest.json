@@ -2972,6 +2972,15 @@
       "sha256": "57652b60a3de84b59e7d59378cc9660a2f109afa6fc981247b77543665d27ce0",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/lang/31_struct_array_assign.m",
+      "suite": "lang",
+      "topic": "struct_array_assign",
+      "expect": "ok",
+      "sha256": "b9888835a589e73dd9cdf159176f0e9402b18e9b421f8410f5ff57d35ce9410e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

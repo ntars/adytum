@@ -124,6 +124,15 @@ pub enum Insn {
         /// Number of index arguments.
         count: usize,
     },
+    /// Like `IndexRead`, but an out-of-range or empty target yields an empty
+    /// value. Used only in lvalue chains so `s(2).a = 1` can auto-create a
+    /// struct array (MATLAB lvalue semantics).
+    IndexReadMaybe {
+        /// `true` for cell `{}` indexing.
+        brace: bool,
+        /// Number of index arguments.
+        count: usize,
+    },
     /// Pop the value, `count` index args and the target; push the updated target.
     IndexWrite {
         /// `true` for cell `{}` assignment.
