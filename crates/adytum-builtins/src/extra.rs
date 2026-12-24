@@ -112,8 +112,40 @@ fn as_text(v: &Value, name: &str) -> Result<String, AdytumError> {
 // ---------------------------------------------------------------------------
 
 /// Builtin `any`.
+/// Slices `data` along the 1-based `dim` into column-major vectors.
+fn along_dim(dims: &Dims, data: &[f64], dim: usize) -> (Dims, Vec<Vec<f64>>) {
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let len = shape[d];
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out_dims = shape.clone();
+    out_dims[d] = 1;
+    let mut slices = Vec::with_capacity(stride * outer);
+    for o in 0..outer {
+        for s in 0..stride {
+            let mut v = Vec::with_capacity(len);
+            for k in 0..len {
+                v.push(data[o * stride * len + k * stride + s]);
+            }
+            slices.push(v);
+        }
+    }
+    (Dims::new(out_dims), slices)
+}
+
+/// Builtin `any` (first non-singleton dimension by default; optional dim arg).
 pub fn any(args: &[Value]) -> R {
     let (dims, data) = real_data(first(args)?)?;
+    if let Some(dim) = args.get(1).and_then(|v| v.as_f64()) {
+        let (out_dims, slices) = along_dim(&dims, &data, dim.max(1.0) as usize);
+        let out: Vec<bool> = slices.iter().map(|v| v.iter().any(|&x| x != 0.0)).collect();
+        return Ok(Value::Logical(LogicalArray::from_column_major(
+            out_dims, out,
+        )));
+    }
     let truth = |v: &Value| -> Result<Vec<bool>, AdytumError> {
         Ok(real_data(v)?.1.iter().map(|&x| x != 0.0).collect())
     };
@@ -139,6 +171,13 @@ pub fn any(args: &[Value]) -> R {
 /// Builtin `all`.
 pub fn all(args: &[Value]) -> R {
     let (dims, data) = real_data(first(args)?)?;
+    if let Some(dim) = args.get(1).and_then(|v| v.as_f64()) {
+        let (out_dims, slices) = along_dim(&dims, &data, dim.max(1.0) as usize);
+        let out: Vec<bool> = slices.iter().map(|v| v.iter().all(|&x| x != 0.0)).collect();
+        return Ok(Value::Logical(LogicalArray::from_column_major(
+            out_dims, out,
+        )));
+    }
     if dims.numel() == 0 {
         return Ok(Value::logical_scalar(true));
     }
@@ -1589,6 +1628,31 @@ fn magic_odd(n: usize) -> Vec<f64> {
 /// Builtin `cumprod`: running product along the first non-singleton dimension.
 pub fn cumprod(args: &[Value]) -> R {
     let (dims, data) = real_data(first(args)?)?;
+    if let Some(dim) = args.get(1).and_then(|v| v.as_f64()) {
+        let dim = dim.max(1.0) as usize;
+        let mut shape: Vec<usize> = dims.as_slice().to_vec();
+        let nd = shape.len().max(dim).max(2);
+        shape.resize(nd, 1);
+        let d = dim - 1;
+        let len = shape[d];
+        let stride: usize = shape[..d].iter().product::<usize>();
+        let outer: usize = shape[d + 1..].iter().product::<usize>();
+        let mut out = vec![0.0; data.len()];
+        for o in 0..outer {
+            for s2 in 0..stride {
+                let mut acc = 1.0;
+                for k in 0..len {
+                    let idx = o * stride * len + k * stride + s2;
+                    acc *= data[idx];
+                    out[idx] = acc;
+                }
+            }
+        }
+        return Ok(Value::Double(NumericArray::from_column_major(
+            Dims::new(shape),
+            out,
+        )));
+    }
     let rows = dims.rows();
     let cols = dims.cols();
     let mut out = vec![0.0; data.len()];
@@ -1717,6 +1781,13 @@ pub fn median(args: &[Value]) -> R {
             (v[n / 2 - 1] + v[n / 2]) / 2.0
         }
     };
+    if let Some(dim) = args.get(1).and_then(|v| v.as_f64()) {
+        let (out_dims, slices) = along_dim(&dims, &data, dim.max(1.0) as usize);
+        let out: Vec<f64> = slices.into_iter().map(med).collect();
+        return Ok(Value::Double(NumericArray::from_column_major(
+            out_dims, out,
+        )));
+    }
     if rows == 1 || cols == 1 {
         return Ok(Value::scalar(med(data)));
     }
@@ -1730,25 +1801,39 @@ pub fn median(args: &[Value]) -> R {
 /// Builtin `std` / `var` (normalized by N-1).
 pub fn var_std(name: &str, args: &[Value]) -> R {
     let (dims, data) = real_data(first(args)?)?;
-    let rows = dims.rows();
-    let cols = dims.cols();
+    // Standard MATLAB form: var/std(X, weight, dim). The second argument is the
+    // normalization flag (0 = N-1, 1 = N); the third is the dimension.
+    let weight = args.get(1).and_then(|v| v.as_f64()).unwrap_or(0.0);
+    let dim = args
+        .get(2)
+        .and_then(|v| v.as_f64())
+        .map(|d| d.max(1.0) as usize)
+        .unwrap_or_else(|| {
+            dims.as_slice()
+                .iter()
+                .position(|&d| d != 1)
+                .map(|i| i + 1)
+                .unwrap_or(1)
+        });
     let compute = |v: &[f64]| -> f64 {
-        if v.len() < 2 {
+        if v.len() <= 1 {
             return 0.0;
         }
         let mean = v.iter().sum::<f64>() / v.len() as f64;
         let ss: f64 = v.iter().map(|x| (x - mean) * (x - mean)).sum();
-        let var = ss / (v.len() as f64 - 1.0);
+        let denom = if weight != 0.0 {
+            v.len() as f64
+        } else {
+            v.len() as f64 - 1.0
+        };
+        let var = ss / denom;
         if name == "std" { var.sqrt() } else { var }
     };
-    if rows == 1 || cols == 1 {
-        return Ok(Value::scalar(compute(&data)));
-    }
-    let mut out = Vec::with_capacity(cols);
-    for c in 0..cols {
-        out.push(compute(&data[c * rows..(c + 1) * rows]));
-    }
-    Ok(row(out))
+    let (out_dims, slices) = along_dim(&dims, &data, dim);
+    let out: Vec<f64> = slices.iter().map(|v| compute(v)).collect();
+    Ok(Value::Double(NumericArray::from_column_major(
+        out_dims, out,
+    )))
 }
 
 /// Builtin `ismatrix`: true for 2-D values (including 1×1, 1×n, n×1).
