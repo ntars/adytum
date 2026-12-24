@@ -6376,11 +6376,91 @@ fn index_write(
             let new_dims = Dims::matrix(new_rows, new_cols);
             return Ok(wrap_like(&original_class(&target, &dims), new_dims, data));
         }
-        _ => {
-            return Err(rt_error(
-                "Adytum:Unsupported",
-                "N-D indexed assignment lands in M3",
-            ));
+        nargs => {
+            // N-D indexed assignment: parse each index against its dimension.
+            let mut dim_sizes: Vec<usize> = dims.as_slice().to_vec();
+            while dim_sizes.len() < nargs {
+                dim_sizes.push(1);
+            }
+            let mut plans: Vec<Vec<usize>> = Vec::with_capacity(nargs);
+            for (i, arg) in args.iter().enumerate() {
+                let plan = parse_index_arg(arg, dim_sizes[i], false)?;
+                let positions = match plan {
+                    IdxArg::All => (1..=dim_sizes[i]).collect(),
+                    IdxArg::Positions(p) => {
+                        for &x in &p {
+                            check_bound(x, dim_sizes[i])?;
+                        }
+                        p
+                    }
+                };
+                plans.push(positions);
+            }
+
+            let count: usize = plans.iter().map(|p| p.len()).product();
+            let rhs = rhs_values(&value);
+
+            // Compute output dims (may grow).
+            let mut new_dims: Vec<usize> = dims.as_slice().to_vec();
+            while new_dims.len() < nargs {
+                new_dims.push(1);
+            }
+            for (di, plan) in plans.iter().enumerate() {
+                let max_p = plan.iter().copied().max().unwrap_or(0);
+                new_dims[di] = new_dims[di].max(max_p);
+            }
+            let new_numel: usize = new_dims.iter().product();
+            let mut grown = vec![0.0; new_numel];
+            // Copy existing data into grown buffer (column-major linear).
+            let copy_len = data.len().min(grown.len());
+            grown[..copy_len].copy_from_slice(&data[..copy_len]);
+            data = grown;
+            // Fill assigned positions in column-major output order.
+            let mut strides = Vec::with_capacity(nargs);
+            let mut acc = 1usize;
+            for p in plans.iter().rev() {
+                strides.push(acc);
+                acc *= p.len();
+            }
+            strides.reverse();
+            let n_out: usize = plans.iter().map(|p| p.len()).product();
+            if value.is_scalar() {
+                let v = rhs[0];
+
+                for flat in 0..n_out {
+                    let mut remaining = flat;
+                    let mut lin = 0usize;
+                    for (si, &stride) in strides.iter().enumerate() {
+                        let sel = (remaining / stride) % plans[si].len();
+                        remaining %= stride;
+                        lin += (plans[si][sel] - 1) * stride;
+                    }
+                    data[lin] = v;
+                }
+            } else if rhs.len() == count {
+                for (k, flat) in (0..n_out).enumerate() {
+                    let mut remaining = flat;
+                    let mut lin = 0usize;
+                    for (si, &stride) in strides.iter().enumerate() {
+                        let sel = (remaining / stride) % plans[si].len();
+                        remaining %= stride;
+                        lin += (plans[si][sel] - 1) * stride;
+                    }
+                    data[lin] = rhs[k];
+                }
+            } else {
+                return Err(rt_error(
+                    "Adytum:AssignmentSize",
+                    format!(
+                        "unable to assign {} elements into {} indexed elements",
+                        rhs.len(),
+                        count
+                    ),
+                ));
+            }
+
+            let nd = Dims::new(new_dims);
+            return Ok(wrap_like(&original_class(&target, &dims), nd, data));
         }
     }
 }
