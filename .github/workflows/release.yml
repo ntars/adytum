@@ -81,6 +81,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Release consistency check
+        run: bash scripts/release_check.sh "$GITHUB_REF_NAME"
       - uses: actions/download-artifact@v4
         with:
           path: dist

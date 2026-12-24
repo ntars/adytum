@@ -1,7 +1,7 @@
 # Adytum developer entry points. Every recipe is also run by CI.
 CARGO ?= cargo
 
-.PHONY: all fmt fmt-check lint test deny cleanroom bench capi-smoke ci release clean
+.PHONY: all fmt fmt-check lint test deny cleanroom release-check bench capi-smoke ci release clean
 
 all: ci
 
@@ -24,6 +24,9 @@ cleanroom:
 	bash scripts/cleanroom_check.sh
 	python3 scripts/golden_gate.py
 	bash scripts/verify_claims.sh
+
+release-check:
+	bash scripts/release_check.sh --all
 
 bench:
 	$(CARGO) run -q -p adytum-cli -- bench --suite smoke --json

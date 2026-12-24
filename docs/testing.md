@@ -42,6 +42,6 @@ commit; pass `--allow-diff` only for local inspection.
   `deny.toml` allowlist rejects copyleft, required provenance files exist.
 - `bash scripts/verify_claims.sh` (same job): README/document numbers must
   match the repository and the built CLI (workspace version, crate count,
-  smoke `cases_total`, golden count and per-suite sums), and stale claims
-  ("not yet enforced" etc.) are rejected. It skips the CLI-dependent checks
+  smoke `cases_total`, golden count and per-suite sums), and outdated
+  "not enforced" wording is rejected. It skips the CLI-dependent checks
   when no binary is built, so it also runs before `cargo build`.

@@ -36,7 +36,8 @@ git push origin 1.0.0-alpha.2
 ```
 
 - Only annotated numeric tags (no `v` prefix) are release tags.
-- Releases are built and drafted automatically by `.github/workflows/release.yml` on numeric tags (`1.0.0`, `1.0.0-rc.1`); review the generated notes and publish the draft when all platform builds are green.
+- Releases are built and published automatically by `.github/workflows/release.yml` on numeric tags (`1.0.0`, `1.0.0-rc.1`): Linux/macOS/Windows tarballs, `SHA256SUMS` and a WASM package are attached and the release body is taken from `CHANGELOG.md`.
+- Before tagging run `bash scripts/release_check.sh <version>`: the tag must be annotated, the version must match `Cargo.toml`/README/CHANGELOG, the tag commit must be in `origin/main`, and the cleanroom/claim gates must pass. The publish job re-runs the same check.
 - Release notes are taken from the matching `CHANGELOG.md` section; do not invent numbers that are not backed by recorded gates.
 
 ## 5. Post-Release Verification
