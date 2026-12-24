@@ -2954,6 +2954,24 @@
       "sha256": "81fa3ac96f0a0200858fa5d6bbc1a30336d30abc140870736cf3a3202a94a4c3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/73_regexp_math_misc.m",
+      "suite": "builtins",
+      "topic": "regexp_math_misc",
+      "expect": "ok",
+      "sha256": "67a4f95feb7fbd509efbfdf2ecd3949e5c17f6c37c806e1344043d7023dc25f6",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/25_roots_polyfit_deconv.m",
+      "suite": "toolbox",
+      "topic": "roots_polyfit_deconv",
+      "expect": "ok",
+      "sha256": "57652b60a3de84b59e7d59378cc9660a2f109afa6fc981247b77543665d27ce0",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

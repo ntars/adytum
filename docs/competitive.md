@@ -18,7 +18,7 @@ numbers copied from vendors.
 - MIT + permissive-only dependency allowlist (`deny.toml`, cranelift
   Apache-2.0 WITH LLVM-exception, hdf5-pure MIT/Apache, zip MIT included) —
   the closed-source embeddable gap versus GPL/BSL alternatives is still open.
-- Track T self-developed golden suites: 9 suites / 296 cases, 100% match
+- Track T self-developed golden suites: 9 suites / 298 cases, 100% match
   against self-authored goldens (no external oracle).
 - Cranelift JIT covers straight-line scalar bodies plus branches and while
   loops (120 generated VM/JIT consistency programs); for-range loops and

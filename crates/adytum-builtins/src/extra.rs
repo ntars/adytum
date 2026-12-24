@@ -268,6 +268,50 @@ pub fn sort(args: &[Value]) -> R {
     Ok(Value::Double(NumericArray::from_column_major(dims, out)))
 }
 
+/// Index output of `sort` (`[sorted, idx] = sort(X, ...)`, 1-based).
+pub fn sort_indices(args: &[Value]) -> R {
+    let (dims, data) = real_data(first(args)?)?;
+    let dim = args
+        .get(1)
+        .and_then(|v| v.as_f64())
+        .map(|d| d.max(1.0) as usize)
+        .unwrap_or_else(|| {
+            dims.as_slice()
+                .iter()
+                .position(|&d| d != 1)
+                .map(|i| i + 1)
+                .unwrap_or(1)
+        });
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let len = shape[d];
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out = vec![0.0; data.len()];
+    for o in 0..outer {
+        for s in 0..stride {
+            let mut pairs: Vec<(f64, usize)> = (0..len)
+                .map(|k| (data[o * stride * len + k * stride + s], k))
+                .collect();
+            pairs.sort_by(|a, b| match (a.0.is_nan(), b.0.is_nan()) {
+                (true, true) => std::cmp::Ordering::Equal,
+                (true, false) => std::cmp::Ordering::Greater,
+                (false, true) => std::cmp::Ordering::Less,
+                _ => a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal),
+            });
+            for k in 0..len {
+                out[o * stride * len + k * stride + s] = (pairs[k].1 + 1) as f64;
+            }
+        }
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::new(shape),
+        out,
+    )))
+}
+
 /// Builtin `sortrows`.
 pub fn sortrows(args: &[Value]) -> R {
     let (dims, data) = real_data(first(args)?)?;

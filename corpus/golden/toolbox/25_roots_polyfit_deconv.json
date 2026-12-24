@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox/25_roots_polyfit_deconv.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"logical","size":[1,9],"value":{"kind":"logical","bits":[1,1,1,1,1,1,1,0,0]}}

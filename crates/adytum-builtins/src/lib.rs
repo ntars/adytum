@@ -574,7 +574,18 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "any" => single(extra::any(args)?),
         "all" => single(extra::all(args)?),
         "nnz" => single(extra::nnz(args)?),
-        "sort" => single(extra::sort(args)?),
+        "sort" => {
+            let sorted = extra::sort(args)?;
+            if nout >= 2 {
+                let idx = extra::sort_indices(args)?;
+                Ok(crate::BuiltinResult {
+                    values: vec![sorted, idx],
+                    text: String::new(),
+                })
+            } else {
+                single(sorted)
+            }
+        }
         "sortrows" => single(extra::sortrows(args)?),
         "unique" => single(extra::unique(args)?),
         "ismember" => single(extra::ismember(args)?),
