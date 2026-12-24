@@ -136,7 +136,7 @@ fn to_c_string(text: String) -> *mut c_char {
 // ---------------------------------------------------------------------------
 
 /// ABI version of this header/implementation pair.
-pub const ADYTUM_ABI_VERSION: u32 = 1;
+pub const ADYTUM_ABI_VERSION: u32 = 2;
 
 /// Returns the ABI version number.
 #[unsafe(no_mangle)]
@@ -223,9 +223,145 @@ pub unsafe extern "C" fn adytum_session_run_file(
     }
 }
 
+/// Sets (defines) a workspace variable by evaluating `code` (a `.m`
+/// expression or statement fragment, e.g. `"y = x + 1"` or `"y = 2"`) in
+/// the session's base workspace. Returns 0 on success, 1 on error, 2 on
+/// null arguments.
+///
+/// # Safety
+///
+/// `session` must be a live handle; `name` and `code` must be valid
+/// NUL-terminated UTF-8 strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn adytum_session_set(
+    session: *mut AdytumSession,
+    name: *const c_char,
+    code: *const c_char,
+) -> i32 {
+    if session.is_null() || name.is_null() || code.is_null() {
+        return 2;
+    }
+    let session = unsafe { &mut *session };
+    let Ok(name) = unsafe { CStr::from_ptr(name) }.to_str() else {
+        return 2;
+    };
+    let Ok(code) = unsafe { CStr::from_ptr(code) }.to_str() else {
+        return 2;
+    };
+    if session.inner.eval(code).is_err() {
+        return 1;
+    }
+    if !session.inner.workspace().contains_key(name) {
+        return 1;
+    }
+    0
+}
+
+/// Deletes a base workspace variable by name.
+/// Returns 0 when the variable existed (and was removed), 1 when it did not
+/// exist, 2 on null arguments.
+///
+/// # Safety
+///
+/// `session` must be a live handle; `name` must be a valid NUL-terminated
+/// UTF-8 string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn adytum_session_delete(
+    session: *mut AdytumSession,
+    name: *const c_char,
+) -> i32 {
+    if session.is_null() || name.is_null() {
+        return 2;
+    }
+    let session = unsafe { &mut *session };
+    let Ok(name) = unsafe { CStr::from_ptr(name) }.to_str() else {
+        return 2;
+    };
+    if session.inner.delete_workspace_var(name) {
+        0
+    } else {
+        1
+    }
+}
+
+/// Lists the base workspace variable names, newline-separated.
+/// Returns a heap-allocated string (release with adytum_string_free) or
+/// null on null arguments. Names are sorted for deterministic output.
+///
+/// # Safety
+///
+/// `session` must be a live handle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn adytum_session_list(session: *mut AdytumSession) -> *mut c_char {
+    if session.is_null() {
+        return std::ptr::null_mut();
+    }
+    let session = unsafe { &*session };
+    let mut names: Vec<String> = session.inner.workspace().keys().cloned().collect();
+    names.sort();
+    if names.is_empty() {
+        return to_c_string(String::new());
+    }
+    to_c_string(names.join("\n"))
+}
+
+/// Clears the base workspace (all variables are removed).
+///
+/// # Safety
+///
+/// `session` must be a live handle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn adytum_session_clear(session: *mut AdytumSession) {
+    if !session.is_null() {
+        // SAFETY: pointer came from adytum_session_new; caller guarantees liveness.
+        unsafe { &mut *session }.inner.clear_workspace();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn set_str(session: *mut AdytumSession, name: &str, code: &str) -> i32 {
+        let n = CString::new(name).unwrap();
+        let c = CString::new(code).unwrap();
+        unsafe { adytum_session_set(session, n.as_ptr(), c.as_ptr()) }
+    }
+
+    fn get_str(session: *mut AdytumSession, name: &str) -> String {
+        let n = CString::new(name).unwrap();
+        let out = unsafe { adytum_session_get(session, n.as_ptr()) };
+        if out.is_null() {
+            return String::new();
+        }
+        let text = unsafe { CStr::from_ptr(out) }.to_str().unwrap().to_string();
+        unsafe { adytum_string_free(out) };
+        text
+    }
+
+    fn list_str(session: *mut AdytumSession) -> String {
+        let out = unsafe { adytum_session_list(session) };
+        let text = unsafe { CStr::from_ptr(out) }.to_str().unwrap().to_string();
+        unsafe { adytum_string_free(out) };
+        text
+    }
+
+    #[test]
+    fn capi_workspace_set_delete_list_clear() {
+        let session = adytum_session_new();
+        assert_eq!(set_str(session, "zz", "zz = 7"), 0);
+        assert!(get_str(session, "zz").contains("7"), "get zz after set");
+        assert!(list_str(session).contains("zz"), "list contains zz");
+        assert_eq!(
+            unsafe { adytum_session_delete(session, CString::new("zz").unwrap().as_ptr()) },
+            0
+        );
+        assert_eq!(set_str(session, "zz", "no_such_fn_zz()"), 1);
+        assert!(get_str(session, "zz").is_empty(), "zz gone");
+        unsafe { adytum_session_clear(session) };
+        assert_eq!(unsafe { adytum_session_workspace_len(session) }, 0);
+        unsafe { adytum_session_free(session) };
+    }
 
     #[test]
     fn c_abi_roundtrip() {

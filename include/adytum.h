@@ -40,7 +40,7 @@ size_t adytum_session_workspace_len(const AdytumSession *session);
 const char *adytum_version(void);
 
 /* ABI version of the header/implementation pair (must match the library). */
-#define ADYTUM_ABI_VERSION 1
+#define ADYTUM_ABI_VERSION 2
 unsigned int adytum_abi_version(void);
 
 /* Evaluates code; returns NULL on success or an error message (free with
@@ -52,6 +52,24 @@ char *adytum_session_get(AdytumSession *session, const char *name);
 
 /* Runs a .m file in the session: 0 ok, 1 error, 2 bad arguments. */
 int adytum_session_run_file(AdytumSession *session, const char *path);
+
+/* Sets (defines) a workspace variable by evaluating `code` in the session's
+ * base workspace (e.g. code = "y = x + 1"). Returns 0 on success, 1 when
+ * the code errors or does not define `name`, 2 on null arguments. */
+int adytum_session_set(AdytumSession *session, const char *name, const char *code);
+
+/* Deletes a base workspace variable by name.
+ * Returns 0 when the variable existed (and was removed), 1 when it did not
+ * exist, 2 on null arguments. */
+int adytum_session_delete(AdytumSession *session, const char *name);
+
+/* Lists the base workspace variable names, newline-separated.
+ * Returns a heap-allocated string (release with adytum_string_free) or
+ * null on null arguments. */
+char *adytum_session_list(AdytumSession *session);
+
+/* Clears the base workspace (all variables are removed). */
+void adytum_session_clear(AdytumSession *session);
 
 /* Releases a string returned by adytum_session_eval (NULL is a no-op). */
 void adytum_string_free(char *text);

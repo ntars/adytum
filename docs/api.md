@@ -179,6 +179,15 @@ Header: `include/adytum.h`; smoke: `examples/capi/smoke.c` (`make capi-smoke`).
   → 0 ok (console output in `*out_text`), 1 runtime/syntax error (message in
   `*out_text`), 2 null argument; release `*out_text` with `adytum_string_free`.
 - `size_t adytum_session_workspace_len(const AdytumSession *)`
+- `int adytum_session_set(AdytumSession *, const char *name, const char *code)`
+  → 0 ok (defines `name` by evaluating `code`, e.g. `"y = x + 1"`),
+  1 code error or `name` not defined, 2 null argument.
+- `int adytum_session_delete(AdytumSession *, const char *name)` → 0 variable
+  existed and was removed, 1 it did not exist, 2 null argument.
+- `char *adytum_session_list(AdytumSession *)` → newline-separated sorted
+  workspace variable names (release with `adytum_string_free`); null on null
+  arguments.
+- `void adytum_session_clear(AdytumSession *)` → remove all workspace variables.
 - `const char *adytum_version(void)`
 - `void adytum_string_free(char *)`
 - Crate types: `cdylib` (`libadytum.so`/`.dylib`/`.dll`), `staticlib`

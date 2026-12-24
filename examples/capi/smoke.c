@@ -57,6 +57,19 @@ int main(void) {
 
     check(adytum_session_get(s, "does_not_exist") == NULL, "get missing == NULL");
 
+    /* Workspace API: set / get / delete / list / clear. */
+    check(adytum_session_set(s, "zz", "zz = 7") == 0, "set zz == 0");
+    check(adytum_session_get(s, "zz") != NULL, "get zz after set");
+    char *list_out = adytum_session_list(s);
+    check(list_out != NULL && strstr(list_out, "zz") != NULL, "list contains zz");
+    adytum_string_free(list_out);
+    check(adytum_session_delete(s, "zz") == 0, "delete zz == 0");
+    check(adytum_session_delete(s, "zz") == 1, "delete missing zz == 1");
+    check(adytum_session_get(s, "zz") == NULL, "get deleted zz == NULL");
+    check(adytum_session_set(s, "zz", "no_such_fn_zz()") == 1, "set bad code == 1");
+    adytum_session_clear(s);
+    check(adytum_session_workspace_len(s) == 0, "clear removes all variables");
+
     adytum_session_free(s);
     if (failures == 0) {
         printf("capi smoke: all checks passed\n");

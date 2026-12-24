@@ -258,6 +258,17 @@ impl Session {
         &self.base
     }
 
+    /// Deletes a base workspace variable by name. Returns true when the
+    /// variable existed.
+    pub fn delete_workspace_var(&mut self, name: &str) -> bool {
+        self.base.remove(name).is_some()
+    }
+
+    /// Clears the base workspace (all variables are removed).
+    pub fn clear_workspace(&mut self) {
+        self.base.clear();
+    }
+
     /// Number of functions currently compiled by the JIT in this session
     /// (always 0 on wasm targets, where the VM is the only backend).
     pub fn jit_compiled_count(&self) -> usize {
