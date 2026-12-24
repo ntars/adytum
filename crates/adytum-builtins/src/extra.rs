@@ -1368,6 +1368,55 @@ pub fn cell2mat(args: &[Value]) -> R {
         out,
     )))
 }
+/// Builtin `mat2cell`: split a matrix into a cell array of blocks.
+pub fn mat2cell_fn(args: &[Value]) -> R {
+    let (dims, data) = real_data(first(args)?)?;
+    let (rows, cols) = (dims.rows(), dims.cols());
+    let spec = |v: &Value| -> Vec<usize> {
+        real_data(v)
+            .map(|(_, d)| d.iter().map(|&x| x.max(0.0) as usize).collect())
+            .unwrap_or_default()
+    };
+    let mut rspec = spec(second(args)?);
+    let mut cspec = match args.get(2) {
+        Some(v) => spec(v),
+        None => vec![cols],
+    };
+    // Row-vector convention: `mat2cell(v, [2 2])` splits a 1×n vector.
+    if args.len() == 2 && rows == 1 && rspec.iter().sum::<usize>() == cols && cols != 1 {
+        cspec = rspec;
+        rspec = vec![1];
+    }
+    if rspec.iter().sum::<usize>() != rows || cspec.iter().sum::<usize>() != cols {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "mat2cell: sizes must sum to the input dimensions",
+        ));
+    }
+    let mut cells = Vec::with_capacity(rspec.len() * cspec.len());
+    let mut r0 = 0usize;
+    for &nr in &rspec {
+        let mut c0 = 0usize;
+        for &nc in &cspec {
+            let mut block = Vec::with_capacity(nr * nc);
+            for c in c0..c0 + nc {
+                for r in r0..r0 + nr {
+                    block.push(data[r + c * rows]);
+                }
+            }
+            cells.push(Value::Double(NumericArray::from_column_major(
+                Dims::matrix(nr, nc),
+                block,
+            )));
+            c0 += nc;
+        }
+        r0 += nr;
+    }
+    Ok(Value::Cell(CellArray::from_column_major(
+        Dims::matrix(rspec.len().max(1), cspec.len().max(1)),
+        cells,
+    )))
+}
 
 /// Builtin `struct_fn`.
 pub fn struct_fn(args: &[Value]) -> R {

@@ -3017,6 +3017,15 @@
       "sha256": "14ed90882cf056b805f951e1c3aeb6283c65b5c40cec92e626a524e02a3d321e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/76_printf_cycle_mat2cell.m",
+      "suite": "builtins",
+      "topic": "printf_cycle_mat2cell",
+      "expect": "ok",
+      "sha256": "9e271659d78cee42a4f93be253043417a8ba92863ea0e7fe5b6ea8769e558b4c",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

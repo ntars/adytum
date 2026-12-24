@@ -188,6 +188,7 @@ pub fn builtin_names() -> &'static [&'static str] {
         "dec2hex",
         "hex2dec",
         "cell",
+        "mat2cell",
         "num2cell",
         "cell2mat",
         "struct",
@@ -707,6 +708,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "dec2hex" => single(extra::dec2hex(args)?),
         "hex2dec" => single(extra::hex2dec(args)?),
         "cell" => single(extra::cell_fn(args)?),
+        "mat2cell" => single(extra::mat2cell_fn(args)?),
         "num2cell" => single(extra::num2cell(args)?),
         "cell2mat" => single(extra::cell2mat(args)?),
         "struct" => single(extra::struct_fn(args)?),
@@ -1832,109 +1834,154 @@ fn error_args(args: &[Value]) -> Result<(String, String), AdytumError> {
 }
 
 /// Formats a printf-style string with MATLAB format specifiers.
+///
+/// MATLAB semantics: numeric/logical array arguments are consumed element by
+/// element (column-major), and the format string is recycled until the data is
+/// exhausted. `sprintf('%d', [1 2 3])` yields `"123"` and
+/// `sprintf('%d\n', [1 2 3])` yields `"1\n2\n3\n"`.
 pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
     // MATLAB processes C-style escapes in the format string.
     let fmt = fmt
         .replace("\\n", "\n")
         .replace("\\t", "\t")
         .replace("\\r", "\r");
-    let fmt = fmt.as_str();
+    // Flatten array arguments into a MATLAB data stream.
+    let mut items: Vec<Value> = Vec::new();
+    for a in args {
+        match a {
+            Value::Double(arr) if arr.numel() > 1 => {
+                for &x in arr.data() {
+                    items.push(Value::scalar(x));
+                }
+            }
+            Value::Complex(arr) if arr.numel() > 1 => {
+                for &z in arr.data() {
+                    items.push(Value::complex_scalar(z));
+                }
+            }
+            Value::Logical(arr) if arr.numel() > 1 => {
+                for &b in arr.data() {
+                    items.push(Value::logical_scalar(b));
+                }
+            }
+            Value::Char(arr) if arr.numel() > 1 => {
+                // A char array stays a single item for %s; numeric formats
+                // read its first code unit (approximation kept conservative).
+                items.push(a.clone());
+            }
+            _ => items.push(a.clone()),
+        }
+    }
     let mut out = String::new();
-    let mut chars = fmt.chars().peekable();
-    let mut arg_index = 0usize;
-    let next_arg = |index: &mut usize| -> Result<Value, AdytumError> {
-        let v = args
-            .get(*index)
-            .cloned()
-            .ok_or_else(|| rt_error("Adytum:InvalidCall", "not enough arguments for format"))?;
-        *index += 1;
-        Ok(v)
-    };
-    while let Some(ch) = chars.next() {
-        if ch != '%' {
-            out.push(ch);
-            continue;
-        }
-        let mut spec = String::new();
-        while let Some(&c) = chars.peek() {
-            if c.is_ascii_digit() || c == '.' || c == '-' || c == '+' || c == ' ' || c == '#' {
-                spec.push(c);
-                chars.next();
-            } else {
-                break;
+    let mut index = 0usize;
+    loop {
+        let start_items = index;
+        let mut exhausted = false;
+        let mut chars = fmt.chars().peekable();
+        while let Some(ch) = chars.next() {
+            if ch != '%' {
+                out.push(ch);
+                continue;
             }
-        }
-        let Some(conv) = chars.next() else { break };
-        match conv {
-            '%' => out.push('%'),
-            'd' | 'i' | 'u' => {
-                let v = next_arg(&mut arg_index)?;
-                let n = v.as_f64().unwrap_or(0.0).round() as i64;
-                let width: usize = spec.trim_start_matches('-').parse().unwrap_or(0);
-                if spec.starts_with('-') {
-                    out.push_str(&format!("{n:<width$}"));
+            let mut spec = String::new();
+            while let Some(&c) = chars.peek() {
+                if c.is_ascii_digit() || c == '.' || c == '-' || c == '+' || c == ' ' || c == '#' {
+                    spec.push(c);
+                    chars.next();
                 } else {
-                    out.push_str(&format!("{n:>width$}"));
+                    break;
                 }
             }
-            'f' | 'F' | 'g' | 'G' | 'e' | 'E' => {
-                let v = next_arg(&mut arg_index)?;
-                let x = v.as_f64().unwrap_or(0.0);
-                let (prec, width) = parse_precision_width(&spec);
-                let zero_pad =
-                    spec.starts_with('0') || spec.trim_start_matches('-').starts_with('0');
-                let body = match conv {
-                    'e' | 'E' => c_style_exponent(x, prec),
-                    'g' | 'G' => format!("{x}"),
-                    _ => format!("{x:.prec$}"),
-                };
-                let body = if conv == 'E' {
-                    body.to_uppercase()
-                } else {
-                    body
-                };
-                let pad = width.saturating_sub(body.chars().count());
-                if spec.starts_with('-') {
-                    out.push_str(&body);
-                    out.extend(std::iter::repeat_n(' ', pad));
-                } else if zero_pad {
-                    // Zero padding goes after any sign.
-                    let (sign, rest) = match body.chars().next() {
-                        Some(c @ ('-' | '+')) => (c.to_string(), body[1..].to_string()),
-                        _ => (String::new(), body.clone()),
+            let Some(conv) = chars.next() else { break };
+            match conv {
+                '%' => out.push('%'),
+                'd' | 'i' | 'u' => {
+                    let Some(v) = items.get(index).cloned() else {
+                        exhausted = true;
+                        break;
                     };
-                    out.push_str(&sign);
-                    out.extend(std::iter::repeat_n('0', pad));
-                    out.push_str(&rest);
-                } else {
-                    out.extend(std::iter::repeat_n(' ', pad));
-                    out.push_str(&body);
+                    index += 1;
+                    let n = v.as_f64().unwrap_or(0.0).round() as i64;
+                    let width: usize = spec.trim_start_matches('-').parse().unwrap_or(0);
+                    if spec.starts_with('-') {
+                        out.push_str(&format!("{n:<width$}"));
+                    } else {
+                        out.push_str(&format!("{n:>width$}"));
+                    }
+                }
+                'f' | 'F' | 'g' | 'G' | 'e' | 'E' => {
+                    let Some(v) = items.get(index).cloned() else {
+                        exhausted = true;
+                        break;
+                    };
+                    index += 1;
+                    let x = v.as_f64().unwrap_or(0.0);
+                    let (prec, width) = parse_precision_width(&spec);
+                    let zero_pad =
+                        spec.starts_with('0') || spec.trim_start_matches('-').starts_with('0');
+                    let body = match conv {
+                        'e' | 'E' => c_style_exponent(x, prec),
+                        'g' | 'G' => format_significant(x, prec.max(1)),
+                        _ => format!("{x:.prec$}"),
+                    };
+                    let body = if conv == 'E' {
+                        body.to_uppercase()
+                    } else {
+                        body
+                    };
+                    let pad = width.saturating_sub(body.chars().count());
+                    if spec.starts_with('-') {
+                        out.push_str(&body);
+                        out.extend(std::iter::repeat_n(' ', pad));
+                    } else if zero_pad {
+                        let (sign, rest) = match body.chars().next() {
+                            Some(c @ ('-' | '+')) => (c.to_string(), body[1..].to_string()),
+                            _ => (String::new(), body.clone()),
+                        };
+                        out.push_str(&sign);
+                        out.extend(std::iter::repeat_n('0', pad));
+                        out.push_str(&rest);
+                    } else {
+                        out.extend(std::iter::repeat_n(' ', pad));
+                        out.push_str(&body);
+                    }
+                }
+                's' => {
+                    let Some(v) = items.get(index).cloned() else {
+                        exhausted = true;
+                        break;
+                    };
+                    index += 1;
+                    let text = match &v {
+                        Value::Char(a) => a.as_string(),
+                        other => display::format_value(other, display::Format::Short),
+                    };
+                    let width: usize = spec.trim_start_matches('-').parse().unwrap_or(0);
+                    if spec.starts_with('-') {
+                        out.push_str(&format!("{text:<width$}"));
+                    } else {
+                        out.push_str(&format!("{text:>width$}"));
+                    }
+                }
+                'c' => {
+                    let Some(v) = items.get(index).cloned() else {
+                        exhausted = true;
+                        break;
+                    };
+                    index += 1;
+                    let code = v.as_f64().unwrap_or(0.0) as u32;
+                    if let Some(c) = char::from_u32(code) {
+                        out.push(c);
+                    }
+                }
+                other => {
+                    out.push('%');
+                    out.push(other);
                 }
             }
-            's' => {
-                let v = next_arg(&mut arg_index)?;
-                let text = match &v {
-                    Value::Char(a) => a.as_string(),
-                    other => display::format_value(other, display::Format::Short),
-                };
-                let width: usize = spec.trim_start_matches('-').parse().unwrap_or(0);
-                if spec.starts_with('-') {
-                    out.push_str(&format!("{text:<width$}"));
-                } else {
-                    out.push_str(&format!("{text:>width$}"));
-                }
-            }
-            'c' => {
-                let v = next_arg(&mut arg_index)?;
-                let code = v.as_f64().unwrap_or(0.0) as u32;
-                if let Some(c) = char::from_u32(code) {
-                    out.push(c);
-                }
-            }
-            other => {
-                out.push('%');
-                out.push(other);
-            }
+        }
+        if exhausted || index >= items.len() || index == start_items {
+            break;
         }
     }
     Ok(out)
