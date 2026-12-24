@@ -204,84 +204,105 @@ pub fn nnz(args: &[Value]) -> R {
     ))
 }
 
-/// Sorts a vector ascending (NaN last); matrices sort each column.
-pub fn sort(args: &[Value]) -> R {
-    let value = first(args)?;
-    let (dims, data) = real_data(value)?;
-    if args.len() > 1 {
-        let dim = args[1].as_f64().map(|d| d.max(1.0) as usize);
-        if let Some(d) = dim {
-            let mut shape: Vec<usize> = dims.as_slice().to_vec();
-            let nd = shape.len().max(d).max(2);
-            shape.resize(nd, 1);
-            let d0 = d - 1;
-            let len = shape[d0];
-            if len <= 1 {
-                return Ok(Value::Double(NumericArray::from_column_major(
-                    Dims::new(shape),
-                    data.to_vec(),
-                )));
-            }
-            let stride: usize = shape[..d0].iter().product::<usize>();
-            let outer: usize = shape[d0 + 1..].iter().product::<usize>();
-            let mut out = vec![0.0; data.len()];
-            for o in 0..outer {
-                for s in 0..stride {
-                    let mut slice: Vec<f64> = Vec::with_capacity(len);
-                    for k in 0..len {
-                        slice.push(data[o * stride * len + k * stride + s]);
-                    }
-                    slice.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-                    for k in 0..len {
-                        out[o * stride * len + k * stride + s] = slice[k];
-                    }
-                }
-            }
-            return Ok(Value::Double(NumericArray::from_column_major(
-                Dims::new(shape),
-                out,
-            )));
+/// Comparator for `sort`: NaN sorts last regardless of direction.
+fn sort_cmp(a: f64, b: f64, descend: bool) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    match (a.is_nan(), b.is_nan()) {
+        (true, true) => Ordering::Equal,
+        (true, false) => Ordering::Greater,
+        (false, true) => Ordering::Less,
+        _ => {
+            let o = a.partial_cmp(&b).unwrap_or(Ordering::Equal);
+            if descend { o.reverse() } else { o }
         }
     }
-    let rows = dims.rows();
-    let cols = dims.cols();
-    if dims.is_scalar() || is_row_vector(&dims) || is_col_vector(&dims) {
-        let mut v = data;
-        v.sort_by(|a, b| match (a.is_nan(), b.is_nan()) {
-            (true, true) => std::cmp::Ordering::Equal,
-            (true, false) => std::cmp::Ordering::Greater,
-            (false, true) => std::cmp::Ordering::Less,
-            _ => a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal),
-        });
-        return Ok(if is_row_vector(&dims) { row(v) } else { col(v) });
+}
+
+fn sort_options(args: &[Value]) -> (Option<usize>, bool) {
+    let mut dim = None;
+    let mut descend = false;
+    for a in args.iter().skip(1) {
+        match a {
+            Value::Char(c) => {
+                if c.as_string().eq_ignore_ascii_case("descend") {
+                    descend = true;
+                }
+            }
+            Value::String(sv) => {
+                if sv
+                    .data()
+                    .first()
+                    .map(|t| t.eq_ignore_ascii_case("descend"))
+                    .unwrap_or(false)
+                {
+                    descend = true;
+                }
+            }
+            _ => {
+                if let Some(d) = a.as_f64() {
+                    dim = Some(d.max(1.0) as usize);
+                }
+            }
+        }
     }
-    let mut columns = Vec::with_capacity(cols);
-    for c in 0..cols {
-        let mut slice = data[c * rows..(c + 1) * rows].to_vec();
-        slice.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-        columns.push(slice);
+    (dim, descend)
+}
+
+/// Builtin `sort`: ascending/descending along a dimension (`sort(X)`,
+/// `sort(X,'descend')`, `sort(X,dim)`; NaN last in both directions).
+pub fn sort(args: &[Value]) -> R {
+    let (dims, data) = real_data(first(args)?)?;
+    let (dim_opt, descend) = sort_options(args);
+    let dim = dim_opt.unwrap_or_else(|| {
+        dims.as_slice()
+            .iter()
+            .position(|&d| d != 1)
+            .map(|i| i + 1)
+            .unwrap_or(1)
+    });
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let len = shape[d];
+    if len <= 1 {
+        return Ok(Value::Double(NumericArray::from_column_major(
+            Dims::new(shape),
+            data,
+        )));
     }
-    let mut out = vec![0.0; rows * cols];
-    for (c, slice) in columns.iter().enumerate() {
-        out[c * rows..(c + 1) * rows].copy_from_slice(slice);
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out = vec![0.0; data.len()];
+    for o in 0..outer {
+        for s in 0..stride {
+            let mut slice: Vec<f64> = Vec::with_capacity(len);
+            for k in 0..len {
+                slice.push(data[o * stride * len + k * stride + s]);
+            }
+            slice.sort_by(|a, b| sort_cmp(*a, *b, descend));
+            for k in 0..len {
+                out[o * stride * len + k * stride + s] = slice[k];
+            }
+        }
     }
-    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::new(shape),
+        out,
+    )))
 }
 
 /// Index output of `sort` (`[sorted, idx] = sort(X, ...)`, 1-based).
 pub fn sort_indices(args: &[Value]) -> R {
     let (dims, data) = real_data(first(args)?)?;
-    let dim = args
-        .get(1)
-        .and_then(|v| v.as_f64())
-        .map(|d| d.max(1.0) as usize)
-        .unwrap_or_else(|| {
-            dims.as_slice()
-                .iter()
-                .position(|&d| d != 1)
-                .map(|i| i + 1)
-                .unwrap_or(1)
-        });
+    let (dim_opt, descend) = sort_options(args);
+    let dim = dim_opt.unwrap_or_else(|| {
+        dims.as_slice()
+            .iter()
+            .position(|&d| d != 1)
+            .map(|i| i + 1)
+            .unwrap_or(1)
+    });
     let mut shape: Vec<usize> = dims.as_slice().to_vec();
     let nd = shape.len().max(dim).max(2);
     shape.resize(nd, 1);
@@ -295,12 +316,7 @@ pub fn sort_indices(args: &[Value]) -> R {
             let mut pairs: Vec<(f64, usize)> = (0..len)
                 .map(|k| (data[o * stride * len + k * stride + s], k))
                 .collect();
-            pairs.sort_by(|a, b| match (a.0.is_nan(), b.0.is_nan()) {
-                (true, true) => std::cmp::Ordering::Equal,
-                (true, false) => std::cmp::Ordering::Greater,
-                (false, true) => std::cmp::Ordering::Less,
-                _ => a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal),
-            });
+            pairs.sort_by(|a, b| sort_cmp(a.0, b.0, descend));
             for k in 0..len {
                 out[o * stride * len + k * stride + s] = (pairs[k].1 + 1) as f64;
             }

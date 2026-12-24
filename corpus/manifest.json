@@ -2999,6 +2999,15 @@
       "sha256": "3f239d6d0d803148251d6b08129d6b0cfb94389359663cbacdc44d765826f62d",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/74_sort_descend.m",
+      "suite": "builtins",
+      "topic": "sort_descend",
+      "expect": "ok",
+      "sha256": "4f3b01b35aef9623c44e446a76c54fc1010cd999c1b4652b5905c557b878add6",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
