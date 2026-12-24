@@ -97,4 +97,3 @@ jobs:
             dist/*.tar.gz
             dist/SHA256SUMS
           body_path: CHANGELOG.md
-          draft: true
