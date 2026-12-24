@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 fn golden_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/golden/syntax")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/syntax/golden")
 }
 
 const CASES: &[(&str, &str)] = &[

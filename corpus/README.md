@@ -17,8 +17,10 @@ Self-contained `.m` cases used by Track T and the syntax corpus.
 corpus/
   manifest.json   # index of in-repo cases (MIT)
   sources.json    # self-developed origin declaration
+  syntax/         # M1 parse-only cases (consumed by adytum-syntax tests, not oracle)
+  syntax-errors/  # M1 error cases
+  syntax/golden/  # AST snapshot goldens for adytum-syntax tests
   cases/
-    syntax/       # M1 parse-only cases
     core/         # M2 value/VM semantics (Track T)
     builtins/     # M3 builtins (Track T)
     linalg/       # M4 linear algebra (Track T)
@@ -33,7 +35,7 @@ corpus/
   "origin": "self-authored",
   "entries": [
     {
-      "path": "cases/syntax/01_assignment.m",
+      "path": "syntax/01_assignment.m",
       "suite": "syntax",
       "topic": "assignment",
       "expect": "ok",

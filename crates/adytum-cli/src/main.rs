@@ -443,6 +443,26 @@ fn oracle_command(args: &[String]) -> u8 {
         return 2;
     };
     let corpus_dir = std::path::PathBuf::from(&corpus);
+    // Reject unknown suites (including the parse-only syntax corpus, which
+    // lives outside `corpus/cases/` and is covered by adytum-syntax tests).
+    let cases_root = corpus_dir.join("cases");
+    if !cases_root.join(suite).is_dir() {
+        let mut known: Vec<String> = std::fs::read_dir(&cases_root)
+            .map(|entries| {
+                entries
+                    .filter_map(|e| e.ok())
+                    .filter(|e| e.path().is_dir())
+                    .filter_map(|e| e.file_name().into_string().ok())
+                    .collect()
+            })
+            .unwrap_or_default();
+        known.sort();
+        eprintln!(
+            "adytum oracle: unknown suite '{suite}' (available: {})",
+            known.join(", ")
+        );
+        return 2;
+    }
     let outcomes = match adytum_bench::oracle::run_oracle_suite(&corpus_dir, suite) {
         Ok(outcomes) => outcomes,
         Err(error) => {

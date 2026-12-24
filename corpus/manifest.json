@@ -4,7 +4,7 @@
   "origin": "self-authored",
   "entries": [
     {
-      "path": "cases/syntax/01_assignment.m",
+      "path": "syntax/01_assignment.m",
       "suite": "syntax",
       "topic": "assignment",
       "expect": "ok",
@@ -13,7 +13,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/02_arithmetic_precedence.m",
+      "path": "syntax/02_arithmetic_precedence.m",
       "suite": "syntax",
       "topic": "arithmetic_precedence",
       "expect": "ok",
@@ -22,7 +22,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/03_matrix_literals.m",
+      "path": "syntax/03_matrix_literals.m",
       "suite": "syntax",
       "topic": "matrix_literals",
       "expect": "ok",
@@ -31,7 +31,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/04_cell_literals.m",
+      "path": "syntax/04_cell_literals.m",
       "suite": "syntax",
       "topic": "cell_literals",
       "expect": "ok",
@@ -40,7 +40,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/05_indexing.m",
+      "path": "syntax/05_indexing.m",
       "suite": "syntax",
       "topic": "indexing",
       "expect": "ok",
@@ -49,7 +49,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/06_function_file.m",
+      "path": "syntax/06_function_file.m",
       "suite": "syntax",
       "topic": "function_file",
       "expect": "ok",
@@ -58,7 +58,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/07_local_functions.m",
+      "path": "syntax/07_local_functions.m",
       "suite": "syntax",
       "topic": "local_functions",
       "expect": "ok",
@@ -67,7 +67,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/08_implicit_end_functions.m",
+      "path": "syntax/08_implicit_end_functions.m",
       "suite": "syntax",
       "topic": "implicit_end_functions",
       "expect": "ok",
@@ -76,7 +76,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/09_if_elseif.m",
+      "path": "syntax/09_if_elseif.m",
       "suite": "syntax",
       "topic": "if_elseif",
       "expect": "ok",
@@ -85,7 +85,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/10_for_loops.m",
+      "path": "syntax/10_for_loops.m",
       "suite": "syntax",
       "topic": "for_loops",
       "expect": "ok",
@@ -94,7 +94,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/11_while_loops.m",
+      "path": "syntax/11_while_loops.m",
       "suite": "syntax",
       "topic": "while_loops",
       "expect": "ok",
@@ -103,7 +103,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/12_switch_cases.m",
+      "path": "syntax/12_switch_cases.m",
       "suite": "syntax",
       "topic": "switch_cases",
       "expect": "ok",
@@ -112,7 +112,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/13_try_catch.m",
+      "path": "syntax/13_try_catch.m",
       "suite": "syntax",
       "topic": "try_catch",
       "expect": "ok",
@@ -121,7 +121,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/14_function_handles.m",
+      "path": "syntax/14_function_handles.m",
       "suite": "syntax",
       "topic": "function_handles",
       "expect": "ok",
@@ -130,7 +130,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/15_command_syntax.m",
+      "path": "syntax/15_command_syntax.m",
       "suite": "syntax",
       "topic": "command_syntax",
       "expect": "ok",
@@ -139,7 +139,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/16_strings_comments.m",
+      "path": "syntax/16_strings_comments.m",
       "suite": "syntax",
       "topic": "strings_comments",
       "expect": "ok",
@@ -148,7 +148,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/17_arguments_block.m",
+      "path": "syntax/17_arguments_block.m",
       "suite": "syntax",
       "topic": "arguments_block",
       "expect": "ok",
@@ -157,7 +157,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/18_classdef_opaque.m",
+      "path": "syntax/18_classdef_opaque.m",
       "suite": "syntax",
       "topic": "classdef_opaque",
       "expect": "ok",
@@ -166,7 +166,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/19_continuations.m",
+      "path": "syntax/19_continuations.m",
       "suite": "syntax",
       "topic": "continuations",
       "expect": "ok",
@@ -175,7 +175,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/20_nested_blocks.m",
+      "path": "syntax/20_nested_blocks.m",
       "suite": "syntax",
       "topic": "nested_blocks",
       "expect": "ok",
@@ -184,7 +184,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/21_global_persistent.m",
+      "path": "syntax/21_global_persistent.m",
       "suite": "syntax",
       "topic": "global_persistent",
       "expect": "ok",
@@ -193,7 +193,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/22_logical_ops.m",
+      "path": "syntax/22_logical_ops.m",
       "suite": "syntax",
       "topic": "logical_ops",
       "expect": "ok",
@@ -202,7 +202,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/23_multi_assignment.m",
+      "path": "syntax/23_multi_assignment.m",
       "suite": "syntax",
       "topic": "multi_assignment",
       "expect": "ok",
@@ -211,7 +211,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/24_numeric_literals.m",
+      "path": "syntax/24_numeric_literals.m",
       "suite": "syntax",
       "topic": "numeric_literals",
       "expect": "ok",
@@ -220,7 +220,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax/25_conditions_and_calls.m",
+      "path": "syntax/25_conditions_and_calls.m",
       "suite": "syntax",
       "topic": "conditions_and_calls",
       "expect": "ok",
@@ -229,7 +229,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax-errors/e01_unclosed_matrix.m",
+      "path": "syntax-errors/e01_unclosed_matrix.m",
       "suite": "syntax",
       "topic": "unclosed_matrix",
       "expect": "error",
@@ -238,7 +238,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax-errors/e02_unterminated_string.m",
+      "path": "syntax-errors/e02_unterminated_string.m",
       "suite": "syntax",
       "topic": "unterminated_string",
       "expect": "error",
@@ -247,7 +247,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax-errors/e03_missing_end_if.m",
+      "path": "syntax-errors/e03_missing_end_if.m",
       "suite": "syntax",
       "topic": "missing_end_if",
       "expect": "error",
@@ -256,7 +256,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax-errors/e04_hash_comment.m",
+      "path": "syntax-errors/e04_hash_comment.m",
       "suite": "syntax",
       "topic": "hash_comment",
       "expect": "error",
@@ -265,7 +265,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax-errors/e05_bad_lvalue.m",
+      "path": "syntax-errors/e05_bad_lvalue.m",
       "suite": "syntax",
       "topic": "bad_lvalue",
       "expect": "error",
@@ -274,7 +274,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax-errors/e06_stray_end.m",
+      "path": "syntax-errors/e06_stray_end.m",
       "suite": "syntax",
       "topic": "stray_end",
       "expect": "error",
@@ -283,7 +283,7 @@
       "origin": "self-authored"
     },
     {
-      "path": "cases/syntax-errors/e07_unterminated_block_comment.m",
+      "path": "syntax-errors/e07_unterminated_block_comment.m",
       "suite": "syntax",
       "topic": "unterminated_block_comment",
       "expect": "error",

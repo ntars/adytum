@@ -155,7 +155,7 @@ and versions follow Semantic Versioning without a `v` prefix.
   diagnostics and statement-boundary recovery.
 - `adytum parse <file.m> [--json]` / `adytum check <file.m>` emitting the
   `adytum.parse/v1` report.
-- Syntax corpus: 25 valid and 7 error cases under `corpus/cases/syntax*`,
+- Syntax corpus: 25 valid and 7 error cases under `corpus/syntax*`,
   registered with SHA-256 hashes in `corpus/manifest.json`.
 - `adytum-core` value model expansion: `Complex` + complex arrays,
   `SingleArray`, integer arrays with all eight `IntKind` saturating kinds,

@@ -8,7 +8,7 @@ fn corpus_dir() -> PathBuf {
 
 #[test]
 fn all_syntax_corpus_cases_behave_as_expected() {
-    let dir = corpus_dir().join("cases/syntax");
+    let dir = corpus_dir().join("syntax");
     let mut count = 0;
     for entry in std::fs::read_dir(&dir).unwrap() {
         let path = entry.unwrap().path();
@@ -33,7 +33,7 @@ fn all_syntax_corpus_cases_behave_as_expected() {
 
 #[test]
 fn all_syntax_error_cases_produce_diagnostics() {
-    let dir = corpus_dir().join("cases/syntax-errors");
+    let dir = corpus_dir().join("syntax-errors");
     let mut count = 0;
     for entry in std::fs::read_dir(&dir).unwrap() {
         let path = entry.unwrap().path();

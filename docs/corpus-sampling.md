@@ -20,8 +20,11 @@ and no third-party test suite or code corpus is copied, sampled or vendored.
 
 ## Syntax corpus
 
-- `corpus/cases/syntax/` and `corpus/cases/syntax-errors/` are hand-written
-  parse cases (valid and invalid) matched by `adytum-syntax` tests.
+- `corpus/syntax/` and `corpus/syntax-errors/` are hand-written parse cases
+  (valid and invalid) matched by `adytum-syntax` tests (`tests/corpus.rs`),
+  with AST snapshot goldens in `corpus/syntax/golden/`. They live outside
+  `corpus/cases/` because they are parse-only: `adytum oracle run` covers
+  the executed Track T suites only.
 - `corpus/manifest.json` records SHA-256, license (`MIT`) and origin
   (`self-authored`) for every case file.
 
