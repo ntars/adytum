@@ -191,4 +191,6 @@ Copyright © 2026 Adytum contributors。采用 MIT 许可（SPDX：`MIT`），�
 - [docs/api.md](./docs/api.md) — API 与 CLI 参考
 - [docs/compat.md](./docs/compat.md) — 已实测兼容记录
 - [docs/naming.md](./docs/naming.md) · [docs/release.md](./docs/release.md)
+- [docs/usability.md](./docs/usability.md) — 可用性台账与验收检查
+- [docs/provenance.md](./docs/provenance.md) — 起源与洁净室声明
 - [CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)

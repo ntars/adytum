@@ -194,4 +194,6 @@ Third-party dependencies and their licences are listed in [THIRD-PARTY.md](./THI
 - [docs/api.md](./docs/api.md) — API and CLI reference
 - [docs/compat.md](./docs/compat.md) — tested compatibility record
 - [docs/naming.md](./docs/naming.md) · [docs/release.md](./docs/release.md)
+- [docs/usability.md](./docs/usability.md) — usability ledger and acceptance checks
+- [docs/provenance.md](./docs/provenance.md) — provenance and cleanroom statement
 - [CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
