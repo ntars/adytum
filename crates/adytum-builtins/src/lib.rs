@@ -908,21 +908,45 @@ fn linspace(args: &[Value]) -> Result<Value, AdytumError> {
 fn diag(args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
     let (dims, data) = real_vec(value)?;
+    let k = args
+        .get(1)
+        .and_then(|v| v.as_f64())
+        .map(|x| x.round() as i64)
+        .unwrap_or(0);
+    let abs_k = k.unsigned_abs() as usize;
     if dims.ndims() == 2 && (dims.rows() == 1 || dims.cols() == 1) {
         let n = dims.numel();
-        let mut out = vec![0.0; n * n];
+        if n == 0 {
+            return Ok(Value::Double(NumericArray::from_column_major(
+                Dims::matrix(0, 0),
+                Vec::new(),
+            )));
+        }
+        let size = n + abs_k;
+        let mut out = vec![0.0; size * size];
         for (i, &v) in data.iter().enumerate() {
-            out[i + i * n] = v;
+            let row = i + if k < 0 { abs_k } else { 0 };
+            let col = i + if k > 0 { abs_k } else { 0 };
+            out[row + col * size] = v;
         }
         Ok(Value::Double(NumericArray::from_column_major(
-            Dims::matrix(n, n),
+            Dims::matrix(size, size),
             out,
         )))
     } else {
-        let n = dims.rows().min(dims.cols());
+        let (rows, cols) = (dims.rows(), dims.cols());
+        let row0 = if k < 0 { abs_k } else { 0 };
+        let col0 = if k > 0 { abs_k } else { 0 };
+        if rows <= row0 || cols <= col0 {
+            return Ok(Value::Double(NumericArray::from_column_major(
+                Dims::matrix(0, 1),
+                Vec::new(),
+            )));
+        }
+        let n = (rows - row0).min(cols - col0);
         let mut out = Vec::with_capacity(n);
         for i in 0..n {
-            out.push(data[i + i * dims.rows()]);
+            out.push(data[(i + row0) + (i + col0) * rows]);
         }
         Ok(Value::Double(NumericArray::from_column_major(
             Dims::matrix(n, 1),
