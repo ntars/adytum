@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Usability gate (U1-U6): runs the user-facing acceptance checks against the
+# built CLI and the gates. Exit 0 when every check passes.
+#
+# Usage: bash scripts/usability_gate.sh [--bin <path-to-adytum>]
+set -u
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root" || exit 1
+
+bin=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --bin) bin="${2:-}"; shift 2 ;;
+        -h|--help) sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "usability_gate: unknown argument: $1" >&2; exit 2 ;;
+    esac
+done
+if [ -z "$bin" ]; then
+    for candidate in target/release/adytum target/debug/adytum; do
+        if [ -x "$candidate" ]; then bin="$candidate"; break; fi
+    done
+fi
+if [ -z "$bin" ]; then
+    echo "usability_gate: no adytum binary found; build with 'cargo build -p adytum-cli' first" >&2
+    exit 2
+fi
+
+status=0
+pass() { printf 'ok: %s\n' "$*"; }
+fail() { printf 'FAIL: %s\n' "$*" >&2; status=1; }
+
+check_contains() {
+    # check_contains <description> <expected substring> <command...>
+    local desc="$1" expected="$2"; shift 2
+    local out
+    if out=$("$@" 2>&1) && printf '%s' "$out" | grep -qF -- "$expected"; then
+        pass "$desc"
+    else
+        fail "$desc (expected '$expected', got: $(printf '%s' "$out" | head -2 | tr '\n' ' '))"
+    fi
+}
+
+# U1: direct use from the shell — version, eval, script with shebang.
+check_contains "version" "adytum " "$bin" --version
+check_contains "eval arithmetic" "5" "$bin" eval "disp(2+3)"
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/adytum-usability.XXXXXX")
+printf '#!/usr/bin/env adytum\nx = 2; disp(x)\n' > "$tmp/script.m"
+check_contains "direct script with shebang" "2" "$bin" "$tmp/script.m"
+if "$bin" run "$tmp/script.m" 2>/dev/null | grep -q "ans =" ; then
+    fail "run prints a spurious ans ="
+else
+    pass "run prints no spurious ans ="
+fi
+
+# U2: core language and math.
+check_contains "classdef + object" "7" "$bin" eval "p = Pt(); disp(p.x)
+classdef Pt
+  properties
+    x = 7
+  end
+end"
+check_contains "linear algebra" "1  1" "$bin" eval "x = [2 1; 1 2] \\ [3; 3]; disp(x')"
+check_contains "struct array indexed assignment" "2" "$bin" eval "s=struct(); s(1).a=1; s(2).a=2; disp(numel(s))"
+
+# U3: data and strings.
+check_contains "regexp" "1,22" "$bin" eval "s=regexp('a1b22','[0-9]+','match'); disp(strjoin(s,','))"
+check_contains "double-quoted string class" "string" "$bin" eval "disp(class(\"abc\"))"
+check_contains "table construction" "2" "$bin" eval "T = table('A', [1;2], 'B', [3;4]); disp(height(T))"
+
+# U4: help and diagnostics.
+check_contains "help plot" "plot" "$bin" eval "help plot"
+
+# U5: performance harness (smoke must pass 7/7).
+smoke=$("$bin" bench --suite smoke --json 2>/dev/null)
+if printf '%s' "$smoke" | python3 -c 'import json,sys
+d=json.load(sys.stdin); m={x["name"]:x["value"] for x in d["metrics"]}
+sys.exit(0 if m.get("cases_passed") == m.get("cases_total") and m.get("cases_total",0) > 0 else 1)' 2>/dev/null; then
+    pass "bench smoke all pass"
+else
+    fail "bench smoke"
+fi
+
+# U6: Track T suites run and pass.
+for suite in core builtins linalg program sparse lang toolbox io table; do
+    report=$("$bin" oracle run --suite "$suite" --json 2>/dev/null)
+    if printf '%s' "$report" | python3 -c 'import json,sys
+d=json.load(sys.stdin); sys.exit(0 if d["cases_passed"] == d["cases_total"] else 1)' 2>/dev/null; then
+        pass "oracle suite $suite"
+    else
+        fail "oracle suite $suite"
+    fi
+done
+
+rm -rf "$tmp"
+if [ "$status" -eq 0 ]; then
+    echo "usability_gate: all checks passed"
+fi
+exit "$status"

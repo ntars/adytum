@@ -100,6 +100,14 @@ jobs:
           targets: wasm32-unknown-unknown
       # adytum-jit (Cranelift) is host-only; the VM is the wasm backend.
       - run: cargo check --workspace --exclude adytum-jit --target wasm32-unknown-unknown
+      - name: wasm release size gate
+        run: |
+          cargo build --release -p adytum-wasm --target wasm32-unknown-unknown
+          wasm=target/wasm32-unknown-unknown/release/adytum_wasm.wasm
+          size=$(wc -c < "$wasm" | tr -d ' ')
+          gz=$(gzip -c "$wasm" | wc -c | tr -d ' ')
+          echo "wasm size: $size bytes raw, $gz gzip"
+          [ "$size" -le 3000000 ] && [ "$gz" -le 1000000 ]
 
   bench:
     name: bench smoke

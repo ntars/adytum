@@ -12,11 +12,16 @@
   cargo build --release -p adytum-cli --target wasm32-unknown-unknown
   ```
 
-## Size report (2026-12-20)
+## Size report (2026-12-25)
 
-| Artifact | Size |
-|---|---|
-| `target/wasm32-unknown-unknown/release/adytum.wasm` (profile: lto=thin, strip=true) | 23,125 bytes |
+| Artifact | Size | Gate |
+|---|---|---|
+| `examples/wasm/pkg/adytum_wasm_bg.wasm` (`--release`, wasm-bindgen output) | 1,742,500 bytes raw / 605,108 gzip | raw <= 3,000,000 and gzip <= 1,000,000 |
+
+`scripts/build_wasm.sh` builds the release profile, runs wasm-bindgen and
+enforces the size gate (a debug build fails the gate). CI's `wasm32 check`
+job runs the same release size gate. Pass `--debug` to `build_wasm.sh` for a
+local unoptimised build (gate skipped).
 
 The browser REPL bindings live in `adytum-wasm` (see below); the CLI's
 stdio/file paths compile for wasm but have no browser shim.
@@ -34,7 +39,7 @@ stdio/file paths compile for wasm but have no browser shim.
 
 ## Glue and smoke (2026-12-21)
 
-- `scripts/build_wasm.sh` builds `adytum-wasm` for `wasm32-unknown-unknown` and runs
+- `scripts/build_wasm.sh` builds `adytum-wasm` in release for `wasm32-unknown-unknown` and runs
   `wasm-bindgen --target web --out-dir examples/wasm/pkg` (wasm-bindgen CLI 0.2.130).
 - `examples/wasm/index.html` imports `./pkg/adytum_wasm.js`; serve `examples/wasm/`
   over a local HTTP server (ES modules do not load from `file://`).
