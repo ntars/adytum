@@ -37,7 +37,7 @@ after M4.
 | `isempty` `isscalar` `isvector` `isrow` `iscolumn` | done |
 | `class` `isnumeric` `isreal` `islogical` `ischar` `iscell` `isstruct` `isequal` | done |
 | `isnan` `isinf` `isfinite` | done |
-| `isa` | later |
+| `isa` | done |
 
 ## Arithmetic and math
 
@@ -50,7 +50,7 @@ after M4.
 | `bsxfun` | done (singleton expansion; function handles to VM builtins supported) |
 | `real imag conj angle complex` | done |
 | `pi Inf inf NaN nan eps` | done (0-arg scalars) |
-| `nextpow2 eps(x) bit*` | later |
+| `nextpow2 eps(x) bitand bitxor bitor bitshift` | done |
 
 ## Reductions, sorting and sets
 
