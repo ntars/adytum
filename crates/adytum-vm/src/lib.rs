@@ -3366,6 +3366,31 @@ impl Vm {
                     out,
                 ))]))
             }
+            "help" => {
+                // Minimal `help`: with no argument lists available function
+                // names; with a name prints a one-line note.
+                if args.is_empty() {
+                    let mut lines = String::new();
+                    for name in VM_BUILTIN_NAMES {
+                        lines.push_str(name);
+                        lines.push('\n');
+                    }
+                    return Ok(Some(vec![Value::Char(CharArray::row(&lines))]));
+                }
+                let target_name = match &args[0] {
+                    Value::Char(a) => a.as_string(),
+                    v => adytum_builtins::display::format_value(
+                        v,
+                        adytum_builtins::display::Format::Short,
+                    )
+                    .split_whitespace()
+                    .next()
+                    .map(str::to_string)
+                    .unwrap_or_default(),
+                };
+                let text = format!("{}: built-in (help text pending)", target_name);
+                Ok(Some(vec![Value::Char(CharArray::row(&text))]))
+            }
             "ver" => {
                 // Minimal `ver`: 1x1 struct with Name/Version/Release/Date.
                 let name = args
