@@ -8,6 +8,7 @@ in `deny.toml`; copyleft, BSL and SSPL licenses are rejected.
 | Crate | Version | License | Used by | Purpose |
 |---|---|---|---|---|
 | `serde_json` | 1.0.x | MIT OR Apache-2.0 | `adytum-bench`, `adytum-cli` | Serialize `adytum.bench/v1` and `adytum.parse/v1` JSON reports |
+| `regex` | 1.x | MIT OR Apache-2.0 | `adytum-builtins` | `regexp` / `regexpi` / `regexprep` builtins |
 
 ## Transitive dependencies
 

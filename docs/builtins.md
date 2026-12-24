@@ -15,6 +15,20 @@ after M4.
 | `meshgrid` `ndgrid` | done (2-output) |
 | `rand` `randn` `randi` `rng` | done (MT19937, ADR 0008) |
 
+## Strings and regex
+
+| Function | Status |
+|---|---|
+| `regexp` `regexpi` `regexprep` | done (match/split/tokens/start/end/once) |
+
+## Time and platform
+
+| Function | Status |
+|---|---|
+| `tic` `toc` `clock` `now` `date` `etime` | done |
+| `isunix` `ispc` `ismac` `computer` | done |
+| `ind2sub` `sub2ind` | done |
+
 ## Queries
 
 | Function | Status |

@@ -7531,6 +7531,43 @@ mod tests {
     }
 
     #[test]
+    fn regexp_regexprep_and_time_platform_builtins() {
+        let source = "\
+a = regexprep('a1b2', '[0-9]', '#');\
+parts = regexp('a-b-c', '-', 'split');\
+m = regexp('ab12cd34', '[0-9]+', 'match');\
+i = regexp('ab12cd34', '[0-9]+');\
+result_ok = strcmp(a, 'a#b#') && numel(parts) == 3 && strcmp(parts{2}, 'b');\
+t = tic();\
+elapsed = toc(t);\
+clk = clock();\
+k = ind2sub([2 3], 4);\
+[r, c] = ind2sub([2 3], 4);\
+lin = sub2ind([2 3], 2, 2);\
+platform_ok = ~(ispc() && isunix());\
+";
+        // evaluate via eval_capture-like flow with multiple outputs
+        let v = eval_capture(source, "builtins_extra", "result_ok").unwrap();
+        assert_eq!(v.as_bool(), Some(true));
+        let dt = eval_capture(source, "builtins_extra", "elapsed").unwrap();
+        assert!(dt.as_f64().unwrap() >= 0.0);
+        let clk = eval_capture(source, "builtins_extra", "clk").unwrap();
+        assert_eq!(clk.numel(), 6);
+        let r = eval_capture(source, "builtins_extra", "r").unwrap();
+        let c = eval_capture(source, "builtins_extra", "c").unwrap();
+        assert_eq!(r.as_f64(), Some(2.0));
+        assert_eq!(c.as_f64(), Some(2.0));
+        let lin = eval_capture(source, "builtins_extra", "lin").unwrap();
+        assert_eq!(lin.as_f64(), Some(4.0));
+        let m = eval_capture(source, "builtins_extra", "m").unwrap();
+        assert!(matches!(m, Value::Cell(_)) && m.numel() == 2);
+        let i = eval_capture(source, "builtins_extra", "i").unwrap();
+        assert_eq!(i.numel(), 2);
+        let p = eval_capture(source, "builtins_extra", "platform_ok").unwrap();
+        assert_eq!(p.as_bool(), Some(true));
+    }
+
+    #[test]
     fn rng_is_deterministic_and_randi_bounded() {
         let a = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();
         let b = eval_capture("rng(7); a = rand(1, 3);", "t", "a").unwrap();
