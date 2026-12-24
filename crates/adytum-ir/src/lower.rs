@@ -540,7 +540,13 @@ fn lower_stmt(
         }
         StmtKind::Expr(expr) => {
             lower_expr(expr, code, scope, functions, temps);
-            if stmt.suppressed {
+            // Procedures with no MATLAB output argument must not create `ans`.
+            // `disp(...)` prints its own text and returns nothing; emitting
+            // `Display` would print a spurious `ans = []`.
+            let void_call = !stmt.suppressed
+                && matches!(&expr.kind, ExprKind::Index { target, .. }
+                    if matches!(&target.kind, ExprKind::Ident(name) if name == "disp" && !scope.assigned.contains(name)));
+            if stmt.suppressed || void_call {
                 code.push(Insn::Pop);
             } else {
                 code.push(Insn::Display);

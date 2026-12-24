@@ -68,6 +68,14 @@ impl<'a> Lexer<'a> {
     }
 
     fn run(&mut self) {
+        // A POSIX shebang on the first line (`#!/usr/bin/env adytum`) lets
+        // executable `.m` scripts be run directly; treat it as a comment.
+        if self.bytes.starts_with(b"#!") {
+            while self.pos < self.len() && self.bytes[self.pos] != b'\n' {
+                self.pos += 1;
+            }
+            self.space_before = true;
+        }
         while self.pos < self.len() {
             let b = self.bytes[self.pos];
             match b {
@@ -590,6 +598,18 @@ mod tests {
 
     fn kinds(source: &str) -> Vec<TokenKind> {
         lex(source).tokens.into_iter().map(|t| t.kind).collect()
+    }
+
+    #[test]
+    fn lexes_shebang_as_first_line_comment() {
+        let result = lex("#!/usr/bin/env adytum\nx = 1;\n");
+        assert!(
+            result.diagnostics.is_empty(),
+            "unexpected diagnostics: {:?}",
+            result.diagnostics
+        );
+        assert!(kinds("#!/usr/bin/env adytum\nx = 1;\n").contains(&TokenKind::Ident("x".into())));
+        assert!(!lex("x = 1; # comment\n").diagnostics.is_empty());
     }
 
     #[test]

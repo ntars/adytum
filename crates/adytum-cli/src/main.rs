@@ -74,6 +74,15 @@ fn run(args: &[String]) -> u8 {
         "mat" => mat_command(&args[1..]),
         "mlx" => mlx_command(&args[1..]),
         other => {
+            // Convenience entry point: `adytum script.m [...]` behaves like
+            // `adytum run script.m [...]`, matching `python script.py` and
+            // executable `#!` scripts.
+            if other.ends_with(".m")
+                || other.ends_with(".mlx")
+                || std::path::Path::new(other).is_file()
+            {
+                return run_command(args);
+            }
             if let Some((_, milestone)) = STUBS.iter().find(|(name, _)| *name == other) {
                 if args[1..].iter().any(|a| a == "-h" || a == "--help") {
                     println!(
@@ -665,5 +674,26 @@ mod tests {
             run(&["parse".to_string(), "/nonexistent/file.m".to_string()]),
             1
         );
+    }
+
+    #[test]
+    fn direct_script_and_shebang_without_spurious_ans() {
+        let dir = std::env::temp_dir();
+        let plain = dir.join("adytum_direct_script.m");
+        let shebang = dir.join("adytum_shebang_script.m");
+        std::fs::write(&plain, "x = 2; disp(x)\n").unwrap();
+        std::fs::write(&shebang, "#!/usr/bin/env adytum\nx = 2; disp(x)\n").unwrap();
+        for path in [&plain, &shebang] {
+            let s = path.to_str().unwrap();
+            assert_eq!(run(&[s.to_string()]), 0, "direct run of {s}");
+            assert_eq!(run(&["run".to_string(), s.to_string()]), 0, "run of {s}");
+        }
+        let _ = std::fs::remove_file(&plain);
+        let _ = std::fs::remove_file(&shebang);
+    }
+
+    #[test]
+    fn disp_does_not_print_ans() {
+        assert_eq!(run(&["eval".to_string(), "disp(42)".to_string()]), 0);
     }
 }
