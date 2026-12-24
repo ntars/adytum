@@ -2993,6 +2993,33 @@ impl Vm {
                 collect_dirs(std::path::Path::new(&root), &mut dirs);
                 Ok(Some(vec![Value::Char(CharArray::row(&dirs.join(":")))]))
             }
+            "savepath" => {
+                // Self-defined: persists the user-added search path
+                // (`self.path_dirs`) to ~/.adytum/path, one directory per
+                // line. Returns 0 on success, 1 on a write error.
+                let Some(file) = user_config_path("path") else {
+                    return Ok(Some(vec![Value::scalar(1.0)]));
+                };
+                if let Some(parent) = file.parent() {
+                    let _ = std::fs::create_dir_all(parent);
+                }
+                let mut body = String::new();
+                for d in &self.path_dirs {
+                    body.push_str(&d.display().to_string());
+                    body.push('\n');
+                }
+                let code = if std::fs::write(&file, body).is_ok() {
+                    0.0
+                } else {
+                    1.0
+                };
+                Ok(Some(vec![Value::scalar(code)]))
+            }
+            "userpath" => {
+                let dir = user_config_dir();
+                let text = dir.map(|d| d.display().to_string()).unwrap_or_default();
+                Ok(Some(vec![Value::Char(CharArray::row(&text))]))
+            }
             "which" => {
                 let name = args.first().map(char_value_text).unwrap_or_default();
                 let text = if self.find_function(&name).is_some() {
@@ -4203,6 +4230,34 @@ impl Frame {
     }
 }
 
+/// Directory of the per-user Adytum configuration (`$HOME/.adytum` or
+/// `%USERPROFILE%\.adytum`).
+fn user_config_dir() -> Option<PathBuf> {
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
+    Some(PathBuf::from(home).join(".adytum"))
+}
+
+/// Path to a per-user configuration file inside `user_config_dir()`.
+fn user_config_path(name: &str) -> Option<PathBuf> {
+    Some(user_config_dir()?.join(name))
+}
+
+/// Directories saved by `savepath` (one per line in `~/.adytum/path`).
+fn saved_path_dirs() -> Vec<PathBuf> {
+    let Some(file) = user_config_path("path") else {
+        return Vec::new();
+    };
+    let Ok(text) = std::fs::read_to_string(file) else {
+        return Vec::new();
+    };
+    text.lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(PathBuf::from)
+        .filter(|p| p.is_dir())
+        .collect()
+}
+
 /// Default library search path: `ADYTUM_PATH` / `ADYTUM_STDLIB`, the
 /// installed `$PREFIX/share/adytum/stdlib` next to the executable, and the
 /// in-repo `stdlib/` for development builds.
@@ -4221,6 +4276,9 @@ fn default_path_dirs() -> Vec<PathBuf> {
                 }
             }
         }
+    }
+    for dir in saved_path_dirs() {
+        push(dir);
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(bin_dir) = exe.parent() {
