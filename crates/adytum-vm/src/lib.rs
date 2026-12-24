@@ -2012,23 +2012,30 @@ impl Vm {
             }
             Insn::LoopInit { var, exit } => {
                 let iter = pop(stack)?;
-                let columns = iterate_columns(&iter)?;
-                if columns.is_empty() {
+                let dims = iter.dims();
+                let rows = dims.rows();
+                let cols = dims.cols();
+                if dims.numel() == 0 {
                     *pc = *exit;
                     return Ok(false);
                 }
-                frame.loops.push(LoopState { columns, next: 0 });
-                let first = frame.loops.last().unwrap().columns[0].clone();
-                frame.loops.last_mut().unwrap().next = 1;
+                let first = loop_column(&iter, rows, 0)?;
+                frame.loops.push(LoopState {
+                    iter,
+                    rows,
+                    cols,
+                    next: 1,
+                });
                 frame.store(var, first, self);
             }
             Insn::LoopNext { var, target } => {
-                let Some(state) = frame.loops.last_mut() else {
+                let Some(state) = frame.loops.last() else {
                     return Err(rt_error("Adytum:Internal", "LoopNext without LoopInit"));
                 };
-                if state.next < state.columns.len() {
-                    let value = state.columns[state.next].clone();
-                    state.next += 1;
+                if state.next < state.cols {
+                    let (iter, rows, next) = (&state.iter, state.rows, state.next);
+                    let value = loop_column(iter, rows, next)?;
+                    frame.loops.last_mut().unwrap().next += 1;
                     frame.store(var, value, self);
                     *pc = *target;
                     return Ok(false);
@@ -3806,8 +3813,13 @@ struct Frame {
     name: String,
 }
 
+/// Iteration source for a `for` loop. Numeric/generic arrays are applied
+/// lazily per column (no upfront `Vec<Value>` of n columns), while cells and
+/// structs keep their materialized columns.
 struct LoopState {
-    columns: Vec<Value>,
+    iter: Value,
+    rows: usize,
+    cols: usize,
     next: usize,
 }
 
@@ -4217,68 +4229,74 @@ fn char_of(value: &Value) -> Result<String, AdytumError> {
     }
 }
 
-fn iterate_columns(iter: &Value) -> Result<Vec<Value>, AdytumError> {
-    let dims = iter.dims();
-    if dims.numel() == 0 {
-        return Ok(Vec::new());
-    }
-    let rows = dims.rows();
-    let cols = dims.cols();
-    let mut out = Vec::with_capacity(cols);
+/// Extracts column `c` of the loop iterable as a value (MATLAB iterates over
+/// the columns of the expression). Lazily slices the underlying data so a
+/// `for k = 1:1e7` loop does not build 1e7 temporary column values upfront.
+fn loop_column(iter: &Value, rows: usize, c: usize) -> Result<Value, AdytumError> {
+    let scalar = rows == 1;
     match iter {
         Value::Double(a) => {
-            for c in 0..cols {
+            if scalar {
+                Ok(Value::scalar(a.data()[c]))
+            } else {
                 let slice: Vec<f64> = a.data()[c * rows..(c + 1) * rows].to_vec();
-                out.push(Value::Double(NumericArray::from_column_major(
+                Ok(Value::Double(NumericArray::from_column_major(
                     Dims::matrix(rows, 1),
                     slice,
-                )));
+                )))
             }
         }
         Value::Complex(a) => {
-            for c in 0..cols {
+            if scalar {
+                Ok(Value::Complex(ComplexArray::from_column_major(
+                    Dims::scalar(),
+                    vec![a.data()[c]],
+                )))
+            } else {
                 let slice: Vec<Complex> = a.data()[c * rows..(c + 1) * rows].to_vec();
-                out.push(Value::Complex(ComplexArray::from_column_major(
+                Ok(Value::Complex(ComplexArray::from_column_major(
                     Dims::matrix(rows, 1),
                     slice,
-                )));
+                )))
             }
         }
         Value::Logical(a) => {
-            for c in 0..cols {
+            if scalar {
+                Ok(Value::logical_scalar(a.data()[c]))
+            } else {
                 let slice: Vec<bool> = a.data()[c * rows..(c + 1) * rows].to_vec();
-                out.push(Value::Logical(LogicalArray::from_column_major(
+                Ok(Value::Logical(LogicalArray::from_column_major(
                     Dims::matrix(rows, 1),
                     slice,
-                )));
+                )))
             }
         }
         Value::Char(a) => {
-            for c in 0..cols {
+            if scalar {
+                Ok(Value::Char(CharArray::from_column_major(
+                    Dims::scalar(),
+                    vec![a.data()[c]],
+                )))
+            } else {
                 let slice: Vec<u16> = a.data()[c * rows..(c + 1) * rows].to_vec();
-                out.push(Value::Char(CharArray::from_column_major(
+                Ok(Value::Char(CharArray::from_column_major(
                     Dims::matrix(rows, 1),
                     slice,
-                )));
+                )))
             }
         }
         Value::Cell(a) => {
-            for c in 0..cols {
-                let slice: Vec<Value> = a.data()[c * rows..(c + 1) * rows].to_vec();
-                out.push(Value::Cell(CellArray::from_column_major(
-                    Dims::matrix(rows, 1),
-                    slice,
-                )));
-            }
+            let slice: Vec<Value> = a.data()[c * rows..(c + 1) * rows].to_vec();
+            Ok(Value::Cell(CellArray::from_column_major(
+                Dims::matrix(rows, 1),
+                slice,
+            )))
         }
-        other => {
-            return Err(rt_error(
-                "Adytum:Unsupported",
-                format!("cannot iterate over a {} value", other.class_name()),
-            ));
-        }
+        other => Err(rt_error(
+            "Adytum:Unsupported",
+            format!("cannot iterate over a {} value", other.class_name()),
+        )),
     }
-    Ok(out)
 }
 
 // ---------------------------------------------------------------------------
