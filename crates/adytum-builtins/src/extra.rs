@@ -1100,12 +1100,34 @@ pub fn strfind(args: &[Value]) -> R {
 pub fn strsplit(args: &[Value]) -> R {
     let is_string = matches!(first(args)?, Value::String(_));
     let text = text_arg(first(args)?, "strsplit")?;
+    // MATLAB defaults: whitespace delimiters, consecutive delimiters collapse.
+    let mut collapse = true;
+    let mut i = 2usize;
+    while i + 1 < args.len() {
+        let key = text_arg(&args[i], "strsplit").unwrap_or_default();
+        if key.eq_ignore_ascii_case("CollapseDelimiters") {
+            collapse = match &args[i + 1] {
+                Value::Logical(a) => a.data().first().copied().unwrap_or(true),
+                Value::Double(a) => a.data().first().copied().unwrap_or(1.0) != 0.0,
+                _ => true,
+            };
+        }
+        i += 2;
+    }
+    let given_delim = args.get(1).is_some();
     let delim = match args.get(1) {
         Some(v) => text_arg(v, "strsplit")?,
-        None => " ".to_string(),
+        None => String::new(),
     };
-    let parts: Vec<String> = if delim.is_empty() {
+    let parts: Vec<String> = if !given_delim {
+        text.split_whitespace().map(str::to_string).collect()
+    } else if delim.is_empty() {
         text.chars().map(|c| c.to_string()).collect()
+    } else if collapse {
+        text.split(&delim)
+            .filter(|p| !p.is_empty())
+            .map(str::to_string)
+            .collect()
     } else {
         text.split(&delim).map(str::to_string).collect()
     };

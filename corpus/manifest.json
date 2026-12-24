@@ -3026,6 +3026,15 @@
       "sha256": "9e271659d78cee42a4f93be253043417a8ba92863ea0e7fe5b6ea8769e558b4c",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/77_strsplit_collapse.m",
+      "suite": "builtins",
+      "topic": "strsplit_collapse",
+      "expect": "ok",
+      "sha256": "301ba7fb90dad1fd1ef00849dc64e50a7cda70d78ac6be6517ebf7a553a9ff0e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
