@@ -6694,8 +6694,7 @@ mod tests {
         .unwrap();
         let path_str = dir.to_str().unwrap().replace('\\', "/");
         let source = format!(
-            "addpath('{path_str}');\nr1 = adytum_ext_fn(4);\nr2 = adytum_pkg.helper_y(5);\nimport adytum_pkg.*;\nr3 = helper_y(3);\nres = [r1 r2 r3];\n",
-            dir.display()
+            "addpath('{path_str}');\nr1 = adytum_ext_fn(4);\nr2 = adytum_pkg.helper_y(5);\nimport adytum_pkg.*;\nr3 = helper_y(3);\nres = [r1 r2 r3];\n"
         );
         let value = eval_capture(&source, "path_test", "res").unwrap();
         match &value {
