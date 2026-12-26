@@ -3950,7 +3950,7 @@
       "suite": "lang",
       "topic": "standalone_class_static",
       "expect": "ok",
-      "sha256": "28b20c52a1dd39c5dc9e1b84c4e5a75c1aec1ca771e2675fe37f23971be1c8d0",
+      "sha256": "b40d911b8529ef27b3ac1a53159fa541ab3570dba992776f8c4ad6b6f37aa033",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -3959,7 +3959,7 @@
       "suite": "lang",
       "topic": "constructor_too_many_inputs",
       "expect": "ok",
-      "sha256": "e927b6e6f277b42655b31c21cf203c12880ec9cb125e87fea2795fbf7a16cf8b",
+      "sha256": "04b351325fbf78c9fd12ae90fa30b1d06d9139391dd188479110151e6482aadd",
       "license": "MIT",
       "origin": "self-authored"
     },
