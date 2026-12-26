@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/io/30_graphics_png_signature.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,8],"value":{"kind":"numeric","re":[137.0,80.0,78.0,71.0,13.0,10.0,26.0,10.0],"im":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}}

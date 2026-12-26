@@ -287,3 +287,17 @@ a deliberate difference).
 - Legacy binary `.xls` files are explicitly **unsupported**.
 - JSON: `jsonencode`/`jsondecode` use serde_json; complex values and class
   objects are rejected with `Adytum:Unsupported`.
+
+## Graphics (2026-12-26)
+
+- `figure`, `gcf`, `clf`, `plot`, `hold`, `grid`, `title`, `xlabel`,
+  `ylabel` maintain an in-process figure/axes state (multiple figures,
+  multi-line plots, up to six line colours).
+- `saveas` / `print` render the current figure to `.svg` (with title and
+  axis labels) or `.png` (RGB, axes, grid and data polylines; text labels
+  are in the SVG output). Both renderers are self-authored in
+  `adytum-builtins::graphics` (PNG via `flate2`, no external graphics
+  library).
+- Interactive GUI windows, interactive zoom/pan, and rich figure objects
+  (`Line`, `Axes` handles) are not implemented.
+- Track T cases: `io/29-31`.

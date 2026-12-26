@@ -27,6 +27,7 @@ version = "1.0.0"
 dependencies = [
  "adytum-core",
  "adytum-linalg",
+ "flate2",
  "regex",
  "serde_json",
  "zip",

@@ -12,6 +12,7 @@ use adytum_core::{
 
 pub mod display;
 pub mod extra;
+pub mod graphics;
 pub mod json;
 pub mod strings;
 pub mod xlsx;
@@ -177,6 +178,17 @@ pub fn builtin_names() -> &'static [&'static str] {
         "jsondecode",
         "xlsxwrite",
         "xlsxread",
+        "figure",
+        "gcf",
+        "clf",
+        "plot",
+        "hold",
+        "grid",
+        "title",
+        "xlabel",
+        "ylabel",
+        "saveas",
+        "print",
         "strjoin",
         "strtrim",
         "blanks",
@@ -701,6 +713,16 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "jsondecode" => single(json::jsondecode(args)?),
         "xlsxwrite" => single(xlsx::xlsx_write_builtin(args)?),
         "xlsxread" => single(xlsx::xlsx_read_builtin(args)?),
+        "figure" => single(graphics::figure(args)?),
+        "gcf" => single(graphics::gcf(args)?),
+        "clf" => single(graphics::clf(args)?),
+        "plot" => single(graphics::plot(args)?),
+        "hold" => single(graphics::hold(args)?),
+        "grid" => single(graphics::grid(args)?),
+        "title" => single(graphics::title(args)?),
+        "xlabel" => single(graphics::xlabel(args)?),
+        "ylabel" => single(graphics::ylabel(args)?),
+        "saveas" | "print" => single(graphics::saveas(args)?),
         "strjoin" => single(extra::strjoin(args)?),
         "strtrim" => single(extra::strtrim(args)?),
         "blanks" => single(extra::blanks_fn(args)?),

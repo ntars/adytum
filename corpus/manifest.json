@@ -3917,6 +3917,33 @@
       "sha256": "4fcb56073c133d4e645e258a35f4de56c541c35c3382d181678a37fe3c9b2511",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/29_graphics_svg_polyline.m",
+      "suite": "io",
+      "topic": "graphics_svg_polyline",
+      "expect": "ok",
+      "sha256": "d0af3508f5bf1c6f1ba23954fb44fb7f50b6e96b71df4736c21cfae43484d2a3",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/30_graphics_png_signature.m",
+      "suite": "io",
+      "topic": "graphics_png_signature",
+      "expect": "ok",
+      "sha256": "8e5571bda600dc728f588d2687367fcc8b9e3406e07adbb485cfaa4708a3e917",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/31_graphics_hold_two_lines.m",
+      "suite": "io",
+      "topic": "graphics_hold_two_lines",
+      "expect": "ok",
+      "sha256": "c0301dce945f752b4522236ffdc7d817c18684ab66298c7c98648cbad9c6b2a6",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

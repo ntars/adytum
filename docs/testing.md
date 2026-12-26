@@ -22,7 +22,7 @@
 
 Track T suites (self-developed corpus): `core` (89), `builtins` (92),
 `linalg` (41), `program` (6), `sparse` (12), `lang` (32), `toolbox` (97),
-`io` (28), `table` (6) — all cases and goldens are authored/recorded in this
+`io` (31), `table` (6) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).
 
 ## Golden gate
