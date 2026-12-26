@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox/29_quantile_vector_p.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,3],"value":{"kind":"numeric","re":[3.25,5.5,7.75],"im":[0.0,0.0,0.0]}}

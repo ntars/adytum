@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox/66_normcdf_mu_sigma.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,1],"value":{"kind":"numeric","re":[0.841345],"im":[0.0]}}

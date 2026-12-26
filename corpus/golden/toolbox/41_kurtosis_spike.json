@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox/41_kurtosis_spike.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,1],"value":{"kind":"numeric","re":[-0.9199999999999995],"im":[0.0]}}

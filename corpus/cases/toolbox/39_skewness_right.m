@@ -1,0 +1,1 @@
+result = skewness([1 1 1 10]);

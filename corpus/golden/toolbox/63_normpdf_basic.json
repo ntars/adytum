@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox/63_normpdf_basic.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,4],"value":{"kind":"numeric","re":[0.241971,0.398942,0.241971,0.053991],"im":[0.0,0.0,0.0,0.0]}}

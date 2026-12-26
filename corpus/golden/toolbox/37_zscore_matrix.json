@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox/37_zscore_matrix.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[2,3],"value":{"kind":"numeric","re":[-0.7071067811865476,0.7071067811865476,-0.7071067811865476,0.7071067811865476,-0.7071067811865476,0.7071067811865476],"im":[0.0,0.0,0.0,0.0,0.0,0.0]}}
