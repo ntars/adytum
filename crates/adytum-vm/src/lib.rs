@@ -4814,7 +4814,104 @@ fn densify(value: &Value) -> Value {
     }
 }
 
+/// Self-authored sparse CSC kernels used to keep sparse operands sparse
+/// through `+`, `-`, matrix `*` and scalar multiplication.
+fn sparse_entries(sp: &adytum_core::SparseArray) -> Vec<(usize, usize, f64, f64)> {
+    let mut out = Vec::with_capacity(sp.nnz());
+    for c in 0..sp.cols() {
+        for p in sp.col_ptr()[c]..sp.col_ptr()[c + 1] {
+            out.push((sp.row_idx()[p], c, sp.values()[p], sp.imag()[p]));
+        }
+    }
+    out
+}
+
+fn sparse_add_sub(
+    op: BinOp,
+    a: &adytum_core::SparseArray,
+    b: &adytum_core::SparseArray,
+) -> Result<adytum_core::SparseArray, AdytumError> {
+    if a.rows() != b.rows() || a.cols() != b.cols() {
+        return Err(rt_error(
+            "Adytum:DimensionMismatch",
+            "sparse add/sub: dimensions must agree",
+        ));
+    }
+    let sign = if op == BinOp::Sub { -1.0 } else { 1.0 };
+    let mut triplets = sparse_entries(a);
+    for (r, c, v, im) in sparse_entries(b) {
+        triplets.push((r, c, sign * v, sign * im));
+    }
+    adytum_core::SparseArray::from_triplets(a.rows(), a.cols(), &triplets)
+}
+
+fn sparse_mul(
+    a: &adytum_core::SparseArray,
+    b: &adytum_core::SparseArray,
+) -> Result<adytum_core::SparseArray, AdytumError> {
+    if a.cols() != b.rows() {
+        return Err(rt_error(
+            "Adytum:DimensionMismatch",
+            "mtimes: inner matrix dimensions must agree",
+        ));
+    }
+    // Group A's nonzeros by column (= B's row index).
+    let mut by_k: Vec<Vec<(usize, f64, f64)>> = vec![Vec::new(); a.cols()];
+    for (r, c, v, im) in sparse_entries(a) {
+        by_k[c].push((r, v, im));
+    }
+    let mut triplets = Vec::new();
+    for (k, j, bv, bi) in sparse_entries(b) {
+        for &(i, av, ai) in &by_k[k] {
+            triplets.push((i, j, av * bv - ai * bi, av * bi + ai * bv));
+        }
+    }
+    adytum_core::SparseArray::from_triplets(a.rows(), b.cols(), &triplets)
+}
+
+fn scalar_complex(v: &Value) -> Option<(f64, f64)> {
+    match v {
+        Value::Double(a) if a.numel() == 1 => Some((a.data()[0], 0.0)),
+        Value::Single(a) if a.numel() == 1 => Some((a.data()[0] as f64, 0.0)),
+        Value::Int(a) if a.numel() == 1 => Some((a.data()[0] as f64, 0.0)),
+        Value::Logical(a) if a.numel() == 1 => Some((if a.data()[0] { 1.0 } else { 0.0 }, 0.0)),
+        Value::Complex(a) if a.numel() == 1 => Some((a.data()[0].re, a.data()[0].im)),
+        _ => None,
+    }
+}
+
+/// Returns `Some(Ok(value))` for sparse-preserving operations, `Some(Err(..))`
+/// on a dimension error, or `None` when the operation should fall through to
+/// the dense path.
+fn sparse_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Result<Value, AdytumError>> {
+    let sa = match a {
+        Value::Sparse(sp) => Some(sp),
+        _ => None,
+    };
+    let sb = match b {
+        Value::Sparse(sp) => Some(sp),
+        _ => None,
+    };
+    match (sa, sb) {
+        (Some(a), Some(b)) => match op {
+            BinOp::Add | BinOp::Sub => Some(sparse_add_sub(op, a, b).map(Value::Sparse)),
+            BinOp::Mul => Some(sparse_mul(a, b).map(Value::Sparse)),
+            _ => None,
+        },
+        (Some(a), None) if matches!(op, BinOp::Mul | BinOp::ElemMul) => scalar_complex(b)
+            .map(|(re, im)| Value::Sparse(a.scale(re, im)))
+            .map(Ok),
+        (None, Some(b)) if matches!(op, BinOp::Mul | BinOp::ElemMul) => scalar_complex(a)
+            .map(|(re, im)| Value::Sparse(b.scale(re, im)))
+            .map(Ok),
+        _ => None,
+    }
+}
+
 fn binary_op(op: BinOp, a: &Value, b: &Value) -> Result<Value, AdytumError> {
+    if let Some(result) = sparse_binary_op(op, a, b) {
+        return result;
+    }
     let (da_v, db_v) = (densify(a), densify(b));
     let (a, b) = (&da_v, &db_v);
     // String class operators: `+` concatenates, `==`/`~=` compare contents.

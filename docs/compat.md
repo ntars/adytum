@@ -302,3 +302,13 @@ a deliberate difference).
 - Interactive GUI windows, interactive zoom/pan, and rich figure objects
   (`Line`, `Axes` handles) are not implemented.
 - Track T cases: `io/29-31`.
+
+## Sparse arithmetic (2026-12-26)
+
+- `+`, `-`, matrix `*` and scalar multiplication on sparse operands stay in
+  CSC form (self-authored kernels in `adytum-vm::sparse_binary_op`);
+  `issparse(S*S)` is true and zero entries are dropped after cancellation.
+- `nnz`, `nonzeros`, `full`, `sparse`, `speye`, `spdiags` and transpose work
+  through CSC kernels. Sparse indexed slicing and sparse `\` still
+  densify (documented limitation).
+- Track T cases: `sparse/13-22`.

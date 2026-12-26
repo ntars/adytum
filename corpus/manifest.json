@@ -3989,6 +3989,96 @@
       "sha256": "b20877e95c36aac85c43660d28b18c812f9631d91f4ded6a76c1c13b7cd50068",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/13_sparse_mul_preserves.m",
+      "suite": "sparse",
+      "topic": "sparse_mul_preserves",
+      "expect": "ok",
+      "sha256": "b1c6dbe35930de4737f7db0b388056525444f68561d9ee70af6f5b56b1c583b1",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/14_sparse_add_preserves.m",
+      "suite": "sparse",
+      "topic": "sparse_add_preserves",
+      "expect": "ok",
+      "sha256": "696c41dafadd15b374631428ee3234fee9d68edc0e6cba0719384abae2a438f4",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/15_sparse_sub_values.m",
+      "suite": "sparse",
+      "topic": "sparse_sub_values",
+      "expect": "ok",
+      "sha256": "0d4095cc99951cc2b084e699b8299e7c0464a6f54ff7b6631c4c7485e2aedf98",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/16_sparse_scalar_preserves.m",
+      "suite": "sparse",
+      "topic": "sparse_scalar_preserves",
+      "expect": "ok",
+      "sha256": "085a36c048cf98a2f22f92d96b763f6530c6c5d17c0c8e94310fd08aedbbefff",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/17_sparse_matmul_values.m",
+      "suite": "sparse",
+      "topic": "sparse_matmul_values",
+      "expect": "ok",
+      "sha256": "a7894ef933aa3d9f209897dfc1bdf02b9529ce0c49e865ca854d209cb42c027b",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/18_sparse_transpose.m",
+      "suite": "sparse",
+      "topic": "sparse_transpose",
+      "expect": "ok",
+      "sha256": "febdac8780b5ad3c93322be0a549484e10bb3a43fd69518c5f6a928a07c1a938",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/19_sparse_nnz_after_mul.m",
+      "suite": "sparse",
+      "topic": "sparse_nnz_after_mul",
+      "expect": "ok",
+      "sha256": "e4db0172bf1280fe3634d3b3a753307b8a1351c919a87d58758c419a871f30fd",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/20_sparse_eye_mul_values.m",
+      "suite": "sparse",
+      "topic": "sparse_eye_mul_values",
+      "expect": "ok",
+      "sha256": "fcd3a2731788856b2309c555c7f49982d3a4ad09e4e43a0c9201ec3324ff5d8d",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/21_sparse_zero_drop.m",
+      "suite": "sparse",
+      "topic": "sparse_zero_drop",
+      "expect": "ok",
+      "sha256": "76fc9ab9151671c0c02b9d9a65355e7bcdfb8aeffa228547b5ccd9a8169f0e14",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/22_sparse_full_roundtrip.m",
+      "suite": "sparse",
+      "topic": "sparse_full_roundtrip",
+      "expect": "ok",
+      "sha256": "c795e78b9a45b4a6074b3197050978dfc721458ea6f1519ad24b8d026b6466f1",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

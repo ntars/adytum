@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/sparse/17_sparse_matmul_values.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[2,2],"value":{"kind":"numeric","re":[5.0,6.0,2.0,7.0],"im":[0.0,0.0,0.0,0.0]}}
