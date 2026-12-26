@@ -309,6 +309,8 @@ a deliberate difference).
   CSC form (self-authored kernels in `adytum-vm::sparse_binary_op`);
   `issparse(S*S)` is true and zero entries are dropped after cancellation.
 - `nnz`, `nonzeros`, `full`, `sparse`, `speye`, `spdiags` and transpose work
-  through CSC kernels. Sparse indexed slicing and sparse `\` still
-  densify (documented limitation).
-- Track T cases: `sparse/13-22`.
+  through CSC kernels. Indexed assignment `S(i,j) = v` stays sparse (CSC
+  triplet rebuild), zero values delete entries, and out-of-range subscripts
+  grow the matrix. Sparse slicing reads and sparse `\` still densify
+  (documented limitation).
+- Track T cases: `sparse/13-27`.

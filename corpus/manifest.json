@@ -4079,6 +4079,51 @@
       "sha256": "c795e78b9a45b4a6074b3197050978dfc721458ea6f1519ad24b8d026b6466f1",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/23_sparse_index_write_value.m",
+      "suite": "sparse",
+      "topic": "sparse_index_write_value",
+      "expect": "ok",
+      "sha256": "388587c34bc38939d8cdca6abf71061c2504fae65fc91d05abb73767fb348082",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/24_sparse_index_delete_zero.m",
+      "suite": "sparse",
+      "topic": "sparse_index_delete_zero",
+      "expect": "ok",
+      "sha256": "e2eb821e09d0977465d3ffcc510c4f14baa4b9763137412a060f6d47c3c78e90",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/25_sparse_index_grow.m",
+      "suite": "sparse",
+      "topic": "sparse_index_grow",
+      "expect": "ok",
+      "sha256": "3c44a660f8cd562ede610cdb147783d4e3c36479520619209d8024cc76e4951e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/26_sparse_index_linear.m",
+      "suite": "sparse",
+      "topic": "sparse_index_linear",
+      "expect": "ok",
+      "sha256": "1f23da37a3a0ae315e4fb233545ee2a1fb09273f4374b6775610da3e554bf39a",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/sparse/27_sparse_index_stays_sparse.m",
+      "suite": "sparse",
+      "topic": "sparse_index_stays_sparse",
+      "expect": "ok",
+      "sha256": "180e6436535f68dbbd1e4e9b20d16d9f19ec186bc2d5d0ecce5b02821bba7918",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

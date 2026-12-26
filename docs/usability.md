@@ -20,7 +20,7 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | U3 data and strings | `regexp('a1b22','[0-9]+','match')`, `class("abc") == "string"`, `table('A', [1;2])`, `readmatrix('a.xlsx')` | ok |
 | U4 help and errors | `help plot`, `adytum help disp`, `run` no longer prints a spurious `ans = []` | ok |
 | U5 performance harness | `adytum bench --suite smoke --json` → 7/7; `--suite perf --json` → 9/9 (see §3) | ok |
-| U6 regression gate | `adytum oracle run --suite <name>` → 9 suites, 421/421 goldens | ok |
+| U6 regression gate | `adytum oracle run --suite <name>` → 9 suites, 426/426 goldens | ok |
 
 ## 2. Beyond-the-reference capabilities
 
@@ -31,7 +31,7 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | 3 | No license fee, no activation | MIT; the runtime does not phone home or read a license file | yes |
 | 4 | Browser REPL via WASM | `scripts/build_wasm.sh` (release, 1.74 MB raw / 605 KB gzip); `scripts/wasm_smoke.sh` (headless Chromium) | yes |
 | 5 | Embeddable C ABI | `include/adytum.h`, `libadytum` (cdylib/staticlib): eval/get/set/delete/list/clear/run_file, ABI version 2 | yes |
-| 6 | Deterministic self-developed golden corpus | `scripts/golden_gate.py` → 421 goldens, 0 problems; `adytum oracle run` 421/421 | yes |
+| 6 | Deterministic self-developed golden corpus | `scripts/golden_gate.py` → 426 goldens, 0 problems; `adytum oracle run` 426/426 | yes |
 | 7 | Direct script invocation | `adytum file.m`, shebang line accepted by the lexer; `adytum run file.m` prints no spurious `ans =` | yes |
 | 8 | Machine-readable reports | `bench --json`, `oracle run --json`, `parse --json` (`adytum.*/v1` schemas) | yes |
 | 9 | Open, auditable provenance | public repository; `docs/provenance.md` + `scripts/cleanroom_check.sh` | yes |

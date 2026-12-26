@@ -6331,6 +6331,105 @@ fn struct_index_write(st: StructArray, args: &[Value], value: Value) -> Result<V
     )))
 }
 
+/// Sparse element assignment: `S(i,j) = v` with scalar/vector RHS, zero
+/// values delete entries, and out-of-range subscripts grow the CSC matrix.
+fn sparse_index_write(
+    sp: &adytum_core::SparseArray,
+    args: &[Value],
+    value: &Value,
+) -> Result<Value, AdytumError> {
+    let (rows, cols) = (sp.rows(), sp.cols());
+    let mut positions: Vec<(usize, usize)> = Vec::new();
+    let mut new_rows = rows;
+    let mut new_cols = cols;
+    match args.len() {
+        1 => {
+            let n = rows * cols;
+            match parse_index_arg(&args[0], n, true)? {
+                IdxArg::All => {
+                    for c in 0..cols {
+                        for r in 0..rows {
+                            positions.push((r, c));
+                        }
+                    }
+                }
+                IdxArg::Positions(p) => {
+                    for q in p {
+                        check_bound(q, n)?;
+                        positions.push(linear_to_sub(q - 1, rows, cols));
+                    }
+                }
+            }
+        }
+        2 => {
+            let rplan = match parse_index_arg(&args[0], rows, false)? {
+                IdxArg::All => (1..=rows).collect::<Vec<usize>>(),
+                IdxArg::Positions(p) => p,
+            };
+            let cplan = match parse_index_arg(&args[1], cols, false)? {
+                IdxArg::All => (1..=cols).collect::<Vec<usize>>(),
+                IdxArg::Positions(p) => p,
+            };
+            for &c1 in &cplan {
+                for &r1 in &rplan {
+                    positions.push((r1 - 1, c1 - 1));
+                    new_rows = new_rows.max(r1);
+                    new_cols = new_cols.max(c1);
+                }
+            }
+        }
+        _ => {
+            return Err(rt_error(
+                "Adytum:Unsupported",
+                "sparse indexed assignment supports (row, col) subscripts",
+            ));
+        }
+    }
+    if positions.is_empty() {
+        return Ok(Value::Sparse(sp.clone()));
+    }
+    let delete = value.numel() == 0;
+    let scalar = match value {
+        Value::Double(a) if a.numel() == 1 => Some(a.data()[0]),
+        Value::Single(a) if a.numel() == 1 => Some(a.data()[0] as f64),
+        Value::Int(a) if a.numel() == 1 => Some(a.data()[0] as f64),
+        Value::Logical(a) if a.numel() == 1 => Some(if a.data()[0] { 1.0 } else { 0.0 }),
+        _ => None,
+    };
+    let rhs: Vec<f64> = if delete {
+        vec![0.0; positions.len()]
+    } else if let Some(v) = scalar {
+        vec![v; positions.len()]
+    } else {
+        let Some((dims, data, _)) = to_f64_data(value) else {
+            return Err(rt_error(
+                "Adytum:Unsupported",
+                "sparse indexed assignment supports numeric values only",
+            ));
+        };
+        if dims.numel() != positions.len() {
+            return Err(rt_error(
+                "Adytum:AssignmentSize",
+                format!(
+                    "unable to assign {} elements into {} indexed elements",
+                    dims.numel(),
+                    positions.len()
+                ),
+            ));
+        }
+        data
+    };
+    let mut entries = sparse_entries(sp);
+    entries.retain(|(r, c, _, _)| !positions.contains(&(*r, *c)));
+    for ((r, c), v) in positions.into_iter().zip(rhs) {
+        if v != 0.0 {
+            entries.push((r, c, v, 0.0));
+        }
+    }
+    adytum_core::SparseArray::from_triplets(new_rows.max(rows), new_cols.max(cols), &entries)
+        .map(Value::Sparse)
+}
+
 fn index_write(
     target: Value,
     args: &[Value],
@@ -6426,6 +6525,11 @@ fn index_write(
         if a.numel() == 0 && matches!(value, Value::Struct(_)) {
             let empty = StructArray::from_column_major(a.dims().clone(), Vec::new(), Vec::new());
             return struct_index_write(empty, args, value);
+        }
+    }
+    if let Value::Sparse(sp) = &target {
+        if !brace {
+            return sparse_index_write(sp, args, &value);
         }
     }
     let Some((dims, mut data, _is_complex)) = to_f64_data(&target) else {
