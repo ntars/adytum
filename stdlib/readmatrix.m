@@ -25,6 +25,11 @@ while i <= numel(varargin)
   i = i + 1;
 end
 
+if ischar(filename) && numel(filename) >= 5 && strcmpi(filename(end-4:end), '.xlsx')
+    M = xlsxread(filename);
+    return;
+end
+
 fid = fopen(filename, 'r');
 if fid < 0
   error('Adytum:FileNotFound', 'readmatrix: cannot open ''%s''', filename);

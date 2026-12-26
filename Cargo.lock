@@ -28,6 +28,8 @@ dependencies = [
  "adytum-core",
  "adytum-linalg",
  "regex",
+ "serde_json",
+ "zip",
 ]
 
 [[package]]

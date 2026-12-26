@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/io/26_xlsx_numbers.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,2],"value":{"kind":"numeric","re":[7.0,8.0],"im":[0.0,0.0]}}

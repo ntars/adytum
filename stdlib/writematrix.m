@@ -20,6 +20,11 @@ while i <= numel(varargin)
 end
 
 [nrows, ncols] = size(M);
+if ischar(filename) && numel(filename) >= 5 && strcmpi(filename(end-4:end), '.xlsx')
+    xlsxwrite(filename, M);
+    return;
+end
+
 fid = fopen(filename, 'w');
 if fid < 0
   error('Adytum:FileNotFound', 'writematrix: cannot open ''%s'' for writing', filename);

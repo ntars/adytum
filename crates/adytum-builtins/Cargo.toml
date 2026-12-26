@@ -12,6 +12,8 @@ authors.workspace = true
 adytum-core.workspace = true
 adytum-linalg.workspace = true
 regex = { version = "1", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
+serde_json.workspace = true
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [lints]
 workspace = true

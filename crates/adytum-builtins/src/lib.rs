@@ -12,6 +12,8 @@ use adytum_core::{
 
 pub mod display;
 pub mod extra;
+pub mod json;
+pub mod xlsx;
 pub mod strings;
 
 /// One builtin call result: requested outputs plus any text for the console.
@@ -171,6 +173,10 @@ pub fn builtin_names() -> &'static [&'static str] {
         "strrep",
         "strfind",
         "strsplit",
+        "jsonencode",
+        "jsondecode",
+        "xlsxwrite",
+        "xlsxread",
         "strjoin",
         "strtrim",
         "blanks",
@@ -691,6 +697,10 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "strrep" => single(extra::strrep(args)?),
         "strfind" => single(extra::strfind(args)?),
         "strsplit" => single(extra::strsplit(args)?),
+        "jsonencode" => single(json::jsonencode(args)?),
+        "jsondecode" => single(json::jsondecode(args)?),
+        "xlsxwrite" => single(xlsx::xlsx_write_builtin(args)?),
+        "xlsxread" => single(xlsx::xlsx_read_builtin(args)?),
         "strjoin" => single(extra::strjoin(args)?),
         "strtrim" => single(extra::strtrim(args)?),
         "blanks" => single(extra::blanks_fn(args)?),

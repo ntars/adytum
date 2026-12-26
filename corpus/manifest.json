@@ -3863,6 +3863,60 @@
       "sha256": "73acc478c16c6ab2e84de2f45ea1fd88703ec0ec5f8ae4e38f85c80b9eb5bc5f",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/23_json_matrix_roundtrip.m",
+      "suite": "io",
+      "topic": "json_matrix_roundtrip",
+      "expect": "ok",
+      "sha256": "8c388bf7f134ce93baaad2386d899f664bf62b1737c27cdcf53c506812910795",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/24_json_object.m",
+      "suite": "io",
+      "topic": "json_object",
+      "expect": "ok",
+      "sha256": "b32e1703966c6e01cf65f6e74a9e2310e3a2b02510c8228a1cccff01d0546c36",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/25_xlsx_write_read.m",
+      "suite": "io",
+      "topic": "xlsx_write_read",
+      "expect": "ok",
+      "sha256": "04378ba15babdb35e45ed4067d19028789c27b42bcc76133de5ec9be3662a930",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/26_xlsx_numbers.m",
+      "suite": "io",
+      "topic": "xlsx_numbers",
+      "expect": "ok",
+      "sha256": "a313fd731076302d99373423b9e47b2b7a3b8ad1011120a2fdac89a7ddf3368c",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/27_readtable_header.m",
+      "suite": "io",
+      "topic": "readtable_header",
+      "expect": "ok",
+      "sha256": "5bcf45aff220698336534a891cccec9d50a4eb2605527e67cf2ab834d58d3b22",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/28_readtable_noheader.m",
+      "suite": "io",
+      "topic": "readtable_noheader",
+      "expect": "ok",
+      "sha256": "4fcb56073c133d4e645e258a35f4de56c541c35c3382d181678a37fe3c9b2511",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
