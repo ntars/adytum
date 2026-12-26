@@ -3962,6 +3962,33 @@
       "sha256": "e927b6e6f277b42655b31c21cf203c12880ec9cb125e87fea2795fbf7a16cf8b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/lang/36_enumeration_member.m",
+      "suite": "lang",
+      "topic": "enumeration_member",
+      "expect": "ok",
+      "sha256": "f5386fa6035abdaf23ecae0107e38cdbca36ed911b1793d538fdfff2bb313c66",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/lang/37_enumeration_equality.m",
+      "suite": "lang",
+      "topic": "enumeration_equality",
+      "expect": "ok",
+      "sha256": "9520c360776f8ef4294df8963810ed8a298590eadf6afc004e3bd9b5626f38fc",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/lang/38_enumeration_handle.m",
+      "suite": "lang",
+      "topic": "enumeration_handle",
+      "expect": "ok",
+      "sha256": "b20877e95c36aac85c43660d28b18c812f9631d91f4ded6a76c1c13b7cd50068",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

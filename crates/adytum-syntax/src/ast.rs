@@ -143,6 +143,8 @@ pub struct ClassDef {
     pub static_methods: Vec<String>,
     /// Event names declared in `events` blocks.
     pub events: Vec<String>,
+    /// Enumeration member names declared in `enumeration` blocks.
+    pub enumeration: Vec<String>,
     /// Property names declared in `properties (Access = private)` blocks.
     pub private_properties: Vec<String>,
     /// Method names declared in `methods (Access = private)` blocks.

@@ -1220,6 +1220,15 @@ impl Vm {
     ) -> Result<Vec<Value>, AdytumError> {
         if let Some((class, method)) = name.split_once('.') {
             if let Some(info) = self.classes.get(class) {
+                if info.enumeration.iter().any(|e| e == method) {
+                    let mut props = info.properties.clone();
+                    if !props.iter().any(|p| p == "Name") {
+                        props.push("Name".into());
+                    }
+                    let mut obj = adytum_core::ClassObject::new(class, &props, info.handle);
+                    obj.set("Name", Value::Char(CharArray::row(method)));
+                    return Ok(vec![Value::ClassObject(obj)]);
+                }
                 if info.private_methods.iter().any(|m| m == method) && !self.in_class(class) {
                     return Err(rt_error(
                         "Adytum:AccessViolation",
@@ -1880,6 +1889,24 @@ impl Vm {
             Insn::FieldRead(name) => {
                 let target = pop(stack)?;
                 self.check_property_access(&target, name, false)?;
+                // `ClassName.Member` for an `enumeration` block constructs a
+                // scalar instance of that class with Name = <member>.
+                if let Value::ClassObject(obj) = &target {
+                    if let Some(info) = self.classes.get(&obj.class) {
+                        if info.enumeration.iter().any(|e| e == name) {
+                            let mut props = info.properties.clone();
+                            if !props.iter().any(|p| p == "Name") {
+                                props.push("Name".into());
+                            }
+                            let mut member =
+                                adytum_core::ClassObject::new(&obj.class, &props, info.handle);
+                            member.set("Name", Value::Char(CharArray::row(name)));
+                            stack.push(Value::ClassObject(member));
+                            *pc += 1;
+                            return Ok(false);
+                        }
+                    }
+                }
                 if let Some(value) = self.dependent_get(&target, name)? {
                     stack.push(value);
                 } else {

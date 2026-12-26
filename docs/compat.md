@@ -211,8 +211,9 @@ and `docs/corpus-sampling.md`.
   (`methods (Static)`), `obj@Parent(args)` superclass constructor calls,
   `class`/`isa`/`methods`/`properties`/`superclass` introspection, and
   standalone class files (`pt.m` on the path) plus package classes
-  (`+pkg/Class.m`). Events/enumeration blocks parse but have no runtime
-  semantics; `Access`/`GetAccess`/`SetAccess` = private/protected are enforced
+  (`+pkg/Class.m`). `events` blocks support `addlistener`/`notify`; `enumeration` blocks
+  produce constant singleton instances (`Color.Red` with `Name` property,
+  `class`/`isa`/`isequal` support — see `lang/36-38`); `Access`/`GetAccess`/`SetAccess` = private/protected are enforced
   with `Adytum:AccessViolation` (see below).
 - `arguments` blocks: positional defaults, class and size validators,
   `{mustBe...}` validator lists, name-value structs with defaults,

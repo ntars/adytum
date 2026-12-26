@@ -342,6 +342,8 @@ pub struct ClassInfo {
     pub private_methods: Vec<String>,
     /// Declared event names.
     pub events: Vec<String>,
+    /// Enumeration member names.
+    pub enumeration: Vec<String>,
     /// `Access = protected` properties and methods.
     pub protected_properties: Vec<String>,
     /// Protected method names.

@@ -1005,6 +1005,7 @@ impl<'a> Parser<'a> {
         let mut methods: Vec<FunctionDef> = Vec::new();
         let mut static_methods: Vec<String> = Vec::new();
         let mut events: Vec<String> = Vec::new();
+        let mut enumeration: Vec<String> = Vec::new();
         let mut private_properties: Vec<String> = Vec::new();
         let mut private_methods: Vec<String> = Vec::new();
         let mut protected_properties: Vec<String> = Vec::new();
@@ -1172,7 +1173,7 @@ impl<'a> Parser<'a> {
                     }
                 }
                 TokenKind::Keyword(Keyword::Enumeration) => {
-                    // Enumeration blocks remain opaque for now.
+                    // `enumeration` block: collect member names.
                     self.bump();
                     self.skip_seps();
                     let mut depth = 1usize;
@@ -1188,6 +1189,12 @@ impl<'a> Parser<'a> {
                                 if !is_field {
                                     depth -= 1;
                                 }
+                            }
+                            TokenKind::Ident(name) if depth == 1 => {
+                                if !enumeration.contains(&name) {
+                                    enumeration.push(name);
+                                }
+                                self.bump();
                             }
                             TokenKind::Keyword(k) if k.opens_block() => {
                                 depth += 1;
@@ -1266,6 +1273,7 @@ impl<'a> Parser<'a> {
                 superclass,
                 static_methods,
                 events,
+                enumeration,
                 private_properties,
                 private_methods,
                 protected_properties,

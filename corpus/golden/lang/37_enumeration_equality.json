@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/lang/37_enumeration_equality.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,2],"value":{"kind":"numeric","re":[1.0,0.0],"im":[0.0,0.0]}}
