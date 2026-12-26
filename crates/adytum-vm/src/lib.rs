@@ -1193,6 +1193,12 @@ impl Vm {
                 let mut values = self.call_user(&init_fn, vec![obj], 1, Vec::new())?;
                 obj = values.pop().unwrap_or_else(Value::empty_double);
             }
+            if class.constructor.is_none() && !args.is_empty() {
+                return Err(rt_error(
+                    "Adytum:TooManyInputs",
+                    format!("{}: too many input arguments", class.name),
+                ));
+            }
             if let Some(ctor) = &class.constructor {
                 if let Some(func) = self.find_function(ctor) {
                     // The constructor's output variable doubles as .
@@ -1228,6 +1234,17 @@ impl Vm {
                         format!("'{method}' has protected access in class '{class}'"),
                     ));
                 }
+            }
+        }
+        if let Some(func) = self.find_function(name) {
+            return self.call_user(&func, args, nout, Vec::new());
+        }
+        // A dotted call such as `pt.add(...)` can refer to a static method
+        // declared in a standalone classdef file (`pt.m`) that has not been
+        // loaded yet. Load the root class first so its methods are registered.
+        if let Some((root, _)) = name.split_once('.') {
+            if !self.classes.contains_key(root) && self.find_function(name).is_none() {
+                let _ = self.load_external_function(root)?;
             }
         }
         if let Some(func) = self.find_function(name) {

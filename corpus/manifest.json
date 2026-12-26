@@ -3944,6 +3944,24 @@
       "sha256": "c0301dce945f752b4522236ffdc7d817c18684ab66298c7c98648cbad9c6b2a6",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/lang/34_standalone_class_static.m",
+      "suite": "lang",
+      "topic": "standalone_class_static",
+      "expect": "ok",
+      "sha256": "28b20c52a1dd39c5dc9e1b84c4e5a75c1aec1ca771e2675fe37f23971be1c8d0",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/lang/35_constructor_too_many_inputs.m",
+      "suite": "lang",
+      "topic": "constructor_too_many_inputs",
+      "expect": "ok",
+      "sha256": "e927b6e6f277b42655b31c21cf203c12880ec9cb125e87fea2795fbf7a16cf8b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
