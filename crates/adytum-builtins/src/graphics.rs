@@ -102,6 +102,7 @@ fn first(args: &[Value]) -> Result<&Value, AdytumError> {
 }
 
 /// Builtin `figure` / `gcf`.
+/// Builtin `figure`: creates or selects a figure and returns its id.
 pub fn figure(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     if st.figures.is_empty() {
@@ -120,6 +121,7 @@ pub fn figure(args: &[Value]) -> R {
     Ok(Value::scalar(st.current as f64))
 }
 
+/// Builtin `gcf`: returns the id of the current figure.
 pub fn gcf(_args: &[Value]) -> R {
     let st = state().lock().unwrap();
     let id = if st.figures.is_empty() {
@@ -130,6 +132,7 @@ pub fn gcf(_args: &[Value]) -> R {
     Ok(Value::scalar(id))
 }
 
+/// Builtin `clf`: clears the current figure.
 pub fn clf(_args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     if let Some(f) = current_figure_mut(&mut st) {
@@ -139,6 +142,7 @@ pub fn clf(_args: &[Value]) -> R {
 }
 
 /// Builtin `plot` (first axes): plot(y) or plot(x, y).
+/// Builtin `plot`: adds a line (or replaces lines when `hold` is off).
 pub fn plot(args: &[Value]) -> R {
     let (xs, ys) = match args.len() {
         0 => {
@@ -179,6 +183,7 @@ pub fn plot(args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
+/// Builtin `hold`: toggles or sets line holding on the current figure.
 pub fn hold(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     if st.figures.is_empty() {
@@ -196,6 +201,7 @@ pub fn hold(args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
+/// Builtin `grid`: toggles or sets the grid on the current figure.
 pub fn grid(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     if st.figures.is_empty() {
@@ -213,6 +219,7 @@ pub fn grid(args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
+/// Builtin `title`: sets the axes title.
 pub fn title(args: &[Value]) -> R {
     let text = first(args).map(text_of).unwrap_or_default();
     let mut st = state().lock().unwrap();
@@ -222,6 +229,7 @@ pub fn title(args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
+/// Builtin `xlabel`: sets the x-axis label.
 pub fn xlabel(args: &[Value]) -> R {
     let text = first(args).map(text_of).unwrap_or_default();
     let mut st = state().lock().unwrap();
@@ -231,6 +239,7 @@ pub fn xlabel(args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
+/// Builtin `ylabel`: sets the y-axis label.
 pub fn ylabel(args: &[Value]) -> R {
     let text = first(args).map(text_of).unwrap_or_default();
     let mut st = state().lock().unwrap();
@@ -297,7 +306,7 @@ fn escape_text(s: &str) -> String {
 }
 
 /// Renders a figure as a standalone SVG document.
-pub fn render_svg(fig: &Figure) -> String {
+fn render_svg(fig: &Figure) -> String {
     let (data, box_px) = bounds(fig);
     let mut out = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
@@ -448,7 +457,7 @@ fn draw_line(rgb: &mut [u8], mut x0: i32, mut y0: i32, x1: i32, y1: i32, c: (u8,
 
 /// Renders a figure as a pixel RGB PNG (axes, grid and data polylines).
 /// Text labels are available in the SVG rendering.
-pub fn render_png(fig: &Figure) -> Vec<u8> {
+fn render_png(fig: &Figure) -> Vec<u8> {
     let mut rgb = vec![255u8; WIDTH * HEIGHT * 3];
     let (data, box_px) = bounds(fig);
     let dark = (34, 34, 34);
@@ -510,6 +519,7 @@ fn format_of(path: &str) -> Result<Format, AdytumError> {
 }
 
 /// Builtin `saveas` / `print`: save the current figure to a `.png` or `.svg`.
+/// Builtin `saveas` / `print`: saves the figure to `.svg` or `.png`.
 pub fn saveas(args: &[Value]) -> R {
     let path_arg = args.iter().rev().find_map(|v| match v {
         Value::Char(a) => Some(a.as_string()),
