@@ -3638,6 +3638,96 @@
       "sha256": "f3129893f2af187a098edf0738f72d57559d9f79fb32aa4e2fb259b332fb1b1f",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/90_ode45_exp_decay.m",
+      "suite": "toolbox",
+      "topic": "ode45_exp_decay",
+      "expect": "ok",
+      "sha256": "aafe967ab6c2a53bbe4f5437962844e88749424531239eec2bca674b8e80dc45",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/91_ode45_harmonic.m",
+      "suite": "toolbox",
+      "topic": "ode45_harmonic",
+      "expect": "ok",
+      "sha256": "32436908209ba95e993fa558b52336d88141f7e8169609e14d96cd33d733e70a",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/92_ode45_linear.m",
+      "suite": "toolbox",
+      "topic": "ode45_linear",
+      "expect": "ok",
+      "sha256": "22fbe50cbe21c750736a70517028ae2c1b3da7c3f4461cc2ddddae425573196a",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/93_ode23_exp.m",
+      "suite": "toolbox",
+      "topic": "ode23_exp",
+      "expect": "ok",
+      "sha256": "4511fbb079b8f37e73e7226d97c88a0398488d65edb51e2a8844d2949e467c4c",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/94_ode45_reltol.m",
+      "suite": "toolbox",
+      "topic": "ode45_reltol",
+      "expect": "ok",
+      "sha256": "ada1059169a73bb2647ad51b813205624cf17ca6e6c9be73fd1ede59b08d8a18",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/95_integral_x2.m",
+      "suite": "toolbox",
+      "topic": "integral_x2",
+      "expect": "ok",
+      "sha256": "712943223a18378e1b206baf7bc3cf36084471a3d67f2c75ee3838b529c8395f",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/96_integral_sin.m",
+      "suite": "toolbox",
+      "topic": "integral_sin",
+      "expect": "ok",
+      "sha256": "5659118bd2af46887734828f590b6f5164f843723f792f79c2e1542e23b86b73",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/97_integral_sqrt.m",
+      "suite": "toolbox",
+      "topic": "integral_sqrt",
+      "expect": "ok",
+      "sha256": "55a11ba144bc4504ff747224a8cba5590632399b30ce2db981d4a6013ec1b4d3",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/98_integral_exp.m",
+      "suite": "toolbox",
+      "topic": "integral_exp",
+      "expect": "ok",
+      "sha256": "025b8adc23b57d92db69b02da33fd91ab93cf8e59f755ae6a222f654513b199e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox/99_integral_poly.m",
+      "suite": "toolbox",
+      "topic": "integral_poly",
+      "expect": "ok",
+      "sha256": "9f05fcf4a6a7f81460504f8ae833b43b86b2323598f89aa8c6c6a946e7636497",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

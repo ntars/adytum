@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox/90_ode45_exp_decay.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,1],"value":{"kind":"numeric","re":[0.000032],"im":[0.0]}}

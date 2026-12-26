@@ -5,7 +5,7 @@ Self-written MIT `.m` functions in `stdlib/`, loaded by default (see
 installed `$PREFIX/share/adytum/stdlib`, and the in-repo `stdlib/`). Users can
 override any function with `addpath` or their own file earlier on the path.
 
-The `toolbox` Track T suite has **87 cases** (see `corpus/cases/toolbox/`),
+The `toolbox` Track T suite has **97 cases** (see `corpus/cases/toolbox/`),
 every case recorded from a self-authored golden value.
 
 ## Statistics
@@ -52,6 +52,9 @@ every case recorded from a self-authored golden value.
 | `fsolve` | secant root finder | toolbox/69-70 |
 | `lsqnonneg` | nonnegative least squares (projected coordinate descent) | toolbox/54-55 |
 | `fminunc` | gradient descent with backtracking line search | toolbox/56 |
+| `ode45` | Dormand-Prince 5(4) adaptive ODE solver | toolbox/90-92, 94 |
+| `ode23` | Bogacki-Shampine 3(2) adaptive ODE solver | toolbox/93 |
+| `integral` | adaptive composite Simpson quadrature | toolbox/95-99 |
 
 ## Polynomials and interpolation
 

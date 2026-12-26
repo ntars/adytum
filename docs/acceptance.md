@@ -14,8 +14,8 @@ cache, `CARGO_NET_OFFLINE=true`; no external oracle or foreign corpus).
 | C ABI | `make capi-smoke` | all checks passed |
 | WASM glue | `scripts/build_wasm.sh` (wasm32 + wasm-bindgen 0.2.130) | ok |
 | WASM REPL | `scripts/wasm_smoke.sh` (headless Chromium, `?smoke=1`) | all checks passed |
-| Golden gate | `python3 scripts/golden_gate.py` | 372 goldens, 0 problems |
-| Track T | `oracle run` — core/builtins/linalg/program/sparse/lang/toolbox/io/table | 100% (89/77/41/6/12/32/87/22/6) |
+| Golden gate | `python3 scripts/golden_gate.py` | 382 goldens, 0 problems |
+| Track T | `oracle run` — core/builtins/linalg/program/sparse/lang/toolbox/io/table | 100% (89/77/41/6/12/32/97/22/6) |
 
 Notes:
 - `examples/wasm/pkg` is generated (gitignored); the two WASM steps rebuild it
@@ -30,12 +30,12 @@ Notes:
 | Gate / step | Command | Result |
 |---|---|---|
 | Workspace tests | `cargo test --workspace` | 224 tests passed, 0 failed |
-| Latest golden gate | `python3 scripts/golden_gate.py` | 372 goldens, 0 problems |
+| Latest golden gate | `python3 scripts/golden_gate.py` | 382 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 14 crates, 372 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 14 crates, 382 goldens) |
 | Release check | `bash scripts/release_check.sh 1.0.0` | ok |
 | Smoke suite | `adytum bench --suite smoke --json` | 7 / 7 |
-| Track T suites | `adytum oracle run --suite <name> --json` | 9 suites, 372/372 |
+| Track T suites | `adytum oracle run --suite <name> --json` | 9 suites, 382/382 |
 | Syntax corpus | `cargo test -p adytum-syntax` | 25 valid + 7 error cases pass |
 | Direct script / shebang | `adytum script.m`, `#!/usr/bin/env adytum` | ok, no spurious `ans = []` |
 | Installer | `bash scripts/install.sh --prefix /tmp/adt-install --no-build` + `adytum --version` | `adytum 1.0.0` |

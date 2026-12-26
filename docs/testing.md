@@ -21,7 +21,7 @@
 | `adytum-cli` | CLI contract tests (version/help/exit codes/eval/run/repl/parse/oracle/mlx) |
 
 Track T suites (self-developed corpus): `core` (89), `builtins` (77),
-`linalg` (41), `program` (6), `sparse` (12), `lang` (32), `toolbox` (87),
+`linalg` (41), `program` (6), `sparse` (12), `lang` (32), `toolbox` (97),
 `io` (22), `table` (6) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).
 
