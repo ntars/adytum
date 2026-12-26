@@ -54,9 +54,9 @@ pub fn lower(program: &Program, unit_name: &str) -> Unit {
         for (index, def) in defs.iter().enumerate() {
             compiled.push(compile_function(def, index > 0, &mut functions));
         }
-        let mut main = compiled.remove(0);
+        let main = compiled.remove(0);
         // Local functions become callable through the unit table.
-        let _ = &mut main;
+        functions.extend(compiled);
         let mut unit = Unit {
             name: unit_name.to_string(),
             kind: FileKind::Function,

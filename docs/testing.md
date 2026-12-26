@@ -20,7 +20,7 @@
 | `adytum-bench` | smoke/perf suite self-tests, manifest validation, oracle report schema |
 | `adytum-cli` | CLI contract tests (version/help/exit codes/eval/run/repl/parse/oracle/mlx) |
 
-Track T suites (self-developed corpus): `core` (89), `builtins` (77),
+Track T suites (self-developed corpus): `core` (89), `builtins` (92),
 `linalg` (41), `program` (6), `sparse` (12), `lang` (32), `toolbox` (97),
 `io` (22), `table` (6) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).

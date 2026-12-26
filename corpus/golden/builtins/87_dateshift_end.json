@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/builtins/87_dateshift_end.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,6],"value":{"kind":"numeric","re":[2024.0,2.0,29.0,23.0,59.0,59.0],"im":[0.0,0.0,0.0,0.0,0.0,0.0]}}

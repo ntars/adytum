@@ -1,0 +1,64 @@
+function d = datetime(s)
+% DATETIME  Datetime struct from a date string.
+%   d = datetime('2026-01-31')
+%   d = datetime('2026-01-31 12:30:45')
+%   d = datetime('31-Jan-2026')
+%   d = datetime('now') / datetime('today')
+if nargin < 1
+    s = 'now';
+end
+if ~ischar(s)
+    error('Adytum:InvalidArgument', 'datetime: expected a date string');
+end
+ls = lower(strtrim(s));
+if strcmp(ls, 'now')
+    c = clock;
+    d = struct('Year', c(1), 'Month', c(2), 'Day', c(3), ...
+        'Hour', c(4), 'Minute', c(5), 'Second', floor(c(6)));
+    return;
+elseif strcmp(ls, 'today')
+    c = clock;
+    d = struct('Year', c(1), 'Month', c(2), 'Day', c(3), ...
+        'Hour', 0, 'Minute', 0, 'Second', 0);
+    return;
+end
+parts = strsplit(strtrim(s), ' ');
+datepart = parts{1};
+hh = 0; mi = 0; ss = 0;
+if numel(parts) >= 2
+    tp = strsplit(parts{2}, ':');
+    hh = str2double(tp{1});
+    if numel(tp) >= 2, mi = str2double(tp{2}); end
+    if numel(tp) >= 3, ss = str2double(tp{3}); end
+end
+dp = strsplit(datepart, '-');
+if numel(dp) ~= 3
+    error('Adytum:InvalidDate', 'datetime: unrecognized date string');
+end
+if numel(dp{1}) == 4
+    y = str2double(dp{1});
+    mo = str2double(dp{2});
+    da = str2double(dp{3});
+else
+    da = str2double(dp{1});
+    mo = month_num(dp{2});
+    y = str2double(dp{3});
+end
+if isnan(y) || isnan(mo) || isnan(da) || mo < 1 || mo > 12 || da < 1 || da > 31
+    error('Adytum:InvalidDate', 'datetime: invalid date');
+end
+d = struct('Year', y, 'Month', mo, 'Day', da, ...
+    'Hour', hh, 'Minute', mi, 'Second', ss);
+end
+
+function m = month_num(name)
+names = {'jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'};
+m = 0;
+for k = 1:12
+    if strcmpi(name, names{k})
+        m = k;
+        return;
+    end
+end
+error('Adytum:InvalidDate', 'datetime: unknown month name');
+end

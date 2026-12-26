@@ -3728,6 +3728,141 @@
       "sha256": "9f05fcf4a6a7f81460504f8ae833b43b86b2323598f89aa8c6c6a946e7636497",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/78_datetime_parse_date.m",
+      "suite": "builtins",
+      "topic": "datetime_parse_date",
+      "expect": "ok",
+      "sha256": "6ee0103c0c58136d4dcfeb17d5f7a5c11007adfbcccbaabc61b7784dc3064e69",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/79_datetime_parse_time.m",
+      "suite": "builtins",
+      "topic": "datetime_parse_time",
+      "expect": "ok",
+      "sha256": "302ec44589aebbd7c66191521329248808e636f580ebc0c492dd9d0cc1e4c33e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/80_datetime_month_name.m",
+      "suite": "builtins",
+      "topic": "datetime_month_name",
+      "expect": "ok",
+      "sha256": "8eeee4c146cd6c92bab377df586bcea07649fcd86696dedc02a84694a9700acc",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/81_datetime_components.m",
+      "suite": "builtins",
+      "topic": "datetime_components",
+      "expect": "ok",
+      "sha256": "a725db79712b6ec326aca25b383716dae4a6a390eb2dc77c0f177949ebbeba44",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/82_eomday_leap.m",
+      "suite": "builtins",
+      "topic": "eomday_leap",
+      "expect": "ok",
+      "sha256": "d5daa59a7d059af16946c63c15a2d6b216c55109e9f8b1b192b445102b63a0c9",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/83_weekday_dates.m",
+      "suite": "builtins",
+      "topic": "weekday_dates",
+      "expect": "ok",
+      "sha256": "a428694d653a44a9b1c00a4994baa000429bd181ad5940c9aa151a3f17616745",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/84_datenum_values.m",
+      "suite": "builtins",
+      "topic": "datenum_values",
+      "expect": "ok",
+      "sha256": "cd1717f9b5306df4eef44ce9f3e61f259dbd2b572b5f2955deaafcc45a30652b",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/85_datenum_roundtrip.m",
+      "suite": "builtins",
+      "topic": "datenum_roundtrip",
+      "expect": "ok",
+      "sha256": "50ade114d137b11b4020359f12f4a70935e4da20afecc8010cf0c6e1bf045330",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/86_dateshift_start.m",
+      "suite": "builtins",
+      "topic": "dateshift_start",
+      "expect": "ok",
+      "sha256": "6d6ddf76edb218c2b01ef62123f72839d9392f4e057d7639f3bb7a27b07329e9",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/87_dateshift_end.m",
+      "suite": "builtins",
+      "topic": "dateshift_end",
+      "expect": "ok",
+      "sha256": "967826891cfa3b9db15382af7c165809e5d1383a6d86571d8feb01cecc1425fb",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/88_between_seconds.m",
+      "suite": "builtins",
+      "topic": "between_seconds",
+      "expect": "ok",
+      "sha256": "b65ddee1052fe03914b023ee27338abb97e296bfceb303d0ee6cdac41b870cd5",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/89_duration_seconds.m",
+      "suite": "builtins",
+      "topic": "duration_seconds",
+      "expect": "ok",
+      "sha256": "b645835303f28c40267f0ec0e201cfcd0cd390a67551f4f16137fb83c270eba9",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/90_categorical_counts.m",
+      "suite": "builtins",
+      "topic": "categorical_counts",
+      "expect": "ok",
+      "sha256": "570fc9cb0ff0da3ceaa41c922a260f412d9a758bba958ba948ecdb9c9db1e67e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/91_categorical_categories.m",
+      "suite": "builtins",
+      "topic": "categorical_categories",
+      "expect": "ok",
+      "sha256": "1694552847524932443a6f9ce70489cd9e30c209a142dee777260c77e06759c7",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/92_categorical_more.m",
+      "suite": "builtins",
+      "topic": "categorical_more",
+      "expect": "ok",
+      "sha256": "73acc478c16c6ab2e84de2f45ea1fd88703ec0ec5f8ae4e38f85c80b9eb5bc5f",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

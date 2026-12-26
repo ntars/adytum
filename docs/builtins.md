@@ -124,3 +124,20 @@ function names, `str2func`, `rethrow`/`throw`/`lasterr`, `printf`) and
 ```
 Inf, NaN, abs, acos, addpath, all, and, angle, any, asin, atan, atan2, bin2dec, bitand, bitcmp, bitor, bitshift, bitxor, blanks, cat, cd, ceil, cell, cell2mat, cell2struct, char, chol, circshift, class, colon, complex, cond, conj, contains, cos, cosh, cumprod, cumsum, dbstack, deal, deblank, dec2bin, dec2hex, det, diag, diff, disp, double, eig, endsWith, eps, error, evalc, exist, exp, extractBetween, eye, factorial, false, fieldnames, filesep, find, fix, flip, fliplr, flipud, floor, fprintf, fscanf, full, fullfile, func2str, gcd, getfield, hex2dec, horzcat, hypot, i, imag, inf, inputname, int16, int2str, int32, int64, int8, intersect, intmax, intmin, inv, ipermute, iscell, ischar, iscolumn, isdigit, isempty, isequal, isequaln, isfield, isfinite, isinf, isletter, islogical, ismatrix, ismember, isnan, isnumeric, isprime, isreal, isrow, isscalar, isspace, issparse, isstring, isstruct, isvector, j, join, kron, lcm, length, linspace, log, log10, log2, logical, logspace, lower, lu, magic, mat2str, max, mean, median, meshgrid, min, mod, mode, mustBeFinite, mustBeInteger, mustBeMember, mustBeNonnegative, mustBeNumeric, mustBePositive, mustBeReal, mustBeScalarOrEmpty, nan, nargin, nchoosek, ndgrid, ndims, nextpow2, nnz, nonzeros, norm, not, null, num2cell, num2str, numel, ones, or, orderfields, orth, path, permute, pi, pinv, power, primes, prod, pwd, qr, rank, real, realmax, realmin, rem, replace, repmat, reshape, rmfield, rmpath, rot90, round, setdiff, setfield, sign, sin, single, sinh, size, sort, sortrows, sparse, spdiags, speye, split, sprintf, sqrt, squeeze, sscanf, startsWith, std, str2double, str2func, str2num, strcat, strcmp, strcmpi, strfind, string, strings, strjoin, strlength, strncmp, strncmpi, strrep, strsplit, strtrim, struct, struct2cell, strvcat, sum, svd, table, tan, tanh, toeplitz, trace, tril, triu, true, uint16, uint32, uint64, uint8, union, unique, upper, validateattributes, var, vertcat, which, xor, zeros
 ```
+
+## Date/time and categorical (stdlib, 2026-12-26)
+
+| Function | Status | Case |
+|---|---|---|
+| `datetime` | parse `yyyy-mm-dd`, `yyyy-mm-dd HH:MM:SS`, `dd-Mon-yyyy`, `now`/`today` (struct with Year/Month/Day/Hour/Minute/Second) | builtins/78-81 |
+| `year` `month` `day` `hour` `minute` `second` | component accessors (struct or date string) | builtins/81 |
+| `eomday` | last day of month (leap-aware) | builtins/82 |
+| `weekday` | 1 = Sunday ... 7 = Saturday | builtins/83 |
+| `datenum` | MATLAB-compatible serial date number (days since 0000-01-01) | builtins/84-85 |
+| `dateshift` | start/end of year/month/day | builtins/86-87 |
+| `duration` | struct with `Seconds` | builtins/89 |
+| `between` | duration between two datetimes (seconds) | builtins/88 |
+| `categorical` `categories` `countcats` | categorical struct with Categories/Values and counts | builtins/90-92 |
+
+Notes: these are plain structs (fields readable directly), not MATLAB objects;
+`datetime` comparisons and arithmetic go through `datenum`/`between`.
