@@ -38,15 +38,14 @@ fi
 cargo_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
 [ "$cargo_version" = "$version_arg" ] || fail "Cargo.toml version ($cargo_version) != tag ($version_arg)"
 
-# Tag exists and is annotated. CI tag checkouts do not always create the
-# local refs/tags/<tag> ref, so resolve by name and try an explicit fetch.
-tag_type=$(git cat-file -t "refs/tags/$version_arg" 2>/dev/null || true)
-if [ -z "$tag_type" ]; then
-    tag_type=$(git cat-file -t "$version_arg" 2>/dev/null || true)
-fi
-if [ -z "$tag_type" ]; then
-    git fetch -q origin "refs/tags/$version_arg:refs/tags/$version_arg" 2>/dev/null || true
-    tag_type=$(git cat-file -t "refs/tags/$version_arg" 2>/dev/null || true)
+# Tag exists and is annotated. CI tag checkouts can expose the tag's commit
+# without the annotated tag object locally, so fetch the tag explicitly when
+# the local ref is missing or is not an annotated tag object.
+tag_ref="refs/tags/$version_arg"
+tag_type=$(git cat-file -t "$tag_ref" 2>/dev/null || true)
+if [ "$tag_type" != "tag" ]; then
+    git fetch -q --force origin "+refs/tags/$version_arg:$tag_ref" 2>/dev/null || true
+    tag_type=$(git cat-file -t "$tag_ref" 2>/dev/null || true)
 fi
 if [ -z "$tag_type" ]; then
     fail "tag $version_arg does not exist locally"
@@ -54,8 +53,8 @@ elif [ "$tag_type" != "tag" ]; then
     fail "tag $version_arg is lightweight, not annotated"
 fi
 
-tag_commit=$(git rev-parse -q --verify "$version_arg^{commit}" 2>/dev/null || true)
-[ -n "$tag_commit" ] || tag_commit=$(git rev-parse -q --verify "refs/tags/$version_arg^{commit}" 2>/dev/null || true)
+tag_commit=$(git rev-parse -q --verify "$tag_ref^{commit}" 2>/dev/null || true)
+[ -n "$tag_commit" ] || tag_commit=$(git rev-parse -q --verify "$version_arg^{commit}" 2>/dev/null || true)
 [ -n "$tag_commit" ] || fail "cannot resolve tag $version_arg commit"
 
 # Tag target is in origin/main history (when the remote ref is available).
