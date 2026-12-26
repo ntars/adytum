@@ -3438,15 +3438,32 @@ impl Vm {
                 ))]))
             }
             "help" => {
-                // Minimal `help`: prints to the console (works in both
-                // expression and command syntax). With no argument lists
-                // available function names; with a name prints a one-line
-                // note.
+                // `help`: prints to the console (works both as a call and
+                // as a command). No argument lists builtin and path .m
+                // function names; with a name prints the `.m` signature and
+                // leading comment block, or a builtin note.
                 if args.is_empty() {
+                    let mut names: Vec<String> =
+                        VM_BUILTIN_NAMES.iter().map(|n| n.to_string()).collect();
+                    for dir in &self.path_dirs {
+                        if let Ok(entries) = std::fs::read_dir(dir) {
+                            for entry in entries.flatten() {
+                                let path = entry.path();
+                                if path.extension().and_then(|e| e.to_str()) == Some("m") {
+                                    if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                                        if !names.iter().any(|n| n == stem) {
+                                            names.push(stem.to_string());
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    names.sort();
                     let mut lines = String::from("Adytum functions:\n");
-                    for name in VM_BUILTIN_NAMES {
+                    for name in names {
                         lines.push_str("  ");
-                        lines.push_str(name);
+                        lines.push_str(&name);
                         lines.push('\n');
                     }
                     self.output.push_str(&lines);
@@ -3463,7 +3480,50 @@ impl Vm {
                     .map(str::to_string)
                     .unwrap_or_default(),
                 };
-                let text = format!("{}: built-in function (Adytum help index)\n", target_name);
+                if let Some(path) = self.resolve_file(&target_name) {
+                    if let Ok(source) = std::fs::read_to_string(&path) {
+                        let mut out = String::new();
+                        let mut seen_sig = false;
+                        for line in source.lines() {
+                            let t = line.trim();
+                            if !seen_sig {
+                                if t.starts_with("function") || t.starts_with("classdef") {
+                                    out.push_str("  ");
+                                    out.push_str(t);
+                                    out.push('\n');
+                                    seen_sig = true;
+                                }
+                                continue;
+                            }
+                            if t.starts_with('%') {
+                                let stripped = t.trim_start_matches('%').trim();
+                                if !stripped.is_empty() {
+                                    out.push_str("  ");
+                                    out.push_str(stripped);
+                                    out.push('\n');
+                                }
+                            } else {
+                                break;
+                            }
+                        }
+                        if !out.is_empty() {
+                            let text = format!(
+                                "{target_name} is a .m function ({}):\n{out}",
+                                path.display()
+                            );
+                            self.output.push_str(&text);
+                            return Ok(Some(Vec::new()));
+                        }
+                    }
+                }
+                let kind = if adytum_builtins::is_builtin(&target_name)
+                    || VM_BUILTIN_NAMES.contains(&target_name.as_str())
+                {
+                    "built-in function"
+                } else {
+                    "not found"
+                };
+                let text = format!("{target_name}: {kind} (Adytum help index)\n");
                 self.output.push_str(&text);
                 Ok(Some(Vec::new()))
             }
@@ -8080,6 +8140,22 @@ mod tests {
         let bad = "o = Emitter();\nnotify(o, 'Nope');\nclassdef Emitter < handle\n  events\n    Changed\n  end\nend\n";
         let err = eval_capture(bad, "events_bad", "x").unwrap_err();
         assert!(err.to_string().contains("UnrecognizedEvent"), "err: {err}");
+    }
+
+    #[test]
+    fn help_lists_and_describes_functions() {
+        let list = run("help", "help_list").unwrap();
+        assert!(
+            list.output.contains("Adytum functions") && list.output.contains("disp"),
+            "{}",
+            list.output
+        );
+        let detail = run("help('roots')", "help_roots").unwrap();
+        assert!(
+            detail.output.contains("function r = roots(p)"),
+            "{}",
+            detail.output
+        );
     }
 
     #[test]
