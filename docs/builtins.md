@@ -141,3 +141,14 @@ Inf, NaN, abs, acos, addpath, all, and, angle, any, asin, atan, atan2, bin2dec, 
 
 Notes: these are plain structs (fields readable directly), not MATLAB objects;
 `datetime` comparisons and arithmetic go through `datenum`/`between`.
+
+## JSON and XLSX (Rust builtins + stdlib, 2026-12-26)
+
+| Function | Status | Case |
+|---|---|---|
+| `jsonencode` `jsondecode` | serde_json codec: double/logical/char/string/cell/struct/table/sparse <-> JSON; complex/objects unsupported | io/23-24 |
+| `writematrix` `readmatrix` | CSV/TSV text plus `.xlsx` (single-sheet SpreadsheetML via `xlsxwrite`/`xlsxread`) | io/18, 21, 25 |
+| `writetable` `readtable` | CSV/TSV with header detection, numeric/cell columns | io/19-20, 22, 27-28 |
+| `xlsxwrite` `xlsxread` | internal `.xlsx` writer/reader (zip + XML, self-authored) | io/25-26 |
+
+Legacy binary `.xls` is not supported; use `.xlsx` or CSV.

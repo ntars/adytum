@@ -62,4 +62,6 @@ See `docs/compat.md` for the tested compatibility surface and
 `docs/architecture.md` for crate boundaries. CSV text I/O is covered by
 `readmatrix`/`writematrix` and `readtable`/`writetable` in `stdlib/` (5 `io`
 goldens, `io` suite now 22). The largest open areas are graphics/plotting,
-XLSX/JSON (`xlsread`, `jsonencode`), and date/time types (`datetime`).
+rich `.xlsx` formatting (only numeric single-sheet I/O is
+supported), legacy `.xls`, and first-class `datetime` objects (currently
+struct-based).

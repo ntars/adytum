@@ -47,13 +47,16 @@ pub fn write_xlsx(path: &Path, matrix: &Value) -> Result<(), AdytumError> {
         ),
         Value::Logical(a) => (
             a.dims().clone(),
-            a.data().iter().map(|&b| if b { 1.0 } else { 0.0 }).collect(),
+            a.data()
+                .iter()
+                .map(|&b| if b { 1.0 } else { 0.0 })
+                .collect(),
         ),
         _ => {
             return Err(rt_error(
                 "Adytum:InvalidArgument",
                 "writematrix: expected a numeric matrix",
-            ))
+            ));
         }
     };
     let (rows, cols) = (dims.rows(), dims.cols());
@@ -118,7 +121,9 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">
             .write_all(body.as_bytes())
             .map_err(|e| err(format!("zip write: {e}")))?;
     }
-    archive.finish().map_err(|e| err(format!("zip finish: {e}")))?;
+    archive
+        .finish()
+        .map_err(|e| err(format!("zip finish: {e}")))?;
     Ok(())
 }
 
@@ -165,7 +170,8 @@ fn unescape_xml(text: &str) -> String {
 pub fn read_xlsx(path: &Path) -> Result<Value, AdytumError> {
     let file = std::fs::File::open(path)
         .map_err(|e| err(format!("cannot open {}: {e}", path.display())))?;
-    let mut archive = zip::ZipArchive::new(file).map_err(|e| err(format!("invalid xlsx zip: {e}")))?;
+    let mut archive =
+        zip::ZipArchive::new(file).map_err(|e| err(format!("invalid xlsx zip: {e}")))?;
     // Find the first worksheet part (usually xl/worksheets/sheet1.xml).
     let mut sheet_name: Option<String> = None;
     for i in 0..archive.len() {
@@ -257,7 +263,7 @@ pub fn xlsx_write_builtin(args: &[Value]) -> R {
             return Err(rt_error(
                 "Adytum:InvalidArgument",
                 "xlsxwrite: expected a file path string",
-            ))
+            ));
         }
     };
     let matrix = args.get(1).ok_or_else(|| {
@@ -279,7 +285,7 @@ pub fn xlsx_read_builtin(args: &[Value]) -> R {
             return Err(rt_error(
                 "Adytum:InvalidArgument",
                 "xlsxread: expected a file path string",
-            ))
+            ));
         }
     };
     read_xlsx(Path::new(&path))

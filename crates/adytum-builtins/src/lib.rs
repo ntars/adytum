@@ -13,8 +13,8 @@ use adytum_core::{
 pub mod display;
 pub mod extra;
 pub mod json;
-pub mod xlsx;
 pub mod strings;
+pub mod xlsx;
 
 /// One builtin call result: requested outputs plus any text for the console.
 #[derive(Debug, Clone, PartialEq)]

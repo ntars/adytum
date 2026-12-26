@@ -43,13 +43,7 @@ fn numeric_to_json(dims: &Dims, data: &[f64]) -> Json {
     }
     Json::Array(
         (0..r)
-            .map(|i| {
-                Json::Array(
-                    (0..c)
-                        .map(|j| numeric_json(data[j * r + i]))
-                        .collect(),
-                )
-            })
+            .map(|i| Json::Array((0..c).map(|j| numeric_json(data[j * r + i])).collect()))
             .collect(),
     )
 }
@@ -67,13 +61,7 @@ fn bool_to_json(dims: &Dims, data: &[bool]) -> Json {
     }
     Json::Array(
         (0..r)
-            .map(|i| {
-                Json::Array(
-                    (0..c)
-                        .map(|j| Json::Bool(data[j * r + i]))
-                        .collect(),
-                )
-            })
+            .map(|i| Json::Array((0..c).map(|j| Json::Bool(data[j * r + i])).collect()))
             .collect(),
     )
 }
@@ -144,9 +132,10 @@ fn to_json(value: &Value) -> Result<Json, AdytumError> {
                             }
                         }
                         Value::Double(a) => Value::scalar(a.data()[r]),
-                        Value::Logical(a) => Value::Logical(
-                            LogicalArray::from_column_major(Dims::scalar(), vec![a.data()[r]]),
-                        ),
+                        Value::Logical(a) => Value::Logical(LogicalArray::from_column_major(
+                            Dims::scalar(),
+                            vec![a.data()[r]],
+                        )),
                         other => other.clone(),
                     };
                     map.insert(name.clone(), to_json(&cell)?);
@@ -287,7 +276,7 @@ pub fn jsondecode(args: &[Value]) -> R {
             return Err(rt_error(
                 "Adytum:InvalidArgument",
                 "jsondecode: expected a character vector",
-            ))
+            ));
         }
     };
     let json: Json = serde_json::from_str(&text)
@@ -302,10 +291,7 @@ mod tests {
     #[test]
     fn encode_scalar_and_vector() {
         let v = Value::scalar(3.0);
-        assert_eq!(
-            jsonencode(&[v]).unwrap(),
-            Value::Char(CharArray::row("3"))
-        );
+        assert_eq!(jsonencode(&[v]).unwrap(), Value::Char(CharArray::row("3")));
         let a = Value::Double(NumericArray::from_column_major(
             Dims::matrix(1, 3),
             vec![1.0, 2.0, 3.0],
@@ -342,7 +328,7 @@ mod tests {
             Dims::matrix(2, 2),
             vec![1.0, 2.0, 3.0, 4.0],
         ));
-        let s = match jsonencode(&[a.clone()]).unwrap() {
+        let s = match jsonencode(std::slice::from_ref(&a)).unwrap() {
             Value::Char(c) => c,
             other => panic!("unexpected {other:?}"),
         };

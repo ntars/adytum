@@ -275,3 +275,15 @@ a deliberate difference).
   `dbstack` returns a minimal struct for the current frame.
 - `eval` runs in the current workspace with no re-entrancy guard beyond the
   VM call stack; `evalc` captures console output and returns it as char.
+
+## Data I/O scope (2026-12-26)
+
+- Text CSV/TSV: `readmatrix`/`writematrix` and `readtable`/`writetable` in
+  `stdlib/` handle delimiters, optional header rows and numeric/char columns.
+  Non-numeric entries in a numeric column become `NaN`.
+- `.xlsx`: a self-authored single-sheet writer/reader (`xlsxwrite`/`xlsxread`
+  in `adytum-builtins`, zip + SpreadsheetML XML) is used by `readmatrix` and
+  `writematrix` when the path ends in `.xlsx`.
+- Legacy binary `.xls` files are explicitly **unsupported**.
+- JSON: `jsonencode`/`jsondecode` use serde_json; complex values and class
+  objects are rejected with `Adytum:Unsupported`.
