@@ -44,6 +44,31 @@ def main() -> int:
             case = doc.get("case", "")
             if case.startswith("/") or not case.startswith("corpus/cases/"):
                 errors.append(f"{suite}/{stem}: non-portable case path '{case}'")
+    # Formats suite: self-authored binary samples under corpus/formats/<fmt>/
+    # with JSON goldens under corpus/golden/formats/<fmt>/.
+    fmt_root = ROOT / "corpus" / "formats"
+    fmt_golden_root = ROOT / "corpus" / "golden" / "formats"
+    if fmt_root.is_dir():
+        for sample in sorted(fmt_root.glob("*/*")):
+            if not sample.is_file():
+                continue
+            gpath = fmt_golden_root / sample.parent.name / (sample.stem + ".json")
+            if not gpath.exists():
+                errors.append(f"formats/{sample.parent.name}/{sample.name}: missing golden")
+                continue
+            try:
+                doc = json.loads(gpath.read_text())
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"formats/{sample.parent.name}/{sample.name}: bad golden JSON: {exc}")
+                continue
+            if doc.get("schema") != "adytum.formats/v1":
+                errors.append(f"formats/{sample.parent.name}/{sample.name}: bad schema")
+            if "inspect" not in doc:
+                errors.append(f"formats/{sample.parent.name}/{sample.name}: golden lacks inspect")
+            oracle = doc.get("oracle", {})
+            if oracle.get("name") != lock["name"] or oracle.get("version") != lock["version"]:
+                errors.append(f"formats/{sample.parent.name}/{sample.name}: oracle mismatch")
+            total += 1
     if not args.allow_diff:
         proc = subprocess.run(
             ["git", "status", "--porcelain", "--", "corpus/golden"],

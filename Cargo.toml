@@ -9,6 +9,7 @@ members = [
     "crates/adytum-linalg",
     "crates/adytum-mat",
     "crates/adytum-bench",
+    "crates/adytum-formats",
     "crates/adytum-jit",
     "crates/adytum-cli",
     "crates/adytum-mat73",
@@ -36,6 +37,7 @@ adytum-linalg = { path = "crates/adytum-linalg", version = "1.0.0" }
 adytum-mat = { path = "crates/adytum-mat", version = "1.0.0" }
 adytum-mat73 = { path = "crates/adytum-mat73", version = "1.0.0" }
 adytum-mlx = { path = "crates/adytum-mlx", version = "1.0.0" }
+adytum-formats = { path = "crates/adytum-formats", version = "1.0.0" }
 adytum-jit = { path = "crates/adytum-jit", version = "1.0.0" }
 adytum-bench = { path = "crates/adytum-bench", version = "1.0.0" }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }

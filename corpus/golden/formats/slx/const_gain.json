@@ -1,0 +1,42 @@
+{
+  "schema": "adytum.formats/v1",
+  "case": "corpus/formats/slx/const_gain.slx",
+  "oracle": {
+    "name": "adytum",
+    "version": "1.0.0"
+  },
+  "inspect": {
+    "format": "slx",
+    "entries": [
+      "[Content_Types].xml",
+      "_rels/.rels",
+      "simulink/blockdiagram.xml"
+    ],
+    "block_count": 3,
+    "line_count": 2,
+    "blocks": [
+      {
+        "name": "C1",
+        "type": "Constant"
+      },
+      {
+        "name": "G1",
+        "type": "Gain"
+      },
+      {
+        "name": "Scope1",
+        "type": "Scope"
+      }
+    ],
+    "lines": [
+      {
+        "src": "C1/1",
+        "dst": "G1/1"
+      },
+      {
+        "src": "G1/1",
+        "dst": "Scope1/1"
+      }
+    ]
+  }
+}

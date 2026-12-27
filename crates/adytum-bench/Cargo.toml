@@ -9,6 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+adytum-formats.workspace = true
 adytum-core.workspace = true
 adytum-syntax.workspace = true
 adytum-vm.workspace = true

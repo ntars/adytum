@@ -39,3 +39,23 @@ only, self-authored implementation, and self-generated small fixtures.
 - `docs/provenance.md` — asset-origin statement and contributor rules.
 - `THIRD-PARTY.md` — dependency licences (permissive only).
 - `scripts/cleanroom_check.sh` — automated provenance gate.
+
+## Implementation status (2026-12-27)
+
+`crates/adytum-formats` (MIT, pure Rust, self-authored) implements
+`adytum formats inspect <file>` / `adytum formats extract <file>`, producing
+a JSON description:
+
+- `.slx`: ZIP container with `simulink/blockdiagram.xml` → block list
+  (`name`, type) and line list (`src`, `dst`), plus archive entries.
+- `.mlx`: ZIP container with `matlab/document.xml` → document size and
+  embedded image count.
+- `.fig`: MAT v5 container → variable list; `hgS_070000` figure object
+  detected with `figure_type`.
+- `.p`: identified as opaque p-code container (header metadata only;
+  `supported: "identify"`).
+- `.mat`: variable list / count; `.mat` v7.3 HDF5 signature → `mat73`.
+
+Unrecognised input fails with `Adytum:FormatError` and a non-zero exit code.
+Samples live in `corpus/formats/{slx,mlx,fig,p}/`, goldens in
+`corpus/golden/formats/`, and `adytum oracle run --suite formats` checks 4/4.

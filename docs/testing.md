@@ -22,7 +22,7 @@
 
 Track T suites (self-developed corpus): `core` (89), `builtins` (103),
 `linalg` (41), `program` (6), `sparse` (27), `lang` (37), `toolbox` (97),
-`io` (40), `table` (6) — all cases and goldens are authored/recorded in this
+`io` (40), `table` (6), `formats` (4) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).
 
 ## Golden gate
@@ -68,4 +68,11 @@ per crate:
 | `adytum-bench` | 10 |
 | `adytum-cli` | 34 |
 
-The Track T golden suite adds 442 corpus cases across 9 suites (above).
+The Track T golden suite adds 450 corpus cases across 10 suites (above).
+
+## Formats suite (2026-12-27)
+
+`adytum oracle run --suite formats --json` runs `adytum formats inspect` on
+the self-authored samples under `corpus/formats/<fmt>/` and compares the JSON
+to `corpus/golden/formats/<fmt>/<stem>.json`: `slx`, `mlx`, `fig`, `p`
+(4/4). Unknown containers fail with `Adytum:FormatError`.

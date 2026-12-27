@@ -1,0 +1,18 @@
+{
+  "schema": "adytum.formats/v1",
+  "case": "corpus/formats/mlx/live_sample.mlx",
+  "oracle": {
+    "name": "adytum",
+    "version": "1.0.0"
+  },
+  "inspect": {
+    "format": "mlx",
+    "entries": [
+      "[Content_Types].xml",
+      "matlab/document.xml",
+      "matlab/embedded/1.png"
+    ],
+    "document_bytes": 70,
+    "embedded_images": 1
+  }
+}

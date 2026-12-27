@@ -115,7 +115,7 @@ PYU5
 fi
 
 # U6: Track T suites run and pass.
-for suite in core builtins linalg program sparse lang toolbox io table; do
+for suite in core builtins linalg program sparse lang toolbox io table formats; do
     report=$("$bin" oracle run --suite "$suite" --json 2>/dev/null)
     if printf '%s' "$report" | python3 -c 'import json,sys
 d=json.load(sys.stdin); sys.exit(0 if d["cases_passed"] == d["cases_total"] else 1)' 2>/dev/null; then

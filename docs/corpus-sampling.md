@@ -6,9 +6,9 @@ and no third-party test suite or code corpus is copied, sampled or vendored.
 
 ## Track T
 
-- 9 suites: `core` (89), `builtins` (72), `linalg` (41), `program` (6),
+- 10 suites: `core` (89), `builtins` (72), `linalg` (41), `program` (6),
   `sparse` (12), `lang` (29), `toolbox` (24), `io` (17), `table` (6)
-  — 446 cases and 446 goldens.
+  — 450 cases and 450 goldens.
 - Cases live in `corpus/cases/<suite>/*.m`; expected values live in
   `corpus/golden/<suite>/*.json`.
 - Goldens are recorded by `adytum oracle record --suite <suite>` (optional

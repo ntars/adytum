@@ -13,6 +13,7 @@ name = "adytum-bench"
 version = "1.0.0"
 dependencies = [
  "adytum-core",
+ "adytum-formats",
  "adytum-ir",
  "adytum-jit",
  "adytum-linalg",
@@ -49,6 +50,7 @@ dependencies = [
  "adytum-bench",
  "adytum-builtins",
  "adytum-core",
+ "adytum-formats",
  "adytum-mat",
  "adytum-mlx",
  "adytum-syntax",
@@ -59,6 +61,16 @@ dependencies = [
 [[package]]
 name = "adytum-core"
 version = "1.0.0"
+
+[[package]]
+name = "adytum-formats"
+version = "1.0.0"
+dependencies = [
+ "adytum-core",
+ "adytum-mat",
+ "serde_json",
+ "zip",
+]
 
 [[package]]
 name = "adytum-ir"

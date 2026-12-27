@@ -421,6 +421,116 @@ pub fn compare_case(name: &str, source: &str, golden: &serde_json::Value) -> Cas
     }
 }
 
+/// Runs the `formats` suite: every file under `corpus/formats/<fmt>/` is
+/// inspected with `adytum_formats::inspect` and compared to
+/// `corpus/golden/formats/<fmt>/<stem>.json` (the `inspect` field).
+pub fn run_formats_suite(corpus_dir: &Path) -> Result<Vec<CaseOutcome>, AdytumError> {
+    let root = corpus_dir.join("formats");
+    let mut samples: Vec<std::path::PathBuf> = Vec::new();
+    if root.is_dir() {
+        for fmt_dir in std::fs::read_dir(&root).map_err(|e| {
+            rt_error(
+                "Adytum:OracleIo",
+                format!("cannot read {}: {e}", root.display()),
+            )
+        })? {
+            let fmt_dir = fmt_dir
+                .map_err(|e| rt_error("Adytum:OracleIo", e.to_string()))?
+                .path();
+            if !fmt_dir.is_dir() {
+                continue;
+            }
+            for f in std::fs::read_dir(&fmt_dir).map_err(|e| {
+                rt_error(
+                    "Adytum:OracleIo",
+                    format!("cannot read {}: {e}", fmt_dir.display()),
+                )
+            })? {
+                let path = f
+                    .map_err(|e| rt_error("Adytum:OracleIo", e.to_string()))?
+                    .path();
+                if path.is_file() {
+                    samples.push(path);
+                }
+            }
+        }
+    }
+    samples.sort();
+    let mut outcomes = Vec::with_capacity(samples.len());
+    for sample in samples {
+        let fmt = sample
+            .parent()
+            .and_then(|p| p.file_name())
+            .and_then(|s| s.to_str())
+            .unwrap_or_default()
+            .to_string();
+        let stem = sample
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default()
+            .to_string();
+        let name = format!("{fmt}/{stem}");
+        let golden_path = corpus_dir
+            .join("golden")
+            .join("formats")
+            .join(&fmt)
+            .join(format!("{stem}.json"));
+        let actual = match adytum_formats::inspect(&sample) {
+            Ok(value) => value,
+            Err(error) => {
+                outcomes.push(CaseOutcome {
+                    name,
+                    passed: false,
+                    diff_kind: "error".into(),
+                    detail: format!("inspect failed: {error}"),
+                });
+                continue;
+            }
+        };
+        let Ok(golden_text) = std::fs::read_to_string(&golden_path) else {
+            outcomes.push(CaseOutcome {
+                name,
+                passed: false,
+                diff_kind: "missing".into(),
+                detail: format!("missing golden {}", golden_path.display()),
+            });
+            continue;
+        };
+        let golden: serde_json::Value = match serde_json::from_str(&golden_text) {
+            Ok(v) => v,
+            Err(e) => {
+                outcomes.push(CaseOutcome {
+                    name,
+                    passed: false,
+                    diff_kind: "error".into(),
+                    detail: format!("bad golden JSON: {e}"),
+                });
+                continue;
+            }
+        };
+        let expected = golden
+            .get("inspect")
+            .cloned()
+            .unwrap_or(serde_json::Value::Null);
+        if expected == actual {
+            outcomes.push(CaseOutcome {
+                name,
+                passed: true,
+                diff_kind: String::new(),
+                detail: String::new(),
+            });
+        } else {
+            outcomes.push(CaseOutcome {
+                name,
+                passed: false,
+                diff_kind: "value".into(),
+                detail: format!("inspect differs from golden (expected {expected}, got {actual})"),
+            });
+        }
+    }
+    Ok(outcomes)
+}
+
 /// Runs every case of `suite` under `corpus_dir` against its golden file.
 pub fn run_oracle_suite(corpus_dir: &Path, suite: &str) -> Result<Vec<CaseOutcome>, AdytumError> {
     let cases_dir = corpus_dir.join("cases").join(suite);

@@ -1,0 +1,17 @@
+{
+  "schema": "adytum.formats/v1",
+  "case": "corpus/formats/fig/figure_sample.fig",
+  "oracle": {
+    "name": "adytum",
+    "version": "1.0.0"
+  },
+  "inspect": {
+    "format": "fig",
+    "container": "mat5",
+    "variables": [
+      "hgS_070000"
+    ],
+    "count": 1,
+    "figure_type": "figure"
+  }
+}

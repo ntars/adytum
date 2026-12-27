@@ -84,6 +84,7 @@ fn run(args: &[String]) -> u8 {
         "oracle" => oracle_command(&args[1..]),
         "mat" => mat_command(&args[1..]),
         "mlx" => mlx_command(&args[1..]),
+        "formats" => formats_command(&args[1..]),
         other => {
             // Convenience entry point: `adytum script.m [...]` behaves like
             // `adytum run script.m [...]`, matching `python script.py` and
@@ -484,10 +485,10 @@ fn oracle_command(args: &[String]) -> u8 {
         return 2;
     };
     let corpus_dir = std::path::PathBuf::from(&corpus);
-    // Reject unknown suites (including the parse-only syntax corpus, which
-    // lives outside `corpus/cases/` and is covered by adytum-syntax tests).
+    // The `formats` suite inspects binary samples under corpus/formats/
+    // rather than .m cases.
     let cases_root = corpus_dir.join("cases");
-    if !cases_root.join(suite).is_dir() {
+    if suite != "formats" && !cases_root.join(suite).is_dir() {
         let mut known: Vec<String> = std::fs::read_dir(&cases_root)
             .map(|entries| {
                 entries
@@ -504,11 +505,21 @@ fn oracle_command(args: &[String]) -> u8 {
         );
         return 2;
     }
-    let outcomes = match adytum_bench::oracle::run_oracle_suite(&corpus_dir, suite) {
-        Ok(outcomes) => outcomes,
-        Err(error) => {
-            eprintln!("adytum oracle: {error}");
-            return 1;
+    let outcomes = if suite == "formats" {
+        match adytum_bench::oracle::run_formats_suite(&corpus_dir) {
+            Ok(outcomes) => outcomes,
+            Err(error) => {
+                eprintln!("adytum oracle: {error}");
+                return 1;
+            }
+        }
+    } else {
+        match adytum_bench::oracle::run_oracle_suite(&corpus_dir, suite) {
+            Ok(outcomes) => outcomes,
+            Err(error) => {
+                eprintln!("adytum oracle: {error}");
+                return 1;
+            }
         }
     };
     if outcomes.is_empty() {
@@ -549,6 +560,45 @@ fn oracle_command(args: &[String]) -> u8 {
         Err(error) => {
             eprintln!("adytum oracle: {error}");
             1
+        }
+    }
+}
+
+/// `adytum formats inspect <file>` / `adytum formats extract <file>`:
+/// prints a JSON description of a recognised format container.
+fn formats_command(args: &[String]) -> u8 {
+    let usage = "Usage: adytum formats inspect <file>\n       adytum formats extract <file>";
+    let Some(sub) = args.first() else {
+        eprintln!("adytum formats: missing subcommand\n\n{usage}");
+        return 2;
+    };
+    match sub.as_str() {
+        "inspect" | "extract" => {
+            let Some(file) = args.get(1) else {
+                eprintln!("adytum formats {sub}: missing file\n\n{usage}");
+                return 2;
+            };
+            match adytum_formats::inspect(std::path::Path::new(file)) {
+                Ok(info) => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&info).unwrap_or_default()
+                    );
+                    0
+                }
+                Err(error) => {
+                    eprintln!("adytum formats {sub}: {error}");
+                    1
+                }
+            }
+        }
+        "-h" | "--help" => {
+            println!("{usage}");
+            0
+        }
+        other => {
+            eprintln!("adytum formats: unknown subcommand '{other}'\n\n{usage}");
+            2
         }
     }
 }
