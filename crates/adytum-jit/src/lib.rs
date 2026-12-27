@@ -4,11 +4,16 @@
 //! arithmetic and comparison `Bin` ops, `Un(Neg)`, `Jump`, `JumpIfFalse` and
 //! `Halt` over scalar variables and up to four `f64` parameters. Branches and
 //! while-style loops are translated with one Cranelift block per jump target.
-//! For-range loops (`LoopInit`/`LoopNext`) and array operations stay on the VM.
+//! `for` loops over a scalar range (`a:b` / `a:step:b` via `Bin(Colon)` /
+//! `Colon3` feeding `LoopInit`) are lowered to a Cranelift counter with a
+//! back-edge at `LoopNext`; empty ranges skip the body. Array operations and
+//! `for` loops over non-scalar iterables stay on the VM.
 //!
 //! Eligibility is deliberately narrow: a function body made only of
 //! `Const(Double scalar)`, `Load`, `Store`, `Bin(+ - * /)` (and the
-//! element-wise aliases), `Un(Neg)`, `Pop` and `Halt` over scalar variables
+//! element-wise aliases/comparisons), `Un(Neg)`, `Pop`, `Jump`,
+//! `JumpIfFalse`, scalar-range `Colon`/`Colon3` feeding
+//! `LoopInit`/`LoopNext`, and `Halt` over scalar variables
 //! and up to four `f64` parameters. Loads must refer to a parameter or to a
 //! variable assigned earlier in the same straight-line body; functions that
 //! declare globals/persistents are rejected. Anything else returns
@@ -123,10 +128,33 @@ fn eligible_insn(insn: &Insn) -> Option<&'static str> {
             | BinOp::Gt
             | BinOp::Ge
             | BinOp::Eq
-            | BinOp::Ne,
+            | BinOp::Ne
+            | BinOp::Colon,
         ) => None,
+        Insn::Colon3 => None,
+        Insn::LoopInit { .. } | Insn::LoopNext { .. } => None,
         Insn::Un(UnOp::Neg) => None,
         _ => Some("instruction outside the scalar subset"),
+    }
+}
+
+/// A JIT operand-stack entry: a scalar `f64` SSA value, or a `for`-range
+/// `start:step:end` that only `LoopInit` consumes.
+#[derive(Clone, Copy)]
+enum StackVal {
+    Scalar(CValue),
+    Range {
+        start: CValue,
+        step: CValue,
+        end: CValue,
+    },
+}
+
+fn pop_scalar(stack: &mut Vec<StackVal>) -> Result<CValue, AdytumError> {
+    match stack.pop() {
+        Some(StackVal::Scalar(v)) => Ok(v),
+        Some(StackVal::Range { .. }) => Err(rt_error("Adytum:Jit", "range value used as a scalar")),
+        None => Err(rt_error("Adytum:Jit", "value stack underflow")),
     }
 }
 
@@ -170,7 +198,26 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                     available.push(name.clone());
                 }
             }
+            Insn::LoopInit { var, .. } => {
+                if !vars.contains(var) {
+                    vars.push(var.clone());
+                }
+                if !available.contains(var) {
+                    available.push(var.clone());
+                }
+            }
             _ => {}
+        }
+    }
+    // A colon range is only representable in the JIT when it is consumed
+    // directly by a `for` loop header.
+    for (i, insn) in func.code.iter().enumerate() {
+        if matches!(insn, Insn::Bin(BinOp::Colon) | Insn::Colon3)
+            && !matches!(func.code.get(i + 1), Some(Insn::LoopInit { .. }))
+        {
+            return Ok(JitResult::NotEligible(
+                "colon range outside a for-loop header".into(),
+            ));
         }
     }
     if vars.len() > 64 {
@@ -233,8 +280,17 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
         // blocks; the operand stack is only valid within a basic block.
         let mut target_indices: std::collections::HashSet<usize> = std::collections::HashSet::new();
         for insn in &func.code {
-            if let Insn::Jump(t) | Insn::JumpIfFalse(t) = insn {
-                target_indices.insert(*t);
+            match insn {
+                Insn::Jump(t) | Insn::JumpIfFalse(t) => {
+                    target_indices.insert(*t);
+                }
+                Insn::LoopInit { exit, .. } => {
+                    target_indices.insert(*exit);
+                }
+                Insn::LoopNext { target, .. } => {
+                    target_indices.insert(*target);
+                }
+                _ => {}
             }
         }
         let var_of = |name: &str, decls: &[(String, Variable)]| -> Result<Variable, AdytumError> {
@@ -252,8 +308,18 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
         for &target in &target_indices {
             blocks.entry(target).or_insert_with(|| bcx.create_block());
         }
-        let mut stack: Vec<CValue> = Vec::new();
+        let mut stack: Vec<StackVal> = Vec::new();
         let mut terminated = false;
+        // Per-`for`-loop state: the loop variable plus hidden limit/step
+        // variables. `single` marks a scalar iterable (one iteration).
+        struct LoopSlot {
+            var: Variable,
+            limit: Variable,
+            step: Variable,
+            single: bool,
+        }
+        let mut loop_slots: std::collections::HashMap<String, LoopSlot> =
+            std::collections::HashMap::new();
         for (pc, insn) in func.code.iter().enumerate() {
             if pc != 0 {
                 if let Some(&block) = blocks.get(&pc) {
@@ -269,30 +335,33 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
             match insn {
                 Insn::Const(Value::Double(a)) => {
                     let c = bcx.ins().f64const(a.data()[0]);
-                    stack.push(c);
+                    stack.push(StackVal::Scalar(c));
                 }
                 Insn::Load(name) => {
                     let var = var_of(name, &decls)?;
                     let v = bcx.use_var(var);
-                    stack.push(v);
+                    stack.push(StackVal::Scalar(v));
                 }
                 Insn::Store(name) => {
                     let var = var_of(name, &decls)?;
-                    let v = stack
-                        .pop()
-                        .ok_or_else(|| rt_error("Adytum:Jit", "value stack underflow"))?;
+                    let v = pop_scalar(&mut stack)?;
                     bcx.def_var(var, v);
                 }
                 Insn::Pop => {
                     stack.pop();
                 }
                 Insn::Bin(op) => {
-                    let b = stack
-                        .pop()
-                        .ok_or_else(|| rt_error("Adytum:Jit", "value stack underflow"))?;
-                    let a = stack
-                        .pop()
-                        .ok_or_else(|| rt_error("Adytum:Jit", "value stack underflow"))?;
+                    let b = pop_scalar(&mut stack)?;
+                    let a = pop_scalar(&mut stack)?;
+                    if matches!(op, BinOp::Colon) {
+                        let step = bcx.ins().f64const(1.0);
+                        stack.push(StackVal::Range {
+                            start: a,
+                            step,
+                            end: b,
+                        });
+                        continue;
+                    }
                     let cc = match op {
                         BinOp::Lt => Some(cranelift::prelude::FloatCC::LessThan),
                         BinOp::Le => Some(cranelift::prelude::FloatCC::LessThanOrEqual),
@@ -315,14 +384,134 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                             _ => bcx.ins().fdiv(a, b),
                         },
                     };
-                    stack.push(r);
+                    stack.push(StackVal::Scalar(r));
+                }
+                Insn::Colon3 => {
+                    let end = pop_scalar(&mut stack)?;
+                    let step = pop_scalar(&mut stack)?;
+                    let start = pop_scalar(&mut stack)?;
+                    stack.push(StackVal::Range { start, step, end });
                 }
                 Insn::Un(UnOp::Neg) => {
-                    let v = stack
+                    let v = pop_scalar(&mut stack)?;
+                    let r = bcx.ins().fneg(v);
+                    stack.push(StackVal::Scalar(r));
+                }
+                Insn::LoopInit { var, exit } => {
+                    if loop_slots.contains_key(var) {
+                        return Ok(JitResult::NotEligible(format!(
+                            "nested for-loops sharing variable '{var}'"
+                        )));
+                    }
+                    let loop_var = var_of(var, &decls)?;
+                    let item = stack
                         .pop()
                         .ok_or_else(|| rt_error("Adytum:Jit", "value stack underflow"))?;
-                    let r = bcx.ins().fneg(v);
-                    stack.push(r);
+                    match item {
+                        StackVal::Range { start, step, end } => {
+                            let limit = bcx.declare_var(types::F64);
+                            let stepper = bcx.declare_var(types::F64);
+                            bcx.def_var(limit, end);
+                            bcx.def_var(stepper, step);
+                            bcx.def_var(loop_var, start);
+                            let zero = bcx.ins().f64const(0.0);
+                            let pos = bcx.ins().fcmp(
+                                cranelift::prelude::FloatCC::GreaterThan,
+                                step,
+                                zero,
+                            );
+                            let neg =
+                                bcx.ins()
+                                    .fcmp(cranelift::prelude::FloatCC::LessThan, step, zero);
+                            let is_zero =
+                                bcx.ins()
+                                    .fcmp(cranelift::prelude::FloatCC::Equal, step, zero);
+                            let gt = bcx.ins().fcmp(
+                                cranelift::prelude::FloatCC::GreaterThan,
+                                start,
+                                end,
+                            );
+                            let lt =
+                                bcx.ins()
+                                    .fcmp(cranelift::prelude::FloatCC::LessThan, start, end);
+                            let pos_i = bcx.ins().uextend(types::I32, pos);
+                            let neg_i = bcx.ins().uextend(types::I32, neg);
+                            let zero_i = bcx.ins().uextend(types::I32, is_zero);
+                            let gt_i = bcx.ins().uextend(types::I32, gt);
+                            let lt_i = bcx.ins().uextend(types::I32, lt);
+                            let m1 = bcx.ins().band(pos_i, gt_i);
+                            let m2 = bcx.ins().band(neg_i, lt_i);
+                            let m12 = bcx.ins().bor(m1, m2);
+                            let any = bcx.ins().bor(m12, zero_i);
+                            let ic = bcx.ins().iconst(types::I32, 0);
+                            let empty =
+                                bcx.ins().icmp(cranelift::prelude::IntCC::NotEqual, any, ic);
+                            let exit_block =
+                                *blocks.entry(*exit).or_insert_with(|| bcx.create_block());
+                            let cont = *blocks.entry(pc + 1).or_insert_with(|| bcx.create_block());
+                            bcx.ins().brif(empty, exit_block, &[], cont, &[]);
+                            terminated = true;
+                            loop_slots.insert(
+                                var.clone(),
+                                LoopSlot {
+                                    var: loop_var,
+                                    limit,
+                                    step: stepper,
+                                    single: false,
+                                },
+                            );
+                        }
+                        StackVal::Scalar(v0) => {
+                            bcx.def_var(loop_var, v0);
+                            loop_slots.insert(
+                                var.clone(),
+                                LoopSlot {
+                                    var: loop_var,
+                                    limit: loop_var,
+                                    step: loop_var,
+                                    single: true,
+                                },
+                            );
+                        }
+                    }
+                }
+                Insn::LoopNext { var, target } => {
+                    let Some(slot) = loop_slots.get(var) else {
+                        return Ok(JitResult::NotEligible("LoopNext without LoopInit".into()));
+                    };
+                    if !slot.single {
+                        let cur = bcx.use_var(slot.var);
+                        let step = bcx.use_var(slot.step);
+                        let limit = bcx.use_var(slot.limit);
+                        let next = bcx.ins().fadd(cur, step);
+                        bcx.def_var(slot.var, next);
+                        let zero = bcx.ins().f64const(0.0);
+                        let pos =
+                            bcx.ins()
+                                .fcmp(cranelift::prelude::FloatCC::GreaterThan, step, zero);
+                        let le = bcx.ins().fcmp(
+                            cranelift::prelude::FloatCC::LessThanOrEqual,
+                            next,
+                            limit,
+                        );
+                        let ge = bcx.ins().fcmp(
+                            cranelift::prelude::FloatCC::GreaterThanOrEqual,
+                            next,
+                            limit,
+                        );
+                        let le_i = bcx.ins().uextend(types::I32, le);
+                        let ge_i = bcx.ins().uextend(types::I32, ge);
+                        let chosen = bcx.ins().select(pos, le_i, ge_i);
+                        let zero_i = bcx.ins().iconst(types::I32, 0);
+                        let cond =
+                            bcx.ins()
+                                .icmp(cranelift::prelude::IntCC::NotEqual, chosen, zero_i);
+                        let body_block =
+                            *blocks.entry(*target).or_insert_with(|| bcx.create_block());
+                        let cont = *blocks.entry(pc + 1).or_insert_with(|| bcx.create_block());
+                        bcx.ins().brif(cond, body_block, &[], cont, &[]);
+                        terminated = true;
+                    }
                 }
                 Insn::Jump(t) => {
                     let block = *blocks.entry(*t).or_insert_with(|| bcx.create_block());
@@ -331,9 +520,7 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                     terminated = true;
                 }
                 Insn::JumpIfFalse(t) => {
-                    let cond = stack
-                        .pop()
-                        .ok_or_else(|| rt_error("Adytum:Jit", "value stack underflow"))?;
+                    let cond = pop_scalar(&mut stack)?;
                     let zero = bcx.ins().f64const(0.0);
                     let is_false = bcx
                         .ins()
@@ -510,6 +697,188 @@ mod tests {
         match compile(&f, "x").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 15.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn compiles_for_range_loop() {
+        // x = 0; for k = 1:5; x = x + k; end
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(0.0)),
+                Insn::Store("x".into()),
+                Insn::Const(d(1.0)),
+                Insn::Const(d(5.0)),
+                Insn::Bin(BinOp::Colon),
+                Insn::LoopInit {
+                    var: "k".into(),
+                    exit: 11,
+                },
+                Insn::Load("x".into()),
+                Insn::Load("k".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("x".into()),
+                Insn::LoopNext {
+                    var: "k".into(),
+                    target: 6,
+                },
+                Insn::Halt,
+            ],
+            vec!["x"],
+        );
+        match compile(&f, "x").unwrap() {
+            JitResult::Compiled(jf) => assert_eq!(jf.run(), 15.0),
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn compiles_for_range_with_negative_step() {
+        // x = 0; for k = 5:-1:1; x = x + k; end
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(0.0)),
+                Insn::Store("x".into()),
+                Insn::Const(d(5.0)),
+                Insn::Const(d(-1.0)),
+                Insn::Const(d(1.0)),
+                Insn::Colon3,
+                Insn::LoopInit {
+                    var: "k".into(),
+                    exit: 11,
+                },
+                Insn::Load("x".into()),
+                Insn::Load("k".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("x".into()),
+                Insn::LoopNext {
+                    var: "k".into(),
+                    target: 7,
+                },
+                Insn::Halt,
+            ],
+            vec!["x"],
+        );
+        match compile(&f, "x").unwrap() {
+            JitResult::Compiled(jf) => assert_eq!(jf.run(), 15.0),
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn for_range_empty_loop_is_skipped() {
+        // x = 0; for k = 1:0; x = x + k; end
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(0.0)),
+                Insn::Store("x".into()),
+                Insn::Const(d(1.0)),
+                Insn::Const(d(0.0)),
+                Insn::Bin(BinOp::Colon),
+                Insn::LoopInit {
+                    var: "k".into(),
+                    exit: 11,
+                },
+                Insn::Load("x".into()),
+                Insn::Load("k".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("x".into()),
+                Insn::LoopNext {
+                    var: "k".into(),
+                    target: 6,
+                },
+                Insn::Halt,
+            ],
+            vec!["x"],
+        );
+        match compile(&f, "x").unwrap() {
+            JitResult::Compiled(jf) => assert_eq!(jf.run(), 0.0),
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn colon_range_outside_for_loop_falls_back() {
+        // x = 1:5 (range assigned to a variable) must stay on the VM.
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(1.0)),
+                Insn::Const(d(5.0)),
+                Insn::Bin(BinOp::Colon),
+                Insn::Store("x".into()),
+                Insn::Halt,
+            ],
+            vec!["x"],
+        );
+        match compile(&f, "x").unwrap() {
+            JitResult::NotEligible(_) => {}
+            JitResult::Compiled(_) => panic!("range assignment should not compile"),
+        }
+    }
+
+    #[test]
+    fn jit_for_range_matches_vm() {
+        let cases: [(Vec<Insn>, &[f64]); 2] = [
+            // x = 0; for k = 1:10; x = x + k; end
+            (
+                vec![
+                    Insn::Const(d(0.0)),
+                    Insn::Store("x".into()),
+                    Insn::Const(d(1.0)),
+                    Insn::Const(d(10.0)),
+                    Insn::Bin(BinOp::Colon),
+                    Insn::LoopInit {
+                        var: "k".into(),
+                        exit: 11,
+                    },
+                    Insn::Load("x".into()),
+                    Insn::Load("k".into()),
+                    Insn::Bin(BinOp::Add),
+                    Insn::Store("x".into()),
+                    Insn::LoopNext {
+                        var: "k".into(),
+                        target: 6,
+                    },
+                    Insn::Halt,
+                ],
+                &[55.0],
+            ),
+            // x = 0; for k = 3:3:12; x = x + k; end -> 3 + 6 + 9 + 12 = 30
+            (
+                vec![
+                    Insn::Const(d(0.0)),
+                    Insn::Store("x".into()),
+                    Insn::Const(d(3.0)),
+                    Insn::Const(d(3.0)),
+                    Insn::Const(d(12.0)),
+                    Insn::Colon3,
+                    Insn::LoopInit {
+                        var: "k".into(),
+                        exit: 12,
+                    },
+                    Insn::Load("x".into()),
+                    Insn::Load("k".into()),
+                    Insn::Bin(BinOp::Add),
+                    Insn::Store("x".into()),
+                    Insn::LoopNext {
+                        var: "k".into(),
+                        target: 7,
+                    },
+                    Insn::Halt,
+                ],
+                &[30.0],
+            ),
+        ];
+        for (code, expected) in cases {
+            let f = func(vec![], code, vec!["x"]);
+            match compile(&f, "x").unwrap() {
+                JitResult::Compiled(jf) => assert_eq!(jf.run(), expected[0]),
+                JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            }
         }
     }
 

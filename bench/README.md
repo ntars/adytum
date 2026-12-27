@@ -30,13 +30,15 @@ cargo run -q -p adytum-cli -- bench --suite smoke --json
 
 | Metric | Value |
 |---|---|
-| `cases_total` | 6 |
-| `cases_passed` | 6 |
+| `cases_total` | 8 |
+| `cases_passed` | 8 |
 | `pass_rate` | 1.000 |
-| `duration_ms` | ~0.11 (debug build; varies run to run) |
+| `jit_cases_passed` | 2 (`jit.scalar_chain`, `jit.for_range`) |
+| `duration_ms` | varies run to run |
 
 Cases: `core.scalar_dims`, `core.zeros_numel`, `core.column_major`,
-`syntax.parse_function`, `vm.eval_sum`, `linalg.solve_stub_m4`.
+`syntax.parse_function`, `vm.eval_sum`, `linalg.solve_stub_m4`,
+`jit.scalar_chain`, `jit.for_range` (for-range JIT vs VM consistency).
 
 Record 2 (2026-12-19, after M1 syntax landing): `syntax.parse_stub_m1` was
 replaced by `syntax.parse_function` verifying `adytum-syntax::parse` on a

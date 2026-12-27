@@ -19,7 +19,7 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | U2 core language and math | classdef objects, matrix solve `x = A \ b`, struct-array indexed assignment | ok |
 | U3 data and strings | `regexp('a1b22','[0-9]+','match')`, `class("abc") == "string"`, `table('A', [1;2])`, `readmatrix('a.xlsx')` | ok |
 | U4 help and errors | `help plot`, `adytum help disp`, `run` no longer prints a spurious `ans = []` | ok |
-| U5 performance harness | `adytum bench --suite smoke --json` → 7/7; `--suite perf --json` → 9/9 (see §3) | ok |
+| U5 performance harness | `adytum bench --suite smoke --json` → 8/8; `--suite perf --json` → 12/12 (see §3) | ok |
 | U6 regression gate | `adytum oracle run --suite <name>` → 9 suites, 446/446 goldens | ok |
 
 ## 2. Beyond-the-reference capabilities

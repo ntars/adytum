@@ -455,6 +455,45 @@ fn check_jit_scalar_chain() -> Result<(), AdytumError> {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn check_jit_for_range() -> Result<(), AdytumError> {
+    let sources: [(&str, f64); 3] = [
+        ("x = 0; for k = 1:10; x = x + k; end", 55.0),
+        ("x = 0; for k = 10:-2:1; x = x + k; end", 30.0),
+        ("x = 0; for k = 1:0; x = x + k; end", 0.0),
+    ];
+    for (source, expected) in sources {
+        let parsed = adytum_syntax::parse(source);
+        if !parsed.ast_ok() {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: "jit for-range source did not parse".into(),
+            });
+        }
+        let unit = adytum_ir::lower(&parsed.program, "jit");
+        let vm_value = adytum_vm::eval_capture(source, "jit", "x")?;
+        let jit_value = match adytum_jit::compile(&unit.main, "x")? {
+            adytum_jit::JitResult::Compiled(compiled) => compiled.run(),
+            adytum_jit::JitResult::NotEligible(reason) => {
+                return Err(AdytumError::Runtime {
+                    id: "Adytum:BenchFailed".into(),
+                    message: format!("jit rejected for-range body: {reason}"),
+                });
+            }
+        };
+        match vm_value.as_f64() {
+            Some(v) if v == jit_value && v == expected => {}
+            other => {
+                return Err(AdytumError::Runtime {
+                    id: "Adytum:BenchFailed".into(),
+                    message: format!("for-range vm {other:?} vs jit {jit_value} (want {expected})"),
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
 fn run_case(name: &'static str, case: fn() -> Result<(), AdytumError>) -> CaseResult {
     let start = Instant::now();
     let passed = case().is_ok();
@@ -502,6 +541,8 @@ pub fn run_suite(suite: &str) -> Result<String, AdytumError> {
     ];
     #[cfg(not(target_arch = "wasm32"))]
     cases.push(run_case("jit.scalar_chain", check_jit_scalar_chain));
+    #[cfg(not(target_arch = "wasm32"))]
+    cases.push(run_case("jit.for_range", check_jit_for_range));
     let total_ms = round_ms(start.elapsed().as_secs_f64() * 1000.0);
 
     let total = cases.len() as f64;
@@ -553,7 +594,7 @@ mod tests {
         assert_eq!(parsed["schema"], "adytum.bench/v1");
         assert_eq!(parsed["suite"], "smoke");
         assert_eq!(parsed["metrics"][2]["value"], 1.0);
-        assert_eq!(parsed["cases"].as_array().unwrap().len(), 7);
+        assert_eq!(parsed["cases"].as_array().unwrap().len(), 8);
         assert!(!json.contains('\n'));
     }
 

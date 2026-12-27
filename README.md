@@ -136,7 +136,7 @@ CHANGELOG.md       user-visible changes
 
 ## 12. Performance
 
-Measured on 2026-12-19 (`bench/README.md`): the `smoke` suite passes **7 / 7** cases. This is a correctness harness, not a performance claim; latency and throughput numbers will be recorded per milestone with machine details in `bench/README.md`.
+Measured on 2026-12-19 (`bench/README.md`): the `smoke` suite passes **8 / 8** cases. This is a correctness harness, not a performance claim; latency and throughput numbers will be recorded per milestone with machine details in `bench/README.md`.
 
 ## 13. Security and Privacy
 
@@ -172,7 +172,7 @@ See [CHANGELOG.md](./CHANGELOG.md). Versions follow Semantic Versioning; tags ca
 | M2 | Value model, bytecode VM, `run` / `eval` / `repl` | Done |
 | M3 | Built-ins and self-developed Track T golden suite | Done |
 | M4 | Linear algebra and array kernels | Done |
-| M5 | Copy-on-write kernels, optional Cranelift JIT, benchmark gates | Done (scalar JIT subset) |
+| M5 | Copy-on-write kernels, optional Cranelift JIT, benchmark gates | Done (scalar JIT: branches, while, for-range) |
 | M6+ | `.mat` v5/v6/v7.3, `.mlx`, C ABI, WASM REPL, classdef/string/table basics | In progress |
 
 ## 18. Contributing

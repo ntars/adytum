@@ -20,8 +20,8 @@ numbers copied from vendors.
   the closed-source embeddable gap versus GPL/BSL alternatives is still open.
 - Track T self-developed golden suites: 9 suites / 446 cases, 100% match
   against self-authored goldens (no external oracle).
-- Cranelift JIT covers straight-line scalar bodies plus branches and while
-  loops (120 generated VM/JIT consistency programs); for-range loops and
-  arrays stay on the VM.
+- Cranelift JIT covers straight-line scalar bodies plus branches, while
+  loops and `for` loops over scalar ranges (120 generated VM/JIT consistency
+  programs + for-range consistency checks); array operations stay on the VM.
 - Distribution surface: `.mat` v5/v6/v7.3, `.mlx`, C ABI (`libadytum`),
   WASM REPL bindings, stdlib `.m` toolbox.
