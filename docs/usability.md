@@ -20,7 +20,7 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | U3 data and strings | `regexp('a1b22','[0-9]+','match')`, `class("abc") == "string"`, `table('A', [1;2])`, `readmatrix('a.xlsx')` | ok |
 | U4 help and errors | `help plot`, `adytum help disp`, `run` no longer prints a spurious `ans = []` | ok |
 | U5 performance harness | `adytum bench --suite smoke --json` → 8/8; `--suite perf --json` → 12/12 (see §3) | ok |
-| U6 regression gate | `adytum oracle run --suite <name>` → 10 suites, 457/457 goldens | ok |
+| U6 regression gate | `adytum oracle run --suite <name>` → 10 suites, 459/459 goldens | ok |
 
 ## 2. Beyond-the-reference capabilities
 
@@ -31,7 +31,7 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | 3 | No license fee, no activation | MIT; the runtime does not phone home or read a license file | yes |
 | 4 | Browser REPL via WASM | `scripts/build_wasm.sh` (release, 1.74 MB raw / 605 KB gzip); `scripts/wasm_smoke.sh` (headless Chromium) | yes |
 | 5 | Embeddable C ABI | `include/adytum.h`, `libadytum` (cdylib/staticlib): eval/get/set/delete/list/clear/run_file, ABI version 2 | yes |
-| 6 | Deterministic self-developed golden corpus | `scripts/golden_gate.py` → 457 goldens, 0 problems; `adytum oracle run` 457/457 | yes |
+| 6 | Deterministic self-developed golden corpus | `scripts/golden_gate.py` → 459 goldens, 0 problems; `adytum oracle run` 459/459 | yes |
 | 7 | Direct script invocation | `adytum file.m`, shebang line accepted by the lexer; `adytum run file.m` prints no spurious `ans =` | yes |
 | 8 | Machine-readable reports | `bench --json`, `oracle run --json`, `parse --json` (`adytum.*/v1` schemas) | yes |
 | 9 | Open, auditable provenance | public repository; `docs/provenance.md` + `scripts/cleanroom_check.sh` | yes |
@@ -87,7 +87,7 @@ any category exceeds the limit or is missing:
 | string 1e5 | `perf.str_concat_1e5` | 1.138 | 2.3 |
 
 `perf.csv_read_10mb` uses a self-generated 10.8 MB CSV fixture written by
-the benchmark to `/tmp/adytum_bench_10mb.csv` (columns `123,457,789`,
+the benchmark to `/tmp/adytum_bench_10mb.csv` (columns `123,459,789`,
 900 000 rows) and reads its bytes with `fread`.
 
 Maximum resident set size (`/usr/bin/time -l`, release build, 2026-12-27):

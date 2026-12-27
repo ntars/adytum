@@ -8,6 +8,18 @@ function d = datetime(s, varargin)
 if nargin < 1
     s = 'now';
 end
+if iscell(s)
+    d = [];
+    for k = 1:numel(s)
+        e = datetime(s{k}, varargin{:});
+        if k == 1
+            d = e;
+        else
+            d(k) = e;
+        end
+    end
+    return
+end
 if ~ischar(s)
     error('Adytum:InvalidArgument', 'datetime: expected a date string');
 end

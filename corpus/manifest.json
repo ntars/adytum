@@ -4367,6 +4367,24 @@
       "sha256": "ab07c5fe1c227352a786e7087c06022ee432af1642439ffef9c089360070fad4",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/105_datetime_cell_sort.m",
+      "suite": "builtins",
+      "topic": "datetime_cell_sort",
+      "expect": "ok",
+      "sha256": "1ee0bed3e55cfb5341df6ffd11c8131a495239f4c3e0bf74837b6c53f5f0d423",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/106_datetime_sort_descend.m",
+      "suite": "builtins",
+      "topic": "datetime_sort_descend",
+      "expect": "ok",
+      "sha256": "361778a15c72985643c9eb4d4a99f5b1ff314604cf333e638c22ac73d2f14d53",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

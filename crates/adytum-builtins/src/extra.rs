@@ -248,9 +248,91 @@ fn sort_options(args: &[Value]) -> (Option<usize>, bool) {
     (dim, descend)
 }
 
+fn is_datetime_like(st: &adytum_core::StructArray) -> bool {
+    st.slot_of("Year").is_some()
+        && st.slot_of("Month").is_some()
+        && st.slot_of("Day").is_some()
+        && st.slot_of("Hour").is_some()
+        && st.slot_of("Minute").is_some()
+        && st.slot_of("Second").is_some()
+}
+
+fn datetime_serial_at(st: &adytum_core::StructArray, elem: usize) -> Option<f64> {
+    let nf = st.nfields();
+    let get = |name: &str| -> Option<f64> {
+        st.slot_of(name)
+            .and_then(|slot| st.data().get(elem * nf + slot)?.as_f64())
+    };
+    let year = get("Year")?;
+    let month = get("Month")?;
+    let day = get("Day")?;
+    let hour = get("Hour").unwrap_or(0.0);
+    let minute = get("Minute").unwrap_or(0.0);
+    let second = get("Second").unwrap_or(0.0);
+    let (mut y, mut m) = (year, month);
+    if m <= 2.0 {
+        y -= 1.0;
+        m += 12.0;
+    }
+    let a = (y / 100.0).floor();
+    let b = 2.0 - a + (a / 4.0).floor();
+    let jd = (365.25 * (y + 4716.0)).floor() + (30.6001 * (m + 1.0)).floor() + day + b - 1524.5;
+    Some(jd - 1721058.5 + (hour + minute / 60.0 + second / 3600.0) / 24.0)
+}
+
+/// Sorts a datetime struct array by serial date (NaN/unparsable last).
+fn sort_datetime_struct(st: &adytum_core::StructArray, descend: bool) -> R {
+    let n = st.numel();
+    let nf = st.nfields();
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&x, &y| {
+        let sx = datetime_serial_at(st, x).unwrap_or(f64::NAN);
+        let sy = datetime_serial_at(st, y).unwrap_or(f64::NAN);
+        match (sx.is_nan(), sy.is_nan()) {
+            (true, true) => std::cmp::Ordering::Equal,
+            (true, false) => std::cmp::Ordering::Greater,
+            (false, true) => std::cmp::Ordering::Less,
+            _ => sx.partial_cmp(&sy).unwrap_or(std::cmp::Ordering::Equal),
+        }
+    });
+    if descend {
+        let (mut vals, mut nans): (Vec<usize>, Vec<usize>) = (Vec::new(), Vec::new());
+        for i in order {
+            let is_nan = datetime_serial_at(st, i)
+                .map(|x| x.is_nan())
+                .unwrap_or(true);
+            if is_nan {
+                nans.push(i);
+            } else {
+                vals.push(i);
+            }
+        }
+        vals.reverse();
+        vals.extend(nans);
+        order = vals;
+    }
+    let mut data = Vec::with_capacity(n * nf);
+    for &i in &order {
+        for f in 0..nf {
+            data.push(st.data()[i * nf + f].clone());
+        }
+    }
+    Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+        st.dims().clone(),
+        st.fields().to_vec(),
+        data,
+    )))
+}
+
 /// Builtin `sort`: ascending/descending along a dimension (`sort(X)`,
 /// `sort(X,'descend')`, `sort(X,dim)`; NaN last in both directions).
 pub fn sort(args: &[Value]) -> R {
+    if let Some(Value::Struct(st)) = args.first() {
+        if is_datetime_like(st) {
+            let (_, descend) = sort_options(args);
+            return sort_datetime_struct(st, descend);
+        }
+    }
     let (dims, data) = real_data(first(args)?)?;
     let (dim_opt, descend) = sort_options(args);
     let dim = dim_opt.unwrap_or_else(|| {
