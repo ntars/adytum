@@ -106,3 +106,18 @@ slice-based inner loops; `A(i) = ...` on a plain variable compiles to
 | `perf.string_ops` | ~1.2 |
 
 The smoke report now also carries a `jit_cases_passed` metric.
+
+## U5 usability baseline (2026-12-27)
+
+`bench/usability_baseline.json` fixes five category baselines on Apple M5 Max
+(18 CPU, macOS arm64, release build) with a 2.0x threshold multiplier:
+`scalar_loop_1e7` 7.483 ms, `matmul_1000x1000` 25.575 ms, `fft_1024`
+64.826 ms, `csv_read_10mb` 19.070 ms, `str_concat_1e5` 1.138 ms.
+
+`bash scripts/usability_gate.sh` U5 runs `adytum bench --suite perf --json`,
+prints measured time and limit for each baseline case, and fails on any
+regression > 2.0x. `scripts/bench_gate.py --threshold 1.5` provides the
+stricter 25%-default / 1.5x relative regression gate (with a 5 ms noise
+floor) for dev-machine checks; `bench/baseline.json` holds its absolute
+millisecond measurements. The CI `bench-regression` job verifies pass rate on
+Ubuntu (different hardware than the macOS dev baseline).

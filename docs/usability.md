@@ -65,3 +65,31 @@ goldens, `io` suite now 22). The largest open areas are interactive GUI figure w
 rich `.xlsx` formatting (only numeric single-sheet I/O is
 supported), legacy `.xls`, and first-class `datetime` objects (currently
 struct-based).
+
+## 5. U5 performance and resource baseline (2026-12-27)
+
+`bench/usability_baseline.json` records five category baselines measured on
+this machine (Apple M5 Max, 18 CPU, release build, 2026-12-27).
+`bash scripts/usability_gate.sh` U5 runs `adytum bench --suite perf --json`,
+prints each measured time against its limit (`baseline * 2.0`), and fails if
+any category exceeds the limit or is missing:
+
+| Category | Case | Baseline (ms) | Limit 2.0× (ms) |
+|---|---|---|---|
+| loop 1e7 | `perf.scalar_loop_1e7` | 7.483 | 15.0 |
+| matmul 1000² | `perf.matmul_1000x1000` | 25.575 | 51.1 |
+| FFT 1024 | `perf.fft_1024` | 64.826 | 129.7 |
+| CSV 10 MB | `perf.csv_read_10mb` | 19.070 | 38.1 |
+| string 1e5 | `perf.str_concat_1e5` | 1.138 | 2.3 |
+
+`perf.csv_read_10mb` uses a self-generated 10.8 MB CSV fixture written by
+the benchmark to `/tmp/adytum_bench_10mb.csv` (columns `123,456,789`,
+900 000 rows) and reads its bytes with `fread`.
+
+Maximum resident set size (`/usr/bin/time -l`, release build, 2026-12-27):
+
+| Workload | Max RSS |
+|---|---|
+| `scalar_loop_1e7` | 2.8 MB (2 932 736 bytes) |
+| `matmul_1000x1000` | 72.1 MB (75 612 160 bytes) |
+| `csv_read_10mb` | 97.7 MB (102 465 536 bytes) |

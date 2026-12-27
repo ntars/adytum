@@ -357,7 +357,32 @@ fn run_perf_suite() -> Result<String, AdytumError> {
             "parts = cell(1, 100); for k = 1:100; parts{k} = num2str(k); end; j = strjoin(parts, '-'); n = strlength(j);",
             "n",
         ),
+        (
+            "perf.fft_1024",
+            "x = sin(2*pi*(0:1023)/64); Y = fft(x); s = real(Y(17));",
+            "s",
+        ),
+        (
+            "perf.csv_read_10mb",
+            "fid = fopen('/tmp/adytum_bench_10mb.csv', 'r'); d = fread(fid, 20000000, 'uint8'); fclose(fid); n = numel(d);",
+            "n",
+        ),
+        (
+            "perf.str_concat_1e5",
+            "s = [repmat('ab', 1, 50000) 'x']; n = strlength(s);",
+            "n",
+        ),
     ];
+    // Self-generated 10 MB CSV fixture for `perf.csv_read_10mb`.
+    let csv = std::path::Path::new("/tmp/adytum_bench_10mb.csv");
+    if !csv.exists() {
+        let line = "123,456,789\n";
+        let mut body = String::with_capacity(line.len() * 900_000);
+        for _ in 0..900_000 {
+            body.push_str(line);
+        }
+        let _ = std::fs::write(csv, body);
+    }
     let start = Instant::now();
     let mut results = Vec::new();
     let mut passed = 0usize;

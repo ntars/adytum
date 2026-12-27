@@ -20,6 +20,17 @@ import sys
 
 THRESHOLD = 0.25
 
+# Absolute ceilings (ms) for the core performance categories. A relative
+# threshold alone can be defeated by an inflated baseline, so a case above
+# its absolute ceiling always fails.
+ABSOLUTE_LIMITS = {
+    "perf.scalar_loop_1e7": 12000.0,
+    "perf.matmul_1000x1000": 5000.0,
+    "perf.fft_1024": 5000.0,
+    "perf.csv_read_10mb": 5000.0,
+    "perf.str_concat_1e5": 500.0,
+}
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -76,6 +87,11 @@ def main() -> int:
             failures += 1
             continue
         cur = current[name]
+        cap = ABSOLUTE_LIMITS.get(name)
+        if cap is not None and cur > cap:
+            print(f"ABSOLUTE  {name}: {cur:.3f} ms exceeds cap {cap:.1f} ms")
+            failures += 1
+            continue
         limit = base_ms * (1.0 + args.threshold)
         status = "ok" if cur <= limit else "REGRESSION"
         print(f"{status:10} {name}: {cur:.3f} ms (baseline {base_ms:.3f}, limit {limit:.3f})")

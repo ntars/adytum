@@ -83,6 +83,37 @@ else
     fail "bench smoke"
 fi
 
+# U5: perf baseline (loop / matmul / fft / csv / str) vs bench/usability_baseline.json
+if [ -f bench/usability_baseline.json ]; then
+    perf_out=$(mktemp)
+    "$bin" bench --suite perf --json > "$perf_out" 2>/dev/null
+    if python3 - "$perf_out" bench/usability_baseline.json << 'PYU5'
+import json, sys
+perf = json.load(open(sys.argv[1]))
+base = json.load(open(sys.argv[2]))
+mult = base.get("threshold_multiplier", 2.0)
+cases = {c["name"]: c["duration_ms"] for c in perf.get("cases", [])}
+ok = True
+for name, b in base.get("cases", {}).items():
+    if name not in cases:
+        print(f"usability_gate: U5 missing perf case {name}", file=sys.stderr)
+        ok = False
+        continue
+    limit = b * mult
+    status = "ok" if cases[name] <= limit else "FAIL"
+    print(f"U5 {name}: {cases[name]} ms (baseline {b}, limit {limit:.1f}) {status}")
+    if cases[name] > limit:
+        ok = False
+sys.exit(0 if ok else 1)
+PYU5
+    then
+        pass "U5 perf baseline (5 categories)"
+    else
+        fail "U5 perf baseline"
+    fi
+    rm -f "$perf_out"
+fi
+
 # U6: Track T suites run and pass.
 for suite in core builtins linalg program sparse lang toolbox io table; do
     report=$("$bin" oracle run --suite "$suite" --json 2>/dev/null)
