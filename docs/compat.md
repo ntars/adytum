@@ -56,7 +56,7 @@ Status tags: `match` â€” agrees with the self-developed golden corpus; `diff` â€
 | Feature | Reason | Status |
 |---|---|---|
 | `.slx` Simulink evaluation | `adytum formats inspect` parses the OPC/XML model graph (blocks/lines); Simulink semantics are not implemented (separate K1 project) | file-level inspection |
-| `.fig` / `.p` | `.fig` is inspected as a MAT v5 container (`hgS_070000` figure object); `.p` is identified (opaque format, metadata only) | file-level inspection |
+| `.fig` / `.p` | `.fig` is inspected as a MAT v5 container (`hgS_070000` figure object, children summary) and line children can be rendered via `adytum formats render`; `.p` is identified (opaque format, metadata only) | file-level inspection |
 | GUI / IDE | Out of scope | unsupported |
 | `#` comment dialect | Avoids accepting code MATLAB rejects | diff |
 

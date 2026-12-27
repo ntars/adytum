@@ -567,7 +567,7 @@ fn oracle_command(args: &[String]) -> u8 {
 /// `adytum formats inspect <file>` / `adytum formats extract <file>`:
 /// prints a JSON description of a recognised format container.
 fn formats_command(args: &[String]) -> u8 {
-    let usage = "Usage: adytum formats inspect <file>\n       adytum formats extract <file>";
+    let usage = "Usage: adytum formats inspect <file>\n       adytum formats extract <file>\n       adytum formats render <file.fig> <out.png|out.svg>";
     let Some(sub) = args.first() else {
         eprintln!("adytum formats: missing subcommand\n\n{usage}");
         return 2;
@@ -588,6 +588,51 @@ fn formats_command(args: &[String]) -> u8 {
                 }
                 Err(error) => {
                     eprintln!("adytum formats {sub}: {error}");
+                    1
+                }
+            }
+        }
+        "render" => {
+            let (Some(input), Some(output)) = (args.get(1), args.get(2)) else {
+                eprintln!("adytum formats render: missing arguments\n\n{usage}");
+                return 2;
+            };
+            match adytum_formats::fig_lines(std::path::Path::new(input)) {
+                Ok(lines) => {
+                    let _ = adytum_builtins::graphics::figure(&[]);
+                    let _ = adytum_builtins::graphics::clf(&[]);
+                    let _ = adytum_builtins::graphics::hold(&[adytum_core::Value::Char(
+                        adytum_core::CharArray::row("on"),
+                    )]);
+                    for (xs, ys) in &lines {
+                        let x = adytum_core::Value::Double(
+                            adytum_core::NumericArray::from_column_major(
+                                adytum_core::Dims::matrix(1, xs.len()),
+                                xs.clone(),
+                            ),
+                        );
+                        let y = adytum_core::Value::Double(
+                            adytum_core::NumericArray::from_column_major(
+                                adytum_core::Dims::matrix(1, ys.len()),
+                                ys.clone(),
+                            ),
+                        );
+                        if let Err(error) = adytum_builtins::graphics::plot(&[x, y]) {
+                            eprintln!("adytum formats render: {error}");
+                            return 1;
+                        }
+                    }
+                    let out = adytum_core::Value::Char(adytum_core::CharArray::row(output));
+                    match adytum_builtins::graphics::saveas(&[out]) {
+                        Ok(_) => 0,
+                        Err(error) => {
+                            eprintln!("adytum formats render: {error}");
+                            1
+                        }
+                    }
+                }
+                Err(error) => {
+                    eprintln!("adytum formats render: {error}");
                     1
                 }
             }

@@ -51,7 +51,9 @@ a JSON description:
 - `.mlx`: ZIP container with `matlab/document.xml` → document size and
   embedded image count.
 - `.fig`: MAT v5 container → variable list; `hgS_070000` figure object
-  detected with `figure_type`.
+  detected with `figure_type` and a `children` summary (type + points);
+  `adytum formats render <file.fig> <out.png|out.svg>` re-draws line
+  children through the A-61 graphics stack.
 - `.p`: identified as opaque p-code container (header metadata only;
   `supported: "identify"`).
 - `.mat`: variable list / count; `.mat` v7.3 HDF5 signature → `mat73`.

@@ -17,6 +17,64 @@ fn format_err(fmt: &str, msg: impl AsRef<str>) -> AdytumError {
     rt_error(FORMAT_ERROR, format!("{fmt}: {}", msg.as_ref()))
 }
 
+fn struct_char_field(st: &adytum_core::StructArray, elem: usize, name: &str) -> Option<String> {
+    let slot = st.slot_of(name)?;
+    let nf = st.nfields();
+    let v = st.data().get(elem * nf + slot)?;
+    match v {
+        adytum_core::Value::Char(a) => Some(a.as_string()),
+        adytum_core::Value::String(a) => a.data().first().cloned(),
+        _ => None,
+    }
+}
+
+fn struct_num_field(st: &adytum_core::StructArray, elem: usize, name: &str) -> Option<Vec<f64>> {
+    let slot = st.slot_of(name)?;
+    let nf = st.nfields();
+    let v = st.data().get(elem * nf + slot)?;
+    match v {
+        adytum_core::Value::Double(a) => Some(a.data().to_vec()),
+        adytum_core::Value::Single(a) => Some(a.data().iter().map(|&x| x as f64).collect()),
+        _ => None,
+    }
+}
+
+/// One line series (xdata, ydata) extracted from a `.fig` figure.
+pub type FigLine = (Vec<f64>, Vec<f64>);
+
+/// Extracts (xdata, ydata) lines from a `.fig` figure variable `hgS_070000`.
+pub fn fig_lines(path: &std::path::Path) -> Result<Vec<FigLine>, AdytumError> {
+    let data = std::fs::read(path).map_err(|e| {
+        rt_error(
+            "Adytum:FileRead",
+            format!("formats: cannot read '{}': {e}", path.display()),
+        )
+    })?;
+    let vars = adytum_mat::read_bytes(&data)
+        .map_err(|e| format_err("fig", format!("cannot parse MAT container: {e}")))?;
+    let Some((_, adytum_core::Value::Struct(st))) = vars.iter().find(|(n, _)| n == "hgS_070000")
+    else {
+        return Err(format_err("fig", "no hgS_070000 figure variable"));
+    };
+    let mut lines = Vec::new();
+    if let Some(slot) = st.slot_of("children") {
+        if let Some(adytum_core::Value::Struct(cs)) = st.data().get(slot) {
+            for i in 0..cs.numel() {
+                let ty = struct_char_field(cs, i, "type").unwrap_or_default();
+                if ty == "line" {
+                    if let (Some(xs), Some(ys)) = (
+                        struct_num_field(cs, i, "xdata"),
+                        struct_num_field(cs, i, "ydata"),
+                    ) {
+                        lines.push((xs, ys));
+                    }
+                }
+            }
+        }
+    }
+    Ok(lines)
+}
+
 /// Inspects a file on disk and returns a JSON description of its format.
 pub fn inspect(path: &std::path::Path) -> Result<Json, AdytumError> {
     let data = std::fs::read(path).map_err(|e| {
@@ -67,6 +125,22 @@ fn inspect_mat(path: &std::path::Path, data: &[u8]) -> Result<Json, AdytumError>
             .iter()
             .any(|n| n == "hgS_070000" || n.starts_with("hgS_"));
     if is_fig {
+        let mut children: Vec<Json> = Vec::new();
+        if let Some((_, adytum_core::Value::Struct(st))) =
+            vars.iter().find(|(n, _)| n == "hgS_070000")
+        {
+            if let Some(slot) = st.slot_of("children") {
+                if let Some(adytum_core::Value::Struct(cs)) = st.data().get(slot) {
+                    for i in 0..cs.numel() {
+                        let ty = struct_char_field(cs, i, "type").unwrap_or_default();
+                        let points = struct_num_field(cs, i, "xdata")
+                            .map(|v| v.len())
+                            .unwrap_or(0);
+                        children.push(json!({"type": ty, "points": points}));
+                    }
+                }
+            }
+        }
         let fig_type = vars
             .iter()
             .find(|(name, _)| name == "hgS_070000")
@@ -83,6 +157,7 @@ fn inspect_mat(path: &std::path::Path, data: &[u8]) -> Result<Json, AdytumError>
             "variables": names,
             "count": vars.len(),
             "figure_type": fig_type,
+            "children": children,
         }));
     }
     Ok(json!({

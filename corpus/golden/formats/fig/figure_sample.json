@@ -12,6 +12,12 @@
       "hgS_070000"
     ],
     "count": 1,
-    "figure_type": "figure"
+    "figure_type": "figure",
+    "children": [
+      {
+        "type": "line",
+        "points": 3
+      }
+    ]
   }
 }
