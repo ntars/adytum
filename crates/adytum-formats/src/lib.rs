@@ -105,6 +105,15 @@ pub fn inspect_bytes(path: &std::path::Path, data: &[u8]) -> Result<Json, Adytum
     {
         return inspect_pcode(data);
     }
+    let ext = ext_of(path);
+    if ext == "sldd" || ext == "mlapp" || ext == "app" {
+        return Ok(json!({
+            "format": ext,
+            "container": "opaque",
+            "bytes": data.len(),
+            "supported": "identify",
+        }));
+    }
     Err(format_err("unknown", "unrecognised container magic"))
 }
 
@@ -244,7 +253,25 @@ fn inspect_zip(path: &std::path::Path, data: &[u8]) -> Result<Json, AdytumError>
             "embedded_images": images,
         }));
     }
-    let _ = path;
+    let ext = ext_of(path);
+    if ext == "mlapp" || ext == "app" || names.iter().any(|n| n.starts_with("appdesigner/")) {
+        return Ok(json!({
+            "format": if ext == "app" { "app" } else { "mlapp" },
+            "container": "zip",
+            "entries": names,
+            "entry_count": names.len(),
+            "supported": "identify",
+        }));
+    }
+    if ext == "sldd" || names.iter().any(|n| n.starts_with("sldd/")) {
+        return Ok(json!({
+            "format": "sldd",
+            "container": "zip",
+            "entries": names,
+            "entry_count": names.len(),
+            "supported": "identify",
+        }));
+    }
     Err(format_err(
         "zip",
         "zip container is not a recognised .slx or .mlx archive",

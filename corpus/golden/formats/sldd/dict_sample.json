@@ -1,0 +1,14 @@
+{
+  "schema": "adytum.formats/v1",
+  "case": "corpus/formats/sldd/dict_sample.sldd",
+  "oracle": {
+    "name": "adytum",
+    "version": "1.0.0"
+  },
+  "inspect": {
+    "format": "sldd",
+    "container": "opaque",
+    "bytes": 33,
+    "supported": "identify"
+  }
+}

@@ -56,6 +56,10 @@ a JSON description:
   children through the A-61 graphics stack.
 - `.p`: identified as opaque p-code container (header metadata only;
   `supported: "identify"`).
+- `.mlapp` / `.app`: zip containers with `appdesigner/` entries → entry list
+  and count (`supported: "identify"`).
+- `.sldd`: opaque (or zip) dictionary container → size/entries
+  (`supported: "identify"`).
 - `.mat`: variable list / count; `.mat` v7.3 HDF5 signature → `mat73`.
 
 Unrecognised input fails with `Adytum:FormatError` and a non-zero exit code.
