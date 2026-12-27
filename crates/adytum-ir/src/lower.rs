@@ -88,6 +88,7 @@ pub fn lower(program: &Program, unit_name: &str) -> Unit {
         persistents: Vec::new(),
         nested: false,
         name_values: Vec::new(),
+        spans: Vec::new(),
     };
     compile_body(&main_stmts, &[], &[], &mut main, &mut functions);
     let mut unit = Unit {
@@ -148,6 +149,7 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             persistents: Vec::new(),
             nested: false,
             name_values: Vec::new(),
+            spans: Vec::new(),
         };
         {
             let mut scope = Scope::default();
@@ -220,6 +222,7 @@ fn compile_function(
         persistents: Vec::new(),
         nested: false,
         name_values: Vec::new(),
+        spans: Vec::new(),
     };
     // Nested function definitions (`function` inside a function body) are
     // compiled into the unit's function table so calls resolve; they do not
@@ -406,6 +409,7 @@ fn compile_body(
             functions,
             &mut loops,
             &mut temps,
+            &mut out.spans,
         );
     }
     out.code.push(Insn::Halt);
@@ -526,7 +530,11 @@ fn lower_stmt(
     functions: &mut Vec<FunctionCode>,
     loops: &mut Vec<LoopCtx>,
     temps: &mut Temps,
+    spans: &mut Vec<(usize, usize)>,
 ) {
+    // Record where this statement starts so the VM can map a failing pc
+    // back to a source byte offset.
+    spans.push((code.len(), stmt.span.start));
     match &stmt.kind {
         StmtKind::Assign { targets, value } => {
             lower_assignment(
@@ -573,7 +581,7 @@ fn lower_stmt(
                 let jump_to_next = code.len();
                 code.push(Insn::JumpIfFalse(usize::MAX));
                 for s in body {
-                    lower_stmt(s, code, scope, functions, loops, temps);
+                    lower_stmt(s, code, scope, functions, loops, temps, spans);
                 }
                 if index + 1 < branches.len() || else_body.is_some() {
                     jumps.push(code.len());
@@ -584,7 +592,7 @@ fn lower_stmt(
             }
             if let Some(body) = else_body {
                 for s in body {
-                    lower_stmt(s, code, scope, functions, loops, temps);
+                    lower_stmt(s, code, scope, functions, loops, temps, spans);
                 }
             }
             let end = code.len();
@@ -605,7 +613,7 @@ fn lower_stmt(
             let mut ctx = LoopCtx::default();
             loops.push(std::mem::take(&mut ctx));
             for s in body {
-                lower_stmt(s, code, scope, functions, loops, temps);
+                lower_stmt(s, code, scope, functions, loops, temps, spans);
             }
             let ctx = loops.pop().unwrap_or_default();
             let next_pc = code.len();
@@ -638,7 +646,7 @@ fn lower_stmt(
             let exit_jump = code.len();
             code.push(Insn::JumpIfFalse(usize::MAX));
             for s in body {
-                lower_stmt(s, code, scope, functions, loops, temps);
+                lower_stmt(s, code, scope, functions, loops, temps, spans);
             }
             code.push(Insn::Jump(target));
             let ctx = loops.pop().unwrap_or_default();
@@ -695,7 +703,7 @@ fn lower_stmt(
                 code.push(Insn::JumpIfFalse(usize::MAX));
                 code.push(Insn::Pop); // matched: pop the switch value
                 for s in body {
-                    lower_stmt(s, code, scope, functions, loops, temps);
+                    lower_stmt(s, code, scope, functions, loops, temps, spans);
                 }
                 jumps.push(code.len());
                 code.push(Insn::Jump(usize::MAX));
@@ -705,7 +713,7 @@ fn lower_stmt(
             if let Some(body) = otherwise {
                 code.push(Insn::Pop);
                 for s in body {
-                    lower_stmt(s, code, scope, functions, loops, temps);
+                    lower_stmt(s, code, scope, functions, loops, temps, spans);
                 }
             } else {
                 code.push(Insn::Pop);
@@ -723,7 +731,7 @@ fn lower_stmt(
             let try_push = code.len();
             code.push(Insn::TryPush(usize::MAX));
             for s in body {
-                lower_stmt(s, code, scope, functions, loops, temps);
+                lower_stmt(s, code, scope, functions, loops, temps, spans);
             }
             let jump_over = code.len();
             code.push(Insn::Jump(usize::MAX));
@@ -734,7 +742,7 @@ fn lower_stmt(
                 None => code.push(Insn::Pop),
             }
             for s in catch_body {
-                lower_stmt(s, code, scope, functions, loops, temps);
+                lower_stmt(s, code, scope, functions, loops, temps, spans);
             }
             let end = code.len();
             code[jump_over] = Insn::Jump(end);
@@ -1275,6 +1283,7 @@ fn lower_expr(
                 persistents: Vec::new(),
                 nested: false,
                 name_values: Vec::new(),
+                spans: Vec::new(),
             };
             let mut anon_scope = Scope::default();
             for param in params {

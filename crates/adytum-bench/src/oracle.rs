@@ -312,7 +312,8 @@ pub fn compare_case(name: &str, source: &str, golden: &serde_json::Value) -> Cas
     });
     let run = match adytum_vm::eval_capture(source, name, "result") {
         Ok(value) => CaseRun::Value(value),
-        Err(AdytumError::Runtime { id, message }) => CaseRun::Error(id, message),
+        Err(AdytumError::Runtime { id, message })
+        | Err(AdytumError::RuntimeAt { id, message, .. }) => CaseRun::Error(id, message),
         Err(other) => CaseRun::Fatal(other.to_string()),
     };
     match (golden_error, run) {
@@ -525,7 +526,8 @@ pub fn record_self_golden(corpus_dir: &Path, suite: &str) -> Result<usize, Adytu
                     dump_value(&v),
                 )
             }
-            Err(AdytumError::Runtime { id, message }) => (
+            Err(AdytumError::Runtime { id, message })
+            | Err(AdytumError::RuntimeAt { id, message, .. }) => (
                 serde_json::json!({"identifier": id, "message": message}),
                 String::new(),
                 Vec::new(),

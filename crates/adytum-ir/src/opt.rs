@@ -14,18 +14,18 @@ use adytum_core::Value;
 
 /// Runs the peephole pass over every function in the unit.
 pub fn fold_unit(unit: &mut Unit) {
-    fold_code(&mut unit.main.code);
-    eliminate_dead_code(&mut unit.main.code);
+    fold_code(&mut unit.main.code, &mut unit.main.spans);
+    eliminate_dead_code(&mut unit.main.code, &mut unit.main.spans);
     for func in &mut unit.functions {
-        fold_code(&mut func.code);
-        eliminate_dead_code(&mut func.code);
+        fold_code(&mut func.code, &mut func.spans);
+        eliminate_dead_code(&mut func.code, &mut func.spans);
     }
 }
 
 /// Removes instructions that can never execute (after `Halt` or an
 /// unconditional `Jump`), stopping at the next branch target so labels stay
 /// reachable, then remaps all branch targets.
-pub fn eliminate_dead_code(code: &mut Vec<Insn>) {
+pub fn eliminate_dead_code(code: &mut Vec<Insn>, spans: &mut [(usize, usize)]) {
     if code.is_empty() {
         return;
     }
@@ -78,6 +78,9 @@ pub fn eliminate_dead_code(code: &mut Vec<Insn>) {
     map[code.len()] = out.len();
     let out_len = out.len();
     let remap = |t: usize| *map.get(t).unwrap_or(&out_len);
+    for span in spans.iter_mut() {
+        span.0 = remap(span.0);
+    }
     for insn in &mut out {
         match insn {
             Insn::Jump(t)
@@ -94,17 +97,17 @@ pub fn eliminate_dead_code(code: &mut Vec<Insn>) {
 }
 
 /// Folds one instruction stream to a fixpoint and remaps branch targets.
-pub fn fold_code(code: &mut Vec<Insn>) {
+pub fn fold_code(code: &mut Vec<Insn>, spans: &mut [(usize, usize)]) {
     loop {
         let before = code.len();
-        fold_pass(code);
+        fold_pass(code, spans);
         if code.len() == before {
             break;
         }
     }
 }
 
-fn fold_pass(code: &mut Vec<Insn>) {
+fn fold_pass(code: &mut Vec<Insn>, spans: &mut [(usize, usize)]) {
     if code.is_empty() {
         return;
     }
@@ -164,6 +167,9 @@ fn fold_pass(code: &mut Vec<Insn>) {
     // Remap targets.
     let out_len = out.len();
     let remap = |target: usize| -> usize { *map.get(target).unwrap_or(&out_len) };
+    for span in spans.iter_mut() {
+        span.0 = remap(span.0);
+    }
     for insn in &mut out {
         match insn {
             Insn::Jump(t)
@@ -181,7 +187,7 @@ fn fold_pass(code: &mut Vec<Insn>) {
 
 /// Folds a single function body (used by tests).
 pub fn fold_function(func: &mut FunctionCode) {
-    fold_code(&mut func.code);
+    fold_code(&mut func.code, &mut func.spans);
 }
 
 #[cfg(test)]
@@ -208,7 +214,7 @@ mod tests {
             Insn::Store("x".into()),
             Insn::Halt,
         ];
-        fold_code(&mut code);
+        fold_code(&mut code, &mut Vec::new());
         assert_eq!(code.len(), 3);
         assert!(matches!(&code[0], Insn::Const(Value::Double(a)) if a.data() == [7.0]));
     }
@@ -223,7 +229,7 @@ mod tests {
             Insn::Store("x".into()),
             Insn::Halt,
         ];
-        fold_code(&mut code);
+        fold_code(&mut code, &mut Vec::new());
         assert!(
             matches!(&code[0], Insn::Const(Value::Double(a)) if a.data() == [f64::NEG_INFINITY])
         );
@@ -240,7 +246,7 @@ mod tests {
             Insn::Pop,
             Insn::Halt,
         ];
-        fold_code(&mut code);
+        fold_code(&mut code, &mut Vec::new());
         assert_eq!(code.len(), 2);
         match code[0] {
             Insn::Jump(t) => assert_eq!(t, 1, "jump should target the Halt after folding"),
@@ -258,7 +264,7 @@ mod tests {
             Insn::Store("y".into()),
             Insn::Halt,
         ];
-        eliminate_dead_code(&mut code);
+        eliminate_dead_code(&mut code, &mut Vec::new());
         assert_eq!(code.len(), 3);
         assert!(matches!(&code[2], Insn::Halt));
     }
@@ -274,7 +280,7 @@ mod tests {
             Insn::Store("x".into()),
             Insn::Halt,
         ];
-        eliminate_dead_code(&mut code);
+        eliminate_dead_code(&mut code, &mut Vec::new());
         // Index 3 was a branch target, so it stays (and is remapped to 1);
         // the unreachable Halt and the dead constant are removed.
         assert_eq!(code.len(), 4);
@@ -287,7 +293,7 @@ mod tests {
     #[test]
     fn does_not_fold_colon_or_comparisons() {
         let mut code = vec![c(1.0), c(5.0), Insn::Bin(BinOp::Colon), Insn::Halt];
-        fold_code(&mut code);
+        fold_code(&mut code, &mut Vec::new());
         assert_eq!(code.len(), 4);
     }
 }

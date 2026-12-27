@@ -314,3 +314,12 @@ a deliberate difference).
   grow the matrix. Sparse slicing reads and sparse `\` still densify
   (documented limitation).
 - Track T cases: `sparse/13-27`.
+
+## Diagnostics (2026-12-27)
+
+- Syntax errors and runtime errors carry a source location. The CLI prints
+  `file.m:<line>:<col>: <message>` (1-based line/column) for scripts and
+  `eval:<line>:<col>: <message>` for `adytum eval`.
+- Runtime locations come from a statement-start span map in each compiled
+  function (remapped by the constant-folding/dead-code pass); errors raised
+  inside a loaded function keep that function's unit name and offset.

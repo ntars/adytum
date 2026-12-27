@@ -201,6 +201,7 @@ impl Session {
             persistents: Vec::new(),
             nested: false,
             name_values: Vec::new(),
+            spans: Vec::new(),
         };
         let unit = Unit {
             name: "repl".into(),
@@ -401,6 +402,8 @@ struct Vm {
     normal_cache: Option<f64>,
     path_dirs: Vec<PathBuf>,
     loaded_files: HashMap<String, FunctionCode>,
+    /// Source file paths of functions loaded from disk (for error locations).
+    loaded_paths: HashMap<String, std::path::PathBuf>,
     loaded_class_files: std::collections::HashSet<String>,
     imported_pkgs: Vec<String>,
     last_error: Option<String>,
@@ -449,6 +452,7 @@ impl Vm {
             normal_cache: None,
             path_dirs: default_path_dirs(),
             loaded_files: HashMap::new(),
+            loaded_paths: HashMap::new(),
             loaded_class_files: std::collections::HashSet::new(),
             imported_pkgs: Vec::new(),
             last_error: None,
@@ -987,6 +991,7 @@ impl Vm {
         let mut func = unit.main;
         func.name = name.to_string();
         self.loaded_files.insert(name.to_string(), func.clone());
+        self.loaded_paths.insert(name.to_string(), path.clone());
         Ok(Some(func))
     }
 
@@ -1294,6 +1299,7 @@ impl Vm {
                 persistents: Vec::new(),
                 nested: false,
                 name_values: Vec::new(),
+                spans: Vec::new(),
             };
             let mut frame = Frame::new(&dummy);
             if let Some(mut values) = self.call_vm_builtin(name, args.clone(), &mut frame, nout)? {
@@ -1557,6 +1563,38 @@ impl Vm {
         result
     }
 
+    /// Attaches the source location of the failing statement to a runtime
+    /// error when the function carries a statement span map.
+    fn locate_runtime_error(
+        &self,
+        error: AdytumError,
+        func: &FunctionCode,
+        pc: usize,
+    ) -> AdytumError {
+        let info = match &error {
+            AdytumError::Runtime { id, message } => Some((id.clone(), message.clone())),
+            _ => None,
+        };
+        if let Some((id, message)) = info {
+            if let Some(&(_, offset)) = func.spans.iter().rev().find(|(p, _)| *p <= pc) {
+                let unit = if func.name.is_empty() {
+                    self.unit.name.clone()
+                } else if let Some(path) = self.loaded_paths.get(&func.name) {
+                    path.display().to_string()
+                } else {
+                    func.name.clone()
+                };
+                return AdytumError::RuntimeAt {
+                    id,
+                    message,
+                    unit,
+                    offset,
+                };
+            }
+        }
+        error
+    }
+
     fn run_frame(
         &mut self,
         func: &FunctionCode,
@@ -1578,6 +1616,7 @@ impl Vm {
                 }
                 self.steps += 1;
             }
+            let cur_pc = pc;
             match self.step(&code[pc], &mut stack, frame, &mut pc) {
                 Ok(true) => break,
                 Ok(false) => {}
@@ -1593,7 +1632,7 @@ impl Vm {
                             continue;
                         }
                     }
-                    return Err(error);
+                    return Err(self.locate_runtime_error(error, func, cur_pc));
                 }
             }
         }

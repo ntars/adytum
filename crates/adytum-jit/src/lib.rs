@@ -391,6 +391,7 @@ mod tests {
             persistents: Vec::new(),
             nested: false,
             name_values: Vec::new(),
+            spans: Vec::new(),
         }
     }
 

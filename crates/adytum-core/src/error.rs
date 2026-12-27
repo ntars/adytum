@@ -51,6 +51,18 @@ pub enum AdytumError {
         /// Human-readable diagnostic.
         message: String,
     },
+    /// Runtime error carrying the source location of the failing statement
+    /// (unit name and byte offset in that unit's source).
+    RuntimeAt {
+        /// Error identifier (for example `Adytum:UndefinedFunction`).
+        id: String,
+        /// Human-readable diagnostic.
+        message: String,
+        /// Unit (script name or function name) where the error occurred.
+        unit: String,
+        /// Byte offset in the unit's source.
+        offset: usize,
+    },
     /// I/O error raised while reading or writing a file.
     Io {
         /// Human-readable diagnostic.
@@ -64,8 +76,19 @@ impl AdytumError {
         match self {
             Self::Unimplemented { .. } => "unimplemented",
             Self::Syntax { .. } => "syntax",
-            Self::Runtime { .. } => "runtime",
+            Self::Runtime { .. } | Self::RuntimeAt { .. } => "runtime",
             Self::Io { .. } => "io",
+        }
+    }
+
+    /// Source location `(unit, byte_offset)` when the error carries one.
+    /// Syntax errors carry an offset without a unit (the caller knows the
+    /// source); runtime errors located by the VM carry both.
+    pub fn location(&self) -> Option<(&str, usize)> {
+        match self {
+            Self::RuntimeAt { unit, offset, .. } => Some((unit, *offset)),
+            Self::Syntax { offset, .. } => Some(("", *offset)),
+            _ => None,
         }
     }
 
@@ -73,7 +96,9 @@ impl AdytumError {
     /// generic `Adytum:Internal` exception.
     pub fn to_exception(&self) -> MException {
         match self {
-            Self::Runtime { id, message } => MException::new(id.clone(), message.clone()),
+            Self::Runtime { id, message } | Self::RuntimeAt { id, message, .. } => {
+                MException::new(id.clone(), message.clone())
+            }
             other => MException::new("Adytum:Internal", other.to_string()),
         }
     }
@@ -91,7 +116,9 @@ impl fmt::Display for AdytumError {
             Self::Syntax { offset, message } => {
                 write!(f, "syntax error at byte {offset}: {message}")
             }
-            Self::Runtime { id, message } => write!(f, "{id}: {message}"),
+            Self::Runtime { id, message } | Self::RuntimeAt { id, message, .. } => {
+                write!(f, "{id}: {message}")
+            }
             Self::Io { message } => write!(f, "I/O error: {message}"),
         }
     }

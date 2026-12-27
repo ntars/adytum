@@ -303,6 +303,9 @@ pub struct FunctionCode {
     pub nested: bool,
     /// Name-value argument declarations from an `arguments` block.
     pub name_values: Vec<NameValueInfo>,
+    /// Statement start map: `(instruction_index, source_byte_offset)`.
+    /// Used by the VM to attach a source location to runtime errors.
+    pub spans: Vec<(usize, usize)>,
 }
 
 /// One name-value argument declaration (`opts.Scale double = 3`).

@@ -222,6 +222,47 @@ fn parse_command(args: &[String], check: bool) -> u8 {
     if result.ast_ok() { 0 } else { 1 }
 }
 
+/// 1-based `(line, column)` for a byte offset in `source`.
+fn line_col(source: &str, offset: usize) -> (usize, usize) {
+    let mut line = 1usize;
+    let mut col = 1usize;
+    for (i, ch) in source.char_indices() {
+        if i >= offset {
+            break;
+        }
+        if ch == '\n' {
+            line += 1;
+            col = 1;
+        } else {
+            col += 1;
+        }
+    }
+    (line, col)
+}
+
+/// Formats an error with a source location when the VM attached one.
+fn format_error(source: &str, name: &str, error: &adytum_core::AdytumError) -> String {
+    if let Some((unit, offset)) = error.location() {
+        if unit.is_empty() || unit == name {
+            let label = if name == "eval" || name.ends_with(".m") {
+                name.to_string()
+            } else {
+                format!("{name}.m")
+            };
+            let (line, col) = line_col(source, offset);
+            return format!("{label}:{line}:{col}: {error}");
+        }
+        // A loaded function file: read its source to convert the offset.
+        if unit.contains('/') || unit.contains('\\') {
+            if let Ok(text) = std::fs::read_to_string(unit) {
+                let (line, col) = line_col(&text, offset);
+                return format!("{unit}:{line}:{col}: {error}");
+            }
+        }
+    }
+    format!("{error}")
+}
+
 /// Runs `eval` / `run` / `repl` through the VM.
 fn run_source_command(source: &str, name: &str) -> u8 {
     match adytum_vm::run(source, name) {
@@ -230,7 +271,7 @@ fn run_source_command(source: &str, name: &str) -> u8 {
             0
         }
         Err(error) => {
-            eprintln!("adytum: {error}");
+            eprintln!("adytum: {}", format_error(source, name, &error));
             1
         }
     }
@@ -721,6 +762,28 @@ mod tests {
         }
         let _ = std::fs::remove_file(&plain);
         let _ = std::fs::remove_file(&shebang);
+    }
+
+    #[test]
+    fn error_location_includes_file_line_col() {
+        let source = "x = 1;\ny = no_such_fn_xyz(3);\n";
+        let err = adytum_vm::run(source, "batch").unwrap_err();
+        let text = format_error(source, "batch", &err);
+        assert!(text.starts_with("batch.m:2:"), "got: {text}");
+        assert!(text.contains("UndefinedFunction"), "got: {text}");
+
+        let bad = "x = 1;\ny = [1 2\n";
+        let err = adytum_vm::run(bad, "bad").unwrap_err();
+        let text = format_error(bad, "bad", &err);
+        assert!(text.starts_with("bad.m:2:"), "got: {text}");
+    }
+
+    #[test]
+    fn line_col_helper_is_one_based() {
+        let s = "ab\ncd\nef";
+        assert_eq!(line_col(s, 0), (1, 1));
+        assert_eq!(line_col(s, 3), (2, 1));
+        assert_eq!(line_col(s, 5), (2, 3));
     }
 
     #[test]
