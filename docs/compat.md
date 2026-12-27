@@ -291,9 +291,11 @@ a deliberate difference).
 
 ## Graphics (2026-12-26)
 
-- `figure`, `gcf`, `clf`, `plot`, `hold`, `grid`, `title`, `xlabel`,
-  `ylabel` maintain an in-process figure/axes state (multiple figures,
-  multi-line plots, up to six line colours).
+- `figure`, `gcf`, `clf`, `plot`, `scatter`, `bar`, `hist`, `subplot`,
+  `hold`, `grid`, `title`, `xlabel`, `ylabel`, `legend`, `axis`, `xlim`,
+  `ylim` maintain an in-process figure/axes state: multiple figures, each
+  with one or more axes (`subplot(m,n,k)`), multi-line/scatter/bar hist
+  series, six line colours, legends and axis-limit overrides.
 - `saveas` / `print` render the current figure to `.svg` (with title and
   axis labels) or `.png` (RGB, axes, grid and data polylines; text labels
   are in the SVG output). Both renderers are self-authored in

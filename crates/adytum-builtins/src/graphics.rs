@@ -1,8 +1,13 @@
 //! Minimal self-authored plotting stack (A-61): figure/axes state and
 //! self-contained SVG/PNG rendering with no third-party graphics crate.
 //!
-//! Supported builtins: `figure`, `gcf`, `clf`, `plot`, `hold`, `grid`,
-//! `title`, `xlabel`, `ylabel`, `saveas`, `print`.
+//! Supported builtins: `figure`, `gcf`, `clf`, `clf`-style reset, `plot`,
+//! `scatter`, `bar`, `hist`, `subplot`, `hold`, `grid`, `title`, `xlabel`,
+//! `ylabel`, `legend`, `axis`, `xlim`, `ylim`, `saveas` / `print`.
+//!
+//! A figure holds one or more axes (for `subplot(m,n,k)`); each axes carries
+//! its own lines, scatter points, bars, labels, grid, legend and optional
+//! axis limits.
 
 use std::io::Write;
 use std::sync::{Mutex, OnceLock};
@@ -25,25 +30,68 @@ struct Line {
 }
 
 #[derive(Clone)]
-struct Figure {
+struct Points {
+    xs: Vec<f64>,
+    ys: Vec<f64>,
+    color: usize,
+}
+
+#[derive(Clone)]
+struct Bars {
+    xs: Vec<f64>,
+    heights: Vec<f64>,
+    color: usize,
+}
+
+#[derive(Clone, Default)]
+struct Axes {
     lines: Vec<Line>,
+    points: Vec<Points>,
+    bars: Vec<Bars>,
     title: String,
     xlabel: String,
     ylabel: String,
     grid: bool,
+    legend: Vec<String>,
+    xlim: Option<(f64, f64)>,
+    ylim: Option<(f64, f64)>,
+}
+
+impl Axes {
+    fn clear_series(&mut self) {
+        self.lines.clear();
+        self.points.clear();
+        self.bars.clear();
+    }
+}
+
+#[derive(Clone)]
+struct Figure {
+    axes: Vec<Axes>,
+    current: usize,
     hold: bool,
+    layout: Option<(usize, usize)>,
 }
 
 impl Figure {
     fn new() -> Self {
         Self {
-            lines: Vec::new(),
-            title: String::new(),
-            xlabel: String::new(),
-            ylabel: String::new(),
-            grid: false,
+            axes: vec![Axes::default()],
+            current: 0,
             hold: false,
+            layout: None,
         }
+    }
+
+    fn cur(&self) -> &Axes {
+        self.axes.get(self.current).unwrap_or(&self.axes[0])
+    }
+
+    fn cur_mut(&mut self) -> &mut Axes {
+        if self.current >= self.axes.len() {
+            self.current = 0;
+        }
+        &mut self.axes[self.current]
     }
 }
 
@@ -74,7 +122,6 @@ fn text_of(v: &Value) -> String {
     }
 }
 
-// Display formatting lives in `display`; call through the crate helper.
 fn adytum_builtins_display(v: &Value) -> String {
     crate::display::format_value(v, crate::display::Format::Short)
 }
@@ -101,7 +148,6 @@ fn first(args: &[Value]) -> Result<&Value, AdytumError> {
         .ok_or_else(|| rt_error("Adytum:InvalidCall", "not enough input arguments"))
 }
 
-/// Builtin `figure` / `gcf`.
 /// Builtin `figure`: creates or selects a figure and returns its id.
 pub fn figure(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
@@ -121,7 +167,7 @@ pub fn figure(args: &[Value]) -> R {
     Ok(Value::scalar(st.current as f64))
 }
 
-/// Builtin `gcf`: returns the id of the current figure.
+/// Builtin `gcf`: returns the current figure id.
 pub fn gcf(_args: &[Value]) -> R {
     let st = state().lock().unwrap();
     let id = if st.figures.is_empty() {
@@ -141,7 +187,13 @@ pub fn clf(_args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
-/// Builtin `plot` (first axes): plot(y) or plot(x, y).
+fn ensure_figure(st: &mut State) {
+    if st.figures.is_empty() {
+        st.figures.push((1, Figure::new()));
+        st.current = 1;
+    }
+}
+
 /// Builtin `plot`: adds a line (or replaces lines when `hold` is off).
 pub fn plot(args: &[Value]) -> R {
     let (xs, ys) = match args.len() {
@@ -169,16 +221,191 @@ pub fn plot(args: &[Value]) -> R {
         ));
     }
     let mut st = state().lock().unwrap();
-    if st.figures.is_empty() {
-        st.figures.push((1, Figure::new()));
-        st.current = 1;
-    }
-    if let Some(f) = current_figure_mut(&mut st) {
-        if !f.hold {
-            f.lines.clear();
+    ensure_figure(&mut st);
+    let hold = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        let axes = fig.cur_mut();
+        if !hold {
+            axes.clear_series();
         }
-        let color = f.lines.len() % PALETTE.len();
-        f.lines.push(Line { xs, ys, color });
+        let color = (axes.lines.len() + axes.points.len() + axes.bars.len()) % PALETTE.len();
+        axes.lines.push(Line { xs, ys, color });
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `scatter`: adds a scatter point series.
+pub fn scatter(args: &[Value]) -> R {
+    let (xs, ys) = match args.len() {
+        0 => {
+            return Err(rt_error(
+                "Adytum:InvalidCall",
+                "scatter: not enough input arguments",
+            ));
+        }
+        1 => {
+            let ys = real_vec(&args[0])?;
+            let xs = (1..=ys.len()).map(|i| i as f64).collect();
+            (xs, ys)
+        }
+        _ => {
+            let xs = real_vec(&args[0])?;
+            let ys = real_vec(&args[1])?;
+            (xs, ys)
+        }
+    };
+    if xs.len() != ys.len() {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "scatter: x and y must have the same number of elements",
+        ));
+    }
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let hold = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        let axes = fig.cur_mut();
+        if !hold {
+            axes.clear_series();
+        }
+        let color = (axes.lines.len() + axes.points.len() + axes.bars.len()) % PALETTE.len();
+        axes.points.push(Points { xs, ys, color });
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `bar`: vertical bar chart (`bar(y)` or `bar(x, y)`).
+pub fn bar(args: &[Value]) -> R {
+    let (xs, ys) = match args.len() {
+        0 => {
+            return Err(rt_error(
+                "Adytum:InvalidCall",
+                "bar: not enough input arguments",
+            ));
+        }
+        1 => {
+            let ys = real_vec(&args[0])?;
+            let xs = (1..=ys.len()).map(|i| i as f64).collect();
+            (xs, ys)
+        }
+        _ => {
+            let xs = real_vec(&args[0])?;
+            let ys = real_vec(&args[1])?;
+            (xs, ys)
+        }
+    };
+    if xs.len() != ys.len() {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "bar: x and y must have the same number of elements",
+        ));
+    }
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let hold = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        let axes = fig.cur_mut();
+        if !hold {
+            axes.clear_series();
+        }
+        let color = (axes.lines.len() + axes.points.len() + axes.bars.len()) % PALETTE.len();
+        axes.bars.push(Bars {
+            xs,
+            heights: ys,
+            color,
+        });
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `hist`: histogram bar chart (`hist(y)` or `hist(y, nbins)`).
+pub fn hist(args: &[Value]) -> R {
+    let data = real_vec(first(args)?)?;
+    let nbins = match args.get(1) {
+        Some(v) => v.as_f64().unwrap_or(10.0).max(1.0) as usize,
+        None => 10,
+    };
+    if data.is_empty() {
+        return Ok(Value::empty_double());
+    }
+    let mut mn = f64::INFINITY;
+    let mut mx = f64::NEG_INFINITY;
+    for &x in &data {
+        if x.is_finite() {
+            mn = mn.min(x);
+            mx = mx.max(x);
+        }
+    }
+    if !mn.is_finite() {
+        return Ok(Value::empty_double());
+    }
+    if mn == mx {
+        mn -= 0.5;
+        mx += 0.5;
+    }
+    let width = (mx - mn) / nbins as f64;
+    let mut counts = vec![0.0f64; nbins];
+    for &x in &data {
+        if !x.is_finite() {
+            continue;
+        }
+        let mut idx = ((x - mn) / width).floor() as isize;
+        if idx < 0 {
+            idx = 0;
+        }
+        if idx >= nbins as isize {
+            idx = nbins as isize - 1;
+        }
+        counts[idx as usize] += 1.0;
+    }
+    let centers: Vec<f64> = (0..nbins).map(|i| mn + (i as f64 + 0.5) * width).collect();
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let hold = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        let axes = fig.cur_mut();
+        if !hold {
+            axes.clear_series();
+        }
+        let color = (axes.lines.len() + axes.points.len() + axes.bars.len()) % PALETTE.len();
+        axes.bars.push(Bars {
+            xs: centers,
+            heights: counts,
+            color,
+        });
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `subplot(m, n, k)`: selects the k-th cell of an m×n grid.
+pub fn subplot(args: &[Value]) -> R {
+    if args.len() < 3 {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            "subplot: expected (m, n, k)",
+        ));
+    }
+    let m = args[0].as_f64().unwrap_or(1.0).max(1.0) as usize;
+    let n = args[1].as_f64().unwrap_or(1.0).max(1.0) as usize;
+    let k = args[2].as_f64().unwrap_or(1.0).max(1.0) as usize;
+    if k > m * n {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "subplot: index must not exceed m*n",
+        ));
+    }
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        if fig.layout != Some((m, n)) {
+            // New grid: reset the axes list to m*n empty cells.
+            fig.axes = vec![Axes::default(); m * n];
+            fig.layout = Some((m, n));
+        }
+        while fig.axes.len() < m * n {
+            fig.axes.push(Axes::default());
+        }
+        fig.current = k - 1;
     }
     Ok(Value::empty_double())
 }
@@ -186,35 +413,30 @@ pub fn plot(args: &[Value]) -> R {
 /// Builtin `hold`: toggles or sets line holding on the current figure.
 pub fn hold(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
-    if st.figures.is_empty() {
-        st.figures.push((1, Figure::new()));
-        st.current = 1;
-    }
+    ensure_figure(&mut st);
     let enable = match args.first().map(text_of).as_deref() {
         Some("on") => Some(true),
         Some("off") => Some(false),
         _ => None,
     };
-    if let Some(f) = current_figure_mut(&mut st) {
-        f.hold = enable.unwrap_or(!f.hold);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        fig.hold = enable.unwrap_or(!fig.hold);
     }
     Ok(Value::empty_double())
 }
 
-/// Builtin `grid`: toggles or sets the grid on the current figure.
+/// Builtin `grid`: toggles or sets the grid on the current axes.
 pub fn grid(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
-    if st.figures.is_empty() {
-        st.figures.push((1, Figure::new()));
-        st.current = 1;
-    }
+    ensure_figure(&mut st);
     let enable = match args.first().map(text_of).as_deref() {
         Some("on") => Some(true),
         Some("off") => Some(false),
         _ => None,
     };
-    if let Some(f) = current_figure_mut(&mut st) {
-        f.grid = enable.unwrap_or(!f.grid);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        let axes = fig.cur_mut();
+        axes.grid = enable.unwrap_or(!axes.grid);
     }
     Ok(Value::empty_double())
 }
@@ -223,8 +445,9 @@ pub fn grid(args: &[Value]) -> R {
 pub fn title(args: &[Value]) -> R {
     let text = first(args).map(text_of).unwrap_or_default();
     let mut st = state().lock().unwrap();
-    if let Some(f) = current_figure_mut(&mut st) {
-        f.title = text;
+    ensure_figure(&mut st);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        fig.cur_mut().title = text;
     }
     Ok(Value::empty_double())
 }
@@ -233,8 +456,9 @@ pub fn title(args: &[Value]) -> R {
 pub fn xlabel(args: &[Value]) -> R {
     let text = first(args).map(text_of).unwrap_or_default();
     let mut st = state().lock().unwrap();
-    if let Some(f) = current_figure_mut(&mut st) {
-        f.xlabel = text;
+    ensure_figure(&mut st);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        fig.cur_mut().xlabel = text;
     }
     Ok(Value::empty_double())
 }
@@ -243,19 +467,120 @@ pub fn xlabel(args: &[Value]) -> R {
 pub fn ylabel(args: &[Value]) -> R {
     let text = first(args).map(text_of).unwrap_or_default();
     let mut st = state().lock().unwrap();
-    if let Some(f) = current_figure_mut(&mut st) {
-        f.ylabel = text;
+    ensure_figure(&mut st);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        fig.cur_mut().ylabel = text;
     }
     Ok(Value::empty_double())
 }
 
-/// Computes bounds and axis mapping for a figure.
-fn bounds(fig: &Figure) -> ([f64; 4], [f64; 4]) {
+/// Builtin `legend`: sets legend labels for the current axes.
+pub fn legend(args: &[Value]) -> R {
+    let mut labels: Vec<String> = Vec::new();
+    for arg in args {
+        if let Value::Cell(c) = arg {
+            for item in c.data() {
+                labels.push(text_of(item));
+            }
+        } else {
+            labels.push(text_of(arg));
+        }
+    }
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        fig.cur_mut().legend = labels;
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `axis`: sets axis limits from a 4-element `[xmin xmax ymin ymax]`.
+pub fn axis(args: &[Value]) -> R {
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    if let Some(arg) = args.first() {
+        if let Value::Char(a) = arg {
+            let s = a.as_string();
+            if s.eq_ignore_ascii_case("auto") {
+                if let Some(fig) = current_figure_mut(&mut st) {
+                    let axes = fig.cur_mut();
+                    axes.xlim = None;
+                    axes.ylim = None;
+                }
+                return Ok(Value::empty_double());
+            }
+        }
+        let lim = real_vec(arg)?;
+        if lim.len() >= 4 {
+            if let Some(fig) = current_figure_mut(&mut st) {
+                let axes = fig.cur_mut();
+                axes.xlim = Some((lim[0], lim[1]));
+                axes.ylim = Some((lim[2], lim[3]));
+            }
+        } else if lim.len() == 2 {
+            if let Some(fig) = current_figure_mut(&mut st) {
+                let axes = fig.cur_mut();
+                axes.xlim = Some((lim[0], lim[1]));
+            }
+        }
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `xlim([xmin xmax])`.
+pub fn xlim(args: &[Value]) -> R {
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    if let Some(arg) = args.first() {
+        let lim = real_vec(arg)?;
+        if lim.len() >= 2 {
+            if let Some(fig) = current_figure_mut(&mut st) {
+                fig.cur_mut().xlim = Some((lim[0], lim[1]));
+            }
+        }
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `ylim([ymin ymax])`.
+pub fn ylim(args: &[Value]) -> R {
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    if let Some(arg) = args.first() {
+        let lim = real_vec(arg)?;
+        if lim.len() >= 2 {
+            if let Some(fig) = current_figure_mut(&mut st) {
+                fig.cur_mut().ylim = Some((lim[0], lim[1]));
+            }
+        }
+    }
+    Ok(Value::empty_double())
+}
+
+/// Bar width derived from the spacing of consecutive x positions.
+fn bar_width(xs: &[f64]) -> f64 {
+    let mut lo = f64::INFINITY;
+    let mut hi = f64::NEG_INFINITY;
+    for &x in xs {
+        if x.is_finite() {
+            lo = lo.min(x);
+            hi = hi.max(x);
+        }
+    }
+    if !lo.is_finite() || xs.len() < 2 {
+        return 0.8;
+    }
+    let step = (hi - lo) / (xs.len() - 1) as f64;
+    if step > 0.0 { step * 0.8 } else { 0.8 }
+}
+
+/// Computes data limits for one axes (including bar extents and overrides).
+fn bounds(axes: &Axes) -> [f64; 4] {
     let mut xmin = f64::INFINITY;
     let mut xmax = f64::NEG_INFINITY;
     let mut ymin = f64::INFINITY;
     let mut ymax = f64::NEG_INFINITY;
-    for line in &fig.lines {
+    for line in &axes.lines {
         for &x in &line.xs {
             if x.is_finite() {
                 xmin = xmin.min(x);
@@ -266,6 +591,33 @@ fn bounds(fig: &Figure) -> ([f64; 4], [f64; 4]) {
             if y.is_finite() {
                 ymin = ymin.min(y);
                 ymax = ymax.max(y);
+            }
+        }
+    }
+    for p in &axes.points {
+        for &x in &p.xs {
+            if x.is_finite() {
+                xmin = xmin.min(x);
+                xmax = xmax.max(x);
+            }
+        }
+        for &y in &p.ys {
+            if y.is_finite() {
+                ymin = ymin.min(y);
+                ymax = ymax.max(y);
+            }
+        }
+    }
+    for b in &axes.bars {
+        let w = bar_width(&b.xs);
+        for (&x, &h) in b.xs.iter().zip(b.heights.iter()) {
+            if x.is_finite() {
+                xmin = xmin.min(x - w / 2.0);
+                xmax = xmax.max(x + w / 2.0);
+            }
+            if h.is_finite() {
+                ymin = ymin.min(h.min(0.0));
+                ymax = ymax.max(h.max(0.0));
             }
         }
     }
@@ -287,9 +639,20 @@ fn bounds(fig: &Figure) -> ([f64; 4], [f64; 4]) {
     }
     let px = (xmax - xmin) * 0.05;
     let py = (ymax - ymin) * 0.05;
-    let data = [xmin - px, xmax + px, ymin - py, ymax + py];
-    let box_px = [70.0, (WIDTH - 30) as f64, 40.0, (HEIGHT - 50) as f64];
-    (data, box_px)
+    let mut data = [xmin - px, xmax + px, ymin - py, ymax + py];
+    if let Some((a, b)) = axes.xlim {
+        if a.is_finite() && b.is_finite() && a != b {
+            data[0] = a;
+            data[1] = b;
+        }
+    }
+    if let Some((a, b)) = axes.ylim {
+        if a.is_finite() && b.is_finite() && a != b {
+            data[2] = a;
+            data[3] = b;
+        }
+    }
+    data
 }
 
 fn map_point(x: f64, y: f64, data: &[f64; 4], box_px: &[f64; 4]) -> (i32, i32) {
@@ -305,64 +668,141 @@ fn escape_text(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
+fn axes_box(fig: &Figure, index: usize) -> [f64; 4] {
+    match fig.layout {
+        Some((m, n)) if m * n > 1 => {
+            let total_w = (WIDTH - 40) as f64;
+            let total_h = (HEIGHT - 30) as f64;
+            let cw = total_w / n as f64;
+            let ch = total_h / m as f64;
+            let row = index / n;
+            let col = index % n;
+            let pad = 28.0;
+            let x0 = 20.0 + col as f64 * cw + pad;
+            let x1 = 20.0 + (col + 1) as f64 * cw - pad;
+            let y0 = 15.0 + row as f64 * ch + pad;
+            let y1 = 15.0 + (row + 1) as f64 * ch - pad;
+            [x0, x1, y0, y1]
+        }
+        _ => [70.0, (WIDTH - 30) as f64, 40.0, (HEIGHT - 50) as f64],
+    }
+}
+
 /// Renders a figure as a standalone SVG document.
 fn render_svg(fig: &Figure) -> String {
-    let (data, box_px) = bounds(fig);
     let mut out = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
          <svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"480\" viewBox=\"0 0 640 480\">\n",
     );
     out.push_str("<rect width=\"640\" height=\"480\" fill=\"#ffffff\"/>\n");
-    let (x0, x1, y0, y1) = (box_px[0], box_px[1], box_px[2], box_px[3]);
-    out.push_str(&format!(
-        "<rect x=\"{x0}\" y=\"{y0}\" width=\"{}\" height=\"{}\" fill=\"none\" stroke=\"#222222\"/>\n",
-        x1 - x0,
-        y1 - y0
-    ));
-    if fig.grid {
-        for k in 1..5 {
-            let x = x0 + (x1 - x0) * k as f64 / 5.0;
-            let y = y0 + (y1 - y0) * k as f64 / 5.0;
-            out.push_str(&format!(
-                "<line x1=\"{x}\" y1=\"{y0}\" x2=\"{x}\" y2=\"{y1}\" stroke=\"#dddddd\"/>\n",
-            ));
-            out.push_str(&format!(
-                "<line x1=\"{x0}\" y1=\"{y}\" x2=\"{x1}\" y2=\"{y}\" stroke=\"#dddddd\"/>\n",
-            ));
-        }
-    }
-    for line in &fig.lines {
-        let points: Vec<String> = line
-            .xs
-            .iter()
-            .zip(line.ys.iter())
-            .filter(|(x, y)| x.is_finite() && y.is_finite())
-            .map(|(x, y)| {
-                let (sx, sy) = map_point(*x, *y, &data, &box_px);
-                format!("{sx},{sy}")
-            })
-            .collect();
-        if points.is_empty() {
-            continue;
-        }
+    let naxes = fig.axes.len().max(1);
+    for idx in 0..naxes {
+        let axes = &fig.axes[idx];
+        let data = bounds(axes);
+        let box_px = axes_box(fig, idx);
+        let (x0, x1, y0, y1) = (box_px[0], box_px[1], box_px[2], box_px[3]);
         out.push_str(&format!(
-            "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"2\" points=\"{}\"/>\n",
-            PALETTE[line.color % PALETTE.len()],
-            points.join(" ")
+            "<rect x=\"{x0}\" y=\"{y0}\" width=\"{}\" height=\"{}\" fill=\"none\" stroke=\"#222222\"/>\n",
+            x1 - x0,
+            y1 - y0
         ));
+        if axes.grid {
+            for k in 1..5 {
+                let x = x0 + (x1 - x0) * k as f64 / 5.0;
+                let y = y0 + (y1 - y0) * k as f64 / 5.0;
+                out.push_str(&format!(
+                    "<line x1=\"{x}\" y1=\"{y0}\" x2=\"{x}\" y2=\"{y1}\" stroke=\"#dddddd\"/>\n",
+                ));
+                out.push_str(&format!(
+                    "<line x1=\"{x0}\" y1=\"{y}\" x2=\"{x1}\" y2=\"{y}\" stroke=\"#dddddd\"/>\n",
+                ));
+            }
+        }
+        // Lines.
+        for line in &axes.lines {
+            let points: Vec<String> = line
+                .xs
+                .iter()
+                .zip(line.ys.iter())
+                .filter(|(x, y)| x.is_finite() && y.is_finite())
+                .map(|(x, y)| {
+                    let (sx, sy) = map_point(*x, *y, &data, &box_px);
+                    format!("{sx},{sy}")
+                })
+                .collect();
+            if points.is_empty() {
+                continue;
+            }
+            out.push_str(&format!(
+                "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"2\" points=\"{}\"/>\n",
+                PALETTE[line.color % PALETTE.len()],
+                points.join(" ")
+            ));
+        }
+        // Scatter points.
+        for p in &axes.points {
+            let color = PALETTE[p.color % PALETTE.len()];
+            for (&x, &y) in p.xs.iter().zip(p.ys.iter()) {
+                if !x.is_finite() || !y.is_finite() {
+                    continue;
+                }
+                let (sx, sy) = map_point(x, y, &data, &box_px);
+                out.push_str(&format!(
+                    "<circle cx=\"{sx}\" cy=\"{sy}\" r=\"3\" fill=\"{color}\"/>\n"
+                ));
+            }
+        }
+        // Bars.
+        for b in &axes.bars {
+            let color = PALETTE[b.color % PALETTE.len()];
+            let w = bar_width(&b.xs);
+            for (&x, &h) in b.xs.iter().zip(b.heights.iter()) {
+                if !x.is_finite() || !h.is_finite() {
+                    continue;
+                }
+                let (px0, _) = map_point(x - w / 2.0, 0.0, &data, &box_px);
+                let (px1, _) = map_point(x + w / 2.0, 0.0, &data, &box_px);
+                let (_, py0) = map_point(x, 0.0, &data, &box_px);
+                let (_, py1) = map_point(x, h, &data, &box_px);
+                out.push_str(&format!(
+                    "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{color}\"/>\n",
+                    px0.min(px1),
+                    py0.min(py1),
+                    (px1 - px0).abs(),
+                    (py1 - py0).abs()
+                ));
+            }
+        }
+        // Title and labels (placed relative to this cell).
+        let cx = (x0 + x1) / 2.0;
+        out.push_str(&format!(
+            "<text x=\"{cx}\" y=\"{}\" text-anchor=\"middle\" font-size=\"16\">{}</text>\n",
+            (y0 - 6.0).max(12.0),
+            escape_text(&axes.title)
+        ));
+        out.push_str(&format!(
+            "<text x=\"{cx}\" y=\"{}\" text-anchor=\"middle\" font-size=\"13\">{}</text>\n",
+            (y1 + 16.0).min((HEIGHT - 2) as f64),
+            escape_text(&axes.xlabel)
+        ));
+        out.push_str(&format!(
+            "<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"13\" transform=\"rotate(-90 {} {})\">{}</text>\n",
+            (x0 - 32.0).max(10.0),
+            (y0 + y1) / 2.0,
+            (x0 - 32.0).max(10.0),
+            (y0 + y1) / 2.0,
+            escape_text(&axes.ylabel)
+        ));
+        // Legend: one entry per line at the top-left inside the axes.
+        for (i, label) in axes.legend.iter().enumerate() {
+            out.push_str(&format!(
+                "<text x=\"{}\" y=\"{}\" font-size=\"12\" fill=\"#333333\">{}</text>\n",
+                x0 + 6.0,
+                y0 + 16.0 + 14.0 * i as f64,
+                escape_text(label)
+            ));
+        }
     }
-    out.push_str(&format!(
-        "<text x=\"320\" y=\"24\" text-anchor=\"middle\" font-size=\"16\">{}</text>\n",
-        escape_text(&fig.title)
-    ));
-    out.push_str(&format!(
-        "<text x=\"320\" y=\"470\" text-anchor=\"middle\" font-size=\"14\">{}</text>\n",
-        escape_text(&fig.xlabel)
-    ));
-    out.push_str(&format!(
-        "<text x=\"18\" y=\"260\" text-anchor=\"middle\" font-size=\"14\" transform=\"rotate(-90 18 260)\">{}</text>\n",
-        escape_text(&fig.ylabel)
-    ));
     out.push_str("</svg>\n");
     out
 }
@@ -432,6 +872,16 @@ fn put_pixel(rgb: &mut [u8], x: i32, y: i32, c: (u8, u8, u8)) {
     }
 }
 
+fn fill_rect(rgb: &mut [u8], x0: i32, y0: i32, x1: i32, y1: i32, c: (u8, u8, u8)) {
+    let (xa, xb) = (x0.min(x1), x0.max(x1));
+    let (ya, yb) = (y0.min(y1), y0.max(y1));
+    for y in ya..=yb {
+        for x in xa..=xb {
+            put_pixel(rgb, x, y, c);
+        }
+    }
+}
+
 fn draw_line(rgb: &mut [u8], mut x0: i32, mut y0: i32, x1: i32, y1: i32, c: (u8, u8, u8)) {
     let dx = (x1 - x0).abs();
     let dy = -(y1 - y0).abs();
@@ -455,44 +905,72 @@ fn draw_line(rgb: &mut [u8], mut x0: i32, mut y0: i32, x1: i32, y1: i32, c: (u8,
     }
 }
 
-/// Renders a figure as a pixel RGB PNG (axes, grid and data polylines).
-/// Text labels are available in the SVG rendering.
+/// Renders a figure as a pixel RGB PNG (axes, grid, lines, points, bars).
 fn render_png(fig: &Figure) -> Vec<u8> {
     let mut rgb = vec![255u8; WIDTH * HEIGHT * 3];
-    let (data, box_px) = bounds(fig);
     let dark = (34, 34, 34);
     let light = (221, 221, 221);
-    let (x0, x1, y0, y1) = (
-        box_px[0] as i32,
-        box_px[1] as i32,
-        box_px[2] as i32,
-        box_px[3] as i32,
-    );
-    if fig.grid {
-        for k in 1..5 {
-            let x = (box_px[0] + (box_px[1] - box_px[0]) * k as f64 / 5.0).round() as i32;
-            let y = (box_px[2] + (box_px[3] - box_px[2]) * k as f64 / 5.0).round() as i32;
-            draw_line(&mut rgb, x, y0, x, y1, light);
-            draw_line(&mut rgb, x0, y, x1, y, light);
+    let naxes = fig.axes.len().max(1);
+    for idx in 0..naxes {
+        let axes = &fig.axes[idx];
+        let data = bounds(axes);
+        let box_px = axes_box(fig, idx);
+        let (x0, x1, y0, y1) = (
+            box_px[0] as i32,
+            box_px[1] as i32,
+            box_px[2] as i32,
+            box_px[3] as i32,
+        );
+        if axes.grid {
+            for k in 1..5 {
+                let x = (box_px[0] + (box_px[1] - box_px[0]) * k as f64 / 5.0).round() as i32;
+                let y = (box_px[2] + (box_px[3] - box_px[2]) * k as f64 / 5.0).round() as i32;
+                draw_line(&mut rgb, x, y0, x, y1, light);
+                draw_line(&mut rgb, x0, y, x1, y, light);
+            }
         }
-    }
-    draw_line(&mut rgb, x0, y0, x1, y0, dark);
-    draw_line(&mut rgb, x0, y0, x0, y1, dark);
-    draw_line(&mut rgb, x0, y1, x1, y1, dark);
-    draw_line(&mut rgb, x1, y0, x1, y1, dark);
-    for line in &fig.lines {
-        let color = hex_color(PALETTE[line.color % PALETTE.len()]);
-        let mut prev: Option<(i32, i32)> = None;
-        for (&x, &y) in line.xs.iter().zip(line.ys.iter()) {
-            if !x.is_finite() || !y.is_finite() {
-                prev = None;
-                continue;
+        draw_line(&mut rgb, x0, y0, x1, y0, dark);
+        draw_line(&mut rgb, x0, y0, x0, y1, dark);
+        draw_line(&mut rgb, x0, y1, x1, y1, dark);
+        draw_line(&mut rgb, x1, y0, x1, y1, dark);
+        for line in &axes.lines {
+            let color = hex_color(PALETTE[line.color % PALETTE.len()]);
+            let mut prev: Option<(i32, i32)> = None;
+            for (&x, &y) in line.xs.iter().zip(line.ys.iter()) {
+                if !x.is_finite() || !y.is_finite() {
+                    prev = None;
+                    continue;
+                }
+                let p = map_point(x, y, &data, &box_px);
+                if let Some(q) = prev {
+                    draw_line(&mut rgb, q.0, q.1, p.0, p.1, color);
+                }
+                prev = Some(p);
             }
-            let p = map_point(x, y, &data, &box_px);
-            if let Some(q) = prev {
-                draw_line(&mut rgb, q.0, q.1, p.0, p.1, color);
+        }
+        for p in &axes.points {
+            let color = hex_color(PALETTE[p.color % PALETTE.len()]);
+            for (&x, &y) in p.xs.iter().zip(p.ys.iter()) {
+                if !x.is_finite() || !y.is_finite() {
+                    continue;
+                }
+                let (sx, sy) = map_point(x, y, &data, &box_px);
+                fill_rect(&mut rgb, sx - 2, sy - 2, sx + 2, sy + 2, color);
             }
-            prev = Some(p);
+        }
+        for b in &axes.bars {
+            let color = hex_color(PALETTE[b.color % PALETTE.len()]);
+            let w = bar_width(&b.xs);
+            for (&x, &h) in b.xs.iter().zip(b.heights.iter()) {
+                if !x.is_finite() || !h.is_finite() {
+                    continue;
+                }
+                let (px0, _) = map_point(x - w / 2.0, 0.0, &data, &box_px);
+                let (px1, _) = map_point(x + w / 2.0, 0.0, &data, &box_px);
+                let (_, py0) = map_point(x, 0.0, &data, &box_px);
+                let (_, py1) = map_point(x, h, &data, &box_px);
+                fill_rect(&mut rgb, px0, py0, px1, py1, color);
+            }
         }
     }
     png_encode(WIDTH, HEIGHT, &rgb)
@@ -518,7 +996,6 @@ fn format_of(path: &str) -> Result<Format, AdytumError> {
     }
 }
 
-/// Builtin `saveas` / `print`: save the current figure to a `.png` or `.svg`.
 /// Builtin `saveas` / `print`: saves the figure to `.svg` or `.png`.
 pub fn saveas(args: &[Value]) -> R {
     let path_arg = args.iter().rev().find_map(|v| match v {
@@ -557,19 +1034,36 @@ pub fn saveas(args: &[Value]) -> R {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use adytum_core::CharArray;
+    use adytum_core::{CharArray, Dims};
+    use std::sync::Mutex as TestMutex;
+
+    static TEST_LOCK: TestMutex<()> = TestMutex::new(());
+
+    fn reset_state() {
+        let mut st = state().lock().unwrap();
+        st.figures.clear();
+        st.current = 0;
+    }
+
+    fn c(s: &str) -> Value {
+        Value::Char(CharArray::row(s))
+    }
 
     fn sample_figure() -> Figure {
         let mut f = Figure::new();
-        f.title = "Demo".into();
-        f.xlabel = "x".into();
-        f.ylabel = "y".into();
-        f.grid = true;
-        f.lines.push(Line {
-            xs: vec![0.0, 1.0, 2.0],
-            ys: vec![0.0, 1.0, 0.0],
-            color: 0,
-        });
+        {
+            let ax = f.cur_mut();
+            ax.title = "Demo".into();
+            ax.xlabel = "x".into();
+            ax.ylabel = "y".into();
+            ax.grid = true;
+            ax.legend = vec!["line".into()];
+            ax.lines.push(Line {
+                xs: vec![0.0, 1.0, 2.0],
+                ys: vec![0.0, 1.0, 0.0],
+                color: 0,
+            });
+        }
         f
     }
 
@@ -579,7 +1073,8 @@ mod tests {
         assert!(svg.contains("<svg"));
         assert!(svg.contains("Demo"));
         assert!(svg.contains("<polyline"));
-        assert!(svg.contains("points="));
+        assert!(svg.contains("<text"));
+        assert!(svg.contains("line"));
     }
 
     #[test]
@@ -594,16 +1089,93 @@ mod tests {
 
     #[test]
     fn figure_plot_hold_and_saveas() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
         let _ = figure(&[]);
         assert_eq!(gcf(&[]).unwrap(), Value::scalar(1.0));
         assert!(plot(&[Value::scalar(1.0), Value::scalar(2.0)]).is_ok());
         assert!(plot(&[Value::scalar(3.0), Value::scalar(4.0)]).is_ok());
-        let _ = hold(&[Value::Char(CharArray::row("on"))]);
-        assert!(title(&[Value::Char(CharArray::row("T"))]).is_ok());
+        let _ = hold(&[c("on")]);
+        assert!(title(&[c("T")]).is_ok());
         let path = std::env::temp_dir().join("adytum_graphics_smoke.svg");
-        assert!(saveas(&[Value::Char(CharArray::row(&path.display().to_string()))]).is_ok());
+        assert!(saveas(&[c(&path.display().to_string())]).is_ok());
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.contains("<polyline"));
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn scatter_bar_hist_and_subplot_render() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[Value::scalar(1.0)]);
+        let _ = clf(&[]);
+        assert!(
+            scatter(
+                &[Value::Double(adytum_core::NumericArray::from_column_major(
+                    Dims::matrix(1, 3),
+                    vec![1.0, 2.0, 3.0]
+                ))]
+            )
+            .is_ok()
+        );
+        let svg = render_svg(&state().lock().unwrap().figures[0].1);
+        assert!(svg.contains("<circle"));
+
+        let _ = clf(&[]);
+        assert!(
+            bar(
+                &[Value::Double(adytum_core::NumericArray::from_column_major(
+                    Dims::matrix(1, 3),
+                    vec![1.0, 3.0, 2.0]
+                ))]
+            )
+            .is_ok()
+        );
+        let svg = render_svg(&state().lock().unwrap().figures[0].1);
+        assert!(svg.contains("<rect"));
+        assert!(svg.contains("#1f77b4"));
+
+        let _ = clf(&[]);
+        assert!(
+            hist(&[
+                Value::Double(adytum_core::NumericArray::from_column_major(
+                    Dims::matrix(1, 6),
+                    vec![1.0, 2.0, 2.0, 3.0, 3.0, 3.0]
+                )),
+                Value::scalar(3.0)
+            ])
+            .is_ok()
+        );
+        let svg = render_svg(&state().lock().unwrap().figures[0].1);
+        assert!(svg.contains("<rect"));
+
+        let _ = figure(&[Value::scalar(2.0)]);
+        assert!(subplot(&[Value::scalar(1.0), Value::scalar(2.0), Value::scalar(2.0)]).is_ok());
+        assert!(plot(&[Value::scalar(1.0), Value::scalar(2.0)]).is_ok());
+        let fig = state().lock().unwrap().figures.last().unwrap().1.clone();
+        assert_eq!(fig.axes.len(), 2);
+        assert!(!fig.axes[1].lines.is_empty());
+    }
+
+    #[test]
+    fn legend_and_axis_overrides() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[Value::scalar(3.0)]);
+        let _ = clf(&[]);
+        let _ = title(&[c("T")]);
+        let _ = legend(&[c("a"), c("b")]);
+        let _ = axis(
+            &[Value::Double(adytum_core::NumericArray::from_column_major(
+                Dims::matrix(1, 4),
+                vec![0.0, 10.0, 0.0, 5.0],
+            ))],
+        );
+        let fig = state().lock().unwrap().figures.last().unwrap().1.clone();
+        let ax = fig.cur();
+        assert_eq!(ax.legend, vec!["a".to_string(), "b".to_string()]);
+        assert_eq!(ax.xlim, Some((0.0, 10.0)));
+        assert_eq!(ax.ylim, Some((0.0, 5.0)));
     }
 }

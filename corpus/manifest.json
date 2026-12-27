@@ -4223,6 +4223,51 @@
       "sha256": "6bf5efd69d7afcc20ef818692ba923033f9776e8e2c9b5516c58c75c4ce148a8",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/36_graphics_scatter_svg.m",
+      "suite": "io",
+      "topic": "graphics_scatter_svg",
+      "expect": "ok",
+      "sha256": "81d0600925c952173884d1acccda38da3b037aa01c9bfcf01e420cd654e1500a",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/37_graphics_bar_svg.m",
+      "suite": "io",
+      "topic": "graphics_bar_svg",
+      "expect": "ok",
+      "sha256": "f5eb22b33e6a30812a0797b3a0385f77a4471be842646fe74f13b04e151e38ad",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/38_graphics_hist_png.m",
+      "suite": "io",
+      "topic": "graphics_hist_png",
+      "expect": "ok",
+      "sha256": "9ff155dc88c10acbf613a0f8f3f473ce3e716fdae51a87da58020c6f069ad4fe",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/39_graphics_subplot_svg.m",
+      "suite": "io",
+      "topic": "graphics_subplot_svg",
+      "expect": "ok",
+      "sha256": "51223ded54c400222736f7050bcd6af7d52536ab050e50a61c2b7d482c1d7359",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/40_graphics_legend_axis.m",
+      "suite": "io",
+      "topic": "graphics_legend_axis",
+      "expect": "ok",
+      "sha256": "3c9f0aecfea54e44a6340da11c3e7625b7178ecb0ee21e26d581ef89a25b194e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
