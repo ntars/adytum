@@ -29,6 +29,8 @@ All links point to GitHub Actions runs for `ntars/adytum`:
 
 | Run | Commit | Result |
 |---|---|---|
+| [CI 52150405100](https://github.com/ntars/adytum/actions/runs/52150405100) | `32ebc93` | **success** — all 15 jobs (ubuntu/macos/windows test + release build, wasm32, clippy, fmt, deny, C ABI, Track T, provenance, bench) |
+| [Release 52150012788](https://github.com/ntars/adytum/actions/runs/52150012788) | `6a1a84f` (tag `1.1.0`) | **success** — Linux/macOS/Windows builds + wasm + publish |
 | [CI 51907281417](https://github.com/ntars/adytum/actions/runs/51907281417) | `504f8ee` | **success** — ubuntu / macos / windows test + release build, wasm32, clippy, fmt, deny, C ABI, Track T, provenance, bench |
 | [CI 51905506044](https://github.com/ntars/adytum/actions/runs/51905506044) | `c9914fa` | **success** |
 | [CI 51902568810](https://github.com/ntars/adytum/actions/runs/51902568810) | `9f5d946` | **success** |

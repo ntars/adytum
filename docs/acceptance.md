@@ -14,6 +14,11 @@ Run against a fresh `git clone --branch 1.1.0` of the repository
 | Claim gate | `bash scripts/verify_claims.sh` | consistent (1.1.0, 15 crates, 464 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed |
 
+CI and release: `CI 52150405100` (commit `32ebc93`) status **success** (all 15
+jobs); Release workflow `52150012788` (tag `1.1.0` = `6a1a84f`) **success**,
+publishing `adytum-{Linux-X64,macOS-ARM64,Windows-X64}.tar.gz` and
+`SHA256SUMS` on https://github.com/ntars/adytum/releases/tag/1.1.0.
+
 U5 baseline measurements from the clean clone (limit = 2.0x baseline):
 `scalar_loop_1e7` 6.583 ms / 15.0, `matmul_1000x1000` 27.831 ms / 51.1,
 `fft_1024` 89.605 ms / 129.7, `csv_read_10mb` 20.751 ms / 38.1,
