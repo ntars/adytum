@@ -4268,6 +4268,42 @@
       "sha256": "3c9f0aecfea54e44a6340da11c3e7625b7178ecb0ee21e26d581ef89a25b194e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/100_datetime_compare.m",
+      "suite": "builtins",
+      "topic": "datetime_compare",
+      "expect": "ok",
+      "sha256": "f3cfa4ee455485a38bfca5bff10affae545ad935fdff7b52b6998485f7c1a3e0",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/101_datetime_subtract.m",
+      "suite": "builtins",
+      "topic": "datetime_subtract",
+      "expect": "ok",
+      "sha256": "e6ac963cb034642078f4030f7d21b48ed5c206ad4766a821fbd1f357c088d4c6",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/102_gpu_fallback.m",
+      "suite": "builtins",
+      "topic": "gpu_fallback",
+      "expect": "ok",
+      "sha256": "43c2686d62cedeb537eb951f91980a1455fba1ceac55638cc1a32502136601d6",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/103_gpu_array_identity.m",
+      "suite": "builtins",
+      "topic": "gpu_array_identity",
+      "expect": "ok",
+      "sha256": "bae0c1a74000804bb0f44b89de45ab926d589cc0ed6b40630aeb3b536bc7d838",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

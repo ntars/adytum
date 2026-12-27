@@ -2960,6 +2960,33 @@ pub fn perms(args: &[Value]) -> R {
     )))
 }
 
+// ---------------------------------------------------------------------------
+// GPU fallback surface (A-73): no GPU backend; documented CPU fallback.
+// ---------------------------------------------------------------------------
+
+/// Builtin `gpuArray`: returns the input unchanged (CPU fallback; no GPU
+/// device backend is present).
+pub fn gpu_array(args: &[Value]) -> R {
+    Ok(first(args)?.clone())
+}
+
+/// Builtin `gather`: returns the input unchanged (CPU fallback).
+pub fn gather(args: &[Value]) -> R {
+    Ok(first(args)?.clone())
+}
+
+/// Builtin `isgpuarray`: always false (CPU fallback values are plain arrays).
+pub fn isgpuarray(args: &[Value]) -> R {
+    let _ = first(args)?;
+    Ok(Value::logical_scalar(false))
+}
+
+/// Builtin `gpuDeviceCount`: zero (no GPU device backend).
+pub fn gpu_device_count(args: &[Value]) -> R {
+    let _ = args;
+    Ok(Value::scalar(0.0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

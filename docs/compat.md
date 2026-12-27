@@ -325,3 +325,17 @@ a deliberate difference).
 - Runtime locations come from a statement-start span map in each compiled
   function (remapped by the constant-folding/dead-code pass); errors raised
   inside a loaded function keep that function's unit name and offset.
+
+## GPU fallback (A-73, 2026-12-27)
+
+There is no GPU backend. `gpuArray(x)`, `gather(x)`, `isgpuarray(x)` and
+`gpuDeviceCount()` are CPU-fallback forms: `gpuDeviceCount()` returns 0,
+`isgpuarray(x)` is false, `gpuArray`/`gather` return the input unchanged
+(`class(gpuArray(1))` is `double`, not `gpuArray` — a deliberate difference).
+Track T cases: `builtins/102-103`.
+
+## `datetime` comparison and subtraction (2026-12-27)
+
+`datetime` structs (fields Year/Month/Day/Hour/Minute/Second) compare with
+`< <= > >= == ~=` by serial date value; `d2 - d1` yields a duration struct
+`Seconds`. Track T cases: `builtins/100-101`.

@@ -5042,9 +5042,74 @@ fn sparse_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Result<Value, Ady
     }
 }
 
+/// Serial day number for a `datetime` struct (fields Year/Month/Day[/Hour/
+/// Minute/Second] as produced by the stdlib `datetime`), or `None` when `s`
+/// is not a scalar datetime-like struct.
+fn datetime_serial(s: &StructArray) -> Option<f64> {
+    if s.numel() != 1 {
+        return None;
+    }
+    let get = |name: &str| -> Option<f64> {
+        let slot = s.slot_of(name)?;
+        s.data()[slot].as_f64()
+    };
+    let year = get("Year")?;
+    let month = get("Month")?;
+    let day = get("Day")?;
+    let hour = get("Hour").unwrap_or(0.0);
+    let minute = get("Minute").unwrap_or(0.0);
+    let second = get("Second").unwrap_or(0.0);
+    // Only treat it as a datetime if it also has the time fields (guards
+    // arbitrary structs that happen to have a Year field).
+    if s.slot_of("Hour").is_none() || s.slot_of("Minute").is_none() || s.slot_of("Second").is_none()
+    {
+        return None;
+    }
+    let (mut y, mut m) = (year, month);
+    if m <= 2.0 {
+        y -= 1.0;
+        m += 12.0;
+    }
+    let a = (y / 100.0).floor();
+    let b = 2.0 - a + (a / 4.0).floor();
+    let jd = (365.25 * (y + 4716.0)).floor() + (30.6001 * (m + 1.0)).floor() + day + b - 1524.5;
+    Some(jd - 1721058.5 + (hour + minute / 60.0 + second / 3600.0) / 24.0)
+}
+
+/// Datetime comparison and subtraction operators; `None` falls through.
+fn datetime_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
+    let (Value::Struct(sa), Value::Struct(sb)) = (a, b) else {
+        return None;
+    };
+    let ta = datetime_serial(sa)?;
+    let tb = datetime_serial(sb)?;
+    let ord = ta.partial_cmp(&tb).unwrap_or(std::cmp::Ordering::Equal);
+    match op {
+        BinOp::Lt => Some(Value::logical_scalar(ord.is_lt())),
+        BinOp::Le => Some(Value::logical_scalar(ord.is_le())),
+        BinOp::Gt => Some(Value::logical_scalar(ord.is_gt())),
+        BinOp::Ge => Some(Value::logical_scalar(ord.is_ge())),
+        BinOp::Eq => Some(Value::logical_scalar(ord.is_eq())),
+        BinOp::Ne => Some(Value::logical_scalar(ord.is_ne())),
+        BinOp::Sub => {
+            let secs = (ta - tb) * 86400.0;
+            let st = StructArray::from_column_major(
+                Dims::scalar(),
+                vec!["Seconds".to_string()],
+                vec![Value::scalar(secs)],
+            );
+            Some(Value::Struct(st))
+        }
+        _ => None,
+    }
+}
+
 fn binary_op(op: BinOp, a: &Value, b: &Value) -> Result<Value, AdytumError> {
     if let Some(result) = sparse_binary_op(op, a, b) {
         return result;
+    }
+    if let Some(result) = datetime_binary_op(op, a, b) {
+        return Ok(result);
     }
     let (da_v, db_v) = (densify(a), densify(b));
     let (a, b) = (&da_v, &db_v);
