@@ -4340,6 +4340,24 @@
       "sha256": "4f427d5fbd00333ac54fc56a6c6ce2bc79013ceddf2e83d9e939ecafea0d4584",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/09_innerjoin.m",
+      "suite": "table",
+      "topic": "innerjoin",
+      "expect": "ok",
+      "sha256": "21a3a62696cd0dd60b8d733905e7ed2a7140d9d13b22e6c261423469efea0477",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/10_outerjoin.m",
+      "suite": "table",
+      "topic": "outerjoin",
+      "expect": "ok",
+      "sha256": "67c99e3e526d982ea42975f860c3738dacbdb87a5d76917e62f7498a6b329dea",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

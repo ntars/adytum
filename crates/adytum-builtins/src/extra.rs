@@ -3250,6 +3250,204 @@ pub fn groupsummary(args: &[Value]) -> R {
     }))
 }
 
+// ---------------------------------------------------------------------------
+// Table joins (A-62 depth, 2026-12-27)
+// ---------------------------------------------------------------------------
+
+fn is_numeric_col(col: &Value) -> bool {
+    matches!(
+        col,
+        Value::Double(_) | Value::Single(_) | Value::Int(_) | Value::Logical(_)
+    )
+}
+
+fn text_of_cell(col: &Value, row: usize) -> String {
+    match col {
+        Value::Cell(c) => c
+            .data()
+            .get(row)
+            .map(|item| as_text(item, "join").unwrap_or_default())
+            .unwrap_or_default(),
+        Value::Char(a) => char_row_text(a, row),
+        Value::String(a) => a.data().get(row).cloned().unwrap_or_default(),
+        other => as_text(other, "join").unwrap_or_default(),
+    }
+}
+
+/// Gathers a column for output rows given the source row per output row.
+fn gather_column(col: &Value, idx: &[Option<usize>]) -> Value {
+    if is_numeric_col(col) {
+        let data: Vec<f64> = idx
+            .iter()
+            .map(|o| o.and_then(|r| numeric_axis(col, r, 0)).unwrap_or(f64::NAN))
+            .collect();
+        return Value::Double(NumericArray::from_column_major(
+            Dims::matrix(data.len(), 1),
+            data,
+        ));
+    }
+    let items: Vec<Value> = idx
+        .iter()
+        .map(|o| {
+            let text = match o {
+                Some(r) => text_of_cell(col, *r),
+                None => String::new(),
+            };
+            Value::Char(CharArray::row(&text))
+        })
+        .collect();
+    Value::Cell(CellArray::from_column_major(
+        Dims::matrix(items.len(), 1),
+        items,
+    ))
+}
+
+fn join_tables(args: &[Value], outer: bool) -> R {
+    let (Some(Value::Table(a)), Some(Value::Table(b))) = (args.first(), args.get(1)) else {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "join: expected two tables",
+        ));
+    };
+    // Join keys = shared variable names (at least one required).
+    let keys: Vec<String> = a
+        .names
+        .iter()
+        .filter(|n| b.names.iter().any(|m| m == *n))
+        .cloned()
+        .collect();
+    if keys.is_empty() {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "join: tables share no key variable",
+        ));
+    }
+    let keys_of = |t: &adytum_core::TableValue| -> Vec<String> {
+        (0..t.nrows)
+            .map(|r| {
+                let mut key = String::new();
+                for k in &keys {
+                    if let Some(ci) = t.column_index(k) {
+                        key.push_str(&group_key(&t.columns[ci], r));
+                    }
+                    key.push('|');
+                }
+                key
+            })
+            .collect()
+    };
+    let akeys = keys_of(a);
+    let bkeys = keys_of(b);
+    let mut amap: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for (r, k) in akeys.iter().enumerate() {
+        amap.entry(k.as_str()).or_insert(r);
+    }
+    let mut bmap: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for (r, k) in bkeys.iter().enumerate() {
+        bmap.entry(k.as_str()).or_insert(r);
+    }
+    let mut out_keys: Vec<String> = Vec::new();
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for k in &akeys {
+        if seen.insert(k.clone()) {
+            out_keys.push(k.clone());
+        }
+    }
+    if outer {
+        for k in &bkeys {
+            if seen.insert(k.clone()) {
+                out_keys.push(k.clone());
+            }
+        }
+    }
+    if !outer {
+        out_keys.retain(|k| amap.contains_key(k.as_str()) && bmap.contains_key(k.as_str()));
+    }
+    let a_idx: Vec<Option<usize>> = out_keys
+        .iter()
+        .map(|k| amap.get(k.as_str()).copied())
+        .collect();
+    let b_idx: Vec<Option<usize>> = out_keys
+        .iter()
+        .map(|k| bmap.get(k.as_str()).copied())
+        .collect();
+    let n = out_keys.len();
+    let mut names: Vec<String> = Vec::new();
+    let mut columns: Vec<Value> = Vec::new();
+    for (ci, name) in a.names.iter().enumerate() {
+        let col = &a.columns[ci];
+        names.push(name.clone());
+        if keys.contains(name) && outer {
+            // Key column: fall back to B's row when the key only exists there.
+            if is_numeric_col(col) {
+                let bcol = b.column(name);
+                let data: Vec<f64> = (0..n)
+                    .map(|i| {
+                        if let Some(r) = a_idx[i] {
+                            numeric_axis(col, r, 0).unwrap_or(f64::NAN)
+                        } else if let (Some(r), Some(bc)) = (b_idx[i], bcol) {
+                            numeric_axis(bc, r, 0).unwrap_or(f64::NAN)
+                        } else {
+                            f64::NAN
+                        }
+                    })
+                    .collect();
+                columns.push(Value::Double(NumericArray::from_column_major(
+                    Dims::matrix(n, 1),
+                    data,
+                )));
+            } else {
+                let bcol = b.column(name);
+                let items: Vec<Value> = (0..n)
+                    .map(|i| {
+                        let text = if let Some(r) = a_idx[i] {
+                            text_of_cell(col, r)
+                        } else if let (Some(r), Some(bc)) = (b_idx[i], bcol) {
+                            text_of_cell(bc, r)
+                        } else {
+                            String::new()
+                        };
+                        Value::Char(CharArray::row(&text))
+                    })
+                    .collect();
+                columns.push(Value::Cell(CellArray::from_column_major(
+                    Dims::matrix(n, 1),
+                    items,
+                )));
+            }
+        } else {
+            columns.push(gather_column(col, &a_idx));
+        }
+    }
+    for (ci, name) in b.names.iter().enumerate() {
+        if keys.contains(name) {
+            continue;
+        }
+        let out_name = if a.names.contains(name) {
+            format!("{name}_B")
+        } else {
+            name.clone()
+        };
+        names.push(out_name);
+        columns.push(gather_column(&b.columns[ci], &b_idx));
+    }
+    Ok(Value::Table(adytum_core::TableValue {
+        names,
+        columns,
+        nrows: n,
+    }))
+}
+
+/// Builtin `innerjoin(A, B)`: rows whose key exists in both tables.
+pub fn innerjoin(args: &[Value]) -> R {
+    join_tables(args, false)
+}
+
+/// Builtin `outerjoin(A, B)`: all keys from both tables, missing cells NaN/empty.
+pub fn outerjoin(args: &[Value]) -> R {
+    join_tables(args, true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

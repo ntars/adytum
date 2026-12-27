@@ -351,3 +351,12 @@ variables and aggregates the remaining numeric columns with `sum`, `mean`,
 `max`, `min`, `median`, `std` or `count`; the output keeps the group columns
 and adds `<method>_<column>` columns (first-occurrence group order).
 Track T cases: `table/07-08`, `io/41-42` (plot3/surf).
+
+## Table joins (2026-12-27)
+
+`innerjoin(A, B)` / `outerjoin(A, B)` join two tables on all shared variable
+names (at least one key required). Inner join keeps matching keys; outer join
+keeps all keys from both tables (first-appearance order, A before B) filling
+missing numeric cells with `NaN` and text cells with `''`. Colliding
+non-key column names from B are suffixed `_B`. Track T cases:
+`table/09-10`.
