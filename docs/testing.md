@@ -22,7 +22,7 @@
 
 Track T suites (self-developed corpus): `core` (89), `builtins` (99),
 `linalg` (41), `program` (6), `sparse` (27), `lang` (37), `toolbox` (97),
-`io` (31), `table` (6) — all cases and goldens are authored/recorded in this
+`io` (35), `table` (6) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).
 
 ## Golden gate
@@ -45,3 +45,27 @@ commit; pass `--allow-diff` only for local inspection.
   smoke `cases_total`, golden count and per-suite sums), and outdated
   "not enforced" wording is rejected. It skips the CLI-dependent checks
   when no binary is built, so it also runs before `cargo build`.
+
+## Test count snapshot (2026-12-27)
+
+`grep -rc '#\[test\]' crates/<crate> --include=*.rs | awk -F: '{s+=$2} END{print s}'`
+per crate:
+
+| Crate | `#[test]` count |
+|---|---|
+| `adytum-core` | 21 |
+| `adytum-syntax` | 35 |
+| `adytum-ir` | 10 |
+| `adytum-vm` | 60 |
+| `adytum-builtins` | 25 |
+| `adytum-linalg` | 11 |
+| `adytum-jit` | 7 |
+| `adytum-mat` | 8 |
+| `adytum-mat73` | 7 |
+| `adytum-mlx` | 3 |
+| `adytum-wasm` | 2 |
+| `adytum-capi` | 3 |
+| `adytum-bench` | 10 |
+| `adytum-cli` | 34 |
+
+The Track T golden suite adds 437 corpus cases across 9 suites (above).

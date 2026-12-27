@@ -22,3 +22,19 @@ Notes:
   macOS.
 - Android (aarch64-linux-android) is a Rust target in the local toolchain but
   is not a supported platform (no CI, no testing).
+
+## CI evidence (2026-12-27)
+
+All links point to GitHub Actions runs for `ntars/adytum`:
+
+| Run | Commit | Result |
+|---|---|---|
+| [CI 51907281417](https://github.com/ntars/adytum/actions/runs/51907281417) | `504f8ee` | **success** — ubuntu / macos / windows test + release build, wasm32, clippy, fmt, deny, C ABI, Track T, provenance, bench |
+| [CI 51905506044](https://github.com/ntars/adytum/actions/runs/51905506044) | `c9914fa` | **success** |
+| [CI 51902568810](https://github.com/ntars/adytum/actions/runs/51902568810) | `9f5d946` | **success** |
+| [Release 51908182763](https://github.com/ntars/adytum/actions/runs/51908182763) | `504f8ee` (tag `1.0.0`) | **success** — Linux/macOS/Windows builds + wasm + publish |
+
+Note: later pushes (`1debcf9`, `82af3a8`, `371b599`, `ceaca29`) had all 13 non-macOS jobs green; the two
+`macos-latest` jobs were `cancelled` by GitHub after ~20 minutes in the runner queue
+(see [CI 52107498821](https://github.com/ntars/adytum/actions/runs/52107498821)). This is an external runner
+availability issue, not a test failure; the last full cross-platform green commit remains `504f8ee`.

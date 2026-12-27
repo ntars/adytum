@@ -4187,6 +4187,42 @@
       "sha256": "0789b250d2a982cc596cdddc6d2834692c9ce11c93f12315057f7d6ce26d8cf3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/32_load_bare_assigns.m",
+      "suite": "io",
+      "topic": "load_bare_assigns",
+      "expect": "ok",
+      "sha256": "6923e19b958dedef5d88edd06968483ca700362fcca7dec3ee8b22cfe3426b7a",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/33_load_captured_struct.m",
+      "suite": "io",
+      "topic": "load_captured_struct",
+      "expect": "ok",
+      "sha256": "dbef788f4ff5d7388e7605803fb5ec68b4ebff2207fc065180687a1cf1b59ca3",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/34_mat_unsupported_handle.m",
+      "suite": "io",
+      "topic": "mat_unsupported_handle",
+      "expect": "ok",
+      "sha256": "af2bac0ee3f45abb5a7e99a43d6ffa626b1096faa948e2e375811bc3fa25f44a",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/35_mat_unsupported_object.m",
+      "suite": "io",
+      "topic": "mat_unsupported_object",
+      "expect": "ok",
+      "sha256": "6bf5efd69d7afcc20ef818692ba923033f9776e8e2c9b5516c58c75c4ce148a8",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
