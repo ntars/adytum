@@ -345,7 +345,10 @@ Track T cases: `builtins/102-103`.
 `< <= > >= == ~=` by serial date value; `d2 - d1` yields a duration struct
 `Seconds`. `datetime(s, 'TimeZone', tz)` stores a `TimeZone` field (default `UTC`).
 `datetime(cellstr)` yields a struct array; `sort(d)` / `sort(d,'descend')`
-orders datetime struct arrays by serial date. Track T cases: `builtins/100-101`.
+orders datetime struct arrays by serial date. `tzoffset(d)` returns the fixed
+UTC offset (duration struct `Seconds`) for the stored `TimeZone` (UTC/GMT/
+London 0, Berlin 3600, Shanghai 28800, Tokyo 32400, Kolkata 19800,
+New York -18000, Los Angeles -28800; no DST). Track T cases: `builtins/100-101`.
 
 ## Table aggregation (2026-12-27)
 
@@ -362,4 +365,6 @@ names (at least one key required). Inner join keeps matching keys; outer join
 keeps all keys from both tables (first-appearance order, A before B) filling
 missing numeric cells with `NaN` and text cells with `''`. Colliding
 non-key column names from B are suffixed `_B`. Track T cases:
-`table/09-10`.
+`table/09-10`. `rowfun(fn, T)` applies `fn` to each table row
+(columns passed as separate arguments) and returns a column vector
+(`table/11`).

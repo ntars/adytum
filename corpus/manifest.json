@@ -4394,6 +4394,24 @@
       "sha256": "96495bd026bba4206e855438a81b5403cb562237a4706c4bb3a7622b34e30a4d",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/107_tzoffset.m",
+      "suite": "builtins",
+      "topic": "tzoffset",
+      "expect": "ok",
+      "sha256": "9fd320acbb435bb48bacf4a7efa7cf58ea1f31d191562998f32ebcebadbb9f04",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/11_rowfun.m",
+      "suite": "table",
+      "topic": "rowfun",
+      "expect": "ok",
+      "sha256": "def658c50e59865e75573f4ab725676cdaec5654348cc7724041592bb1fd85a7",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
