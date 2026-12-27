@@ -1,6 +1,7 @@
-function d = datetime(s)
+function d = datetime(s, varargin)
 % DATETIME  Datetime struct from a date string.
 %   d = datetime('2026-01-31')
+%   d = datetime('2026-01-31', 'TimeZone', 'UTC')
 %   d = datetime('2026-01-31 12:30:45')
 %   d = datetime('31-Jan-2026')
 %   d = datetime('now') / datetime('today')
@@ -10,16 +11,24 @@ end
 if ~ischar(s)
     error('Adytum:InvalidArgument', 'datetime: expected a date string');
 end
+tz = 'UTC';
+k = 1;
+while k + 1 <= numel(varargin)
+    if ischar(varargin{k}) && strcmpi(varargin{k}, 'TimeZone')
+        tz = varargin{k + 1};
+    end
+    k = k + 2;
+end
 ls = lower(strtrim(s));
 if strcmp(ls, 'now')
     c = clock;
     d = struct('Year', c(1), 'Month', c(2), 'Day', c(3), ...
-        'Hour', c(4), 'Minute', c(5), 'Second', floor(c(6)));
+        'Hour', c(4), 'Minute', c(5), 'Second', floor(c(6)), 'TimeZone', tz);
     return;
 elseif strcmp(ls, 'today')
     c = clock;
     d = struct('Year', c(1), 'Month', c(2), 'Day', c(3), ...
-        'Hour', 0, 'Minute', 0, 'Second', 0);
+        'Hour', 0, 'Minute', 0, 'Second', 0, 'TimeZone', tz);
     return;
 end
 parts = strsplit(strtrim(s), ' ');
@@ -48,7 +57,7 @@ if isnan(y) || isnan(mo) || isnan(da) || mo < 1 || mo > 12 || da < 1 || da > 31
     error('Adytum:InvalidDate', 'datetime: invalid date');
 end
 d = struct('Year', y, 'Month', mo, 'Day', da, ...
-    'Hour', hh, 'Minute', mi, 'Second', ss);
+    'Hour', hh, 'Minute', mi, 'Second', ss, 'TimeZone', tz);
 end
 
 function m = month_num(name)

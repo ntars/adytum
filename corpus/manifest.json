@@ -4358,6 +4358,15 @@
       "sha256": "67c99e3e526d982ea42975f860c3738dacbdb87a5d76917e62f7498a6b329dea",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/104_datetime_timezone.m",
+      "suite": "builtins",
+      "topic": "datetime_timezone",
+      "expect": "ok",
+      "sha256": "ab07c5fe1c227352a786e7087c06022ee432af1642439ffef9c089360070fad4",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -342,7 +342,7 @@ Track T cases: `builtins/102-103`.
 
 `datetime` structs (fields Year/Month/Day/Hour/Minute/Second) compare with
 `< <= > >= == ~=` by serial date value; `d2 - d1` yields a duration struct
-`Seconds`. Track T cases: `builtins/100-101`.
+`Seconds`. `datetime(s, 'TimeZone', tz)` stores a `TimeZone` field (default `UTC`). Track T cases: `builtins/100-101`.
 
 ## Table aggregation (2026-12-27)
 

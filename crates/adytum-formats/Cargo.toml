@@ -10,3 +10,6 @@ adytum-core = { workspace = true }
 adytum-mat = { workspace = true }
 serde_json = { workspace = true }
 zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[lints]
+workspace = true
