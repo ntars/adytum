@@ -299,7 +299,8 @@ a deliberate difference).
   series, six line colours, legends and axis-limit overrides.
 - `plot3(x,y,z)`, `surf(Z)` and `mesh(Z)` draw 3D data as wireframes using a
   simple axonometric projection (u = x - 0.5z, v = y - 0.4z) in the same
-  SVG/PNG renderers.
+  SVG/PNG renderers. `sgtitle(t)` sets a figure-level title; `gca()` returns
+  a minimal axes handle struct (Type/Title/XLabel/YLabel/Children/XLim/YLim).
 - `saveas` / `print` render the current figure to `.svg` (with title and
   axis labels) or `.png` (RGB, axes, grid and data polylines; text labels
   are in the SVG output). Both renderers are self-authored in

@@ -84,6 +84,7 @@ struct Figure {
     current: usize,
     hold: bool,
     layout: Option<(usize, usize)>,
+    sgtitle: String,
 }
 
 impl Figure {
@@ -93,6 +94,7 @@ impl Figure {
             current: 0,
             hold: false,
             layout: None,
+            sgtitle: String::new(),
         }
     }
 
@@ -470,6 +472,74 @@ pub fn mesh(args: &[Value]) -> R {
     surf(args)
 }
 
+/// Builtin `sgtitle(text)`: figure-level title drawn at the top.
+pub fn sgtitle(args: &[Value]) -> R {
+    let text = first(args).map(text_of).unwrap_or_default();
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        fig.sgtitle = text;
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `gca`: returns a minimal axes handle struct describing the
+/// current axes (Type/Title/XLabel/YLabel/Children/XLim/YLim).
+pub fn gca(_args: &[Value]) -> R {
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let (title, xlabel, ylabel, children, xlim, ylim) = {
+        let Some(fig) = current_figure_mut(&mut st) else {
+            return Ok(Value::empty_double());
+        };
+        let ax = fig.cur_mut();
+        let children = ax.lines.len() + ax.points.len() + ax.bars.len() + ax.lines3d.len();
+        (
+            ax.title.clone(),
+            ax.xlabel.clone(),
+            ax.ylabel.clone(),
+            children,
+            ax.xlim,
+            ax.ylim,
+        )
+    };
+    let lim = |v: Option<(f64, f64)>| -> Value {
+        match v {
+            Some((a, b)) => Value::Double(adytum_core::NumericArray::from_column_major(
+                adytum_core::Dims::matrix(1, 2),
+                vec![a, b],
+            )),
+            None => Value::Double(adytum_core::NumericArray::from_column_major(
+                adytum_core::Dims::empty(),
+                Vec::new(),
+            )),
+        }
+    };
+    let fields = vec![
+        "Type".to_string(),
+        "Title".to_string(),
+        "XLabel".to_string(),
+        "YLabel".to_string(),
+        "Children".to_string(),
+        "XLim".to_string(),
+        "YLim".to_string(),
+    ];
+    let data = vec![
+        Value::Char(adytum_core::CharArray::row("axes")),
+        Value::Char(adytum_core::CharArray::row(&title)),
+        Value::Char(adytum_core::CharArray::row(&xlabel)),
+        Value::Char(adytum_core::CharArray::row(&ylabel)),
+        Value::scalar(children as f64),
+        lim(xlim),
+        lim(ylim),
+    ];
+    Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+        adytum_core::Dims::scalar(),
+        fields,
+        data,
+    )))
+}
+
 /// Builtin `subplot(m, n, k)`: selects the k-th cell of an m×n grid.
 pub fn subplot(args: &[Value]) -> R {
     if args.len() < 3 {
@@ -799,6 +869,12 @@ fn render_svg(fig: &Figure) -> String {
          <svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"480\" viewBox=\"0 0 640 480\">\n",
     );
     out.push_str("<rect width=\"640\" height=\"480\" fill=\"#ffffff\"/>\n");
+    if !fig.sgtitle.is_empty() {
+        out.push_str(&format!(
+            "<text x=\"320\" y=\"16\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\">{}</text>\n",
+            escape_text(&fig.sgtitle)
+        ));
+    }
     let naxes = fig.axes.len().max(1);
     for idx in 0..naxes {
         let axes = &fig.axes[idx];
@@ -1175,7 +1251,7 @@ pub fn saveas(args: &[Value]) -> R {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use adytum_core::{CharArray, Dims};
+    use adytum_core::Dims;
     use std::sync::Mutex as TestMutex;
 
     static TEST_LOCK: TestMutex<()> = TestMutex::new(());
@@ -1187,7 +1263,7 @@ mod tests {
     }
 
     fn c(s: &str) -> Value {
-        Value::Char(CharArray::row(s))
+        Value::Char(adytum_core::CharArray::row(s))
     }
 
     fn sample_figure() -> Figure {

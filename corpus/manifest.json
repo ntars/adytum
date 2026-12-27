@@ -4385,6 +4385,15 @@
       "sha256": "361778a15c72985643c9eb4d4a99f5b1ff314604cf333e638c22ac73d2f14d53",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/43_graphics_gca_sgtitle.m",
+      "suite": "io",
+      "topic": "graphics_gca_sgtitle",
+      "expect": "ok",
+      "sha256": "96495bd026bba4206e855438a81b5403cb562237a4706c4bb3a7622b34e30a4d",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
