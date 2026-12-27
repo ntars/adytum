@@ -372,6 +372,11 @@ fn run_perf_suite() -> Result<String, AdytumError> {
             "s = [repmat('ab', 1, 50000) 'x']; n = strlength(s);",
             "n",
         ),
+        (
+            "perf.for_loop_1e7",
+            "s = 0; for k = 1:10000000; s = s + k; end",
+            "s",
+        ),
     ];
     // Self-generated 10 MB CSV fixture for `perf.csv_read_10mb`.
     let csv = std::path::Path::new("/tmp/adytum_bench_10mb.csv");

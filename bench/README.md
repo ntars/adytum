@@ -106,8 +106,18 @@ slice-based inner loops; `A(i) = ...` on a plain variable compiles to
 | `perf.cell_struct` | ~78 |
 | `perf.linalg_solve` | ~0.2 |
 | `perf.string_ops` | ~1.2 |
+| `perf.for_loop_1e7` | ~4.8 (JIT for-range) |
 
-The smoke report now also carries a `jit_cases_passed` metric.
+The smoke report now also carries a `jit_cases_passed` metric (2 with
+`jit.for_range`).
+
+## JIT for-range loops (2026-12-27, A-15)
+
+`adytum-jit` now lowers `for k = a:b` / `a:step:b` scalar-range loops to a
+Cranelift counter (limit/step variables, empty-range guard, back-edge at
+`LoopNext`). `perf.for_loop_1e7` (1e7 iterations) measures ~4.8 ms in release
+with JIT vs several seconds on the VM. Non-scalar iterables and colon ranges
+outside a for header still fall back to the VM.
 
 ## U5 usability baseline (2026-12-27)
 

@@ -10,6 +10,7 @@
     "perf.string_concat": 0.362,
     "perf.cell_struct": 78.473,
     "perf.linalg_solve": 0.142,
-    "perf.string_ops": 1.171
+    "perf.string_ops": 1.171,
+    "perf.for_loop_1e7": 4.8
   }
 }

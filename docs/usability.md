@@ -52,6 +52,10 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | `perf.cell_struct` | ~114 ms |
 | `perf.linalg_solve` | ~0.2 ms |
 | `perf.string_ops` | ~1.8 ms |
+| `perf.for_loop_1e7` | ~4.8 ms |
+| `perf.fft_1024` | ~65 ms |
+| `perf.csv_read_10mb` | ~19 ms |
+| `perf.str_concat_1e5` | ~1.1 ms |
 
 These are wall-clock numbers from one machine; treat them as a regression
 baseline rather than a benchmark claim.
