@@ -297,6 +297,9 @@ a deliberate difference).
   `ylim` maintain an in-process figure/axes state: multiple figures, each
   with one or more axes (`subplot(m,n,k)`), multi-line/scatter/bar hist
   series, six line colours, legends and axis-limit overrides.
+- `plot3(x,y,z)`, `surf(Z)` and `mesh(Z)` draw 3D data as wireframes using a
+  simple axonometric projection (u = x - 0.5z, v = y - 0.4z) in the same
+  SVG/PNG renderers.
 - `saveas` / `print` render the current figure to `.svg` (with title and
   axis labels) or `.png` (RGB, axes, grid and data polylines; text labels
   are in the SVG output). Both renderers are self-authored in
@@ -340,3 +343,11 @@ Track T cases: `builtins/102-103`.
 `datetime` structs (fields Year/Month/Day/Hour/Minute/Second) compare with
 `< <= > >= == ~=` by serial date value; `d2 - d1` yields a duration struct
 `Seconds`. Track T cases: `builtins/100-101`.
+
+## Table aggregation (2026-12-27)
+
+`groupsummary(T, groupvars, method)` groups table rows by one or more
+variables and aggregates the remaining numeric columns with `sum`, `mean`,
+`max`, `min`, `median`, `std` or `count`; the output keeps the group columns
+and adds `<method>_<column>` columns (first-occurrence group order).
+Track T cases: `table/07-08`, `io/41-42` (plot3/surf).

@@ -4304,6 +4304,42 @@
       "sha256": "bae0c1a74000804bb0f44b89de45ab926d589cc0ed6b40630aeb3b536bc7d838",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/41_graphics_plot3_svg.m",
+      "suite": "io",
+      "topic": "graphics_plot3_svg",
+      "expect": "ok",
+      "sha256": "a76b29680739d47a01feff4c780c66129b7ecb9814af6fd68731abf51e33db5e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/42_graphics_surf_svg.m",
+      "suite": "io",
+      "topic": "graphics_surf_svg",
+      "expect": "ok",
+      "sha256": "936cd6a3dd2b6ab935bf3c927a266b4424f6c629f566b106a75c08764c6dc673",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/07_groupsummary_sum.m",
+      "suite": "table",
+      "topic": "groupsummary_sum",
+      "expect": "ok",
+      "sha256": "e7100b62454fbe75d56279fea61528f54a7724bbb4a54fde2b7542b15c6905ba",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/08_groupsummary_text.m",
+      "suite": "table",
+      "topic": "groupsummary_text",
+      "expect": "ok",
+      "sha256": "4f427d5fbd00333ac54fc56a6c6ce2bc79013ceddf2e83d9e939ecafea0d4584",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -2987,6 +2987,269 @@ pub fn gpu_device_count(args: &[Value]) -> R {
     Ok(Value::scalar(0.0))
 }
 
+// ---------------------------------------------------------------------------
+// Table aggregation (A-62 depth, 2026-12-27)
+// ---------------------------------------------------------------------------
+
+/// Text of row `row` of a char array (single-row char arrays return as-is).
+fn char_row_text(a: &adytum_core::CharArray, row: usize) -> String {
+    let dims = a.dims();
+    let rows = dims.rows().max(1);
+    let cols = dims.cols();
+    if rows <= 1 || dims.numel() <= cols {
+        return a.as_string();
+    }
+    let data = a.data();
+    let mut out = String::new();
+    for c in 0..cols {
+        if let Some(&u) = data.get(c * rows + row) {
+            if let Some(ch) = char::from_u32(u as u32) {
+                out.push(ch);
+            }
+        }
+    }
+    out.trim_end().to_string()
+}
+
+/// Extracts the numeric scalar for `row` of a column with `nrows` rows.
+fn numeric_axis(v: &Value, row: usize, nrows: usize) -> Option<f64> {
+    match v {
+        Value::Double(a) => {
+            if a.numel() == 1 {
+                Some(a.data()[0])
+            } else {
+                a.data().get(row).copied()
+            }
+        }
+        Value::Single(a) => a.data().get(row).map(|&x| x as f64).or_else(|| {
+            if a.numel() == 1 {
+                Some(a.data()[0] as f64)
+            } else {
+                None
+            }
+        }),
+        Value::Int(a) => a.data().get(row).map(|&x| x as f64).or_else(|| {
+            if a.numel() == 1 {
+                Some(a.data()[0] as f64)
+            } else {
+                None
+            }
+        }),
+        Value::Logical(a) => a
+            .data()
+            .get(row)
+            .map(|&b| if b { 1.0 } else { 0.0 })
+            .or_else(|| {
+                if a.numel() == 1 {
+                    Some(if a.data()[0] { 1.0 } else { 0.0 })
+                } else {
+                    None
+                }
+            }),
+        _ => {
+            let _ = nrows;
+            None
+        }
+    }
+}
+
+/// Extracts a reproducible grouping key for `row` of a column.
+fn group_key(v: &Value, row: usize) -> String {
+    if let Some(x) = numeric_axis(v, row, 0) {
+        return format!("n:{x:?}");
+    }
+    let text = match v {
+        Value::Cell(c) => c
+            .data()
+            .get(row)
+            .map(|item| as_text(item, "groupsummary").unwrap_or_default())
+            .unwrap_or_default(),
+        Value::Char(a) => char_row_text(a, row),
+        Value::String(a) => a.data().get(row).cloned().unwrap_or_default(),
+        other => as_text(other, "groupsummary").unwrap_or_default(),
+    };
+    format!("s:{text}")
+}
+
+/// Builds the output column for a grouping variable from its first-row index.
+fn group_output(v: &Value, reps: &[usize]) -> Value {
+    let is_num = numeric_axis(v, 0, 0).is_some();
+    if is_num {
+        let data: Vec<f64> = reps
+            .iter()
+            .map(|&r| numeric_axis(v, r, 0).unwrap_or(f64::NAN))
+            .collect();
+        return Value::Double(NumericArray::from_column_major(
+            Dims::matrix(data.len(), 1),
+            data,
+        ));
+    }
+    let items: Vec<Value> = reps
+        .iter()
+        .map(|&r| {
+            let text = match v {
+                Value::Cell(c) => c
+                    .data()
+                    .get(r)
+                    .map(|item| as_text(item, "groupsummary").unwrap_or_default())
+                    .unwrap_or_default(),
+                Value::Char(a) => char_row_text(a, r),
+                Value::String(a) => a.data().get(r).cloned().unwrap_or_default(),
+                other => as_text(other, "groupsummary").unwrap_or_default(),
+            };
+            Value::Char(CharArray::row(&text))
+        })
+        .collect();
+    Value::Cell(CellArray::from_column_major(
+        Dims::matrix(items.len(), 1),
+        items,
+    ))
+}
+
+fn aggregate_values(vals: &[f64], method: &str) -> f64 {
+    let n = vals.len() as f64;
+    match method {
+        "count" => n,
+        "mean" => {
+            if vals.is_empty() {
+                f64::NAN
+            } else {
+                vals.iter().sum::<f64>() / n
+            }
+        }
+        "max" => vals.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
+        "min" => vals.iter().cloned().fold(f64::INFINITY, f64::min),
+        "median" => {
+            if vals.is_empty() {
+                f64::NAN
+            } else {
+                let mut sorted = vals.to_vec();
+                sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+                let mid = sorted.len() / 2;
+                if sorted.len() % 2 == 0 {
+                    (sorted[mid - 1] + sorted[mid]) / 2.0
+                } else {
+                    sorted[mid]
+                }
+            }
+        }
+        "std" => {
+            if vals.len() < 2 {
+                f64::NAN
+            } else {
+                let mean = vals.iter().sum::<f64>() / n;
+                let ss: f64 = vals.iter().map(|x| (x - mean) * (x - mean)).sum();
+                (ss / (n - 1.0)).sqrt()
+            }
+        }
+        _ => vals.iter().sum::<f64>(),
+    }
+}
+
+/// Builtin `groupsummary(T, groupvars, method)`: groups rows of a table by
+/// one or more variables and aggregates the remaining numeric columns.
+pub fn groupsummary(args: &[Value]) -> R {
+    let Some(Value::Table(t)) = args.first() else {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "groupsummary: first argument must be a table",
+        ));
+    };
+    let mut group_names: Vec<String> = Vec::new();
+    match args.get(1) {
+        Some(Value::Char(a)) => group_names.push(a.as_string()),
+        Some(Value::String(a)) => group_names.push(a.data().first().cloned().unwrap_or_default()),
+        Some(Value::Cell(c)) => {
+            for item in c.data() {
+                group_names.push(as_text(item, "groupsummary").unwrap_or_default());
+            }
+        }
+        _ => {
+            return Err(rt_error(
+                "Adytum:InvalidCall",
+                "groupsummary: expected group variable name(s)",
+            ));
+        }
+    }
+    let method = args
+        .get(2)
+        .map(|v| as_text(v, "groupsummary").unwrap_or_default())
+        .unwrap_or_else(|| "sum".to_string())
+        .to_lowercase();
+    let mut group_cols: Vec<Value> = Vec::new();
+    for name in &group_names {
+        let Some(col) = t.column(name) else {
+            return Err(rt_error(
+                "Adytum:UnknownTableVariable",
+                format!("groupsummary: unknown variable '{name}'"),
+            ));
+        };
+        group_cols.push(col.clone());
+    }
+    let mut keys: Vec<String> = Vec::with_capacity(t.nrows);
+    for r in 0..t.nrows {
+        let mut key = String::new();
+        for col in &group_cols {
+            key.push_str(&group_key(col, r));
+            key.push('|');
+        }
+        keys.push(key);
+    }
+    // First-occurrence group order with representative row per group.
+    let mut index: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut reps: Vec<usize> = Vec::new();
+    let mut row_group: Vec<usize> = Vec::with_capacity(t.nrows);
+    for r in 0..t.nrows {
+        let key = &keys[r];
+        let g = match index.get(key) {
+            Some(&g) => g,
+            None => {
+                let g = reps.len();
+                index.insert(key.clone(), g);
+                reps.push(r);
+                g
+            }
+        };
+        row_group.push(g);
+    }
+    let ngroups = reps.len();
+    let mut names: Vec<String> = group_names.clone();
+    let mut columns: Vec<Value> = group_cols.iter().map(|c| group_output(c, &reps)).collect();
+    for (ci, cname) in t.names.iter().enumerate() {
+        if group_names.contains(cname) {
+            continue;
+        }
+        let col = &t.columns[ci];
+        let is_numeric = matches!(
+            col,
+            Value::Double(_) | Value::Single(_) | Value::Int(_) | Value::Logical(_)
+        );
+        if !is_numeric {
+            continue;
+        }
+        let mut buckets: Vec<Vec<f64>> = vec![Vec::new(); ngroups];
+        for r in 0..t.nrows {
+            if let Some(x) = numeric_axis(col, r, t.nrows) {
+                buckets[row_group[r]].push(x);
+            }
+        }
+        let agg: Vec<f64> = buckets
+            .iter()
+            .map(|b| aggregate_values(b, &method))
+            .collect();
+        names.push(format!("{method}_{cname}"));
+        columns.push(Value::Double(NumericArray::from_column_major(
+            Dims::matrix(agg.len(), 1),
+            agg,
+        )));
+    }
+    Ok(Value::Table(adytum_core::TableValue {
+        names,
+        columns,
+        nrows: ngroups,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -43,9 +43,21 @@ struct Bars {
     color: usize,
 }
 
+#[derive(Clone)]
+struct Line3 {
+    pts: Vec<(f64, f64, f64)>,
+    color: usize,
+}
+
+/// Simple axonometric projection for 3D plots: u = x - 0.5z, v = y - 0.4z.
+fn project3(x: f64, y: f64, z: f64) -> (f64, f64) {
+    (x - 0.5 * z, y - 0.4 * z)
+}
+
 #[derive(Clone, Default)]
 struct Axes {
     lines: Vec<Line>,
+    lines3d: Vec<Line3>,
     points: Vec<Points>,
     bars: Vec<Bars>,
     title: String,
@@ -62,6 +74,7 @@ impl Axes {
         self.lines.clear();
         self.points.clear();
         self.bars.clear();
+        self.lines3d.clear();
     }
 }
 
@@ -373,6 +386,90 @@ pub fn hist(args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
+/// Builtin `plot3(x, y, z)`: a 3D polyline drawn via axonometric projection.
+pub fn plot3(args: &[Value]) -> R {
+    if args.len() < 3 {
+        return Err(rt_error("Adytum:InvalidCall", "plot3: expected (x, y, z)"));
+    }
+    let xs = real_vec(&args[0])?;
+    let ys = real_vec(&args[1])?;
+    let zs = real_vec(&args[2])?;
+    if xs.len() != ys.len() || xs.len() != zs.len() {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "plot3: x, y and z must have the same number of elements",
+        ));
+    }
+    let pts: Vec<(f64, f64, f64)> = xs
+        .into_iter()
+        .zip(ys)
+        .zip(zs)
+        .map(|((x, y), z)| (x, y, z))
+        .collect();
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let hold = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        let axes = fig.cur_mut();
+        if !hold {
+            axes.clear_series();
+        }
+        let color = (axes.lines.len() + axes.points.len() + axes.bars.len() + axes.lines3d.len())
+            % PALETTE.len();
+        axes.lines3d.push(Line3 { pts, color });
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builds grid wireframe lines for a matrix `z` (row/col indices as x/y).
+fn surface_lines(z: &Value) -> Result<Vec<Line3>, AdytumError> {
+    let dims = z.dims();
+    let data = real_vec(z)?;
+    let (nrows, ncols) = (dims.rows(), dims.cols());
+    let mut lines: Vec<Line3> = Vec::new();
+    let color = 0;
+    for r in 0..nrows {
+        let pts: Vec<(f64, f64, f64)> = (0..ncols)
+            .map(|c| (c as f64 + 1.0, r as f64 + 1.0, data[c * nrows + r]))
+            .collect();
+        lines.push(Line3 { pts, color });
+    }
+    for c in 0..ncols {
+        let pts: Vec<(f64, f64, f64)> = (0..nrows)
+            .map(|r| (c as f64 + 1.0, r as f64 + 1.0, data[c * nrows + r]))
+            .collect();
+        lines.push(Line3 { pts, color });
+    }
+    Ok(lines)
+}
+
+/// Builtin `surf(z)` / `mesh(z)`: wireframe surface plot.
+pub fn surf(args: &[Value]) -> R {
+    let z = first(args)?;
+    let lines = surface_lines(z)?;
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let hold = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        let axes = fig.cur_mut();
+        if !hold {
+            axes.clear_series();
+        }
+        let base = (axes.lines.len() + axes.points.len() + axes.bars.len() + axes.lines3d.len())
+            % PALETTE.len();
+        for (i, mut l) in lines.into_iter().enumerate() {
+            l.color = (base + i) % PALETTE.len();
+            axes.lines3d.push(l);
+        }
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `mesh(z)`: alias of `surf` wireframe surface.
+pub fn mesh(args: &[Value]) -> R {
+    surf(args)
+}
+
 /// Builtin `subplot(m, n, k)`: selects the k-th cell of an m×n grid.
 pub fn subplot(args: &[Value]) -> R {
     if args.len() < 3 {
@@ -604,6 +701,17 @@ fn bounds(axes: &Axes) -> [f64; 4] {
             }
         }
     }
+    for line3 in &axes.lines3d {
+        for &(x, y, z) in &line3.pts {
+            let (u, v) = project3(x, y, z);
+            if u.is_finite() && v.is_finite() {
+                xmin = xmin.min(u);
+                xmax = xmax.max(u);
+                ymin = ymin.min(v);
+                ymax = ymax.max(v);
+            }
+        }
+    }
     for b in &axes.bars {
         let w = bar_width(&b.xs);
         for (&x, &h) in b.xs.iter().zip(b.heights.iter()) {
@@ -732,6 +840,27 @@ fn render_svg(fig: &Figure) -> String {
             out.push_str(&format!(
                 "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"2\" points=\"{}\"/>\n",
                 PALETTE[line.color % PALETTE.len()],
+                points.join(" ")
+            ));
+        }
+        // 3D lines (projected onto the 2D axes).
+        for line3 in &axes.lines3d {
+            let points: Vec<String> = line3
+                .pts
+                .iter()
+                .filter(|(x, y, z)| x.is_finite() && y.is_finite() && z.is_finite())
+                .map(|&(x, y, z)| {
+                    let (u, v) = project3(x, y, z);
+                    let (sx, sy) = map_point(u, v, &data, &box_px);
+                    format!("{sx},{sy}")
+                })
+                .collect();
+            if points.is_empty() {
+                continue;
+            }
+            out.push_str(&format!(
+                "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"2\" points=\"{}\"/>\n",
+                PALETTE[line3.color % PALETTE.len()],
                 points.join(" ")
             ));
         }
@@ -938,6 +1067,22 @@ fn render_png(fig: &Figure) -> Vec<u8> {
                     continue;
                 }
                 let p = map_point(x, y, &data, &box_px);
+                if let Some(q) = prev {
+                    draw_line(&mut rgb, q.0, q.1, p.0, p.1, color);
+                }
+                prev = Some(p);
+            }
+        }
+        for line3 in &axes.lines3d {
+            let color = hex_color(PALETTE[line3.color % PALETTE.len()]);
+            let mut prev: Option<(i32, i32)> = None;
+            for &(x, y, z) in &line3.pts {
+                if !x.is_finite() || !y.is_finite() || !z.is_finite() {
+                    prev = None;
+                    continue;
+                }
+                let (u, v) = project3(x, y, z);
+                let p = map_point(u, v, &data, &box_px);
                 if let Some(q) = prev {
                     draw_line(&mut rgb, q.0, q.1, p.0, p.1, color);
                 }
