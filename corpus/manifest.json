@@ -4124,6 +4124,69 @@
       "sha256": "180e6436535f68dbbd1e4e9b20d16d9f19ec186bc2d5d0ecce5b02821bba7918",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/93_strtok.m",
+      "suite": "builtins",
+      "topic": "strtok",
+      "expect": "ok",
+      "sha256": "ceefc073abe4b0f699c4925eadefec044f34f1708b5f468872a0e914490367ac",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/94_strjust.m",
+      "suite": "builtins",
+      "topic": "strjust",
+      "expect": "ok",
+      "sha256": "83e24e458d5f2865941afd39115af912912c621829dbac789d57d995a3917a01",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/95_isvarname.m",
+      "suite": "builtins",
+      "topic": "isvarname",
+      "expect": "ok",
+      "sha256": "4011e9f2b5be9949dcc5b7231a27d382e25ce17c1ef1718462fe2257171d2c0e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/96_issorted.m",
+      "suite": "builtins",
+      "topic": "issorted",
+      "expect": "ok",
+      "sha256": "59f99c6833a382bb65ce33b06ad51a9ccb8c03956be1898755f49f3a42d36bbf",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/97_blkdiag.m",
+      "suite": "builtins",
+      "topic": "blkdiag",
+      "expect": "ok",
+      "sha256": "a34c17bca67d5acbc23095838933e299c57b83f688c007fae4f4f31627956239",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/98_perms.m",
+      "suite": "builtins",
+      "topic": "perms",
+      "expect": "ok",
+      "sha256": "8884e836981187291e10a989e646d32764c1169601243522d51337418894572c",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/99_randperm_seeded.m",
+      "suite": "builtins",
+      "topic": "randperm_seeded",
+      "expect": "ok",
+      "sha256": "0789b250d2a982cc596cdddc6d2834692c9ce11c93f12315057f7d6ce26d8cf3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

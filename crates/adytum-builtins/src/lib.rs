@@ -191,6 +191,12 @@ pub fn builtin_names() -> &'static [&'static str] {
         "print",
         "strjoin",
         "strtrim",
+        "strtok",
+        "strjust",
+        "isvarname",
+        "issorted",
+        "blkdiag",
+        "perms",
         "blanks",
         "deblank",
         "upper",
@@ -725,6 +731,18 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "saveas" | "print" => single(graphics::saveas(args)?),
         "strjoin" => single(extra::strjoin(args)?),
         "strtrim" => single(extra::strtrim(args)?),
+        "strtok" => {
+            let (token, remain) = extra::strtok_fn(args)?;
+            Ok(BuiltinResult {
+                values: vec![token, remain],
+                text: String::new(),
+            })
+        }
+        "strjust" => single(extra::strjust(args)?),
+        "isvarname" => single(extra::isvarname(args)?),
+        "issorted" => single(extra::issorted(args)?),
+        "blkdiag" => single(extra::blkdiag(args)?),
+        "perms" => single(extra::perms(args)?),
         "blanks" => single(extra::blanks_fn(args)?),
         "deblank" => single(extra::deblank(args)?),
         "upper" => single(extra::upper(args)?),

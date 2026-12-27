@@ -2773,6 +2773,193 @@ pub fn factor_fn(args: &[Value]) -> R {
     )))
 }
 
+// ---------------------------------------------------------------------------
+// Additional string/array builtins (2026-12-27)
+// ---------------------------------------------------------------------------
+
+/// Builtin `strtok`: `[token, remain] = strtok(str [, delim])`.
+pub fn strtok_fn(args: &[Value]) -> Result<(Value, Value), AdytumError> {
+    let text = as_text(first(args)?, "strtok")?;
+    let delim = match args.get(1) {
+        Some(v) => as_text(v, "strtok")?,
+        None => " \t\0".to_string(),
+    };
+    let delims: Vec<char> = delim.chars().collect();
+    let mut token_start = text.len();
+    for (i, ch) in text.char_indices() {
+        if !delims.contains(&ch) {
+            token_start = i;
+            break;
+        }
+    }
+    if token_start == text.len() {
+        return Ok((
+            Value::Char(CharArray::row("")),
+            Value::Char(CharArray::row("")),
+        ));
+    }
+    let mut token_end = text.len();
+    for (i, ch) in text[token_start..].char_indices() {
+        if delims.contains(&ch) {
+            token_end = token_start + i;
+            break;
+        }
+    }
+    let token = &text[token_start..token_end];
+    let remain = &text[token_end..];
+    Ok((
+        Value::Char(CharArray::row(token)),
+        Value::Char(CharArray::row(remain)),
+    ))
+}
+
+/// Builtin `strjust`: `strjust(str [, 'left'|'right'|'center'])`.
+pub fn strjust(args: &[Value]) -> R {
+    let text = as_text(first(args)?, "strjust")?;
+    let mode = match args.get(1) {
+        Some(v) => as_text(v, "strjust")?.to_lowercase(),
+        None => "right".to_string(),
+    };
+    let trimmed = text.trim_matches(|c: char| c == ' ' || c == '\t');
+    let width = text.chars().count();
+    let trimmed_len = trimmed.chars().count();
+    let pad = width.saturating_sub(trimmed_len);
+    let out = match mode.as_str() {
+        "left" => format!("{trimmed}{}", " ".repeat(pad)),
+        "center" => {
+            let left = pad / 2;
+            format!("{}{trimmed}{}", " ".repeat(left), " ".repeat(pad - left))
+        }
+        _ => format!("{}{trimmed}", " ".repeat(pad)),
+    };
+    Ok(Value::Char(CharArray::row(&out)))
+}
+
+/// Builtin `isvarname`.
+pub fn isvarname(args: &[Value]) -> R {
+    let text = as_text(first(args)?, "isvarname")?;
+    let mut chars = text.chars();
+    let valid = match chars.next() {
+        Some(c) if c.is_ascii_alphabetic() => chars.all(|c| c.is_ascii_alphanumeric() || c == '_'),
+        _ => false,
+    };
+    let keyword = matches!(
+        text.as_str(),
+        "break"
+            | "case"
+            | "catch"
+            | "classdef"
+            | "continue"
+            | "else"
+            | "elseif"
+            | "end"
+            | "for"
+            | "function"
+            | "global"
+            | "if"
+            | "otherwise"
+            | "parfor"
+            | "persistent"
+            | "return"
+            | "spmd"
+            | "switch"
+            | "try"
+            | "while"
+    );
+    Ok(Value::logical_scalar(valid && !text.is_empty() && !keyword))
+}
+
+/// Builtin `issorted`: `issorted(v [, 'ascend'|'descend'])`.
+pub fn issorted(args: &[Value]) -> R {
+    let (_dims, data) = real_data(first(args)?)?;
+    let desc = match args.get(1) {
+        Some(v) => as_text(v, "issorted")?.to_lowercase() == "descend",
+        None => false,
+    };
+    let ok = if desc {
+        data.windows(2).all(|w| w[0] >= w[1])
+    } else {
+        data.windows(2).all(|w| w[0] <= w[1])
+    };
+    Ok(Value::logical_scalar(ok))
+}
+
+/// Builtin `blkdiag`: block diagonal matrix from numeric matrices.
+pub fn blkdiag(args: &[Value]) -> R {
+    if args.is_empty() {
+        return Ok(Value::Double(NumericArray::from_column_major(
+            Dims::empty(),
+            Vec::new(),
+        )));
+    }
+    let mut blocks: Vec<(Dims, Vec<f64>)> = Vec::new();
+    let mut total_r = 0usize;
+    let mut total_c = 0usize;
+    for a in args {
+        let (d, data) = real_data(a)?;
+        total_r += d.rows();
+        total_c += d.cols();
+        blocks.push((d, data));
+    }
+    let mut out = vec![0.0; total_r * total_c];
+    let mut r0 = 0usize;
+    let mut c0 = 0usize;
+    for (d, data) in &blocks {
+        let (br, bc) = (d.rows(), d.cols());
+        for c in 0..bc {
+            for r in 0..br {
+                out[(c0 + c) * total_r + (r0 + r)] = data[c * br + r];
+            }
+        }
+        r0 += br;
+        c0 += bc;
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::matrix(total_r, total_c),
+        out,
+    )))
+}
+
+/// Builtin `perms`: all permutations of the input vector (rows).
+pub fn perms(args: &[Value]) -> R {
+    let (_dims, data) = real_data(first(args)?)?;
+    let mut v: Vec<f64> = data;
+    v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let n = v.len();
+    fn rec(v: &[f64], cur: &mut Vec<f64>, used: &mut Vec<bool>, rows: &mut Vec<Vec<f64>>) {
+        if cur.len() == v.len() {
+            rows.push(cur.clone());
+            return;
+        }
+        for i in 0..v.len() {
+            if used[i] {
+                continue;
+            }
+            used[i] = true;
+            cur.push(v[i]);
+            rec(v, cur, used, rows);
+            cur.pop();
+            used[i] = false;
+        }
+    }
+    let mut rows: Vec<Vec<f64>> = Vec::new();
+    let mut cur = Vec::with_capacity(n);
+    let mut used = vec![false; n];
+    rec(&v, &mut cur, &mut used, &mut rows);
+    let nrows = rows.len().max(1);
+    let ncols = n.max(1);
+    let mut out = vec![0.0; nrows * ncols];
+    for (r, row) in rows.iter().enumerate() {
+        for (c, v) in row.iter().enumerate() {
+            out[c * nrows + r] = *v;
+        }
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::matrix(nrows, ncols),
+        out,
+    )))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

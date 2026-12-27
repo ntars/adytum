@@ -355,6 +355,7 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "rand",
     "randi",
     "randn",
+    "randperm",
     "rdivide",
     "removevars",
     "renamevars",
@@ -1063,6 +1064,40 @@ impl Vm {
                         data.push(z);
                     }
                 }
+                Ok(Some(vec![Value::Double(
+                    adytum_core::NumericArray::from_column_major(dims, data),
+                )]))
+            }
+            "randperm" => {
+                let n = args
+                    .first()
+                    .and_then(Value::as_f64)
+                    .filter(|x| x.is_finite() && *x >= 0.0)
+                    .map(|x| x as usize)
+                    .ok_or_else(|| {
+                        rt_error(
+                            "Adytum:InvalidArgument",
+                            "randperm: expected a non-negative integer",
+                        )
+                    })?;
+                let k = match args.get(1) {
+                    Some(v) => v.as_f64().unwrap_or(n as f64).max(0.0) as usize,
+                    None => n,
+                };
+                if k > n {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        "randperm: second argument must not exceed the first",
+                    ));
+                }
+                let mut pool: Vec<usize> = (1..=n).collect();
+                for i in 0..k {
+                    let j = i + (self.rng.next_u32() as usize % (n - i));
+                    pool.swap(i, j);
+                }
+                pool.truncate(k);
+                let data: Vec<f64> = pool.into_iter().map(|x| x as f64).collect();
+                let dims = Dims::matrix(1, data.len());
                 Ok(Some(vec![Value::Double(
                     adytum_core::NumericArray::from_column_major(dims, data),
                 )]))
@@ -3026,7 +3061,7 @@ impl Vm {
                 let _ = writer.write_all(&bytes);
                 single(Value::scalar(data.len() as f64))
             }
-            "rand" | "randn" | "randi" | "rng" => self.random_builtin(name, &args),
+            "rand" | "randn" | "randi" | "rng" | "randperm" => self.random_builtin(name, &args),
             "import" => {
                 for arg in &args {
                     let text = char_value_text(arg);
