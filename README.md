@@ -8,7 +8,7 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-Status: `1.0.0` (M0–M6: parser, bytecode VM, builtins, linear algebra, Cranelift JIT, Track T self-developed golden corpus, `.mat`/`.mlx`, C ABI, WASM REPL) · Maintained: active · License: MIT
+Status: `1.1.0` (M0–M6: parser, bytecode VM, builtins, linear algebra, Cranelift JIT, Track T self-developed golden corpus, `.mat`/`.mlx`, C ABI, WASM REPL) · Maintained: active · License: MIT
 
 ---
 
@@ -83,7 +83,7 @@ cargo build --release --locked
 ./target/release/adytum --version
 ```
 
-Expected output: `adytum 1.0.0`. To install the binary and the standard library under a prefix without root:
+Expected output: `adytum 1.1.0`. To install the binary and the standard library under a prefix without root:
 
 ```sh
 bash scripts/install.sh --prefix "$HOME/.local"
@@ -154,7 +154,7 @@ Not supported: 32-bit targets, big-endian targets, GPUs, and MATLAB proprietary 
 
 ## 15. Known Issues and Limitations
 
-- Status is **1.0.0**: evaluation, Track T, `.mat`/`.mlx`, C ABI and WASM bindings exist; the remaining gaps are tracked in the checklist and `docs/compat.md` (classdef edge semantics, table/string function breadth, GPU backend).
+- Status is **1.1.0**: evaluation, Track T, `.mat`/`.mlx`, C ABI and WASM bindings exist; the remaining gaps are tracked in the checklist and `docs/compat.md` (classdef edge semantics, table/string function breadth, GPU backend).
 - Syntax support covers the subset recorded in `CHANGELOG.md`; unsupported syntax returns `A1xx`/`A2xx` diagnostics or exits `1`.
 - No language compatibility is claimed beyond the cases listed in `docs/compat.md`.
 

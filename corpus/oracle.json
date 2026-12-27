@@ -1,6 +1,6 @@
 {
   "name": "adytum",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "platform": "self-authored",
   "generated": "2026-12-23",
   "note": "Track T 黄金值由本项目自研实现自产（adytum oracle record），不使用任何外部对照运行时或第三方语料。全部用例与黄金值为原创 MIT 内容。"

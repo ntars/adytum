@@ -32,7 +32,7 @@ Notes:
 | Workspace tests | `cargo test --workspace` | 224 tests passed, 0 failed |
 | Latest golden gate | `python3 scripts/golden_gate.py` | 464 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 14 crates, 464 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.1.0, 15 crates, 464 goldens) |
 | Release check | `bash scripts/release_check.sh 1.0.0` | ok |
 | Smoke suite | `adytum bench --suite smoke --json` | 8 / 8 |
 | Track T suites | `adytum oracle run --suite <name> --json` | 10 suites, 464/464 |

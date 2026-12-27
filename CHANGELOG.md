@@ -5,7 +5,43 @@ All notable changes to Adytum are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow Semantic Versioning without a `v` prefix.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-28
+
+### Added (1.1.0 completion cycles)
+
+- `adytum-jit`: `for` loops over scalar ranges (`a:b`, `a:step:b` via
+  `Bin(Colon)`/`Colon3` feeding `LoopInit`/`LoopNext`) compile to a Cranelift
+  counter with an empty-range guard and back-edge; `perf.for_loop_1e7` ~4.8 ms.
+  Bench smoke gains `jit.for_range` (8/8 cases, `jit_cases_passed = 2`).
+- new crate `adytum-formats` (MIT, pure Rust, self-authored): `inspect()` for
+  `.slx` (ZIP + `simulink/blockdiagram.xml` blocks/lines), `.mlx`
+  (`matlab/document.xml` + images), `.fig` (MAT v5 `hgS_070000` children),
+  `.p` (identify), `.mlapp`/`.app`/`.sldd` (identify), `.mat`/`mat73`;
+  `Adytum:FormatError` for unknown/corrupt input.
+- CLI: `adytum formats inspect|extract|render <file>` (`render` redraws `.fig`
+  line children through the graphics stack); `oracle run --suite formats`
+  with 6 self-authored samples/goldens.
+- graphics stack: per-figure multiple axes with `subplot(m,n,k)`, `scatter`,
+  `bar`, `hist`, `legend`, `axis`/`xlim`/`ylim`, 3D `plot3`/`surf`/`mesh`
+  (axonometric projection), `gca` handle struct, `sgtitle`.
+- table: `groupsummary` (sum/mean/max/min/median/std/count), `innerjoin`,
+  `outerjoin`, `rowfun`.
+- datetime: comparison/subtraction operators, `TimeZone` field with
+  `datetime(s,'TimeZone',tz)`, cellstr arrays, `sort` (asc/desc),
+  `tzoffset` fixed-offset durations.
+- builtins: `strtok`, `strjust`, `isvarname`, `issorted`, `blkdiag`, `perms`,
+  `randperm`, GPU CPU-fallback surface (`gpuArray`/`gather`/`isgpuarray`/
+  `gpuDeviceCount`), `help` reads `.m` signatures/doc comments.
+- diagnostics: runtime and syntax errors carry `file:line:col`
+  (`AdytumError::RuntimeAt`, per-function statement spans, optimizer remap).
+- usability/perf: `bench/usability_baseline.json` + U5 gate in
+  `scripts/usability_gate.sh` (5 categories, 2.0x, red-probe verified),
+  `bench_gate.py` absolute ceilings, `perf.fft_1024` / `perf.csv_read_10mb` /
+  `perf.str_concat_1e5` cases, RSS peaks recorded.
+- docs: `docs/platforms.md` CI evidence, `docs/testing.md` per-crate test
+  counts, `docs/reverse-formats.md` implementation status; Track T corpus
+  grows to 464 goldens across 10 suites (adds `formats`).
+- sparse: indexed assignment `S(i,j)=v` (CSC rebuild, zero deletion, growth).
 
 ### Added (M6+ follow-ups)
 

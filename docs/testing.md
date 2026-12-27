@@ -29,7 +29,7 @@ repository (`adytum oracle record --suite <suite>`, oracle = adytum).
 
 `python3 scripts/golden_gate.py` (CI job `oracle`, before the suites) checks
 that every corpus case has a golden and vice versa, that each golden's
-`oracle` matches `corpus/oracle.json` (self-developed `adytum 1.0.0`), that `case` paths
+`oracle` matches `corpus/oracle.json` (self-developed `adytum 1.1.0`), that `case` paths
 are repo-relative (`corpus/cases/...`), and that goldens match git HEAD.
 Regenerating goldens (`scripts/generate_golden.py`) must be a separate
 commit; pass `--allow-diff` only for local inspection.

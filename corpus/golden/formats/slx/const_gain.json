@@ -3,7 +3,7 @@
   "case": "corpus/formats/slx/const_gain.slx",
   "oracle": {
     "name": "adytum",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "inspect": {
     "format": "slx",

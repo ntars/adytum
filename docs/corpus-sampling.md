@@ -14,7 +14,7 @@ and no third-party test suite or code corpus is copied, sampled or vendored.
 - Goldens are recorded by `adytum oracle record --suite <suite>` (optional
   `python3 scripts/generate_golden.py`) — the self-developed engine itself is
   the reference implementation. `corpus/oracle.json` locks the self-developed
-  identity (`adytum 1.0.0`, `"platform": "self-authored"`).
+  identity (`adytum 1.1.0`, `"platform": "self-authored"`).
 - `scripts/golden_gate.py` enforces case↔golden parity, relative `case` paths
   and golden freshness against git HEAD.
 
