@@ -1,3 +1,26 @@
+# Clean-Clone Acceptance — Adytum 1.1.0 (2026-12-28)
+
+Run against a fresh `git clone --branch 1.1.0` of the repository
+(annotated tag `1.1.0`, commit `6a1a84f`) on macOS aarch64.
+
+| Step | Command | Result |
+|---|---|---|
+| Clone | `git clone --branch 1.1.0 <repo> /tmp/adytum_110` | ok (`6a1a84f`) |
+| Release build | `cargo build --release -p adytum-cli` | ok |
+| Version | `target/release/adytum --version` | `adytum 1.1.0` |
+| Workspace tests | `cargo test --workspace` | all pass, 0 failed |
+| Golden gate | `python3 scripts/golden_gate.py` | 464 goldens, 0 problems |
+| Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.1.0, 15 crates, 464 goldens) |
+| Usability gate | `bash scripts/usability_gate.sh` | all checks passed |
+
+U5 baseline measurements from the clean clone (limit = 2.0x baseline):
+`scalar_loop_1e7` 6.583 ms / 15.0, `matmul_1000x1000` 27.831 ms / 51.1,
+`fft_1024` 89.605 ms / 129.7, `csv_read_10mb` 20.751 ms / 38.1,
+`str_concat_1e5` 1.195 ms / 2.3.
+
+---
+
 # Clean-Clone Acceptance — Adytum 1.0.0 (2026-12-23)
 
 Run against a fresh `git clone --branch 1.0.0` of the local repository
