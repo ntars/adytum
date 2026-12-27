@@ -83,10 +83,6 @@ impl Figure {
         }
     }
 
-    fn cur(&self) -> &Axes {
-        self.axes.get(self.current).unwrap_or(&self.axes[0])
-    }
-
     fn cur_mut(&mut self) -> &mut Axes {
         if self.current >= self.axes.len() {
             self.current = 0;
@@ -1173,7 +1169,7 @@ mod tests {
             ))],
         );
         let fig = state().lock().unwrap().figures.last().unwrap().1.clone();
-        let ax = fig.cur();
+        let ax = &fig.axes[fig.current];
         assert_eq!(ax.legend, vec!["a".to_string(), "b".to_string()]);
         assert_eq!(ax.xlim, Some((0.0, 10.0)));
         assert_eq!(ax.ylim, Some((0.0, 5.0)));
