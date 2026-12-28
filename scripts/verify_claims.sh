@@ -127,6 +127,12 @@ if [ -f scripts/test_counts.py ]; then
     fi
 fi
 
+if [ -f scripts/gen_builtins_doc.py ]; then
+    if ! python3 scripts/gen_builtins_doc.py --check >/dev/null 2>&1; then
+        fail "docs/builtins.md builtin table is stale; run python3 scripts/gen_builtins_doc.py"
+    fi
+fi
+
 if [ -f scripts/gen_api_docs.py ]; then
     if ! python3 scripts/gen_api_docs.py --check >/dev/null 2>&1; then
         fail "docs/api-reference.md is stale; run python3 scripts/gen_api_docs.py"
