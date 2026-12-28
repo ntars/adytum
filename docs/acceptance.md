@@ -81,3 +81,13 @@ Notes:
 | Installer | `bash scripts/install.sh --prefix /tmp/adt-install --no-build` + `adytum --version` | `adytum 1.0.0` |
 | C ABI workspace API | `make capi-smoke` | all checks passed (set/delete/list/clear added) |
 | Help | `adytum eval "help plot"`, `adytum help disp` | prints console help |
+
+## Full gate re-verification — 2026-12-28 (later rounds)
+
+| Step | Command | Result |
+|---|---|---|
+| Full CI gate | `make ci` | **exit 0** (fmt-check, lint, test, deny, cleanroom, bench, capi-smoke) |
+| Golden gate | `python3 scripts/golden_gate.py` | 511 goldens, 0 problems |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 511 goldens) |
+| Usability gate | `bash scripts/usability_gate.sh` | all checks passed (incl. U5b scale, U5c jit consistency) |
+| Coverage baseline | `bash scripts/coverage.sh --floor 50` | adytum-syntax 65.79% |
