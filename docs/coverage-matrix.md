@@ -40,6 +40,7 @@ Coverage: **500/500** implemented (100.0%).
 | `bitxor` | 有 | self-authored | `adytum eval "help bitxor"` / docs/api-reference.md |
 | `blanks` | 有 | self-authored | `adytum eval "help blanks"` / docs/api-reference.md |
 | `blkdiag` | 有 | self-authored | `adytum eval "help blkdiag"` / docs/api-reference.md |
+| `bounds` | 有 | self-authored | `adytum eval "help bounds"` / docs/api-reference.md |
 | `box` | 有 | self-authored | `adytum eval "help box"` / docs/api-reference.md |
 | `boxplot` | 有 | self-authored | `adytum eval "help boxplot"` / docs/api-reference.md |
 | `bsxfun` | 有 | self-authored | `adytum eval "help bsxfun"` / docs/api-reference.md |
@@ -99,6 +100,7 @@ Coverage: **500/500** implemented (100.0%).
 | `det` | 有 | self-authored | `adytum eval "help det"` / docs/api-reference.md |
 | `diag` | 有 | self-authored | `adytum eval "help diag"` / docs/api-reference.md |
 | `diff` | 有 | self-authored | `adytum eval "help diff"` / docs/api-reference.md |
+| `discretize` | 有 | self-authored | `adytum eval "help discretize"` / docs/api-reference.md |
 | `disp` | 有 | self-authored | `adytum eval "help disp"` / docs/api-reference.md |
 | `display` | 有 | self-authored | `adytum eval "help display"` / docs/api-reference.md |
 | `double` | 有 | self-authored | `adytum eval "help double"` / docs/api-reference.md |
@@ -228,6 +230,7 @@ Coverage: **500/500** implemented (100.0%).
 | `iscell` | 有 | self-authored | `adytum eval "help iscell"` / docs/api-reference.md |
 | `ischar` | 有 | self-authored | `adytum eval "help ischar"` / docs/api-reference.md |
 | `iscolumn` | 有 | self-authored | `adytum eval "help iscolumn"` / docs/api-reference.md |
+| `isdiag` | 有 | self-authored | `adytum eval "help isdiag"` / docs/api-reference.md |
 | `isdigit` | 有 | self-authored | `adytum eval "help isdigit"` / docs/api-reference.md |
 | `isempty` | 有 | self-authored | `adytum eval "help isempty"` / docs/api-reference.md |
 | `isequal` | 有 | self-authored | `adytum eval "help isequal"` / docs/api-reference.md |
@@ -254,6 +257,8 @@ Coverage: **500/500** implemented (100.0%).
 | `isstring` | 有 | self-authored | `adytum eval "help isstring"` / docs/api-reference.md |
 | `isstruct` | 有 | self-authored | `adytum eval "help isstruct"` / docs/api-reference.md |
 | `istable` | 有 | self-authored | `adytum eval "help istable"` / docs/api-reference.md |
+| `istril` | 有 | self-authored | `adytum eval "help istril"` / docs/api-reference.md |
+| `istriu` | 有 | self-authored | `adytum eval "help istriu"` / docs/api-reference.md |
 | `isunix` | 有 | self-authored | `adytum eval "help isunix"` / docs/api-reference.md |
 | `isvarname` | 有 | self-authored | `adytum eval "help isvarname"` / docs/api-reference.md |
 | `isvector` | 有 | self-authored | `adytum eval "help isvector"` / docs/api-reference.md |
@@ -393,6 +398,7 @@ Coverage: **500/500** implemented (100.0%).
 | `replace` | 有 | self-authored | `adytum eval "help replace"` / docs/api-reference.md |
 | `replaceBetween` | 有 | self-authored | `adytum eval "help replaceBetween"` / docs/api-reference.md |
 | `repmat` | 有 | self-authored | `adytum eval "help repmat"` / docs/api-reference.md |
+| `rescale` | 有 | self-authored | `adytum eval "help rescale"` / docs/api-reference.md |
 | `reshape` | 有 | self-authored | `adytum eval "help reshape"` / docs/api-reference.md |
 | `rethrow` | 有 | self-authored | `adytum eval "help rethrow"` / docs/api-reference.md |
 | `rmfield` | 有 | self-authored | `adytum eval "help rmfield"` / docs/api-reference.md |
@@ -502,9 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `vertcat` | 有 | self-authored | `adytum eval "help vertcat"` / docs/api-reference.md |
 | `warning` | 有 | self-authored | `adytum eval "help warning"` / docs/api-reference.md |
 | `weekday` | 有 | self-authored | `adytum eval "help weekday"` / docs/api-reference.md |
-| `which` | 有 | self-authored | `adytum eval "help which"` / docs/api-reference.md |
-| `whos` | 有 | self-authored | `adytum eval "help whos"` / docs/api-reference.md |
-| `width` | 有 | self-authored | `adytum eval "help width"` / docs/api-reference.md |
-| `writematrix` | 有 | self-authored | `adytum eval "help writematrix"` / docs/api-reference.md |
-| `writetable` | 有 | self-authored | `adytum eval "help writetable"` / docs/api-reference.md |
-| `xlabel` | 有 | self-authored | `adytum eval "help xlabel"` / docs/api-reference.md |

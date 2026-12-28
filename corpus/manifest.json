@@ -4619,6 +4619,15 @@
       "sha256": "c902d1addc579260311c8516728002fa753af46324d1dc32cc24de05c35d625a",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/119_bounds_rescale_tri.m",
+      "suite": "builtins",
+      "topic": "bounds_rescale_tri",
+      "expect": "ok",
+      "sha256": "ebbce61d2a9941a485505a77da7e5f5f5efb267e5bcda2c72a8e9d7afda65e63",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
