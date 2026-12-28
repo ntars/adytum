@@ -5060,6 +5060,15 @@
       "sha256": "b5096f455a03c3fcfdabb7974cee8bdc0c23d40a54d3e1d26915ae22287ff380",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/168_table_struct.m",
+      "suite": "builtins",
+      "topic": "table_struct",
+      "expect": "ok",
+      "sha256": "5b0bde2403903c0baf355e9b361fd0fe0a1930e5ca7f88b148522360b06b3752",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
