@@ -4871,6 +4871,15 @@
       "sha256": "1af2b7f35331519a71cd1607019c1d21270cb2967be52f4376bcc696e1e321e0",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/147_rat.m",
+      "suite": "builtins",
+      "topic": "rat",
+      "expect": "ok",
+      "sha256": "147d07e5193650e8700846136ae37d83733dfe1795396a640a747fcc8fc37ac2",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
