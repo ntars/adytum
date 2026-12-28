@@ -33,6 +33,8 @@ Commands:
   help [<name>]               Print this help, or builtin help for <name>
 
 Options:
+  --jit off|on                Disable/enable the Cranelift JIT (default on)
+  --trace-errors              Append the call stack to runtime errors
   -h, --help                  Print help
   -V, --version               Print version
 ";
