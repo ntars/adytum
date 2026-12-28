@@ -141,9 +141,9 @@ job) plus the lexer/parser, lowering/VM, MAT and MLX fuzzers.
 
 ## CI platform matrix
 
-Main CI (`.github/workflows/ci.yml`) runs tests on `ubuntu-latest` and
-`windows-latest` plus fmt/clippy/deny/wasm32/bench/golden/capi jobs; macOS
-also builds in the release-build matrix. The hosted macOS test job lives in
-`.github/workflows/macos-ci.yml` (weekly schedule and `workflow_dispatch`)
+Main CI (`.github/workflows/ci.yml`) runs tests and release builds on
+`ubuntu-latest` and `windows-latest` plus fmt/clippy/deny/wasm32/bench/golden/
+capi jobs. macOS test + release build live in `.github/workflows/macos-ci.yml`
+(weekly schedule and `workflow_dispatch`)
 because the hosted macOS runner queue is slow and was blocking main CI;
 macOS is covered locally by `make ci` and `scripts/usability_gate.sh`.
