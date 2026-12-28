@@ -4754,6 +4754,15 @@
       "sha256": "fb97b0d24bb72118ef26e551decee938421a91111fdd97689276370236988987",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/134_filesystem.m",
+      "suite": "builtins",
+      "topic": "filesystem",
+      "expect": "ok",
+      "sha256": "f6abec8fb9f42e91cfaaba5c3271ea477554e2cb0215c99b33b02d9429014ce5",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

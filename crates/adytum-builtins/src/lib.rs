@@ -329,6 +329,12 @@ pub fn builtin_names() -> &'static [&'static str] {
         "pad",
         "cellstr",
         "table",
+        "dir",
+        "mkdir",
+        "rmdir",
+        "delete",
+        "copyfile",
+        "movefile",
         "table2array",
         "array2table",
         "dbstack",
@@ -419,6 +425,12 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         }
         "table2array" => single(extra::table2array(args)?),
         "array2table" => single(extra::array2table(args)?),
+        "dir" => single(extra::dir_fn(args)?),
+        "mkdir" => single(extra::mkdir_fn(args)?),
+        "rmdir" => single(extra::rmdir_fn(args)?),
+        "delete" => single(extra::delete_fn(args)?),
+        "copyfile" => single(extra::copyfile_fn(args)?),
+        "movefile" => single(extra::movefile_fn(args)?),
         "table" => {
             if args.len() % 2 != 0 {
                 return Err(rt_error(

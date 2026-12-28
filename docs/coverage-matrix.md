@@ -82,6 +82,7 @@ Coverage: **500/500** implemented (100.0%).
 | `contour3` | 有 | self-authored | `adytum eval "help contour3"` / docs/api-reference.md |
 | `contourf` | 有 | self-authored | `adytum eval "help contourf"` / docs/api-reference.md |
 | `conv` | 有 | self-authored | `adytum eval "help conv"` / docs/api-reference.md |
+| `copyfile` | 有 | self-authored | `adytum eval "help copyfile"` / docs/api-reference.md |
 | `corr` | 有 | self-authored | `adytum eval "help corr"` / docs/api-reference.md |
 | `corrcoef` | 有 | self-authored | `adytum eval "help corrcoef"` / docs/api-reference.md |
 | `cos` | 有 | self-authored | `adytum eval "help cos"` / docs/api-reference.md |
@@ -114,9 +115,11 @@ Coverage: **500/500** implemented (100.0%).
 | `dec2hex` | 有 | self-authored | `adytum eval "help dec2hex"` / docs/api-reference.md |
 | `deconv` | 有 | self-authored | `adytum eval "help deconv"` / docs/api-reference.md |
 | `deg2rad` | 有 | self-authored | `adytum eval "help deg2rad"` / docs/api-reference.md |
+| `delete` | 有 | self-authored | `adytum eval "help delete"` / docs/api-reference.md |
 | `det` | 有 | self-authored | `adytum eval "help det"` / docs/api-reference.md |
 | `diag` | 有 | self-authored | `adytum eval "help diag"` / docs/api-reference.md |
 | `diff` | 有 | self-authored | `adytum eval "help diff"` / docs/api-reference.md |
+| `dir` | 有 | self-authored | `adytum eval "help dir"` / docs/api-reference.md |
 | `discretize` | 有 | self-authored | `adytum eval "help discretize"` / docs/api-reference.md |
 | `disp` | 有 | self-authored | `adytum eval "help disp"` / docs/api-reference.md |
 | `display` | 有 | self-authored | `adytum eval "help display"` / docs/api-reference.md |
@@ -332,10 +335,12 @@ Coverage: **500/500** implemented (100.0%).
 | `minus` | 有 | self-authored | `adytum eval "help minus"` / docs/api-reference.md |
 | `minute` | 有 | self-authored | `adytum eval "help minute"` / docs/api-reference.md |
 | `minutes` | 有 | self-authored | `adytum eval "help minutes"` / docs/api-reference.md |
+| `mkdir` | 有 | self-authored | `adytum eval "help mkdir"` / docs/api-reference.md |
 | `mldivide` | 有 | self-authored | `adytum eval "help mldivide"` / docs/api-reference.md |
 | `mod` | 有 | self-authored | `adytum eval "help mod"` / docs/api-reference.md |
 | `mode` | 有 | self-authored | `adytum eval "help mode"` / docs/api-reference.md |
 | `month` | 有 | self-authored | `adytum eval "help month"` / docs/api-reference.md |
+| `movefile` | 有 | self-authored | `adytum eval "help movefile"` / docs/api-reference.md |
 | `movmean` | 有 | self-authored | `adytum eval "help movmean"` / docs/api-reference.md |
 | `movsum` | 有 | self-authored | `adytum eval "help movsum"` / docs/api-reference.md |
 | `mpower` | 有 | self-authored | `adytum eval "help mpower"` / docs/api-reference.md |
@@ -435,6 +440,7 @@ Coverage: **500/500** implemented (100.0%).
 | `rescale` | 有 | self-authored | `adytum eval "help rescale"` / docs/api-reference.md |
 | `reshape` | 有 | self-authored | `adytum eval "help reshape"` / docs/api-reference.md |
 | `rethrow` | 有 | self-authored | `adytum eval "help rethrow"` / docs/api-reference.md |
+| `rmdir` | 有 | self-authored | `adytum eval "help rmdir"` / docs/api-reference.md |
 | `rmfield` | 有 | self-authored | `adytum eval "help rmfield"` / docs/api-reference.md |
 | `rmmissing` | 有 | self-authored | `adytum eval "help rmmissing"` / docs/api-reference.md |
 | `rmpath` | 有 | self-authored | `adytum eval "help rmpath"` / docs/api-reference.md |
@@ -502,9 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `strrep` | 有 | self-authored | `adytum eval "help strrep"` / docs/api-reference.md |
 | `strsplit` | 有 | self-authored | `adytum eval "help strsplit"` / docs/api-reference.md |
 | `strtok` | 有 | self-authored | `adytum eval "help strtok"` / docs/api-reference.md |
-| `strtrim` | 有 | self-authored | `adytum eval "help strtrim"` / docs/api-reference.md |
-| `struct` | 有 | self-authored | `adytum eval "help struct"` / docs/api-reference.md |
-| `struct2cell` | 有 | self-authored | `adytum eval "help struct2cell"` / docs/api-reference.md |
-| `structfun` | 有 | self-authored | `adytum eval "help structfun"` / docs/api-reference.md |
-| `strvcat` | 有 | self-authored | `adytum eval "help strvcat"` / docs/api-reference.md |
-| `sub2ind` | 有 | self-authored | `adytum eval "help sub2ind"` / docs/api-reference.md |

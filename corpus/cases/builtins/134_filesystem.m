@@ -1,0 +1,13 @@
+mkdir('/tmp/adytum_dir_134');
+filewrite('/tmp/adytum_dir_134/a.txt', 'x');
+copyfile('/tmp/adytum_dir_134/a.txt', '/tmp/adytum_dir_134/b.txt');
+L = dir('/tmp/adytum_dir_134');
+n1 = numel(L);
+nm = L(1).name;
+bs = L(1).bytes;
+isD = double(L(1).isdir);
+movefile('/tmp/adytum_dir_134/b.txt', '/tmp/adytum_dir_134/c.txt');
+L2 = dir('/tmp/adytum_dir_134');
+delete('/tmp/adytum_dir_134/c.txt');
+rmdir('/tmp/adytum_dir_134');
+result = [n1, numel(L2), double(strcmp(nm, 'a.txt')), bs, isD];

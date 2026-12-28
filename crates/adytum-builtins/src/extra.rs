@@ -3871,6 +3871,133 @@ pub fn array2table(args: &[Value]) -> R {
     Ok(Value::Table(table))
 }
 
+// ---------------------------------------------------------------------------
+// Filesystem helpers: dir / mkdir / rmdir / delete / copyfile / movefile
+// ---------------------------------------------------------------------------
+
+fn glob_match(name: &str, pattern: &str) -> bool {
+    fn m(n: &[char], p: &[char]) -> bool {
+        if p.is_empty() {
+            return n.is_empty();
+        }
+        match p[0] {
+            '*' => m(n, &p[1..]) || (!n.is_empty() && m(&n[1..], p)),
+            c => !n.is_empty() && (c == '?' || c == n[0]) && m(&n[1..], &p[1..]),
+        }
+    }
+    let n: Vec<char> = name.chars().collect();
+    let p: Vec<char> = pattern.chars().collect();
+    m(&n, &p)
+}
+
+/// Builtin `dir(pattern)`: struct array with `name`, `folder`, `bytes`,
+/// `isdir` fields (`*`/`?` wildcards on the file name).
+pub fn dir_fn(args: &[Value]) -> R {
+    let pattern = if args.is_empty() {
+        "*".to_string()
+    } else {
+        as_text(first(args)?, "dir")?
+    };
+    let path = std::path::Path::new(&pattern);
+    let (dir, file_pat) = if path.is_dir() {
+        (path.to_path_buf(), "*".to_string())
+    } else {
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| std::path::PathBuf::from("."));
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_else(|| "*".to_string());
+        (parent, name)
+    };
+    let folder = dir.to_string_lossy().to_string();
+    let mut entries: Vec<(String, f64, bool)> = Vec::new();
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        for e in rd.flatten() {
+            let n = e.file_name().to_string_lossy().to_string();
+            if !glob_match(&n, &file_pat) {
+                continue;
+            }
+            let meta = e.metadata().ok();
+            let isdir = meta.as_ref().map(|m| m.is_dir()).unwrap_or(false);
+            let bytes = if isdir {
+                0.0
+            } else {
+                meta.as_ref().map(|m| m.len() as f64).unwrap_or(0.0)
+            };
+            entries.push((n, bytes, isdir));
+        }
+    }
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    let n = entries.len();
+    let fields = vec![
+        "name".to_string(),
+        "folder".to_string(),
+        "bytes".to_string(),
+        "isdir".to_string(),
+    ];
+    let mut data = Vec::with_capacity(n * 4);
+    for (name, bytes, isdir) in entries {
+        data.push(Value::Char(CharArray::row(&name)));
+        data.push(Value::Char(CharArray::row(&folder)));
+        data.push(Value::scalar(bytes));
+        data.push(Value::logical_scalar(isdir));
+    }
+    Ok(Value::Struct(StructArray::from_column_major(
+        Dims::matrix(n, 1),
+        fields,
+        data,
+    )))
+}
+
+/// Builtin `mkdir(path)`: create directory (including parents).
+pub fn mkdir_fn(args: &[Value]) -> R {
+    let path = as_text(first(args)?, "mkdir")?;
+    std::fs::create_dir_all(&path)
+        .map_err(|e| rt_error("Adytum:FileWrite", format!("mkdir: {path}: {e}")))?;
+    Ok(Value::logical_scalar(true))
+}
+
+/// Builtin `rmdir(path)`: remove a directory tree.
+pub fn rmdir_fn(args: &[Value]) -> R {
+    let path = as_text(first(args)?, "rmdir")?;
+    std::fs::remove_dir_all(&path)
+        .map_err(|e| rt_error("Adytum:FileWrite", format!("rmdir: {path}: {e}")))?;
+    Ok(Value::logical_scalar(true))
+}
+
+/// Builtin `delete(path)`: remove a file.
+pub fn delete_fn(args: &[Value]) -> R {
+    let path = as_text(first(args)?, "delete")?;
+    std::fs::remove_file(&path)
+        .map_err(|e| rt_error("Adytum:FileWrite", format!("delete: {path}: {e}")))?;
+    Ok(Value::empty_double())
+}
+
+/// Builtin `copyfile(src, dst)`: copy a file.
+pub fn copyfile_fn(args: &[Value]) -> R {
+    let src = as_text(first(args)?, "copyfile")?;
+    let dst = as_text(second(args)?, "copyfile")?;
+    std::fs::copy(&src, &dst)
+        .map_err(|e| rt_error("Adytum:FileWrite", format!("copyfile: {src} -> {dst}: {e}")))?;
+    Ok(Value::logical_scalar(true))
+}
+
+/// Builtin `movefile(src, dst)`: rename/move a file.
+pub fn movefile_fn(args: &[Value]) -> R {
+    let src = as_text(first(args)?, "movefile")?;
+    let dst = as_text(second(args)?, "movefile")?;
+    if std::fs::rename(&src, &dst).is_err() {
+        std::fs::copy(&src, &dst)
+            .map_err(|e| rt_error("Adytum:FileWrite", format!("movefile: {src} -> {dst}: {e}")))?;
+        let _ = std::fs::remove_file(&src);
+    }
+    Ok(Value::logical_scalar(true))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
