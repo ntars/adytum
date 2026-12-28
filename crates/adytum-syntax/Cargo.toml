@@ -11,3 +11,6 @@ authors.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+adytum-core.workspace = true

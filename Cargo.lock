@@ -127,6 +127,9 @@ dependencies = [
 [[package]]
 name = "adytum-syntax"
 version = "1.0.0"
+dependencies = [
+ "adytum-core",
+]
 
 [[package]]
 name = "adytum-vm"

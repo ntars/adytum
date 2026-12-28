@@ -70,7 +70,13 @@ fn run(args: &[String]) -> u8 {
 
     match command {
         "-h" | "--help" => {
-            print!("{USAGE}");
+            if adytum_core::lang_zh() {
+                print!(
+                    "用法：adytum <命令> [参数]\n\n常用命令：\n  eval \"<代码>\"    求值并显示结果\n  run <文件.m>     运行脚本\n  repl            交互式会话\n  parse <文件.m>  只解析并报告诊断\n  oracle run --suite <名称> [--json]\n  bench --suite <名称> [--json]\n  formats inspect <文件>\n\n"
+                );
+            } else {
+                print!("{USAGE}");
+            }
             0
         }
         "help" => {

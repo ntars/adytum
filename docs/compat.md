@@ -379,3 +379,11 @@ disables the Cranelift JIT and runs everything on the VM. Results are
 bit-identical either way; `bench --suite smoke --json` reports
 `jit_cases_passed = 0` when disabled and `4` by default
 (`jit.scalar_chain`, `jit.for_range`, `jit.while_loop`, `jit.branch`).
+
+## Chinese localization (MB-12, 2026-12-28)
+
+`ADYTUM_LANG=zh` (or a `zh*` `LANG`/`LC_ALL`) enables Chinese output:
+syntax diagnostics append a Chinese hint (`A203: unclosed '['（未闭合的定界符）`),
+`help <name>` prints a self-authored Chinese one-line summary for common
+builtins, and `adytum --help` prints Chinese usage. Default output stays
+English. All Chinese texts are written for this project.

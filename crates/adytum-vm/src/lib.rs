@@ -3627,7 +3627,14 @@ impl Vm {
                 } else {
                     "not found"
                 };
-                let text = format!("{target_name}: {kind} (Adytum help index)\n");
+                let mut text = String::new();
+                if adytum_core::lang_zh() {
+                    if let Some(zh) = help_zh(&target_name) {
+                        text.push_str(zh);
+                        text.push('\n');
+                    }
+                }
+                text.push_str(&format!("{target_name}: {kind} (Adytum help index)\n"));
                 self.output.push_str(&text);
                 Ok(Some(Vec::new()))
             }
@@ -7727,6 +7734,28 @@ fn vertcat(rows: &[Value]) -> Result<Value, AdytumError> {
     let _ = rows_count;
     let shape = Dims::matrix(total_rows, cols);
     wrap_concat(kind, shape, data, has_complex)
+}
+
+/// Self-authored Chinese one-line help for common builtins (MB-12).
+fn help_zh(name: &str) -> Option<&'static str> {
+    match name {
+        "plot" => Some("plot：绘制二维曲线（plot(y) 或 plot(x,y)）"),
+        "disp" => Some("disp：显示变量或文本的值"),
+        "figure" => Some("figure：创建或切换图形窗口"),
+        "saveas" => Some("saveas：把当前图保存为 SVG 或 PNG"),
+        "help" => Some("help：显示帮助（例如 help plot）"),
+        "zeros" => Some("zeros：生成全零数组"),
+        "ones" => Some("ones：生成全一数组"),
+        "sum" => Some("sum：对数组元素求和"),
+        "size" => Some("size：返回数组各维度的长度"),
+        "mean" => Some("mean：计算平均值"),
+        "sqrt" => Some("sqrt：平方根"),
+        "find" => Some("find：查找非零元素下标"),
+        "sort" => Some("sort：排序"),
+        "regexp" => Some("regexp：正则表达式匹配"),
+        "datetime" => Some("datetime：构造日期时间结构"),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

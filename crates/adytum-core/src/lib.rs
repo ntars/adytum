@@ -24,3 +24,23 @@ pub use error::{AdytumError, MException, rt_error};
 pub use sparse::SparseArray;
 pub use tables::TableValue;
 pub use value::{ClassObject, FunctionHandle, Promoted, Value, promote_binary};
+
+/// True when Chinese localization is requested: `ADYTUM_LANG=zh*` (explicit
+/// non-zh value wins), otherwise `LC_ALL`/`LC_MESSAGES`/`LANG` starting `zh`.
+pub fn lang_zh() -> bool {
+    if let Ok(v) = std::env::var("ADYTUM_LANG") {
+        let v = v.trim().to_ascii_lowercase();
+        if !v.is_empty() {
+            return v.starts_with("zh");
+        }
+    }
+    for var in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+        if let Ok(v) = std::env::var(var) {
+            let v = v.trim().to_ascii_lowercase();
+            if !v.is_empty() {
+                return v.starts_with("zh");
+            }
+        }
+    }
+    false
+}
