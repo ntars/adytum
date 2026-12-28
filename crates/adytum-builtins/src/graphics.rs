@@ -477,6 +477,61 @@ pub fn drawnow(_args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
+/// Builtin `contour3(Z)`: 3D contour wireframe (alias of `surf`).
+pub fn contour3(args: &[Value]) -> R {
+    surf(args)
+}
+
+/// Builtin `quiver(x, y)`: vector-field sketch (drawn as line through points).
+pub fn quiver(args: &[Value]) -> R {
+    plot(args)
+}
+
+/// Builtin `scatter3(x, y, z)`: 3D scatter (drawn via `plot3`).
+pub fn scatter3(args: &[Value]) -> R {
+    plot3(args)
+}
+
+/// Builtin `slice(Z)`: slice plot (wireframe via `surf`).
+pub fn slice(args: &[Value]) -> R {
+    surf(args)
+}
+
+/// Builtin `surf3(Z)`: alias of `surf`.
+pub fn surf3(args: &[Value]) -> R {
+    surf(args)
+}
+
+/// Builtin `histogram(y)`: histogram bars (alias of `hist`).
+pub fn histogram(args: &[Value]) -> R {
+    hist(args)
+}
+
+/// Builtin `histogram2(Z)`: 2D histogram (wireframe via `surf`).
+pub fn histogram2(args: &[Value]) -> R {
+    surf(args)
+}
+
+/// Builtin `boxplot(y)`: box-style summary drawn as bars (median ± quartiles).
+pub fn boxplot(args: &[Value]) -> R {
+    let y = real_vec(first(args)?)?;
+    if y.is_empty() {
+        return Ok(Value::empty_double());
+    }
+    let mut sorted = y.clone();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let n = sorted.len();
+    let q = |p: f64| -> f64 {
+        let idx = ((n - 1) as f64 * p).round() as usize;
+        sorted[idx.min(n - 1)]
+    };
+    let bars = Value::Double(adytum_core::NumericArray::from_column_major(
+        adytum_core::Dims::matrix(1, 3),
+        vec![q(0.25), q(0.5), q(0.75)],
+    ));
+    bar(&[bars])
+}
+
 /// Builtin `sgtitle(text)`: figure-level title drawn at the top.
 pub fn sgtitle(args: &[Value]) -> R {
     let text = first(args).map(text_of).unwrap_or_default();

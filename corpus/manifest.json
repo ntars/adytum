@@ -4547,6 +4547,15 @@
       "sha256": "295a9f8b182d16082c726838fb18785ba24d1297630171b3a77ffd6e5183a182",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/49_graphics_aliases.m",
+      "suite": "io",
+      "topic": "graphics_aliases",
+      "expect": "ok",
+      "sha256": "e1c4989baf9d9401183683599f3519fce8f6ea6e0810d809edd63d8b68ef09bf",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
