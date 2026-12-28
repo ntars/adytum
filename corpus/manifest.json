@@ -4583,6 +4583,15 @@
       "sha256": "c9bd7fc4fe1e6fda777fb8e0b5095354229d0d9859e75647d9319bf4ef2bb622",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/115_iscategorical.m",
+      "suite": "builtins",
+      "topic": "iscategorical",
+      "expect": "ok",
+      "sha256": "a06ad219536ce4bb59e194e6248bb824e2d913c758394be608206ff98d53ffff",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

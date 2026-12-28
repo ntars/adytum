@@ -223,6 +223,7 @@ Coverage: **500/500** implemented (100.0%).
 | `ipermute` | 有 | self-authored | `adytum eval "help ipermute"` / docs/api-reference.md |
 | `iqr` | 有 | self-authored | `adytum eval "help iqr"` / docs/api-reference.md |
 | `isa` | 有 | self-authored | `adytum eval "help isa"` / docs/api-reference.md |
+| `iscategorical` | 有 | self-authored | `adytum eval "help iscategorical"` / docs/api-reference.md |
 | `iscell` | 有 | self-authored | `adytum eval "help iscell"` / docs/api-reference.md |
 | `ischar` | 有 | self-authored | `adytum eval "help ischar"` / docs/api-reference.md |
 | `iscolumn` | 有 | self-authored | `adytum eval "help iscolumn"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `xlsxwrite` | 有 | self-authored | `adytum eval "help xlsxwrite"` / docs/api-reference.md |
 | `xor` | 有 | self-authored | `adytum eval "help xor"` / docs/api-reference.md |
 | `year` | 有 | self-authored | `adytum eval "help year"` / docs/api-reference.md |
-| `ylabel` | 有 | self-authored | `adytum eval "help ylabel"` / docs/api-reference.md |
