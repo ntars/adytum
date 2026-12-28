@@ -129,11 +129,13 @@ fn eligible_insn(insn: &Insn) -> Option<&'static str> {
             | BinOp::Ge
             | BinOp::Eq
             | BinOp::Ne
+            | BinOp::And
+            | BinOp::Or
             | BinOp::Colon,
         ) => None,
         Insn::Colon3 => None,
         Insn::LoopInit { .. } | Insn::LoopNext { .. } => None,
-        Insn::Un(UnOp::Neg) | Insn::Un(UnOp::Not) => None,
+        Insn::Un(UnOp::Neg) | Insn::Un(UnOp::Not) | Insn::Un(UnOp::Plus) => None,
         _ => Some("instruction outside the scalar subset"),
     }
 }
@@ -362,6 +364,25 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                         });
                         continue;
                     }
+                    if matches!(op, BinOp::And | BinOp::Or) {
+                        let zero = bcx.ins().f64const(0.0);
+                        let ta = bcx
+                            .ins()
+                            .fcmp(cranelift::prelude::FloatCC::NotEqual, a, zero);
+                        let tb = bcx
+                            .ins()
+                            .fcmp(cranelift::prelude::FloatCC::NotEqual, b, zero);
+                        let ai = bcx.ins().uextend(types::I32, ta);
+                        let bi = bcx.ins().uextend(types::I32, tb);
+                        let res = if matches!(op, BinOp::And) {
+                            bcx.ins().band(ai, bi)
+                        } else {
+                            bcx.ins().bor(ai, bi)
+                        };
+                        let r = bcx.ins().fcvt_from_uint(types::F64, res);
+                        stack.push(StackVal::Scalar(r));
+                        continue;
+                    }
                     let cc = match op {
                         BinOp::Lt => Some(cranelift::prelude::FloatCC::LessThan),
                         BinOp::Le => Some(cranelift::prelude::FloatCC::LessThanOrEqual),
@@ -396,6 +417,10 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                     let v = pop_scalar(&mut stack)?;
                     let r = bcx.ins().fneg(v);
                     stack.push(StackVal::Scalar(r));
+                }
+                Insn::Un(UnOp::Plus) => {
+                    let v = pop_scalar(&mut stack)?;
+                    stack.push(StackVal::Scalar(v));
                 }
                 Insn::Un(UnOp::Not) => {
                     let v = pop_scalar(&mut stack)?;
@@ -704,6 +729,35 @@ mod tests {
         );
         match compile(&f, "x").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 15.0),
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn compiles_logical_and_or_and_unary_plus() {
+        // a = +(2 && 3) -> 1; b = (0 || 5) -> 1; c = a + b -> 2
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(2.0)),
+                Insn::Const(d(3.0)),
+                Insn::Bin(BinOp::And),
+                Insn::Un(UnOp::Plus),
+                Insn::Store("a".into()),
+                Insn::Const(d(0.0)),
+                Insn::Const(d(5.0)),
+                Insn::Bin(BinOp::Or),
+                Insn::Store("b".into()),
+                Insn::Load("a".into()),
+                Insn::Load("b".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("c".into()),
+                Insn::Halt,
+            ],
+            vec!["c"],
+        );
+        match compile(&f, "c").unwrap() {
+            JitResult::Compiled(jf) => assert_eq!(jf.run(), 2.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
         }
     }
