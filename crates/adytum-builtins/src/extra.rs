@@ -3665,6 +3665,92 @@ pub fn histc(args: &[Value]) -> R {
     )))
 }
 
+// ---------------------------------------------------------------------------
+// Minimal image I/O (MB-01 coverage): PGM P2 grayscale
+// ---------------------------------------------------------------------------
+
+/// Builtin `imwrite(A, filename)`: writes a P2 (ASCII) PGM grayscale image.
+pub fn imwrite(args: &[Value]) -> R {
+    let (dims, data) = real_data(first(args)?)?;
+    let path = as_text(
+        args.get(1)
+            .ok_or_else(|| rt_error("Adytum:InvalidCall", "imwrite: expected (A, filename)"))?,
+        "imwrite",
+    )?;
+    let (rows, cols) = (dims.rows(), dims.cols());
+    let mut out = format!("P2\n{cols} {rows}\n255\n");
+    for r in 0..rows {
+        for c in 0..cols {
+            let v = data[c * rows + r].round().clamp(0.0, 255.0) as i64;
+            out.push_str(&format!("{v} "));
+        }
+        out.push('\n');
+    }
+    std::fs::write(&path, out).map_err(|e| {
+        rt_error(
+            "Adytum:FileWrite",
+            format!("imwrite: cannot write {path}: {e}"),
+        )
+    })?;
+    Ok(Value::empty_double())
+}
+
+/// Builtin `imread(filename)`: reads a P2 (ASCII) PGM grayscale image into a
+/// double matrix (rows x cols).
+pub fn imread(args: &[Value]) -> R {
+    let path = as_text(first(args)?, "imread")?;
+    let text = std::fs::read_to_string(&path).map_err(|e| {
+        rt_error(
+            "Adytum:FileRead",
+            format!("imread: cannot read {path}: {e}"),
+        )
+    })?;
+    let mut tokens = text.split_whitespace();
+    match tokens.next() {
+        Some("P2") => {}
+        _ => {
+            return Err(rt_error(
+                "Adytum:ImageFormat",
+                "imread: only P2 (ASCII PGM) images are supported",
+            ));
+        }
+    }
+    let w: usize = tokens
+        .next()
+        .and_then(|t| t.parse().ok())
+        .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: bad width"))?;
+    let h: usize = tokens
+        .next()
+        .and_then(|t| t.parse().ok())
+        .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: bad height"))?;
+    let _max: f64 = tokens
+        .next()
+        .and_then(|t| t.parse().ok())
+        .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: bad maxval"))?;
+    let pixels: Vec<f64> = tokens.filter_map(|t| t.parse::<f64>().ok()).collect();
+    if pixels.len() < w * h {
+        return Err(rt_error(
+            "Adytum:ImageFormat",
+            "imread: truncated pixel data",
+        ));
+    }
+    let mut data = vec![0.0f64; w * h];
+    for r in 0..h {
+        for c in 0..w {
+            data[c * h + r] = pixels[r * w + c];
+        }
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::matrix(h, w),
+        data,
+    )))
+}
+
+/// Builtin `imshow(A)`: displays a matrix through the wireframe image plot.
+pub fn imshow(args: &[Value]) -> R {
+    crate::graphics::imagesc(args)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

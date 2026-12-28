@@ -4556,6 +4556,15 @@
       "sha256": "e1c4989baf9d9401183683599f3519fce8f6ea6e0810d809edd63d8b68ef09bf",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/112_imread_imwrite.m",
+      "suite": "builtins",
+      "topic": "imread_imwrite",
+      "expect": "ok",
+      "sha256": "520d8687a955fecf6082837cf21e3309e279c23861e257b4684250fcc2a386de",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
