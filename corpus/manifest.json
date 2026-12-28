@@ -5168,6 +5168,15 @@
       "sha256": "ce9232ad8f9a9a43f7d8104fdeed0945131adad32568e7da75ca0bea47d0932b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/180_finv.m",
+      "suite": "builtins",
+      "topic": "finv",
+      "expect": "ok",
+      "sha256": "c1a74da1b3564e01a182db0eb9a19f755dc412aaca3ccb81bcaee61cbe4aa4de",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -201,6 +201,7 @@ Coverage: **500/500** implemented (100.0%).
 | `filter` | 有 | self-authored | `adytum eval "help filter"` / docs/api-reference.md |
 | `filter2` | 有 | self-authored | `adytum eval "help filter2"` / docs/api-reference.md |
 | `find` | 有 | self-authored | `adytum eval "help find"` / docs/api-reference.md |
+| `finv` | 有 | self-authored | `adytum eval "help finv"` / docs/api-reference.md |
 | `fix` | 有 | self-authored | `adytum eval "help fix"` / docs/api-reference.md |
 | `flintmax` | 有 | self-authored | `adytum eval "help flintmax"` / docs/api-reference.md |
 | `flip` | 有 | self-authored | `adytum eval "help flip"` / docs/api-reference.md |
@@ -213,6 +214,7 @@ Coverage: **500/500** implemented (100.0%).
 | `fminunc` | 有 | self-authored | `adytum eval "help fminunc"` / docs/api-reference.md |
 | `fopen` | 有 | self-authored | `adytum eval "help fopen"` / docs/api-reference.md |
 | `format` | 有 | self-authored | `adytum eval "help format"` / docs/api-reference.md |
+| `fpdf` | 有 | self-authored | `adytum eval "help fpdf"` / docs/api-reference.md |
 | `fprintf` | 有 | self-authored | `adytum eval "help fprintf"` / docs/api-reference.md |
 | `fread` | 有 | self-authored | `adytum eval "help fread"` / docs/api-reference.md |
 | `frewind` | 有 | self-authored | `adytum eval "help frewind"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `quiver` | 有 | self-authored | `adytum eval "help quiver"` / docs/api-reference.md |
 | `rad2deg` | 有 | self-authored | `adytum eval "help rad2deg"` / docs/api-reference.md |
 | `rand` | 有 | self-authored | `adytum eval "help rand"` / docs/api-reference.md |
-| `randi` | 有 | self-authored | `adytum eval "help randi"` / docs/api-reference.md |
-| `randn` | 有 | self-authored | `adytum eval "help randn"` / docs/api-reference.md |
