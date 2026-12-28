@@ -331,13 +331,16 @@ a deliberate difference).
   function (remapped by the constant-folding/dead-code pass); errors raised
   inside a loaded function keep that function's unit name and offset.
 
-## GPU fallback (A-73, 2026-12-27)
+## GPU fallback (A-73, 2026-12-27; decision 2026-12-28)
 
-There is no GPU backend. `gpuArray(x)`, `gather(x)`, `isgpuarray(x)` and
-`gpuDeviceCount()` are CPU-fallback forms: `gpuDeviceCount()` returns 0,
-`isgpuarray(x)` is false, `gpuArray`/`gather` return the input unchanged
-(`class(gpuArray(1))` is `double`, not `gpuArray` — a deliberate difference).
-Track T cases: `builtins/102-103`.
+There is no GPU backend in 1.x: GPU is **CPU simulation only** (results
+identical, no acceleration). `gpuArray(x)`/`gather(x)` return the input
+unchanged, `isgpuarray(x)` is false, `gpuDeviceCount()` returns 0,
+`gpuDevice()` returns a simulated device struct
+(`Name='Adytum CPU fallback'`, `AvailableMemory=0`, `TotalMemory=0`,
+`Simulated=true`), and `arrayfun` over `gpuArray` values works as on plain
+arrays (`class(gpuArray(1))` is `double`, not `gpuArray` — a deliberate
+difference). Track T cases: `builtins/102-103`, `gpu/01-06`.
 
 ## `datetime` comparison and subtraction (2026-12-27)
 

@@ -4439,6 +4439,60 @@
       "sha256": "2bf992300d13beff358e31114222db2ac2d1754d54bef2e2b5c96f169aa4bf4f",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/gpu/01_gpuArray_identity.m",
+      "suite": "gpu",
+      "topic": "gpuArray_identity",
+      "expect": "ok",
+      "sha256": "522e230f7f3d5d4bbd9589b0ada848fad97b5ca885005c753ec0880f3ad4aa27",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/gpu/02_gather_roundtrip.m",
+      "suite": "gpu",
+      "topic": "gather_roundtrip",
+      "expect": "ok",
+      "sha256": "48cc43dd3576a884852e55cf11965311473dda55aafb7b17d09f4fac95586115",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/gpu/03_isgpuarray.m",
+      "suite": "gpu",
+      "topic": "isgpuarray",
+      "expect": "ok",
+      "sha256": "0d11a5ee2fe57d2ce910eabeded04f64fe4350e08e94a92b020a877279f6d18f",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/gpu/04_gpuDeviceCount.m",
+      "suite": "gpu",
+      "topic": "gpuDeviceCount",
+      "expect": "ok",
+      "sha256": "8aeb0e7334df1a50c9a883dd419b38421741b433c37d584a0c3915f19e7be1ac",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/gpu/05_gpuDevice_struct.m",
+      "suite": "gpu",
+      "topic": "gpuDevice_struct",
+      "expect": "ok",
+      "sha256": "cb07a04ef7c016e70975b0f51f0fda3237a7778ff739b4a99f9f5858607cae02",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/gpu/06_arrayfun_gpuArray.m",
+      "suite": "gpu",
+      "topic": "arrayfun_gpuArray",
+      "expect": "ok",
+      "sha256": "75d15df5e605466680a50f7d157fd9bbef1a96a83ea9b47248c4ae50694e8fe1",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

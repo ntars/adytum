@@ -3069,6 +3069,28 @@ pub fn gpu_device_count(args: &[Value]) -> R {
     Ok(Value::scalar(0.0))
 }
 
+/// Builtin `gpuDevice`: simulated GPU device description (CPU fallback; no
+/// real GPU backend). Fields: Name, AvailableMemory, TotalMemory, Simulated.
+pub fn gpu_device(_args: &[Value]) -> R {
+    let fields = vec![
+        "Name".to_string(),
+        "AvailableMemory".to_string(),
+        "TotalMemory".to_string(),
+        "Simulated".to_string(),
+    ];
+    let data = vec![
+        Value::Char(CharArray::row("Adytum CPU fallback")),
+        Value::scalar(0.0),
+        Value::scalar(0.0),
+        Value::logical_scalar(true),
+    ];
+    Ok(Value::Struct(StructArray::from_column_major(
+        Dims::scalar(),
+        fields,
+        data,
+    )))
+}
+
 // ---------------------------------------------------------------------------
 // Table aggregation (A-62 depth, 2026-12-27)
 // ---------------------------------------------------------------------------
