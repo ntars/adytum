@@ -18,6 +18,22 @@ fail() {
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
 [ -n "$version" ] || fail "cannot read workspace.package.version from Cargo.toml"
 
+# Versioning policy (MB-10 / docs/versioning.md): semver X.Y.Z, no 'v' prefix.
+if [ -n "$version" ] && ! printf '%s' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+    fail "Cargo.toml version '$version' is not semver X.Y.Z without a 'v' prefix"
+fi
+
+# CHANGELOG must carry an [Unreleased] section; BREAKING requires a major version.
+if ! grep -q '^## \[Unreleased\]' CHANGELOG.md; then
+    fail "CHANGELOG.md has no [Unreleased] section"
+fi
+if grep -q 'BREAKING' CHANGELOG.md; then
+    case "$version" in
+        *.0.0) ;;
+        *) fail "CHANGELOG.md has BREAKING marker but version '$version' is not a major release (X.0.0)" ;;
+    esac
+fi
+
 # Crate count: workspace members vs docs/architecture.md table rows vs README.
 members=$(awk '/^members = \[/{f=1;next}/^\]/{f=0}f' Cargo.toml | grep -c '"crates/')
 arch_rows=$(grep -c '^| `adytum-' docs/architecture.md)
