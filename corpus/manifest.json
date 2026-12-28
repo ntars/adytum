@@ -4718,6 +4718,15 @@
       "sha256": "f52ea572026486e7a6c04fab31c65d2bd13c5644c3008827b4281ba3a856ac51",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/130_corr_smoothdata.m",
+      "suite": "builtins",
+      "topic": "corr_smoothdata",
+      "expect": "ok",
+      "sha256": "64185f3a1b51ed4c3d33d43114ad0cbbf1685aef9aabae5e4aff7788713b231b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

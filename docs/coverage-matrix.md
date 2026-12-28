@@ -81,6 +81,7 @@ Coverage: **500/500** implemented (100.0%).
 | `contour3` | 有 | self-authored | `adytum eval "help contour3"` / docs/api-reference.md |
 | `contourf` | 有 | self-authored | `adytum eval "help contourf"` / docs/api-reference.md |
 | `conv` | 有 | self-authored | `adytum eval "help conv"` / docs/api-reference.md |
+| `corr` | 有 | self-authored | `adytum eval "help corr"` / docs/api-reference.md |
 | `corrcoef` | 有 | self-authored | `adytum eval "help corrcoef"` / docs/api-reference.md |
 | `cos` | 有 | self-authored | `adytum eval "help cos"` / docs/api-reference.md |
 | `cosd` | 有 | self-authored | `adytum eval "help cosd"` / docs/api-reference.md |
@@ -460,6 +461,7 @@ Coverage: **500/500** implemented (100.0%).
 | `size` | 有 | self-authored | `adytum eval "help size"` / docs/api-reference.md |
 | `skewness` | 有 | self-authored | `adytum eval "help skewness"` / docs/api-reference.md |
 | `slice` | 有 | self-authored | `adytum eval "help slice"` / docs/api-reference.md |
+| `smoothdata` | 有 | self-authored | `adytum eval "help smoothdata"` / docs/api-reference.md |
 | `sort` | 有 | self-authored | `adytum eval "help sort"` / docs/api-reference.md |
 | `sortrows` | 有 | self-authored | `adytum eval "help sortrows"` / docs/api-reference.md |
 | `sparse` | 有 | self-authored | `adytum eval "help sparse"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `surf` | 有 | self-authored | `adytum eval "help surf"` / docs/api-reference.md |
 | `surf3` | 有 | self-authored | `adytum eval "help surf3"` / docs/api-reference.md |
 | `svd` | 有 | self-authored | `adytum eval "help svd"` / docs/api-reference.md |
-| `table` | 有 | self-authored | `adytum eval "help table"` / docs/api-reference.md |
-| `table2array` | 有 | self-authored | `adytum eval "help table2array"` / docs/api-reference.md |
