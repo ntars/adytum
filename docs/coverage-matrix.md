@@ -24,6 +24,7 @@ Coverage: **500/500** implemented (100.0%).
 | `angle` | 有 | self-authored | `adytum eval "help angle"` / docs/api-reference.md |
 | `any` | 有 | self-authored | `adytum eval "help any"` / docs/api-reference.md |
 | `area` | 有 | self-authored | `adytum eval "help area"` / docs/api-reference.md |
+| `array2table` | 有 | self-authored | `adytum eval "help array2table"` / docs/api-reference.md |
 | `arrayfun` | 有 | self-authored | `adytum eval "help arrayfun"` / docs/api-reference.md |
 | `asin` | 有 | self-authored | `adytum eval "help asin"` / docs/api-reference.md |
 | `asind` | 有 | self-authored | `adytum eval "help asind"` / docs/api-reference.md |
@@ -492,6 +493,7 @@ Coverage: **500/500** implemented (100.0%).
 | `surf3` | 有 | self-authored | `adytum eval "help surf3"` / docs/api-reference.md |
 | `svd` | 有 | self-authored | `adytum eval "help svd"` / docs/api-reference.md |
 | `table` | 有 | self-authored | `adytum eval "help table"` / docs/api-reference.md |
+| `table2array` | 有 | self-authored | `adytum eval "help table2array"` / docs/api-reference.md |
 | `tan` | 有 | self-authored | `adytum eval "help tan"` / docs/api-reference.md |
 | `tand` | 有 | self-authored | `adytum eval "help tand"` / docs/api-reference.md |
 | `tanh` | 有 | self-authored | `adytum eval "help tanh"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `trace` | 有 | self-authored | `adytum eval "help trace"` / docs/api-reference.md |
 | `transpose` | 有 | self-authored | `adytum eval "help transpose"` / docs/api-reference.md |
 | `trapz` | 有 | self-authored | `adytum eval "help trapz"` / docs/api-reference.md |
-| `tril` | 有 | self-authored | `adytum eval "help tril"` / docs/api-reference.md |
-| `triu` | 有 | self-authored | `adytum eval "help triu"` / docs/api-reference.md |

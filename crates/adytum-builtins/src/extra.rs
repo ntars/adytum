@@ -3833,6 +3833,44 @@ pub fn unloadlibrary(_args: &[Value]) -> R {
     ))
 }
 
+// ---------------------------------------------------------------------------
+// Table <-> array conversions (table2array / array2table)
+// ---------------------------------------------------------------------------
+
+/// Builtin `table2array(T)`: concatenate the table columns horizontally.
+pub fn table2array(args: &[Value]) -> R {
+    let t = first(args)?;
+    let Value::Table(table) = t else {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "table2array: expected a table",
+        ));
+    };
+    if table.columns.is_empty() {
+        return Ok(Value::empty_double());
+    }
+    cat_along(2, &table.columns)
+}
+
+/// Builtin `array2table(A)`: columns become `Var1..Varn` table variables.
+pub fn array2table(args: &[Value]) -> R {
+    let (dims, data) = real_data(first(args)?)?;
+    let (rows, cols) = (dims.rows(), dims.cols());
+    let mut pairs = Vec::with_capacity(cols);
+    for c in 0..cols {
+        let mut col = Vec::with_capacity(rows);
+        for r in 0..rows {
+            col.push(data[c * rows + r]);
+        }
+        pairs.push((
+            format!("Var{}", c + 1),
+            Value::Double(NumericArray::from_column_major(Dims::matrix(rows, 1), col)),
+        ));
+    }
+    let table = adytum_core::TableValue::new(pairs)?;
+    Ok(Value::Table(table))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -4682,6 +4682,15 @@
       "sha256": "634667b05113f719645095bb0cca921bc8917efb1994b8241ba27e10ffc103c9",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/126_table_array.m",
+      "suite": "builtins",
+      "topic": "table_array",
+      "expect": "ok",
+      "sha256": "de59d2bfb034e342b7f7eda0336484c1c7575322ce91531e08a91920d8c8c862",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

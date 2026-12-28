@@ -329,6 +329,8 @@ pub fn builtin_names() -> &'static [&'static str] {
         "pad",
         "cellstr",
         "table",
+        "table2array",
+        "array2table",
         "dbstack",
         "inputname",
         "evalc",
@@ -415,6 +417,8 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 text: String::new(),
             })
         }
+        "table2array" => single(extra::table2array(args)?),
+        "array2table" => single(extra::array2table(args)?),
         "table" => {
             if args.len() % 2 != 0 {
                 return Err(rt_error(
