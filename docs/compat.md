@@ -420,3 +420,9 @@ reports `'datetime'` / `'categorical'` (and `isa(x,'datetime')` /
 fields (`Year..Second`; `Categories`+`Values`). Categorical `==`/`~=` compare elementwise with a string; datetime
 comparisons, subtraction,
 `sort`, `TimeZone` and `tzoffset` work on datetime structs.
+
+## Display format switch (2026-12-28)
+
+`format long` / `format short` toggle the VM display precision (15
+significant digits vs the default 4 decimal digits). `disp` and auto-display
+(`ans = ...`) both follow the current format.

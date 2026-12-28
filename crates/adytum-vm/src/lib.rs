@@ -337,6 +337,7 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "cellfun",
     "clear",
     "colon",
+    "format",
     "ctranspose",
     "dbstack",
     "disp",
@@ -3917,7 +3918,18 @@ impl Vm {
                         return Ok(Some(Vec::new()));
                     }
                 }
-                Ok(None)
+                if args.is_empty() {
+                    return Ok(None);
+                }
+                let value = args[0].clone();
+                let text = if let Value::Char(a) = &value {
+                    a.as_string()
+                } else {
+                    adytum_builtins::display::format_value(&value, self.format)
+                };
+                self.output.push_str(&text);
+                self.output.push('\n');
+                Ok(Some(Vec::new()))
             }
             "isa" => {
                 let value = args
@@ -4175,6 +4187,15 @@ impl Vm {
                         data,
                     ));
                     return Ok(Some(vec![st]));
+                }
+                Ok(Some(Vec::new()))
+            }
+            "format" => {
+                let text = args.first().map(char_value_text).unwrap_or_default();
+                match text.trim().to_ascii_lowercase().as_str() {
+                    "" | "short" => self.format = Format::Short,
+                    "long" => self.format = Format::Long,
+                    _ => {}
                 }
                 Ok(Some(Vec::new()))
             }
