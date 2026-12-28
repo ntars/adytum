@@ -5114,6 +5114,15 @@
       "sha256": "00963cd0d06d0d5b6e9ff7c5b511022c5928f304a5523b71fc0b67becfabf0ea",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/174_ttest2.m",
+      "suite": "builtins",
+      "topic": "ttest2",
+      "expect": "ok",
+      "sha256": "056d1850c6c4b672e6ff1159e817a02013039a5973ceaf375da47b1a4752a48f",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
