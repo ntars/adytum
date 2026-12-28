@@ -382,6 +382,7 @@ Coverage: **500/500** implemented (100.0%).
 | `outerjoin` | 有 | self-authored | `adytum eval "help outerjoin"` / docs/api-reference.md |
 | `pad` | 有 | self-authored | `adytum eval "help pad"` / docs/api-reference.md |
 | `path` | 有 | self-authored | `adytum eval "help path"` / docs/api-reference.md |
+| `pathsep` | 有 | self-authored | `adytum eval "help pathsep"` / docs/api-reference.md |
 | `perms` | 有 | self-authored | `adytum eval "help perms"` / docs/api-reference.md |
 | `permute` | 有 | self-authored | `adytum eval "help permute"` / docs/api-reference.md |
 | `persistent` | 有 | self-authored | `adytum eval "help persistent"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `structfun` | 有 | self-authored | `adytum eval "help structfun"` / docs/api-reference.md |
 | `strvcat` | 有 | self-authored | `adytum eval "help strvcat"` / docs/api-reference.md |
 | `sub2ind` | 有 | self-authored | `adytum eval "help sub2ind"` / docs/api-reference.md |
-| `subplot` | 有 | self-authored | `adytum eval "help subplot"` / docs/api-reference.md |
