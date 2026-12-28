@@ -4781,6 +4781,15 @@
       "sha256": "dd472d5087dc12e1dccdb8a5a72ec08c722424b3cb6be287c6bd5d6fbfc62879",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/137_nd_indexing.m",
+      "suite": "builtins",
+      "topic": "nd_indexing",
+      "expect": "ok",
+      "sha256": "514ce2f9397726208ba5e981b5d75ec88ad6fce376f79c0932dee14df5413fac",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

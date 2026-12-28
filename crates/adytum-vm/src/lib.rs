@@ -6465,7 +6465,55 @@ fn index_read(target: &Value, args: &[Value], brace: bool) -> Result<Value, Adyt
             }
             gather_linear(target, &positions, shape)
         }
-        _ => Err(rt_error("Adytum:Unsupported", "N-D indexing lands in M3")),
+        _ => {
+            // N-D indexing (three or more subscripts), column-major strides.
+            let dslice = dims.as_slice();
+            let nd = args.len();
+            let mut lists: Vec<Vec<usize>> = Vec::with_capacity(nd);
+            let mut sizes: Vec<usize> = Vec::with_capacity(nd);
+            for (k, arg) in args.iter().enumerate() {
+                let dim_len = dslice.get(k).copied().unwrap_or(1);
+                let plan = parse_index_arg(arg, dim_len, false)?;
+                let list: Vec<usize> = match plan {
+                    IdxArg::All => (1..=dim_len).collect(),
+                    IdxArg::Positions(p) => {
+                        for &x in &p {
+                            check_bound(x, dim_len)?;
+                        }
+                        p
+                    }
+                };
+                sizes.push(list.len());
+                lists.push(list);
+            }
+            let shape = Dims::new(sizes);
+            let total: usize = lists.iter().map(|l| l.len()).product();
+            let mut positions = Vec::with_capacity(total);
+            let mut counters = vec![0usize; nd];
+            for _ in 0..total {
+                let mut lin = 0usize;
+                let mut stride = 1usize;
+                for d in 0..nd {
+                    let dim_len = dslice.get(d).copied().unwrap_or(1);
+                    lin += (lists[d][counters[d]] - 1) * stride;
+                    stride *= dim_len;
+                }
+                positions.push(lin);
+                for d in 0..nd {
+                    counters[d] += 1;
+                    if counters[d] < lists[d].len() {
+                        break;
+                    }
+                    counters[d] = 0;
+                }
+            }
+            if brace && total == 1 {
+                if let Value::Cell(cell) = target {
+                    return Ok(cell.data()[positions[0]].clone());
+                }
+            }
+            gather_linear(target, &positions, shape)
+        }
     }
 }
 
@@ -7115,14 +7163,21 @@ fn index_write(
             let copy_len = data.len().min(grown.len());
             grown[..copy_len].copy_from_slice(&data[..copy_len]);
             data = grown;
-            // Fill assigned positions in column-major output order.
-            let mut strides = Vec::with_capacity(nargs);
+            // Selection strides (output order) and source strides (linear
+            // position in the destination array).
+            let mut sel_strides = Vec::with_capacity(nargs);
             let mut acc = 1usize;
             for p in plans.iter().rev() {
-                strides.push(acc);
+                sel_strides.push(acc);
                 acc *= p.len();
             }
-            strides.reverse();
+            sel_strides.reverse();
+            let mut src_strides = Vec::with_capacity(nargs);
+            let mut acc2 = 1usize;
+            for dim in new_dims.iter() {
+                src_strides.push(acc2);
+                acc2 *= *dim;
+            }
             let n_out: usize = plans.iter().map(|p| p.len()).product();
             if value.is_scalar() {
                 let v = rhs[0];
@@ -7130,10 +7185,10 @@ fn index_write(
                 for flat in 0..n_out {
                     let mut remaining = flat;
                     let mut lin = 0usize;
-                    for (si, &stride) in strides.iter().enumerate() {
-                        let sel = (remaining / stride) % plans[si].len();
-                        remaining %= stride;
-                        lin += (plans[si][sel] - 1) * stride;
+                    for (si, &sel_stride) in sel_strides.iter().enumerate() {
+                        let sel = (remaining / sel_stride) % plans[si].len();
+                        remaining %= sel_stride;
+                        lin += (plans[si][sel] - 1) * src_strides[si];
                     }
                     data[lin] = v;
                 }
@@ -7141,10 +7196,10 @@ fn index_write(
                 for (k, flat) in (0..n_out).enumerate() {
                     let mut remaining = flat;
                     let mut lin = 0usize;
-                    for (si, &stride) in strides.iter().enumerate() {
-                        let sel = (remaining / stride) % plans[si].len();
-                        remaining %= stride;
-                        lin += (plans[si][sel] - 1) * stride;
+                    for (si, &sel_stride) in sel_strides.iter().enumerate() {
+                        let sel = (remaining / sel_stride) % plans[si].len();
+                        remaining %= sel_stride;
+                        lin += (plans[si][sel] - 1) * src_strides[si];
                     }
                     data[lin] = rhs[k];
                 }
