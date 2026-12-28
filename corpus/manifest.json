@@ -5213,6 +5213,15 @@
       "sha256": "65ee950b3e374034df2eb620e7dc8351f0b409100ea110690fafadeb2fdea034",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/185_binoinv.m",
+      "suite": "builtins",
+      "topic": "binoinv",
+      "expect": "ok",
+      "sha256": "660d5c6636f7f591adf74a01b178596a9c91e7e3d861fb5cb4eeb5be8c81d2aa",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

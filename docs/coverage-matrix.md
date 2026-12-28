@@ -47,6 +47,7 @@ Coverage: **500/500** implemented (100.0%).
 | `between` | 有 | self-authored | `adytum eval "help between"` / docs/api-reference.md |
 | `bin2dec` | 有 | self-authored | `adytum eval "help bin2dec"` / docs/api-reference.md |
 | `binocdf` | 有 | self-authored | `adytum eval "help binocdf"` / docs/api-reference.md |
+| `binoinv` | 有 | self-authored | `adytum eval "help binoinv"` / docs/api-reference.md |
 | `binopdf` | 有 | self-authored | `adytum eval "help binopdf"` / docs/api-reference.md |
 | `bitand` | 有 | self-authored | `adytum eval "help bitand"` / docs/api-reference.md |
 | `bitcmp` | 有 | self-authored | `adytum eval "help bitcmp"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `primes` | 有 | self-authored | `adytum eval "help primes"` / docs/api-reference.md |
 | `print` | 有 | self-authored | `adytum eval "help print"` / docs/api-reference.md |
 | `printf` | 有 | self-authored | `adytum eval "help printf"` / docs/api-reference.md |
-| `prod` | 有 | self-authored | `adytum eval "help prod"` / docs/api-reference.md |
