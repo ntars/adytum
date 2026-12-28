@@ -65,6 +65,7 @@ Coverage: **500/500** implemented (100.0%).
 | `cell` | 有 | self-authored | `adytum eval "help cell"` / docs/api-reference.md |
 | `cell2mat` | 有 | self-authored | `adytum eval "help cell2mat"` / docs/api-reference.md |
 | `cell2struct` | 有 | self-authored | `adytum eval "help cell2struct"` / docs/api-reference.md |
+| `cell2table` | 有 | self-authored | `adytum eval "help cell2table"` / docs/api-reference.md |
 | `cellfun` | 有 | self-authored | `adytum eval "help cellfun"` / docs/api-reference.md |
 | `cellstr` | 有 | self-authored | `adytum eval "help cellstr"` / docs/api-reference.md |
 | `char` | 有 | self-authored | `adytum eval "help char"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `realmin` | 有 | self-authored | `adytum eval "help realmin"` / docs/api-reference.md |
 | `regexp` | 有 | self-authored | `adytum eval "help regexp"` / docs/api-reference.md |
 | `regexpi` | 有 | self-authored | `adytum eval "help regexpi"` / docs/api-reference.md |
-| `regexprep` | 有 | self-authored | `adytum eval "help regexprep"` / docs/api-reference.md |

@@ -5069,6 +5069,15 @@
       "sha256": "5b0bde2403903c0baf355e9b361fd0fe0a1930e5ca7f88b148522360b06b3752",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/169_table_cell.m",
+      "suite": "builtins",
+      "topic": "table_cell",
+      "expect": "ok",
+      "sha256": "01862089b68ec4532e7a6c6d8e5a89952e0bb88ef553619d06d5c7756c385ff4",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
