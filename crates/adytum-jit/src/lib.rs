@@ -332,10 +332,10 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
     let frontend_config = isa.frontend_config();
     let mut jb = JITBuilder::with_isa(isa, default_libcall_names());
     for (name, f) in MATH_ONE_ARG {
-        jb.symbol(&format!("adytum_math_{name}"), f as *const () as *const u8);
+        jb.symbol(format!("adytum_math_{name}"), f as *const () as *const u8);
     }
     for (name, f) in MATH_TWO_ARG {
-        jb.symbol(&format!("adytum_math_{name}"), f as *const () as *const u8);
+        jb.symbol(format!("adytum_math_{name}"), f as *const () as *const u8);
     }
     let mut module = JITModule::new(jb);
 
