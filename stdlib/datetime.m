@@ -20,8 +20,8 @@ if iscell(s)
     end
     return
 end
-if ~ischar(s)
-    error('Adytum:InvalidArgument', 'datetime: expected a date string');
+if ~ischar(s) && ~isnumeric(s)
+    error('Adytum:InvalidArgument', 'datetime: expected a date string or serial number');
 end
 tz = 'UTC';
 fmt = 'yyyy-MM-dd HH:mm:ss';
@@ -33,6 +33,12 @@ while k + 1 <= numel(varargin)
         fmt = varargin{k + 1};
     end
     k = k + 2;
+end
+if isnumeric(s)
+    [y, mo, da, hh, mi, ss] = serial_components(s);
+    d = struct('Year', y, 'Month', mo, 'Day', da, ...
+        'Hour', hh, 'Minute', mi, 'Second', ss, 'TimeZone', tz, 'Format', fmt);
+    return;
 end
 ls = lower(strtrim(s));
 if strcmp(ls, 'now')
@@ -85,4 +91,32 @@ for k = 1:12
     end
 end
 error('Adytum:InvalidDate', 'datetime: unknown month name');
+end
+
+function [y, mo, da, hh, mi, ss] = serial_components(n)
+% Inverse of datenum: serial day number -> components.
+n = double(n);
+dn = floor(n);
+secs = round((n - dn) * 86400);
+hh = floor(secs / 3600);
+mi = floor((secs - hh * 3600) / 60);
+ss = secs - hh * 3600 - mi * 60;
+L = dn + 1721059;
+alpha = floor((L - 1867216.25) / 36524.25);
+A = L + 1 + alpha - floor(alpha / 4);
+B = A + 1524;
+C = floor((B - 122.1) / 365.25);
+D = floor(365.25 * C);
+E = floor((B - D) / 30.6001);
+da = B - D - floor(30.6001 * E);
+if E < 14
+    mo = E - 1;
+else
+    mo = E - 13;
+end
+if mo > 2
+    y = C - 4716;
+else
+    y = C - 4715;
+end
 end

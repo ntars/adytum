@@ -4736,6 +4736,15 @@
       "sha256": "6b4ba11eed22a80b134f3ebc46bf334da54ae88a000dc8668331d75a9a678bde",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/132_datetime_serial_addtodate.m",
+      "suite": "builtins",
+      "topic": "datetime_serial_addtodate",
+      "expect": "ok",
+      "sha256": "c69a381c48b8a4cd5c4b6f7ce8d536ad7cc50852455e763e511be44e14ea55df",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

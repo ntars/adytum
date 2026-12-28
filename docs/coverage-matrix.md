@@ -18,6 +18,7 @@ Coverage: **500/500** implemented (100.0%).
 | `addcats` | 有 | self-authored | `adytum eval "help addcats"` / docs/api-reference.md |
 | `addlistener` | 有 | self-authored | `adytum eval "help addlistener"` / docs/api-reference.md |
 | `addpath` | 有 | self-authored | `adytum eval "help addpath"` / docs/api-reference.md |
+| `addtodate` | 有 | self-authored | `adytum eval "help addtodate"` / docs/api-reference.md |
 | `addvars` | 有 | self-authored | `adytum eval "help addvars"` / docs/api-reference.md |
 | `all` | 有 | self-authored | `adytum eval "help all"` / docs/api-reference.md |
 | `and` | 有 | self-authored | `adytum eval "help and"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `sum` | 有 | self-authored | `adytum eval "help sum"` / docs/api-reference.md |
 | `superclass` | 有 | self-authored | `adytum eval "help superclass"` / docs/api-reference.md |
 | `surf` | 有 | self-authored | `adytum eval "help surf"` / docs/api-reference.md |
-| `surf3` | 有 | self-authored | `adytum eval "help surf3"` / docs/api-reference.md |
