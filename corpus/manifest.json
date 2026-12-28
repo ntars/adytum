@@ -5087,6 +5087,15 @@
       "sha256": "85d13fa63cc85d11a937e1cd3128ddf60bb9e8fc40aa6dd78d66b44d95bc6de0",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/171_outliers.m",
+      "suite": "builtins",
+      "topic": "outliers",
+      "expect": "ok",
+      "sha256": "dbaddcbf42a8ce63ed69af65176ed00199ef33a20cde30b46ce3d70c7f6b9f9b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

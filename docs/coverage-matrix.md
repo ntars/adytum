@@ -322,6 +322,7 @@ Coverage: **500/500** implemented (100.0%).
 | `ismissing` | 有 | self-authored | `adytum eval "help ismissing"` / docs/api-reference.md |
 | `isnan` | 有 | self-authored | `adytum eval "help isnan"` / docs/api-reference.md |
 | `isnumeric` | 有 | self-authored | `adytum eval "help isnumeric"` / docs/api-reference.md |
+| `isoutlier` | 有 | self-authored | `adytum eval "help isoutlier"` / docs/api-reference.md |
 | `ispc` | 有 | self-authored | `adytum eval "help ispc"` / docs/api-reference.md |
 | `isprime` | 有 | self-authored | `adytum eval "help isprime"` / docs/api-reference.md |
 | `isreal` | 有 | self-authored | `adytum eval "help isreal"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `real` | 有 | self-authored | `adytum eval "help real"` / docs/api-reference.md |
 | `realmax` | 有 | self-authored | `adytum eval "help realmax"` / docs/api-reference.md |
 | `realmin` | 有 | self-authored | `adytum eval "help realmin"` / docs/api-reference.md |
-| `regexp` | 有 | self-authored | `adytum eval "help regexp"` / docs/api-reference.md |
