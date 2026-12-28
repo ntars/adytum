@@ -51,6 +51,7 @@ dependencies = [
  "adytum-builtins",
  "adytum-core",
  "adytum-formats",
+ "adytum-lsp",
  "adytum-mat",
  "adytum-mlx",
  "adytum-syntax",
@@ -97,6 +98,15 @@ name = "adytum-linalg"
 version = "1.0.0"
 dependencies = [
  "adytum-core",
+]
+
+[[package]]
+name = "adytum-lsp"
+version = "1.0.0"
+dependencies = [
+ "adytum-builtins",
+ "adytum-syntax",
+ "serde_json",
 ]
 
 [[package]]

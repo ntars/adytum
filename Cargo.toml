@@ -10,6 +10,7 @@ members = [
     "crates/adytum-mat",
     "crates/adytum-bench",
     "crates/adytum-formats",
+    "crates/adytum-lsp",
     "crates/adytum-jit",
     "crates/adytum-cli",
     "crates/adytum-mat73",

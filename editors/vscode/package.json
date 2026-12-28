@@ -1,0 +1,25 @@
+{
+  "name": "adytum-m",
+  "displayName": "Adytum .m language",
+  "description": "Syntax highlighting and LSP client for Adytum .m files",
+  "version": "1.0.0",
+  "publisher": "adytum",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Programming Languages"],
+  "activationEvents": ["onLanguage:adytum"],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [{
+      "id": "adytum",
+      "aliases": ["Adytum", "adytum"],
+      "extensions": [".m"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "adytum",
+      "scopeName": "source.adytum",
+      "path": "./syntaxes/adytum.tmLanguage.json"
+    }]
+  },
+  "dependencies": { "vscode-languageclient": "^8.0.0" }
+}

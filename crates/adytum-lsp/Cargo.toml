@@ -1,0 +1,14 @@
+[package]
+name = "adytum-lsp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Minimal Language Server Protocol implementation for Adytum (.m files)"
+
+[dependencies]
+adytum-syntax = { workspace = true }
+adytum-builtins = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

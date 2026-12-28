@@ -109,6 +109,7 @@ fn run(args: &[String]) -> u8 {
         "mlx" => mlx_command(&args[1..]),
         "formats" => formats_command(&args[1..]),
         "pkg" => pkg_command(&args[1..]),
+        "lsp" => adytum_lsp::run_stdio() as u8,
         "fmt" => fmt_command(&args[1..]),
         "lint" => lint_command(&args[1..]),
         other => {

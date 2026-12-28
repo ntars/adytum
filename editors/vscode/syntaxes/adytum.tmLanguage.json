@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Adytum",
+  "scopeName": "source.adytum",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#keywords" }
+  ],
+  "repository": {
+    "comments": { "patterns": [
+      { "name": "comment.line.percentage.adytum", "match": "%.*$" },
+      { "name": "comment.block.adytum", "begin": "%\\{", "end": "%\\}" }
+    ] },
+    "strings": { "patterns": [
+      { "name": "string.quoted.single.adytum", "begin": "'", "end": "'" },
+      { "name": "string.quoted.double.adytum", "begin": "\"", "end": "\"" }
+    ] },
+    "numbers": { "patterns": [
+      { "name": "constant.numeric.adytum", "match": "\\b[0-9]+(\\.[0-9]*)?([eE][+-]?[0-9]+)?\\b" }
+    ] },
+    "keywords": { "patterns": [
+      { "name": "keyword.control.adytum", "match": "\\b(function|end|if|elseif|else|for|while|switch|case|otherwise|try|catch|return|break|continue|classdef|properties|methods|events|enumeration)\\b" }
+    ] }
+  }
+}

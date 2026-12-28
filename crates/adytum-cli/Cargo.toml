@@ -21,6 +21,7 @@ adytum-mat.workspace = true
 adytum-mlx.workspace = true
 adytum-formats.workspace = true
 adytum-builtins.workspace = true
+adytum-lsp = { path = "../adytum-lsp", version = "1.0.0" }
 serde_json.workspace = true
 
 [lints]
