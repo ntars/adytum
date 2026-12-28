@@ -3627,8 +3627,12 @@ impl Vm {
                 } else {
                     "not found"
                 };
+                let force_zh = args.iter().skip(1).any(|a| match a {
+                    Value::Char(c) => c.as_string() == "-zh",
+                    _ => false,
+                });
                 let mut text = String::new();
-                if adytum_core::lang_zh() {
+                if adytum_core::lang_zh() || force_zh {
                     if let Some(zh) = help_zh(&target_name) {
                         text.push_str(zh);
                         text.push('\n');

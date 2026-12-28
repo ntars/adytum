@@ -62,8 +62,34 @@ fn format_complex(z: Complex, format: Format) -> String {
     format!("{re} {sign} {im_abs}i")
 }
 
+/// Display width of one character (self-developed small wcwidth table):
+/// 2 for East Asian wide/fullwidth, 0 for combining marks, 1 otherwise.
+fn char_width(c: char) -> usize {
+    let u = c as u32;
+    if u == 0 {
+        return 0;
+    }
+    if (0x0300..=0x036F).contains(&u) {
+        return 0;
+    }
+    let wide = (0x1100..=0x115F).contains(&u)
+        || (0x2E80..=0xA4CF).contains(&u)
+        || (0xAC00..=0xD7A3).contains(&u)
+        || (0xF900..=0xFAFF).contains(&u)
+        || (0xFE30..=0xFE4F).contains(&u)
+        || (0xFF00..=0xFF60).contains(&u)
+        || (0xFFE0..=0xFFE6).contains(&u)
+        || (0x20000..=0x3FFFD).contains(&u);
+    if wide { 2 } else { 1 }
+}
+
+/// Display width of a string in terminal columns (CJK-aware).
+pub fn display_width(text: &str) -> usize {
+    text.chars().map(char_width).sum()
+}
+
 fn max_width(lines: &[String]) -> usize {
-    lines.iter().map(|l| l.chars().count()).max().unwrap_or(0)
+    lines.iter().map(|l| display_width(l)).max().unwrap_or(0)
 }
 
 /// Formats a value the way `disp` prints it (no variable name, no final
@@ -167,7 +193,7 @@ fn format_real_matrix(data: &[f64], dims: &Dims, format: Format) -> String {
             if c > 0 {
                 line.push_str("  ");
             }
-            for _ in 0..width.saturating_sub(cell.chars().count()) {
+            for _ in 0..width.saturating_sub(display_width(cell)) {
                 line.push(' ');
             }
             line.push_str(cell);
@@ -211,7 +237,7 @@ fn format_complex_matrix(data: &[Complex], dims: &Dims, format: Format) -> Strin
             if c > 0 {
                 line.push_str("  ");
             }
-            for _ in 0..width.saturating_sub(cell.chars().count()) {
+            for _ in 0..width.saturating_sub(display_width(cell)) {
                 line.push(' ');
             }
             line.push_str(cell);
@@ -342,5 +368,13 @@ mod tests {
         assert_eq!(format_value(&s, Format::Short), "hi");
         let e = Value::empty_double();
         assert_eq!(format_value(&e, Format::Short), "[]");
+    }
+
+    #[test]
+    fn cjk_display_width_is_two_columns() {
+        assert_eq!(display_width("abc"), 3);
+        assert_eq!(display_width("中文"), 4);
+        assert_eq!(display_width("a中b"), 4);
+        assert_eq!(display_width(""), 0);
     }
 }
