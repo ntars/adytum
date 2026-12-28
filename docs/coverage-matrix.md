@@ -242,6 +242,7 @@ Coverage: **500/500** implemented (100.0%).
 | `idivide` | 有 | self-authored | `adytum eval "help idivide"` / docs/api-reference.md |
 | `ifft` | 有 | self-authored | `adytum eval "help ifft"` / docs/api-reference.md |
 | `ifft2` | 有 | self-authored | `adytum eval "help ifft2"` / docs/api-reference.md |
+| `ifftn` | 有 | self-authored | `adytum eval "help ifftn"` / docs/api-reference.md |
 | `ifftshift` | 有 | self-authored | `adytum eval "help ifftshift"` / docs/api-reference.md |
 | `imag` | 有 | self-authored | `adytum eval "help imag"` / docs/api-reference.md |
 | `imagesc` | 有 | self-authored | `adytum eval "help imagesc"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `smooth` | 有 | self-authored | `adytum eval "help smooth"` / docs/api-reference.md |
 | `smoothdata` | 有 | self-authored | `adytum eval "help smoothdata"` / docs/api-reference.md |
 | `sort` | 有 | self-authored | `adytum eval "help sort"` / docs/api-reference.md |
-| `sortrows` | 有 | self-authored | `adytum eval "help sortrows"` / docs/api-reference.md |

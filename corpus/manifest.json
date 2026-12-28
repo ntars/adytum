@@ -4853,6 +4853,15 @@
       "sha256": "10a111b5de3bc198f656c5a3f92718a9d3d5e31106a462671a357b22d37dded5",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/145_ifftn.m",
+      "suite": "builtins",
+      "topic": "ifftn",
+      "expect": "ok",
+      "sha256": "318674942ccb3d75cb4cc21c92538c63aa32a55c240d9c91256e91b0a4b3e161",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
