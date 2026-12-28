@@ -1,0 +1,10 @@
+mkdir('/tmp/adytum_fp_135');
+filewrite('/tmp/adytum_fp_135/f.txt', 'x');
+a = isfile('/tmp/adytum_fp_135/f.txt');
+b = isfolder('/tmp/adytum_fp_135');
+c = isfile('/tmp/adytum_fp_135');
+d = isfolder('/tmp/adytum_fp_135/f.txt');
+e = isabsolute('/tmp/x');
+f = isabsolute('x');
+rmdir('/tmp/adytum_fp_135');
+result = double([a, b, c, d, e, f]);

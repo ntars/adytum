@@ -66,6 +66,7 @@ Coverage: **500/500** implemented (100.0%).
 | `chol` | 有 | self-authored | `adytum eval "help chol"` / docs/api-reference.md |
 | `circshift` | 有 | self-authored | `adytum eval "help circshift"` / docs/api-reference.md |
 | `class` | 有 | self-authored | `adytum eval "help class"` / docs/api-reference.md |
+| `clc` | 有 | self-authored | `adytum eval "help clc"` / docs/api-reference.md |
 | `clear` | 有 | self-authored | `adytum eval "help clear"` / docs/api-reference.md |
 | `clf` | 有 | self-authored | `adytum eval "help clf"` / docs/api-reference.md |
 | `clock` | 有 | self-authored | `adytum eval "help clock"` / docs/api-reference.md |
@@ -255,6 +256,7 @@ Coverage: **500/500** implemented (100.0%).
 | `ipermute` | 有 | self-authored | `adytum eval "help ipermute"` / docs/api-reference.md |
 | `iqr` | 有 | self-authored | `adytum eval "help iqr"` / docs/api-reference.md |
 | `isa` | 有 | self-authored | `adytum eval "help isa"` / docs/api-reference.md |
+| `isabsolute` | 有 | self-authored | `adytum eval "help isabsolute"` / docs/api-reference.md |
 | `iscategorical` | 有 | self-authored | `adytum eval "help iscategorical"` / docs/api-reference.md |
 | `iscell` | 有 | self-authored | `adytum eval "help iscell"` / docs/api-reference.md |
 | `iscellstr` | 有 | self-authored | `adytum eval "help iscellstr"` / docs/api-reference.md |
@@ -266,7 +268,9 @@ Coverage: **500/500** implemented (100.0%).
 | `isequal` | 有 | self-authored | `adytum eval "help isequal"` / docs/api-reference.md |
 | `isequaln` | 有 | self-authored | `adytum eval "help isequaln"` / docs/api-reference.md |
 | `isfield` | 有 | self-authored | `adytum eval "help isfield"` / docs/api-reference.md |
+| `isfile` | 有 | self-authored | `adytum eval "help isfile"` / docs/api-reference.md |
 | `isfinite` | 有 | self-authored | `adytum eval "help isfinite"` / docs/api-reference.md |
+| `isfolder` | 有 | self-authored | `adytum eval "help isfolder"` / docs/api-reference.md |
 | `isgpuarray` | 有 | self-authored | `adytum eval "help isgpuarray"` / docs/api-reference.md |
 | `isinf` | 有 | self-authored | `adytum eval "help isinf"` / docs/api-reference.md |
 | `isletter` | 有 | self-authored | `adytum eval "help isletter"` / docs/api-reference.md |
@@ -504,7 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `strjust` | 有 | self-authored | `adytum eval "help strjust"` / docs/api-reference.md |
 | `strlength` | 有 | self-authored | `adytum eval "help strlength"` / docs/api-reference.md |
 | `strncmp` | 有 | self-authored | `adytum eval "help strncmp"` / docs/api-reference.md |
-| `strncmpi` | 有 | self-authored | `adytum eval "help strncmpi"` / docs/api-reference.md |
-| `strrep` | 有 | self-authored | `adytum eval "help strrep"` / docs/api-reference.md |
-| `strsplit` | 有 | self-authored | `adytum eval "help strsplit"` / docs/api-reference.md |
-| `strtok` | 有 | self-authored | `adytum eval "help strtok"` / docs/api-reference.md |

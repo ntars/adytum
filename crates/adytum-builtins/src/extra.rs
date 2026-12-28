@@ -3998,6 +3998,39 @@ pub fn movefile_fn(args: &[Value]) -> R {
     Ok(Value::logical_scalar(true))
 }
 
+/// Builtin `isfile(path)`.
+pub fn isfile_fn(args: &[Value]) -> R {
+    let path = as_text(first(args)?, "isfile")?;
+    Ok(Value::logical_scalar(
+        std::fs::metadata(&path)
+            .map(|m| m.is_file())
+            .unwrap_or(false),
+    ))
+}
+
+/// Builtin `isfolder(path)`.
+pub fn isfolder_fn(args: &[Value]) -> R {
+    let path = as_text(first(args)?, "isfolder")?;
+    Ok(Value::logical_scalar(
+        std::fs::metadata(&path)
+            .map(|m| m.is_dir())
+            .unwrap_or(false),
+    ))
+}
+
+/// Builtin `isabsolute(path)`.
+pub fn isabsolute_fn(args: &[Value]) -> R {
+    let path = as_text(first(args)?, "isabsolute")?;
+    Ok(Value::logical_scalar(
+        std::path::Path::new(&path).is_absolute(),
+    ))
+}
+
+/// Builtin `clc()`: no-op (headless console).
+pub fn clc_fn(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -329,6 +329,10 @@ pub fn builtin_names() -> &'static [&'static str] {
         "pad",
         "cellstr",
         "table",
+        "isfile",
+        "isfolder",
+        "isabsolute",
+        "clc",
         "dir",
         "mkdir",
         "rmdir",
@@ -431,6 +435,10 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "delete" => single(extra::delete_fn(args)?),
         "copyfile" => single(extra::copyfile_fn(args)?),
         "movefile" => single(extra::movefile_fn(args)?),
+        "isfile" => single(extra::isfile_fn(args)?),
+        "isfolder" => single(extra::isfolder_fn(args)?),
+        "isabsolute" => single(extra::isabsolute_fn(args)?),
+        "clc" => single(extra::clc_fn(args)?),
         "table" => {
             if args.len() % 2 != 0 {
                 return Err(rt_error(

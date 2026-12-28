@@ -4763,6 +4763,15 @@
       "sha256": "f6abec8fb9f42e91cfaaba5c3271ea477554e2cb0215c99b33b02d9429014ce5",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/135_path_predicates.m",
+      "suite": "builtins",
+      "topic": "path_predicates",
+      "expect": "ok",
+      "sha256": "6e88c399925241c64087e67cf8db5f184c09f4b91146e40b66f3580ef01a8a84",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
