@@ -147,8 +147,8 @@ JIT array/Index support itself remains the open part.
 
 ## Handoff snapshot (2026-12-29)
 
-- HEAD at snapshot: `ec6a6ac` (main, pushed); version stays `1.0.0`,
-  tag `1.0.0` = `588d070`.
+- HEAD at snapshot: `ec6a6ac` (main, pushed; snapshot commit `2777f1e`);
+  version stays `1.0.0`, tag `1.0.0` = `588d070`.
 - Gates: `verify_claims` consistent (1.0.0, 17 crates, 583 goldens),
   `golden_gate` 583 / 0, `cleanroom` 0 problems, `make ci` exit 0,
   `usability_gate` all checks passed.
