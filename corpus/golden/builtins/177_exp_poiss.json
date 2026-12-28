@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/builtins/177_exp_poiss.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,4],"value":{"kind":"numeric","re":[0.6321205588285577,1.0,0.2706705664732253,0.6766764161830634],"im":[0.0,0.0,0.0,0.0]}}

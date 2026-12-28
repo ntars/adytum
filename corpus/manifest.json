@@ -5141,6 +5141,15 @@
       "sha256": "e06659082dd479e09fa6bea5225ebdb4cec3937af32731cea405fa30486be3d1",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/177_exp_poiss.m",
+      "suite": "builtins",
+      "topic": "exp_poiss",
+      "expect": "ok",
+      "sha256": "761f85548d1bcf80837b891773e49a0fb7473c1dce8d259c394849cd22f951a8",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

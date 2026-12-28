@@ -168,7 +168,9 @@ Coverage: **500/500** implemented (100.0%).
 | `exceltime` | 有 | self-authored | `adytum eval "help exceltime"` / docs/api-reference.md |
 | `exist` | 有 | self-authored | `adytum eval "help exist"` / docs/api-reference.md |
 | `exp` | 有 | self-authored | `adytum eval "help exp"` / docs/api-reference.md |
+| `expcdf` | 有 | self-authored | `adytum eval "help expcdf"` / docs/api-reference.md |
 | `expm1` | 有 | self-authored | `adytum eval "help expm1"` / docs/api-reference.md |
+| `exppdf` | 有 | self-authored | `adytum eval "help exppdf"` / docs/api-reference.md |
 | `extractAfter` | 有 | self-authored | `adytum eval "help extractAfter"` / docs/api-reference.md |
 | `extractBefore` | 有 | self-authored | `adytum eval "help extractBefore"` / docs/api-reference.md |
 | `extractBetween` | 有 | self-authored | `adytum eval "help extractBetween"` / docs/api-reference.md |
@@ -479,6 +481,8 @@ Coverage: **500/500** implemented (100.0%).
 | `plot` | 有 | self-authored | `adytum eval "help plot"` / docs/api-reference.md |
 | `plot3` | 有 | self-authored | `adytum eval "help plot3"` / docs/api-reference.md |
 | `plus` | 有 | self-authored | `adytum eval "help plus"` / docs/api-reference.md |
+| `poisscdf` | 有 | self-authored | `adytum eval "help poisscdf"` / docs/api-reference.md |
+| `poisspdf` | 有 | self-authored | `adytum eval "help poisspdf"` / docs/api-reference.md |
 | `polarplot` | 有 | self-authored | `adytum eval "help polarplot"` / docs/api-reference.md |
 | `poly` | 有 | self-authored | `adytum eval "help poly"` / docs/api-reference.md |
 | `polyder` | 有 | self-authored | `adytum eval "help polyder"` / docs/api-reference.md |
@@ -504,7 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `randi` | 有 | self-authored | `adytum eval "help randi"` / docs/api-reference.md |
 | `randn` | 有 | self-authored | `adytum eval "help randn"` / docs/api-reference.md |
 | `randperm` | 有 | self-authored | `adytum eval "help randperm"` / docs/api-reference.md |
-| `randsample` | 有 | self-authored | `adytum eval "help randsample"` / docs/api-reference.md |
-| `range` | 有 | self-authored | `adytum eval "help range"` / docs/api-reference.md |
-| `rank` | 有 | self-authored | `adytum eval "help rank"` / docs/api-reference.md |
-| `rat` | 有 | self-authored | `adytum eval "help rat"` / docs/api-reference.md |
