@@ -74,7 +74,7 @@ Notes:
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
 | Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 516 goldens) |
 | Release check | `bash scripts/release_check.sh 1.0.0` | ok |
-| Smoke suite | `adytum bench --suite smoke --json` | 10 / 10 |
+| Smoke suite | `adytum bench --suite smoke --json` | 11 / 11 |
 | Track T suites | `adytum oracle run --suite <name> --json` | 12 suites, 516/516 (including plot and gpu) |
 | Syntax corpus | `cargo test -p adytum-syntax` | 25 valid + 7 error cases pass |
 | Direct script / shebang | `adytum script.m`, `#!/usr/bin/env adytum` | ok, no spurious `ans = []` |
