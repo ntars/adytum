@@ -109,14 +109,88 @@ pub enum JitResult {
     NotEligible(String),
 }
 
+extern "C" fn adytum_math_sin(x: f64) -> f64 {
+    x.sin()
+}
+extern "C" fn adytum_math_cos(x: f64) -> f64 {
+    x.cos()
+}
+extern "C" fn adytum_math_tan(x: f64) -> f64 {
+    x.tan()
+}
+extern "C" fn adytum_math_asin(x: f64) -> f64 {
+    x.asin()
+}
+extern "C" fn adytum_math_acos(x: f64) -> f64 {
+    x.acos()
+}
+extern "C" fn adytum_math_atan(x: f64) -> f64 {
+    x.atan()
+}
+extern "C" fn adytum_math_exp(x: f64) -> f64 {
+    x.exp()
+}
+extern "C" fn adytum_math_log(x: f64) -> f64 {
+    x.ln()
+}
+extern "C" fn adytum_math_log10(x: f64) -> f64 {
+    x.log10()
+}
+extern "C" fn adytum_math_log2(x: f64) -> f64 {
+    x.log2()
+}
+extern "C" fn adytum_math_sinh(x: f64) -> f64 {
+    x.sinh()
+}
+extern "C" fn adytum_math_cosh(x: f64) -> f64 {
+    x.cosh()
+}
+extern "C" fn adytum_math_tanh(x: f64) -> f64 {
+    x.tanh()
+}
+extern "C" fn adytum_math_atan2(y: f64, x: f64) -> f64 {
+    y.atan2(x)
+}
+extern "C" fn adytum_math_hypot(a: f64, b: f64) -> f64 {
+    a.hypot(b)
+}
+extern "C" fn adytum_math_power(a: f64, b: f64) -> f64 {
+    a.powf(b)
+}
+
+const MATH_ONE_ARG: [(&str, extern "C" fn(f64) -> f64); 13] = [
+    ("sin", adytum_math_sin),
+    ("cos", adytum_math_cos),
+    ("tan", adytum_math_tan),
+    ("asin", adytum_math_asin),
+    ("acos", adytum_math_acos),
+    ("atan", adytum_math_atan),
+    ("exp", adytum_math_exp),
+    ("log", adytum_math_log),
+    ("log10", adytum_math_log10),
+    ("log2", adytum_math_log2),
+    ("sinh", adytum_math_sinh),
+    ("cosh", adytum_math_cosh),
+    ("tanh", adytum_math_tanh),
+];
+
+const MATH_TWO_ARG: [(&str, extern "C" fn(f64, f64) -> f64); 3] = [
+    ("atan2", adytum_math_atan2),
+    ("hypot", adytum_math_hypot),
+    ("power", adytum_math_power),
+];
+
 /// True when a `Call` is one of the supported scalar math builtins.
 fn scalar_builtin_eligible(name: &str, nargs: usize, nout: usize) -> bool {
     if nout != 1 {
         return false;
     }
     match nargs {
-        1 => matches!(name, "abs" | "sqrt" | "floor" | "ceil"),
-        2 => matches!(name, "min" | "max"),
+        1 => {
+            matches!(name, "abs" | "sqrt" | "floor" | "ceil")
+                || MATH_ONE_ARG.iter().any(|(n, _)| *n == name)
+        }
+        2 => matches!(name, "min" | "max") || MATH_TWO_ARG.iter().any(|(n, _)| *n == name),
         _ => false,
     }
 }
@@ -256,7 +330,14 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
         .finish(settings::Flags::new(flag_builder))
         .map_err(jit_err)?;
     let frontend_config = isa.frontend_config();
-    let mut module = JITModule::new(JITBuilder::with_isa(isa, default_libcall_names()));
+    let mut jb = JITBuilder::with_isa(isa, default_libcall_names());
+    for (name, f) in MATH_ONE_ARG {
+        jb.symbol(&format!("adytum_math_{name}"), f as *const () as *const u8);
+    }
+    for (name, f) in MATH_TWO_ARG {
+        jb.symbol(&format!("adytum_math_{name}"), f as *const () as *const u8);
+    }
+    let mut module = JITModule::new(jb);
 
     let mut sig = module.make_signature();
     for _ in 0..func.params.len() {
@@ -270,6 +351,29 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
     let mut ctx = module.make_context();
     ctx.func.name = UserFuncName::user(0, func_id.as_u32());
     ctx.func.signature = sig;
+    let mut math_refs: std::collections::HashMap<&'static str, cranelift::codegen::ir::FuncRef> =
+        std::collections::HashMap::new();
+    for (name, _) in MATH_ONE_ARG {
+        let mut msig = module.make_signature();
+        msig.params.push(AbiParam::new(types::F64));
+        msig.returns.push(AbiParam::new(types::F64));
+        let fid = module
+            .declare_function(&format!("adytum_math_{name}"), Linkage::Import, &msig)
+            .map_err(jit_err)?;
+        let fref = module.declare_func_in_func(fid, &mut ctx.func);
+        math_refs.insert(name, fref);
+    }
+    for (name, _) in MATH_TWO_ARG {
+        let mut msig = module.make_signature();
+        msig.params.push(AbiParam::new(types::F64));
+        msig.params.push(AbiParam::new(types::F64));
+        msig.returns.push(AbiParam::new(types::F64));
+        let fid = module
+            .declare_function(&format!("adytum_math_{name}"), Linkage::Import, &msig)
+            .map_err(jit_err)?;
+        let fref = module.declare_func_in_func(fid, &mut ctx.func);
+        math_refs.insert(name, fref);
+    }
     let mut fbc = FunctionBuilderContext::new();
     {
         let mut bcx = FunctionBuilder::new(&mut ctx.func, &mut fbc);
@@ -382,10 +486,27 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                             let a = pop_scalar(&mut stack)?;
                             bcx.ins().fmin(a, b)
                         }
-                        _ => {
+                        "max" => {
                             let b = pop_scalar(&mut stack)?;
                             let a = pop_scalar(&mut stack)?;
                             bcx.ins().fmax(a, b)
+                        }
+                        "atan2" | "hypot" | "power" => {
+                            let b = pop_scalar(&mut stack)?;
+                            let a = pop_scalar(&mut stack)?;
+                            let fref = *math_refs.get(name.as_str()).ok_or_else(|| {
+                                rt_error("Adytum:Jit", format!("missing math symbol {name}"))
+                            })?;
+                            let call = bcx.ins().call(fref, &[a, b]);
+                            bcx.inst_results(call)[0]
+                        }
+                        _ => {
+                            let a = pop_scalar(&mut stack)?;
+                            let fref = *math_refs.get(name.as_str()).ok_or_else(|| {
+                                rt_error("Adytum:Jit", format!("missing math symbol {name}"))
+                            })?;
+                            let call = bcx.ins().call(fref, &[a]);
+                            bcx.inst_results(call)[0]
                         }
                     };
                     stack.push(StackVal::Scalar(r));
@@ -871,6 +992,67 @@ mod tests {
         );
         match compile(&f, "y").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 17.0),
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn compiles_math_builtin_calls() {
+        // sin(0)+cos(0)+exp(0)+log(1)+power(2,10)+hypot(3,4)+atan2(0,1)
+        // = 0+1+1+0+1024+5+0 = 1031
+        let call = |name: &str, nargs: usize| Insn::Call {
+            name: name.to_string(),
+            nargs,
+            nout: 1,
+        };
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(0.0)),
+                call("sin", 1),
+                Insn::Store("acc".into()),
+                Insn::Const(d(0.0)),
+                call("cos", 1),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(0.0)),
+                call("exp", 1),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(1.0)),
+                call("log", 1),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(2.0)),
+                Insn::Const(d(10.0)),
+                call("power", 2),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(3.0)),
+                Insn::Const(d(4.0)),
+                call("hypot", 2),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(0.0)),
+                Insn::Const(d(1.0)),
+                call("atan2", 2),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Halt,
+            ],
+            vec!["acc"],
+        );
+        match compile(&f, "acc").unwrap() {
+            JitResult::Compiled(jf) => {
+                let r = jf.run();
+                assert!((r - 1031.0).abs() < 1e-9, "got {r}");
+            }
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
         }
     }
