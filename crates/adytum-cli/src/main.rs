@@ -22,8 +22,13 @@ Commands:
   check <file.m>              Parse and report without executing (M1)
   oracle run --suite <name>   Run the differential truth-line harness (M2)
   bench --suite <name> --json Run a benchmark suite and print metrics
-  mat ls <file.mat>          List variables in a .mat file
-  mlx extract|pack           Read/write .mlx live scripts
+  mat ls <file.mat>           List variables in a .mat file
+  mlx extract|pack            Read/write .mlx live scripts
+  formats inspect|extract|render|disasm  Inspect/extract/render/dump format containers
+  pkg install|list|remove|info           Manage Adytum packages (+ns namespaces)
+  lsp                         Language Server Protocol over stdio
+  fmt [--check] <file.m>      Normalize whitespace in a .m file
+  lint <file.m>               Parse diagnostics + simple textual warnings
   version                     Print the version
   help [<name>]               Print this help, or builtin help for <name>
 

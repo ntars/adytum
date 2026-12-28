@@ -39,7 +39,11 @@ MATLAB's language is widely used in engineering and research, yet its runtime is
 | Parse `.m` input | `adytum parse <file.m> [--json]` | `adytum.parse/v1` report with diagnostics (`A1xx`/`A2xx`) |
 | Check `.m` input | `adytum check <file.m>` | Parse diagnostics without running code |
 | Evaluate `.m` | `adytum run <file.m>` / `adytum eval "<code>"` / `adytum repl` | Executes scripts and function files on the bytecode VM |
-| Self-developed golden suite | `adytum oracle run --suite <core\|builtins\|linalg\|program\|sparse\|lang\|toolbox\|io\|table> --json` | Track T compares Adytum against committed self-authored goldens and reports per-case equality |
+| Self-developed golden suite | `adytum oracle run --suite <core\|builtins\|linalg\|program\|sparse\|lang\|toolbox\|io\|table\|formats\|plot\|gpu> --json` | Track T compares Adytum against committed self-authored goldens and reports per-case equality |
+| Formats | `adytum formats inspect\|extract\|render\|disasm <file>` | Inspect/extract/render `.mat/.mlx/.fig/.slx/.p/.mlapp/.sldd` containers |
+| Packages | `adytum pkg install\|list\|remove\|info ...` | Install local packages with `+namespace` functions |
+| Language server | `adytum lsp` | LSP (JSON-RPC over stdio): diagnostics and completion |
+| Format / lint | `adytum fmt [--check] <file.m>`, `adytum lint <file.m>` | Whitespace normalization; parse diagnostics and warnings |
 
 Exit codes: `0` success · `1` runtime error / not yet available · `2` usage error · `3` validation gate failure.
 
