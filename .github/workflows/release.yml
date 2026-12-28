@@ -95,10 +95,18 @@ jobs:
           cd dist
           find . -name "*.sha256" -exec cat {} \; | sort > SHA256SUMS
           cat SHA256SUMS
+      - name: Verify checksums
+        run: bash scripts/verify_sums.sh dist
+      - name: Generate SBOM
+        run: |
+          python3 scripts/sbom.py --out sbom.json
+          cp sbom.json dist/sbom.json
+          head -5 dist/sbom.json
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/*.tar.gz
             dist/SHA256SUMS
+            dist/sbom.json
           body_path: CHANGELOG.md
