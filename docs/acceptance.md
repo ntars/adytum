@@ -97,3 +97,12 @@ Notes:
 Release 1.0.0 now carries `adytum-{Linux-X64,macOS-ARM64,Windows-X64}.tar.gz`,
 `SHA256SUMS` and `sbom.json` (33,584 bytes, 119 components), uploaded via the
 GitHub API after the workflow gained the SBOM step.
+
+## CI green on main (2026-12-28)
+
+CI run `52305750044` on main `e5f48b9` completed **success** (13 jobs:
+rustfmt, clippy, test ubuntu/windows, release build ubuntu/windows, wasm32
+check, bench smoke, bench regression gate, Track T golden, provenance and
+cleanroom, license and advisories, C ABI smoke). Hosted macOS test/release
+moved to `macos-ci.yml` (weekly/manual) because the hosted macOS runner queue
+stalled on 2026-12-28.
