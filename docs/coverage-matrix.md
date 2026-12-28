@@ -103,6 +103,7 @@ Coverage: **500/500** implemented (100.0%).
 | `cumprod` | 有 | self-authored | `adytum eval "help cumprod"` / docs/api-reference.md |
 | `cumsum` | 有 | self-authored | `adytum eval "help cumsum"` / docs/api-reference.md |
 | `cumtrapz` | 有 | self-authored | `adytum eval "help cumtrapz"` / docs/api-reference.md |
+| `datasample` | 有 | self-authored | `adytum eval "help datasample"` / docs/api-reference.md |
 | `date` | 有 | self-authored | `adytum eval "help date"` / docs/api-reference.md |
 | `datenum` | 有 | self-authored | `adytum eval "help datenum"` / docs/api-reference.md |
 | `dateshift` | 有 | self-authored | `adytum eval "help dateshift"` / docs/api-reference.md |
@@ -133,6 +134,7 @@ Coverage: **500/500** implemented (100.0%).
 | `duration` | 有 | self-authored | `adytum eval "help duration"` / docs/api-reference.md |
 | `eig` | 有 | self-authored | `adytum eval "help eig"` / docs/api-reference.md |
 | `endsWith` | 有 | self-authored | `adytum eval "help endsWith"` / docs/api-reference.md |
+| `entropy` | 有 | self-authored | `adytum eval "help entropy"` / docs/api-reference.md |
 | `eomday` | 有 | self-authored | `adytum eval "help eomday"` / docs/api-reference.md |
 | `eps` | 有 | self-authored | `adytum eval "help eps"` / docs/api-reference.md |
 | `eq` | 有 | self-authored | `adytum eval "help eq"` / docs/api-reference.md |
@@ -431,6 +433,7 @@ Coverage: **500/500** implemented (100.0%).
 | `randi` | 有 | self-authored | `adytum eval "help randi"` / docs/api-reference.md |
 | `randn` | 有 | self-authored | `adytum eval "help randn"` / docs/api-reference.md |
 | `randperm` | 有 | self-authored | `adytum eval "help randperm"` / docs/api-reference.md |
+| `randsample` | 有 | self-authored | `adytum eval "help randsample"` / docs/api-reference.md |
 | `range` | 有 | self-authored | `adytum eval "help range"` / docs/api-reference.md |
 | `rank` | 有 | self-authored | `adytum eval "help rank"` / docs/api-reference.md |
 | `rdivide` | 有 | self-authored | `adytum eval "help rdivide"` / docs/api-reference.md |
@@ -505,6 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `stairs` | 有 | self-authored | `adytum eval "help stairs"` / docs/api-reference.md |
 | `startsWith` | 有 | self-authored | `adytum eval "help startsWith"` / docs/api-reference.md |
 | `std` | 有 | self-authored | `adytum eval "help std"` / docs/api-reference.md |
-| `stem` | 有 | self-authored | `adytum eval "help stem"` / docs/api-reference.md |
-| `str2double` | 有 | self-authored | `adytum eval "help str2double"` / docs/api-reference.md |
-| `str2func` | 有 | self-authored | `adytum eval "help str2func"` / docs/api-reference.md |

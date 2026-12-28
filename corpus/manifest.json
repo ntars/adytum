@@ -4817,6 +4817,15 @@
       "sha256": "a77967b9508a9f9a029e6452855151523612745f350e201fa5e75bef57866754",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/141_entropy_randsample.m",
+      "suite": "builtins",
+      "topic": "entropy_randsample",
+      "expect": "ok",
+      "sha256": "2a2a05bbea252ba4acdda81536681e377cbfe3a105c78cdff23d6ead9610b108",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
