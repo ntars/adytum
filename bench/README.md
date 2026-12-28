@@ -132,3 +132,20 @@ stricter 25%-default / 1.5x relative regression gate (with a 5 ms noise
 floor) for dev-machine checks; `bench/baseline.json` holds its absolute
 millisecond measurements. The CI `bench-regression` job verifies pass rate on
 Ubuntu (different hardware than the macOS dev baseline).
+
+## Scale suite (MB-02, 2026-12-28)
+
+`adytum bench --suite scale --json` runs 6 larger workloads and reports a
+`rss_mb` metric (current process RSS from `ps -o rss=`):
+
+| Case | Data size |
+|---|---|
+| `scale.matmul_2000` | 2000x2000 matmul |
+| `scale.solve_1000` | 1000x1000 linear solve |
+| `scale.median_1e7` | median of 1e7 values |
+| `scale.csv_read_100mb` | 120 MB CSV fixture (`/tmp/adytum_scale_100mb.csv`, `fread`) |
+| `scale.vector_sum_1e7` | sum of 1e7-element vector |
+| `scale.json_1e5` | jsonencode/jsondecode of 1e5 numbers |
+
+Measured on Apple M5 Max (release): all 6 pass, total ~0.9 s, `rss_mb`
+~1.5 GB (dominated by the 100 MB `fread` buffer).

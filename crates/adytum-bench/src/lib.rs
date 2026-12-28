@@ -16,7 +16,7 @@ pub const SCHEMA: &str = "adytum.bench/v1";
 pub const ORACLE_SCHEMA: &str = "adytum.oracle/v1";
 
 /// Registered benchmark suites.
-pub const SUITES: &[&str] = &["smoke", "perf"];
+pub const SUITES: &[&str] = &["smoke", "perf", "scale"];
 
 /// Schema identifier of the in-repository corpus manifest.
 pub const CORPUS_SCHEMA: &str = "adytum.corpus/v1";
@@ -643,6 +643,9 @@ pub fn run_suite(suite: &str) -> Result<String, AdytumError> {
     if suite == "perf" {
         return run_perf_suite();
     }
+    if suite == "scale" {
+        return run_scale_suite();
+    }
 
     let start = Instant::now();
     #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
@@ -704,6 +707,105 @@ pub fn run_suite(suite: &str) -> Result<String, AdytumError> {
         })).collect::<Vec<_>>(),
     });
 
+    serde_json::to_string(&report).map_err(|e| AdytumError::Runtime {
+        id: "Adytum:BenchSerialize".into(),
+        message: e.to_string(),
+    })
+}
+
+fn current_rss_mb() -> f64 {
+    let pid = std::process::id().to_string();
+    match std::process::Command::new("ps")
+        .args(["-o", "rss=", "-p", &pid])
+        .output()
+    {
+        Ok(out) => String::from_utf8_lossy(&out.stdout)
+            .trim()
+            .parse::<f64>()
+            .map(|kb| kb / 1024.0)
+            .unwrap_or(0.0),
+        Err(_) => 0.0,
+    }
+}
+
+/// Scale suite (MB-02): larger matrices / files to check time and memory.
+fn run_scale_suite() -> Result<String, AdytumError> {
+    let csv = std::path::Path::new("/tmp/adytum_scale_100mb.csv");
+    let need = std::fs::metadata(csv).map(|m| m.len()).unwrap_or(0) < 100_000_000;
+    if need {
+        let line = "123,456,789\n";
+        let mut body = String::with_capacity(line.len() * 10_000_000);
+        for _ in 0..10_000_000 {
+            body.push_str(line);
+        }
+        let _ = std::fs::write(csv, body);
+    }
+    let cases: Vec<(&'static str, &'static str, &'static str)> = vec![
+        (
+            "scale.matmul_2000",
+            "A = ones(2000); B = ones(2000); C = A * B; s = sum(C);",
+            "s",
+        ),
+        (
+            "scale.solve_1000",
+            "A = rand(1000) + 1000 * eye(1000); b = rand(1000, 1); x = A \\ b; s = sum(x);",
+            "s",
+        ),
+        ("scale.median_1e7", "x = 1:10000000; y = median(x);", "y"),
+        (
+            "scale.csv_read_100mb",
+            "fid = fopen('/tmp/adytum_scale_100mb.csv', 'r'); d = fread(fid, 150000000, 'uint8'); fclose(fid); n = numel(d);",
+            "n",
+        ),
+        (
+            "scale.vector_sum_1e7",
+            "x = ones(1, 10000000); s = sum(x);",
+            "s",
+        ),
+        (
+            "scale.json_1e5",
+            "x = 1:100000; j = jsonencode(x); d = jsondecode(j); n = numel(d);",
+            "n",
+        ),
+    ];
+    let start = Instant::now();
+    let mut results = Vec::new();
+    let mut passed = 0usize;
+    for (name, source, var) in &cases {
+        let t0 = Instant::now();
+        let ok = adytum_vm::eval_capture(source, name, var).is_ok();
+        let ms = round_ms(t0.elapsed().as_secs_f64() * 1000.0);
+        if ok {
+            passed += 1;
+        }
+        results.push(serde_json::json!({
+            "name": name,
+            "passed": ok,
+            "duration_ms": ms,
+        }));
+    }
+    let total_ms = round_ms(start.elapsed().as_secs_f64() * 1000.0);
+    let rss_mb = (current_rss_mb() * 100.0).round() / 100.0;
+    let total = cases.len() as f64;
+    let report = serde_json::json!({
+        "schema": SCHEMA,
+        "suite": "scale",
+        "tool": { "name": "adytum", "version": env!("CARGO_PKG_VERSION") },
+        "machine": {
+            "arch": std::env::consts::ARCH,
+            "os": std::env::consts::OS,
+            "family": std::env::consts::FAMILY,
+            "cpus": cpu_count(),
+        },
+        "metrics": [
+            { "name": "cases_total", "unit": "cases", "value": total },
+            { "name": "cases_passed", "unit": "cases", "value": passed as f64 },
+            { "name": "pass_rate", "unit": "ratio", "value": passed as f64 / total },
+            { "name": "duration_ms", "unit": "ms", "value": total_ms },
+            { "name": "rss_mb", "unit": "MB", "value": rss_mb },
+        ],
+        "cases": results,
+    });
     serde_json::to_string(&report).map_err(|e| AdytumError::Runtime {
         id: "Adytum:BenchSerialize".into(),
         message: e.to_string(),

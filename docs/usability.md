@@ -97,3 +97,20 @@ Maximum resident set size (`/usr/bin/time -l`, release build, 2026-12-27):
 | `scalar_loop_1e7` | 2.8 MB (2 932 736 bytes) |
 | `matmul_1000x1000` | 72.1 MB (75 612 160 bytes) |
 | `csv_read_10mb` | 97.7 MB (102 465 536 bytes) |
+
+## 6. Scale suite snapshot (MB-02, 2026-12-28)
+
+`adytum bench --suite scale --json` (release, Apple M5 Max):
+
+| Case | Time (ms) |
+|---|---|
+| `scale.matmul_2000` | ~162 |
+| `scale.solve_1000` | ~501 |
+| `scale.median_1e7` | ~16 |
+| `scale.csv_read_100mb` | ~193 |
+| `scale.vector_sum_1e7` | ~9 |
+| `scale.json_1e5` | ~4 |
+
+6/6 passed; `rss_mb` ≈ 1535 MB (dominated by the 100 MB CSV `fread` into a
+double vector). `parfor` is sequential and `maxNumCompThreads()` returns 1 in
+1.x (documented in `docs/compat.md`).
