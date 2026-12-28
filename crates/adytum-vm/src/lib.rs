@@ -338,6 +338,7 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "clear",
     "colon",
     "format",
+    "who",
     "ctranspose",
     "dbstack",
     "disp",
@@ -4187,6 +4188,16 @@ impl Vm {
                         data,
                     ));
                     return Ok(Some(vec![st]));
+                }
+                Ok(Some(Vec::new()))
+            }
+            "who" => {
+                let mut names: Vec<String> = frame.locals.keys().cloned().collect();
+                names.sort();
+                if !names.is_empty() {
+                    let line = names.join("  ");
+                    self.output.push_str(&line);
+                    self.output.push('\n');
                 }
                 Ok(Some(Vec::new()))
             }
