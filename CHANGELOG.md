@@ -49,7 +49,7 @@ and versions follow Semantic Versioning without a `v` prefix.
   `isdeployed`/`ismcc`, `mkpp`/`ppval`/`pchip`, `expm1`/`log1p`,
   `bitget`/`bitset`, `base2dec`/`dec2base`, `mad`/`geomean`/`harmmean`/
   `trimmean`, `histcounts2`, `rat`/`rats`, `nargchk`/`genvarname`,
-  `datevec`/`addtodate`, `grammar`, `interp1` `'spline'`/`'pchip'` methods.
+  `datevec`/`addtodate`, `interp1` `'spline'`/`'pchip'` methods.
 - VM perf: in-place `c{k}=v` (cell_struct ~100 -> ~22 ms), `load_dims` and
   `pop_slots` fast paths (vec_index_inc ~112 -> ~75 ms).
 
