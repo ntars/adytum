@@ -75,7 +75,9 @@ Samples live in `corpus/formats/{slx,mlx,fig,p}/`, goldens in
 - `.slx` → `model.json` (blocks + lines)
 - `.fig` → `figure.json` (children summary + line x/y arrays + recursive `tree`
   with child object fields)
-- `.p` → `p-meta.json` (`header`, `magic`, `words`, byte size)
+- `.p` → `p-meta.json` (`header`, `magic`, `words`, byte size);
+  `adytum formats disasm <file.p>` prints 16-byte hex/ASCII rows (first 1024
+  bytes) and a printable string table (first 64 KB)
 - `.mlapp` / `.app` / `.sldd` → `entries.json` (manifest), plus `app-model.json`
   (the `appdesigner/appModel.json` text) for `.mlapp`/`.app` zips; `supported: identify`
 

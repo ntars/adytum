@@ -923,7 +923,7 @@ fn lint_command(args: &[String]) -> u8 {
 /// `adytum formats inspect <file>` / `adytum formats extract <file>`:
 /// prints a JSON description of a recognised format container.
 fn formats_command(args: &[String]) -> u8 {
-    let usage = "Usage: adytum formats inspect <file>\n       adytum formats extract <file> [-o <dir>]\n       adytum formats render <file.fig> <out.png|out.svg>";
+    let usage = "Usage: adytum formats inspect <file>\n       adytum formats extract <file> [-o <dir>]\n       adytum formats render <file.fig> <out.png|out.svg>\n       adytum formats disasm <file.p>";
     let Some(sub) = args.first() else {
         eprintln!("adytum formats: missing subcommand\n\n{usage}");
         return 2;
@@ -971,6 +971,25 @@ fn formats_command(args: &[String]) -> u8 {
                 }
                 Err(error) => {
                     eprintln!("adytum formats {sub}: {error}");
+                    1
+                }
+            }
+        }
+        "disasm" => {
+            let Some(file) = args.get(1) else {
+                eprintln!("adytum formats disasm: missing file\n\n{usage}");
+                return 2;
+            };
+            match adytum_formats::pcode_disasm(std::path::Path::new(file)) {
+                Ok(info) => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&info).unwrap_or_default()
+                    );
+                    0
+                }
+                Err(error) => {
+                    eprintln!("adytum formats disasm: {error}");
                     1
                 }
             }

@@ -405,6 +405,68 @@ fn fig_tree(st: &adytum_core::StructArray, elem: usize) -> Json {
     Json::Object(map)
 }
 
+/// Self-authored `.p` byte disassembly view (A-72): 16-byte hex/ASCII rows
+/// for the first 1024 bytes plus a printable string table (runs >= 4 chars,
+/// scanned in the first 64 KB).
+pub fn pcode_disasm(path: &std::path::Path) -> Result<Json, AdytumError> {
+    let data = std::fs::read(path).map_err(|e| {
+        rt_error(
+            "Adytum:FileRead",
+            format!("formats: cannot read '{}': {e}", path.display()),
+        )
+    })?;
+    let limit = data.len().min(1024);
+    let mut lines = Vec::new();
+    let mut off = 0usize;
+    while off < limit {
+        let end = (off + 16).min(limit);
+        let chunk = &data[off..end];
+        let mut hex = String::new();
+        for (i, b) in chunk.iter().enumerate() {
+            if i > 0 {
+                hex.push(' ');
+            }
+            hex.push_str(&format!("{b:02x}"));
+        }
+        let ascii: String = chunk
+            .iter()
+            .map(|&b| {
+                if (0x20..0x7f).contains(&b) {
+                    b as char
+                } else {
+                    '.'
+                }
+            })
+            .collect();
+        lines.push(json!({"offset": off, "hex": hex, "ascii": ascii}));
+        off = end;
+    }
+    let scan = data.len().min(64 * 1024);
+    let mut strings: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    for &b in &data[..scan] {
+        if (0x20..0x7f).contains(&b) {
+            cur.push(b as char);
+        } else {
+            if cur.len() >= 4 {
+                strings.push(std::mem::take(&mut cur));
+            } else {
+                cur.clear();
+            }
+        }
+    }
+    if cur.len() >= 4 {
+        strings.push(cur);
+    }
+    Ok(json!({
+        "format": "p",
+        "bytes": data.len(),
+        "truncated": data.len() > limit,
+        "lines": lines,
+        "strings": strings,
+    }))
+}
+
 /// Extracts rich content from `path` into `out_dir` (A-72).
 ///
 /// Writes per-format files and returns a JSON summary of what was exported:
