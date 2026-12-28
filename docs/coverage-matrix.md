@@ -240,7 +240,10 @@ Coverage: **500/500** implemented (100.0%).
 | `ge` | 有 | self-authored | `adytum eval "help ge"` / docs/api-reference.md |
 | `genpath` | 有 | self-authored | `adytum eval "help genpath"` / docs/api-reference.md |
 | `genvarname` | 有 | self-authored | `adytum eval "help genvarname"` / docs/api-reference.md |
+| `geocdf` | 有 | self-authored | `adytum eval "help geocdf"` / docs/api-reference.md |
+| `geoinv` | 有 | self-authored | `adytum eval "help geoinv"` / docs/api-reference.md |
 | `geomean` | 有 | self-authored | `adytum eval "help geomean"` / docs/api-reference.md |
+| `geopdf` | 有 | self-authored | `adytum eval "help geopdf"` / docs/api-reference.md |
 | `getReport` | 有 | self-authored | `adytum eval "help getReport"` / docs/api-reference.md |
 | `getenv` | 有 | self-authored | `adytum eval "help getenv"` / docs/api-reference.md |
 | `getfield` | 有 | self-authored | `adytum eval "help getfield"` / docs/api-reference.md |
@@ -505,6 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `prod` | 有 | self-authored | `adytum eval "help prod"` / docs/api-reference.md |
 | `properties` | 有 | self-authored | `adytum eval "help properties"` / docs/api-reference.md |
 | `pwd` | 有 | self-authored | `adytum eval "help pwd"` / docs/api-reference.md |
-| `qr` | 有 | self-authored | `adytum eval "help qr"` / docs/api-reference.md |
-| `quantile` | 有 | self-authored | `adytum eval "help quantile"` / docs/api-reference.md |
-| `quiver` | 有 | self-authored | `adytum eval "help quiver"` / docs/api-reference.md |

@@ -5195,6 +5195,15 @@
       "sha256": "5d5637dc44b04eb8ead319db71e7b8965e2183fe9fa05a233821c73995146a34",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/183_geo.m",
+      "suite": "builtins",
+      "topic": "geo",
+      "expect": "ok",
+      "sha256": "83e6126148314370e4f74da050a16ac7c82a54bf44118bfb7fa14f7487c68417",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
