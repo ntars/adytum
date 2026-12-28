@@ -4646,6 +4646,15 @@
       "sha256": "7cf7a08b5ba13b7ebdcaebb240881d4cea95f095929dd1f1c4d71702feaffee6",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/122_shiftdim_reshape.m",
+      "suite": "builtins",
+      "topic": "shiftdim_reshape",
+      "expect": "ok",
+      "sha256": "7f9fa72501a364cb969366de6806270b42d62340371f3f52fbd789dad488436e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

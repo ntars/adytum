@@ -1221,7 +1221,32 @@ fn real_vec(value: &Value) -> Result<(Dims, Vec<f64>), AdytumError> {
 
 fn reshape(args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
-    let dims = dims_from_shape(args, 1)?;
+    let dims = if args.len() == 2 {
+        match &args[1] {
+            Value::Double(a) if a.numel() > 1 => {
+                Dims::new(a.data().iter().map(|&x| x.max(0.0) as usize).collect())
+            }
+            other => {
+                let n = other
+                    .as_f64()
+                    .filter(|x| x.is_finite() && *x >= 1.0)
+                    .map(|x| x as usize)
+                    .ok_or_else(|| {
+                        rt_error("Adytum:InvalidArgument", "reshape: invalid size argument")
+                    })?;
+                let total = value.numel();
+                if total % n != 0 {
+                    return Err(rt_error(
+                        "Adytum:ReshapeError",
+                        format!("reshaping {total} elements into {n} elements"),
+                    ));
+                }
+                Dims::matrix(n, (total / n).max(1))
+            }
+        }
+    } else {
+        dims_from_shape(args, 1)?
+    };
     if dims.numel() != value.numel() {
         return Err(rt_error(
             "Adytum:ReshapeError",
