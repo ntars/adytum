@@ -227,8 +227,10 @@ fn scalar_builtin_eligible(name: &str, nargs: usize, nout: usize) -> bool {
     }
     match nargs {
         1 => {
-            matches!(name, "abs" | "sqrt" | "floor" | "ceil" | "length" | "numel")
-                || MATH_ONE_ARG.iter().any(|(n, _)| *n == name)
+            matches!(
+                name,
+                "abs" | "sqrt" | "floor" | "ceil" | "length" | "numel" | "sum" | "prod" | "mean"
+            ) || MATH_ONE_ARG.iter().any(|(n, _)| *n == name)
         }
         2 => matches!(name, "min" | "max") || MATH_TWO_ARG.iter().any(|(n, _)| *n == name),
         _ => false,
@@ -534,6 +536,10 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                         "length" | "numel" => {
                             let _ = pop_scalar(&mut stack)?;
                             bcx.ins().f64const(1.0)
+                        }
+                        "sum" | "prod" | "mean" => {
+                            let a = pop_scalar(&mut stack)?;
+                            a
                         }
                         "atan2" | "hypot" | "power" | "mod" | "rem" => {
                             let b = pop_scalar(&mut stack)?;
@@ -1187,6 +1193,43 @@ mod tests {
             JitResult::Compiled(jf) => {
                 let r = jf.run();
                 assert!((r - 3.0).abs() < 1e-9, "got {r}");
+            }
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn compiles_scalar_reductions() {
+        // sum(5) + prod(2) + mean(4) = 11
+        let call = |name: &str| Insn::Call {
+            name: name.to_string(),
+            nargs: 1,
+            nout: 1,
+        };
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(5.0)),
+                call("sum"),
+                Insn::Store("acc".into()),
+                Insn::Const(d(2.0)),
+                call("prod"),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(4.0)),
+                call("mean"),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Halt,
+            ],
+            vec!["acc"],
+        );
+        match compile(&f, "acc").unwrap() {
+            JitResult::Compiled(jf) => {
+                let r = jf.run();
+                assert!((r - 11.0).abs() < 1e-9, "got {r}");
             }
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
         }
