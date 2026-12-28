@@ -121,3 +121,11 @@ toolchain's `llvm-profdata`/`llvm-cov`:
 
 `COVERAGE_CRATE=<crate>` selects the crate to instrument (default
 `adytum-syntax`). The script exits non-zero when coverage falls below `--floor`.
+
+## Fuzz smoke (2026-12-28)
+
+`python3 scripts/fuzz_smoke.py --iters 60 --seed 1 --bin target/debug/adytum`
+runs 3 modes per iteration (parse/eval on mutated inputs, formats inspect on
+random bytes): **180 runs, 0 crashes** (~1.1 s). The nightly workflow
+`fuzz-nightly.yml` runs the same script with 200 iterations (`cli-fuzz-smoke`
+job) plus the lexer/parser, lowering/VM, MAT and MLX fuzzers.
