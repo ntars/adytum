@@ -5,7 +5,7 @@
 //! (publishes syntax diagnostics), `textDocument/completion` (builtin names),
 //! `shutdown` and `exit`.
 
-use std::io::{BufRead, Read, Write};
+use std::io::{BufRead, Write};
 
 use serde_json::{Value, json};
 
@@ -88,12 +88,8 @@ fn completion_items() -> Vec<Value> {
         .collect()
 }
 
-/// Runs the LSP server on stdio until `exit` (or EOF). Returns exit code.
-pub fn run_stdio() -> i32 {
-    let stdin = std::io::stdin();
-    let stdout = std::io::stdout();
-    let mut reader = std::io::BufReader::new(stdin.lock());
-    let mut writer = stdout.lock();
+/// Runs the LSP server on the given streams until `exit` (or EOF).
+pub fn run_stream<R: BufRead, W: Write>(mut reader: R, mut writer: W) -> i32 {
     let mut shutdown = false;
     while let Some(body) = read_message(&mut reader) {
         let Ok(msg) = serde_json::from_str::<Value>(&body) else {
@@ -194,7 +190,15 @@ pub fn run_stdio() -> i32 {
             }
         }
     }
-    if shutdown { 0 } else { 0 }
+    let _ = shutdown;
+    0
+}
+
+/// Runs the LSP server on stdio until `exit` (or EOF).
+pub fn run_stdio() -> i32 {
+    let stdin = std::io::stdin();
+    let stdout = std::io::stdout();
+    run_stream(std::io::BufReader::new(stdin.lock()), stdout.lock())
 }
 
 #[cfg(test)]
@@ -213,21 +217,17 @@ mod tests {
             &json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}),
         ));
         input.push_str(&frame(&json!({"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///x.m","text":"x = [1 2"}}})));
-        input.push_str(&frame(&json!({"jsonrpc":"2.0","id":2,"method":"shutdown"})));
-        let mut reader = std::io::BufReader::new(input.as_bytes());
+        input.push_str(&frame(
+            &json!({"jsonrpc":"2.0","id":2,"method":"textDocument/completion","params":{}}),
+        ));
+        input.push_str(&frame(&json!({"jsonrpc":"2.0","id":3,"method":"shutdown"})));
         let mut out: Vec<u8> = Vec::new();
-        let mut shutdown = false;
-        while let Some(body) = read_message(&mut reader) {
-            let msg: Value = serde_json::from_str(&body).unwrap();
-            if msg.get("method").and_then(|m| m.as_str()) == Some("shutdown") {
-                shutdown = true;
-            }
-            send_message(&mut out, &msg);
-        }
+        run_stream(std::io::Cursor::new(input.into_bytes()), &mut out);
         let text = String::from_utf8(out).unwrap();
         assert!(text.contains("capabilities"));
         assert!(text.contains("publishDiagnostics"));
         assert!(text.contains("A203"));
-        assert!(shutdown);
+        assert!(text.contains("zeros"));
+        assert!(text.contains("Content-Length:"));
     }
 }
