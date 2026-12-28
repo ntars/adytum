@@ -224,6 +224,7 @@ Coverage: **500/500** implemented (100.0%).
 | `ge` | 有 | self-authored | `adytum eval "help ge"` / docs/api-reference.md |
 | `genpath` | 有 | self-authored | `adytum eval "help genpath"` / docs/api-reference.md |
 | `genvarname` | 有 | self-authored | `adytum eval "help genvarname"` / docs/api-reference.md |
+| `geomean` | 有 | self-authored | `adytum eval "help geomean"` / docs/api-reference.md |
 | `getReport` | 有 | self-authored | `adytum eval "help getReport"` / docs/api-reference.md |
 | `getenv` | 有 | self-authored | `adytum eval "help getenv"` / docs/api-reference.md |
 | `getfield` | 有 | self-authored | `adytum eval "help getfield"` / docs/api-reference.md |
@@ -239,6 +240,7 @@ Coverage: **500/500** implemented (100.0%).
 | `hamming` | 有 | self-authored | `adytum eval "help hamming"` / docs/api-reference.md |
 | `hankel` | 有 | self-authored | `adytum eval "help hankel"` / docs/api-reference.md |
 | `hann` | 有 | self-authored | `adytum eval "help hann"` / docs/api-reference.md |
+| `harmmean` | 有 | self-authored | `adytum eval "help harmmean"` / docs/api-reference.md |
 | `height` | 有 | self-authored | `adytum eval "help height"` / docs/api-reference.md |
 | `hex2dec` | 有 | self-authored | `adytum eval "help hex2dec"` / docs/api-reference.md |
 | `hilb` | 有 | self-authored | `adytum eval "help hilb"` / docs/api-reference.md |
@@ -361,6 +363,7 @@ Coverage: **500/500** implemented (100.0%).
 | `lsqnonneg` | 有 | self-authored | `adytum eval "help lsqnonneg"` / docs/api-reference.md |
 | `lt` | 有 | self-authored | `adytum eval "help lt"` / docs/api-reference.md |
 | `lu` | 有 | self-authored | `adytum eval "help lu"` / docs/api-reference.md |
+| `mad` | 有 | self-authored | `adytum eval "help mad"` / docs/api-reference.md |
 | `magic` | 有 | self-authored | `adytum eval "help magic"` / docs/api-reference.md |
 | `mat2cell` | 有 | self-authored | `adytum eval "help mat2cell"` / docs/api-reference.md |
 | `mat2str` | 有 | self-authored | `adytum eval "help mat2str"` / docs/api-reference.md |
@@ -505,6 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `regexpi` | 有 | self-authored | `adytum eval "help regexpi"` / docs/api-reference.md |
 | `regexprep` | 有 | self-authored | `adytum eval "help regexprep"` / docs/api-reference.md |
 | `rem` | 有 | self-authored | `adytum eval "help rem"` / docs/api-reference.md |
-| `removecats` | 有 | self-authored | `adytum eval "help removecats"` / docs/api-reference.md |
-| `removevars` | 有 | self-authored | `adytum eval "help removevars"` / docs/api-reference.md |
-| `renamecats` | 有 | self-authored | `adytum eval "help renamecats"` / docs/api-reference.md |

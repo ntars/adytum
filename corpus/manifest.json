@@ -5042,6 +5042,15 @@
       "sha256": "fc79a4e21e003a2d488666d8feb3e46183fab4b2e524b14897c101388bbc465e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/166_mean_family.m",
+      "suite": "builtins",
+      "topic": "mean_family",
+      "expect": "ok",
+      "sha256": "a69b0a1ba86e0a889e3b4186aadd349a617bb0c3ab872e3f4da991d81618b5ab",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
