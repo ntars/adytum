@@ -101,6 +101,7 @@ Coverage: **500/500** implemented (100.0%).
 | `datestr` | 有 | self-authored | `adytum eval "help datestr"` / docs/api-reference.md |
 | `datetime` | 有 | self-authored | `adytum eval "help datetime"` / docs/api-reference.md |
 | `day` | 有 | self-authored | `adytum eval "help day"` / docs/api-reference.md |
+| `days` | 有 | self-authored | `adytum eval "help days"` / docs/api-reference.md |
 | `dbstack` | 有 | self-authored | `adytum eval "help dbstack"` / docs/api-reference.md |
 | `deal` | 有 | self-authored | `adytum eval "help deal"` / docs/api-reference.md |
 | `deblank` | 有 | self-authored | `adytum eval "help deblank"` / docs/api-reference.md |
@@ -207,6 +208,7 @@ Coverage: **500/500** implemented (100.0%).
 | `hold` | 有 | self-authored | `adytum eval "help hold"` / docs/api-reference.md |
 | `horzcat` | 有 | self-authored | `adytum eval "help horzcat"` / docs/api-reference.md |
 | `hour` | 有 | self-authored | `adytum eval "help hour"` / docs/api-reference.md |
+| `hours` | 有 | self-authored | `adytum eval "help hours"` / docs/api-reference.md |
 | `hypot` | 有 | self-authored | `adytum eval "help hypot"` / docs/api-reference.md |
 | `i` | 有 | self-authored | `adytum eval "help i"` / docs/api-reference.md |
 | `idivide` | 有 | self-authored | `adytum eval "help idivide"` / docs/api-reference.md |
@@ -313,9 +315,11 @@ Coverage: **500/500** implemented (100.0%).
 | `mesh` | 有 | self-authored | `adytum eval "help mesh"` / docs/api-reference.md |
 | `meshgrid` | 有 | self-authored | `adytum eval "help meshgrid"` / docs/api-reference.md |
 | `methods` | 有 | self-authored | `adytum eval "help methods"` / docs/api-reference.md |
+| `milliseconds` | 有 | self-authored | `adytum eval "help milliseconds"` / docs/api-reference.md |
 | `min` | 有 | self-authored | `adytum eval "help min"` / docs/api-reference.md |
 | `minus` | 有 | self-authored | `adytum eval "help minus"` / docs/api-reference.md |
 | `minute` | 有 | self-authored | `adytum eval "help minute"` / docs/api-reference.md |
+| `minutes` | 有 | self-authored | `adytum eval "help minutes"` / docs/api-reference.md |
 | `mldivide` | 有 | self-authored | `adytum eval "help mldivide"` / docs/api-reference.md |
 | `mod` | 有 | self-authored | `adytum eval "help mod"` / docs/api-reference.md |
 | `mode` | 有 | self-authored | `adytum eval "help mode"` / docs/api-reference.md |
@@ -432,6 +436,7 @@ Coverage: **500/500** implemented (100.0%).
 | `scatter3` | 有 | self-authored | `adytum eval "help scatter3"` / docs/api-reference.md |
 | `sec` | 有 | self-authored | `adytum eval "help sec"` / docs/api-reference.md |
 | `second` | 有 | self-authored | `adytum eval "help second"` / docs/api-reference.md |
+| `seconds` | 有 | self-authored | `adytum eval "help seconds"` / docs/api-reference.md |
 | `semilogx` | 有 | self-authored | `adytum eval "help semilogx"` / docs/api-reference.md |
 | `semilogy` | 有 | self-authored | `adytum eval "help semilogy"` / docs/api-reference.md |
 | `setdiff` | 有 | self-authored | `adytum eval "help setdiff"` / docs/api-reference.md |
@@ -503,8 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `tic` | 有 | self-authored | `adytum eval "help tic"` / docs/api-reference.md |
 | `times` | 有 | self-authored | `adytum eval "help times"` / docs/api-reference.md |
 | `title` | 有 | self-authored | `adytum eval "help title"` / docs/api-reference.md |
-| `toc` | 有 | self-authored | `adytum eval "help toc"` / docs/api-reference.md |
-| `toeplitz` | 有 | self-authored | `adytum eval "help toeplitz"` / docs/api-reference.md |
-| `trace` | 有 | self-authored | `adytum eval "help trace"` / docs/api-reference.md |
-| `transpose` | 有 | self-authored | `adytum eval "help transpose"` / docs/api-reference.md |
-| `trapz` | 有 | self-authored | `adytum eval "help trapz"` / docs/api-reference.md |

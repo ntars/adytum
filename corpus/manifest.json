@@ -4691,6 +4691,15 @@
       "sha256": "de59d2bfb034e342b7f7eda0336484c1c7575322ce91531e08a91920d8c8c862",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/127_duration_helpers.m",
+      "suite": "builtins",
+      "topic": "duration_helpers",
+      "expect": "ok",
+      "sha256": "836361c60866ba1995c8dae0fec7c3e48fb40aa6ead13feaef9d36f4f396b985",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
