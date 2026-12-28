@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/core/39_for_columns.m","oracle":{"name":"adytum","version":"1.1.0"},"error":null,"class":"double","size":[1,1],"value":{"kind":"numeric","re":[10.0],"im":[0.0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/core/39_for_columns.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,1],"value":{"kind":"numeric","re":[10.0],"im":[0.0]}}

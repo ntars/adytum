@@ -5,9 +5,9 @@ All notable changes to Adytum are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow Semantic Versioning without a `v` prefix.
 
-## [1.1.0] - 2026-12-28
+## [1.0.0] - 2026-12-28
 
-### Added (1.1.0 completion cycles)
+### Added (completion cycles)
 
 - `adytum-jit`: `for` loops over scalar ranges (`a:b`, `a:step:b` via
   `Bin(Colon)`/`Colon3` feeding `LoopInit`/`LoopNext`) compile to a Cranelift
@@ -219,7 +219,7 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Bench smoke: `vm.eval_stub_m2` replaced by `vm.eval_sum` executing
   `x = 0; for k = 1:10; x = x + k; end; x` → 55.
 
-## [1.0.0] - 2026-12-23
+### Initial 1.0.0 snapshot (2026-12-23)
 
 Stable release: the rc.1 surface plus Octave default parameter values,
 `table` self-golden suite, golden gate, compressed-v7 default `save`,
