@@ -158,7 +158,29 @@ extern "C" fn adytum_math_power(a: f64, b: f64) -> f64 {
     a.powf(b)
 }
 
-const MATH_ONE_ARG: [(&str, extern "C" fn(f64) -> f64); 13] = [
+extern "C" fn adytum_math_round(x: f64) -> f64 {
+    x.round()
+}
+extern "C" fn adytum_math_fix(x: f64) -> f64 {
+    x.trunc()
+}
+extern "C" fn adytum_math_sign(x: f64) -> f64 {
+    if x == 0.0 {
+        0.0
+    } else if x.is_nan() {
+        f64::NAN
+    } else {
+        x / x.abs()
+    }
+}
+extern "C" fn adytum_math_mod(x: f64, y: f64) -> f64 {
+    x - (x / y).floor() * y
+}
+extern "C" fn adytum_math_rem(x: f64, y: f64) -> f64 {
+    x - (x / y).trunc() * y
+}
+
+const MATH_ONE_ARG: [(&str, extern "C" fn(f64) -> f64); 16] = [
     ("sin", adytum_math_sin),
     ("cos", adytum_math_cos),
     ("tan", adytum_math_tan),
@@ -172,12 +194,17 @@ const MATH_ONE_ARG: [(&str, extern "C" fn(f64) -> f64); 13] = [
     ("sinh", adytum_math_sinh),
     ("cosh", adytum_math_cosh),
     ("tanh", adytum_math_tanh),
+    ("round", adytum_math_round),
+    ("fix", adytum_math_fix),
+    ("sign", adytum_math_sign),
 ];
 
-const MATH_TWO_ARG: [(&str, extern "C" fn(f64, f64) -> f64); 3] = [
+const MATH_TWO_ARG: [(&str, extern "C" fn(f64, f64) -> f64); 5] = [
     ("atan2", adytum_math_atan2),
     ("hypot", adytum_math_hypot),
     ("power", adytum_math_power),
+    ("mod", adytum_math_mod),
+    ("rem", adytum_math_rem),
 ];
 
 /// True when a `Call` is one of the supported scalar math builtins.
@@ -491,7 +518,7 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                             let a = pop_scalar(&mut stack)?;
                             bcx.ins().fmax(a, b)
                         }
-                        "atan2" | "hypot" | "power" => {
+                        "atan2" | "hypot" | "power" | "mod" | "rem" => {
                             let b = pop_scalar(&mut stack)?;
                             let a = pop_scalar(&mut stack)?;
                             let fref = *math_refs.get(name.as_str()).ok_or_else(|| {
@@ -1052,6 +1079,56 @@ mod tests {
             JitResult::Compiled(jf) => {
                 let r = jf.run();
                 assert!((r - 1031.0).abs() < 1e-9, "got {r}");
+            }
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn compiles_rounding_and_remainder_builtins() {
+        // round(2.5)=3, fix(-2.7)=-2, sign(-3)=-1, mod(7,3)=1, rem(-7,4)=-3
+        // acc: 3, 1, 0, 1, -2
+        let call = |name: &str, nargs: usize| Insn::Call {
+            name: name.to_string(),
+            nargs,
+            nout: 1,
+        };
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(2.5)),
+                call("round", 1),
+                Insn::Store("acc".into()),
+                Insn::Const(d(-2.7)),
+                call("fix", 1),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(-3.0)),
+                call("sign", 1),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(7.0)),
+                Insn::Const(d(3.0)),
+                call("mod", 2),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(-7.0)),
+                Insn::Const(d(4.0)),
+                call("rem", 2),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Halt,
+            ],
+            vec!["acc"],
+        );
+        match compile(&f, "acc").unwrap() {
+            JitResult::Compiled(jf) => {
+                let r = jf.run();
+                assert!((r - (-2.0)).abs() < 1e-9, "got {r}");
             }
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
         }

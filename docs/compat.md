@@ -379,8 +379,8 @@ non-key column names from B are suffixed `_B`. Track T cases:
 JIT-eligible scalar ops include `+ - * /`, comparisons, `&`/`|` (logical and/or),
 uplus (`+x`), `~` (logical not), `for` ranges and the scalar builtins
 `abs`/`sqrt`/`floor`/`ceil`/`min`/`max` plus math builtins `sin cos tan
-asin acos atan exp log log10 log2 sinh cosh tanh atan2 hypot power` (via
-libm-wrapper imports). `ADYTUM_JIT=0` (or `off`/`false`/`no`) or the CLI flag `adytum --jit off ...`
+asin acos atan exp log log10 log2 sinh cosh tanh round fix sign mod rem atan2
+hypot power` (via libm-wrapper imports). `ADYTUM_JIT=0` (or `off`/`false`/`no`) or the CLI flag `adytum --jit off ...`
 disables the Cranelift JIT and runs everything on the VM.
 `scripts/jit_consistency.sh` verifies that both paths agree (`bench perf`
 verdict flags, oracle core/builtins/linalg/toolbox verdicts, `jit_cases_passed=0`). Results are
