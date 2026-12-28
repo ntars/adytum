@@ -1,0 +1,14 @@
+{
+  "schema": "adytum.scale.baseline/v1",
+  "machine_note": "Apple M5 Max, 18 CPU, macOS arm64, release build, measured 2026-12-28",
+  "threshold_multiplier": 2.0,
+  "rss_cap_mb": 2048,
+  "cases": {
+    "scale.matmul_2000": 162,
+    "scale.solve_1000": 501,
+    "scale.median_1e7": 16,
+    "scale.csv_read_100mb": 193,
+    "scale.vector_sum_1e7": 9,
+    "scale.json_1e5": 4
+  }
+}

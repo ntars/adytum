@@ -146,6 +146,29 @@ PYU5
     rm -f "$perf_out"
 fi
 
+# U5b: scale suite (6 larger workloads, RSS cap from bench/scale_baseline.json).
+scale_out=$("$bin" bench --suite scale --json 2>/dev/null)
+if printf '%s' "$scale_out" | python3 -c 'import json,sys
+base = json.load(open("bench/scale_baseline.json"))
+d = json.load(sys.stdin)
+m = {x["name"]: x["value"] for x in d["metrics"]}
+cap = base.get("rss_cap_mb", 2048)
+mult = base.get("threshold_multiplier", 2.0)
+cases = {c["name"]: c["duration_ms"] for c in d["cases"]}
+ok = m.get("cases_total", 0) >= 6 and m.get("cases_passed") == m.get("cases_total")
+ok = ok and m.get("rss_mb", 0) <= cap
+for name, b in base.get("cases", {}).items():
+    if name not in cases:
+        print("missing", name, file=sys.stderr); ok = False; continue
+    if cases[name] > (b or 1) * mult and cases[name] > 50:
+        print(f"slow {name}: {cases[name]} > {b * mult:.0f}", file=sys.stderr); ok = False
+print(f"scale: {m.get("cases_passed")}/{m.get("cases_total")} rss_mb={m.get("rss_mb")} cap={cap}")
+sys.exit(0 if ok else 1)' 2>/dev/null; then
+    pass "U5b scale suite (6 cases + rss cap)"
+else
+    fail "U5b scale suite"
+fi
+
 # U6: Track T suites run and pass.
 for suite in core builtins linalg program sparse lang toolbox io table formats; do
     report=$("$bin" oracle run --suite "$suite" --json 2>/dev/null)

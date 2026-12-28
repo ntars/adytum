@@ -177,3 +177,8 @@ jobs:
           target/release/adytum bench --suite perf --json > perf.json
           python3 -c "import json,sys; d=json.load(open('perf.json')); assert d['metrics'][2]['value']==1.0, d; print('perf pass_rate', d['metrics'][2]['value'])"
           cat perf.json
+      - name: Run scale suite (pass-rate gate)
+        run: |
+          target/release/adytum bench --suite scale --json > scale.json
+          python3 -c "import json; d=json.load(open('scale.json')); d['metrics'][2]['value']==1.0 or (_ for _ in ()).throw(AssertionError(d)); print('scale pass_rate', d['metrics'][2]['value'])"
+          cat scale.json
