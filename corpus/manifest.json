@@ -5051,6 +5051,15 @@
       "sha256": "a69b0a1ba86e0a889e3b4186aadd349a617bb0c3ab872e3f4da991d81618b5ab",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/167_del2.m",
+      "suite": "builtins",
+      "topic": "del2",
+      "expect": "ok",
+      "sha256": "b5096f455a03c3fcfdabb7974cee8bdc0c23d40a54d3e1d26915ae22287ff380",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

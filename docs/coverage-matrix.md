@@ -127,6 +127,7 @@ Coverage: **500/500** implemented (100.0%).
 | `dec2hex` | 有 | self-authored | `adytum eval "help dec2hex"` / docs/api-reference.md |
 | `deconv` | 有 | self-authored | `adytum eval "help deconv"` / docs/api-reference.md |
 | `deg2rad` | 有 | self-authored | `adytum eval "help deg2rad"` / docs/api-reference.md |
+| `del2` | 有 | self-authored | `adytum eval "help del2"` / docs/api-reference.md |
 | `delete` | 有 | self-authored | `adytum eval "help delete"` / docs/api-reference.md |
 | `det` | 有 | self-authored | `adytum eval "help det"` / docs/api-reference.md |
 | `detrend` | 有 | self-authored | `adytum eval "help detrend"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `regexp` | 有 | self-authored | `adytum eval "help regexp"` / docs/api-reference.md |
 | `regexpi` | 有 | self-authored | `adytum eval "help regexpi"` / docs/api-reference.md |
 | `regexprep` | 有 | self-authored | `adytum eval "help regexprep"` / docs/api-reference.md |
-| `rem` | 有 | self-authored | `adytum eval "help rem"` / docs/api-reference.md |
