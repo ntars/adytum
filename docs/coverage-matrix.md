@@ -446,6 +446,7 @@ Coverage: **500/500** implemented (100.0%).
 | `path` | 有 | self-authored | `adytum eval "help path"` / docs/api-reference.md |
 | `pathsep` | 有 | self-authored | `adytum eval "help pathsep"` / docs/api-reference.md |
 | `pause` | 有 | self-authored | `adytum eval "help pause"` / docs/api-reference.md |
+| `pchip` | 有 | self-authored | `adytum eval "help pchip"` / docs/api-reference.md |
 | `perms` | 有 | self-authored | `adytum eval "help perms"` / docs/api-reference.md |
 | `permute` | 有 | self-authored | `adytum eval "help permute"` / docs/api-reference.md |
 | `persistent` | 有 | self-authored | `adytum eval "help persistent"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `rescale` | 有 | self-authored | `adytum eval "help rescale"` / docs/api-reference.md |
 | `reshape` | 有 | self-authored | `adytum eval "help reshape"` / docs/api-reference.md |
 | `rethrow` | 有 | self-authored | `adytum eval "help rethrow"` / docs/api-reference.md |
-| `ribbon` | 有 | self-authored | `adytum eval "help ribbon"` / docs/api-reference.md |

@@ -4979,6 +4979,15 @@
       "sha256": "34addbdd605f959b59aed0ed6343e78b621badedcc0b6dc5919902a84c5fc8d1",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/159_pchip.m",
+      "suite": "builtins",
+      "topic": "pchip",
+      "expect": "ok",
+      "sha256": "a531a8ef4a164d64d6e52ecf391d00678cb3d8439e04c9e2a580413589968f27",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
