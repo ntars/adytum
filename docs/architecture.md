@@ -35,7 +35,7 @@ No MATLAB license, no GPL code, no cloud, no Python.
 | `adytum-vm` | Frames, indexing/assignment, cs-lists, try/catch, global/persistent, path and package resolution, class runtime, `Session` REPL state, MAT/MLX save-load | M2 onward |
 | `adytum-builtins` | Builtin function table, string class functions, display formatting | M3 onward |
 | `adytum-linalg` | Dense LU/QR/Cholesky/SVD/eig and operator kernels | M4 |
-| `adytum-jit` | Cranelift JIT fast path for scalar bodies: straight-line, branches, while, for-range loops (host targets) | M5 |
+| `adytum-jit` | Cranelift JIT fast path for scalar bodies: straight-line, branches, while, for-range loops (host targets). Disable with `ADYTUM_JIT=0` or CLI `--jit off`; `jit_enabled()` gates both eval_capture and function-call JIT | M5 |
 | `adytum-mat` | MAT Level 5 v5/v6 read/write, `miCOMPRESSED` read/write | M6 |
 | `adytum-mat73` | MAT v7.3 (HDF5) read/write via pure-Rust `hdf5-pure` | M6+ |
 | `adytum-mlx` | Minimal `.mlx` OPC zip code extraction/packing | M6+ |

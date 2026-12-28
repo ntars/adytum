@@ -46,7 +46,20 @@ Exit codes: 0 parsed cleanly, 1 diagnostics reported, 2 usage error.
 const STUBS: &[(&str, &str)] = &[];
 
 fn main() -> ExitCode {
-    ExitCode::from(run(&std::env::args().skip(1).collect::<Vec<_>>()))
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(pos) = args.iter().position(|a| a == "--jit") {
+        let value = args.get(pos + 1).cloned().unwrap_or_default();
+        adytum_vm::set_jit_enabled(!matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "off" | "0" | "false" | "no"
+        ));
+        if pos + 1 < args.len() {
+            args.drain(pos..=pos + 1);
+        } else {
+            args.remove(pos);
+        }
+    }
+    ExitCode::from(run(&args))
 }
 
 fn run(args: &[String]) -> u8 {

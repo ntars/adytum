@@ -527,6 +527,88 @@ fn check_jit_for_range() -> Result<(), AdytumError> {
     Ok(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn check_jit_while_loop() -> Result<(), AdytumError> {
+    let source = "x = 0; k = 0; while k < 10; k = k + 1; x = x + k; end";
+    let expected = 55.0;
+    if !adytum_vm::jit_enabled() {
+        let vm_value = adytum_vm::eval_capture(source, "jit", "x")?;
+        return match vm_value.as_f64() {
+            Some(v) if v == expected => Ok(()),
+            other => Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: format!("vm {other:?} (want {expected})"),
+            }),
+        };
+    }
+    let parsed = adytum_syntax::parse(source);
+    if !parsed.ast_ok() {
+        return Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: "jit while source did not parse".into(),
+        });
+    }
+    let unit = adytum_ir::lower(&parsed.program, "jit");
+    let vm_value = adytum_vm::eval_capture(source, "jit", "x")?;
+    let jit_value = match adytum_jit::compile(&unit.main, "x")? {
+        adytum_jit::JitResult::Compiled(compiled) => compiled.run(),
+        adytum_jit::JitResult::NotEligible(reason) => {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: format!("jit rejected while body: {reason}"),
+            });
+        }
+    };
+    match vm_value.as_f64() {
+        Some(v) if v == jit_value && v == expected => Ok(()),
+        other => Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: format!("while vm {other:?} vs jit {jit_value} (want {expected})"),
+        }),
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn check_jit_branch() -> Result<(), AdytumError> {
+    let source = "x = 1; if x > 0; x = x + 6; else; x = 9; end";
+    let expected = 7.0;
+    if !adytum_vm::jit_enabled() {
+        let vm_value = adytum_vm::eval_capture(source, "jit", "x")?;
+        return match vm_value.as_f64() {
+            Some(v) if v == expected => Ok(()),
+            other => Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: format!("vm {other:?} (want {expected})"),
+            }),
+        };
+    }
+    let parsed = adytum_syntax::parse(source);
+    if !parsed.ast_ok() {
+        return Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: "jit branch source did not parse".into(),
+        });
+    }
+    let unit = adytum_ir::lower(&parsed.program, "jit");
+    let vm_value = adytum_vm::eval_capture(source, "jit", "x")?;
+    let jit_value = match adytum_jit::compile(&unit.main, "x")? {
+        adytum_jit::JitResult::Compiled(compiled) => compiled.run(),
+        adytum_jit::JitResult::NotEligible(reason) => {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: format!("jit rejected branch body: {reason}"),
+            });
+        }
+    };
+    match vm_value.as_f64() {
+        Some(v) if v == jit_value && v == expected => Ok(()),
+        other => Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: format!("branch vm {other:?} vs jit {jit_value} (want {expected})"),
+        }),
+    }
+}
+
 fn run_case(name: &'static str, case: fn() -> Result<(), AdytumError>) -> CaseResult {
     let start = Instant::now();
     let passed = case().is_ok();
@@ -576,15 +658,27 @@ pub fn run_suite(suite: &str) -> Result<String, AdytumError> {
     cases.push(run_case("jit.scalar_chain", check_jit_scalar_chain));
     #[cfg(not(target_arch = "wasm32"))]
     cases.push(run_case("jit.for_range", check_jit_for_range));
+    #[cfg(not(target_arch = "wasm32"))]
+    cases.push(run_case("jit.while_loop", check_jit_while_loop));
+    #[cfg(not(target_arch = "wasm32"))]
+    cases.push(run_case("jit.branch", check_jit_branch));
     let total_ms = round_ms(start.elapsed().as_secs_f64() * 1000.0);
 
     let total = cases.len() as f64;
     let passed = cases.iter().filter(|c| c.passed).count() as f64;
     let pass_rate = if total > 0.0 { passed / total } else { 0.0 };
-    let jit_passed = cases
-        .iter()
-        .filter(|c| c.name.starts_with("jit.") && c.passed)
-        .count() as f64;
+    #[cfg(not(target_arch = "wasm32"))]
+    let jit_enabled = adytum_vm::jit_enabled();
+    #[cfg(target_arch = "wasm32")]
+    let jit_enabled = false;
+    let jit_passed = if jit_enabled {
+        cases
+            .iter()
+            .filter(|c| c.name.starts_with("jit.") && c.passed)
+            .count() as f64
+    } else {
+        0.0
+    };
 
     let report = serde_json::json!({
         "schema": SCHEMA,
@@ -627,7 +721,7 @@ mod tests {
         assert_eq!(parsed["schema"], "adytum.bench/v1");
         assert_eq!(parsed["suite"], "smoke");
         assert_eq!(parsed["metrics"][2]["value"], 1.0);
-        assert_eq!(parsed["cases"].as_array().unwrap().len(), 8);
+        assert_eq!(parsed["cases"].as_array().unwrap().len(), 10);
         assert!(!json.contains('\n'));
     }
 

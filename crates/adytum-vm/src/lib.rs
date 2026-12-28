@@ -36,6 +36,29 @@ pub fn eval(source: &str) -> Result<Value, AdytumError> {
     Ok(result.value.unwrap_or_else(Value::empty_double))
 }
 
+/// In-process JIT override set by the CLI `--jit off|on` flag.
+static JIT_OVERRIDE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Sets the in-process JIT enable switch (CLI `--jit off|on`).
+pub fn set_jit_enabled(on: bool) {
+    JIT_OVERRIDE.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// True when the JIT fast path may run: the in-process switch is on and
+/// `ADYTUM_JIT` is not `0`/`off`/`false`/`no`.
+pub fn jit_enabled() -> bool {
+    if !JIT_OVERRIDE.load(std::sync::atomic::Ordering::Relaxed) {
+        return false;
+    }
+    match std::env::var("ADYTUM_JIT") {
+        Ok(v) => !matches!(
+            v.trim().to_ascii_lowercase().as_str(),
+            "0" | "off" | "false" | "no"
+        ),
+        Err(_) => true,
+    }
+}
+
 /// Runs a script fragment and returns the value of variable `out_var`.
 ///
 /// Used by the Track T oracle runner: each case is a script that assigns
@@ -60,7 +83,11 @@ pub fn eval_capture(source: &str, unit_name: &str, out_var: &str) -> Result<Valu
     // Script bodies in the scalar subset can run through the JIT (same
     // bytecode subset, bit-identical results); anything else stays on the VM.
     #[cfg(not(target_arch = "wasm32"))]
-    if main.outputs.is_empty() && main.params.is_empty() && !stores_logical_output(&main, out_var) {
+    if jit_enabled()
+        && main.outputs.is_empty()
+        && main.params.is_empty()
+        && !stores_logical_output(&main, out_var)
+    {
         if let Ok(adytum_jit::JitResult::Compiled(jit)) = adytum_jit::compile(&main, out_var) {
             if let Some(value) = jit.run_with(&[]) {
                 return Ok(Value::scalar(value));
@@ -515,6 +542,9 @@ impl Vm {
         nout: usize,
         captured: &[(String, Value)],
     ) -> Option<f64> {
+        if !jit_enabled() {
+            return None;
+        }
         if func.name == "anonymous" || func.params.iter().any(|p| p == "~") {
             return None;
         }

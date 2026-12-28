@@ -136,7 +136,7 @@ CHANGELOG.md       user-visible changes
 
 ## 12. Performance
 
-Measured on 2026-12-19 (`bench/README.md`): the `smoke` suite passes **8 / 8** cases. This is a correctness harness, not a performance claim; latency and throughput numbers will be recorded per milestone with machine details in `bench/README.md`.
+Measured on 2026-12-19 (`bench/README.md`): the `smoke` suite passes **10 / 10** cases. This is a correctness harness, not a performance claim; latency and throughput numbers will be recorded per milestone with machine details in `bench/README.md`.
 
 ## 13. Security and Privacy
 

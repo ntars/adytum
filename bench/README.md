@@ -30,15 +30,15 @@ cargo run -q -p adytum-cli -- bench --suite smoke --json
 
 | Metric | Value |
 |---|---|
-| `cases_total` | 8 |
+| `cases_total` | 10 |
 | `cases_passed` | 8 |
 | `pass_rate` | 1.000 |
-| `jit_cases_passed` | 2 (`jit.scalar_chain`, `jit.for_range`) |
+| `jit_cases_passed` | 4 (`jit.scalar_chain`, `jit.for_range`, `jit.while_loop`, `jit.branch`) |
 | `duration_ms` | varies run to run |
 
 Cases: `core.scalar_dims`, `core.zeros_numel`, `core.column_major`,
 `syntax.parse_function`, `vm.eval_sum`, `linalg.solve_stub_m4`,
-`jit.scalar_chain`, `jit.for_range` (for-range JIT vs VM consistency).
+`jit.scalar_chain`, `jit.for_range`, `jit.while_loop`, `jit.branch` (JIT vs VM consistency).
 
 Record 2 (2026-12-19, after M1 syntax landing): `syntax.parse_stub_m1` was
 replaced by `syntax.parse_function` verifying `adytum-syntax::parse` on a
@@ -108,8 +108,7 @@ slice-based inner loops; `A(i) = ...` on a plain variable compiles to
 | `perf.string_ops` | ~1.2 |
 | `perf.for_loop_1e7` | ~4.8 (JIT for-range) |
 
-The smoke report now also carries a `jit_cases_passed` metric (2 with
-`jit.for_range`).
+The smoke report now also carries a `jit_cases_passed` metric (4: scalar chain, for-range, while loop, branch).
 
 ## JIT for-range loops (2026-12-27, A-15)
 

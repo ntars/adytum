@@ -371,3 +371,11 @@ non-key column names from B are suffixed `_B`. Track T cases:
 `table/09-10`. `rowfun(fn, T)` applies `fn` to each table row
 (columns passed as separate arguments) and returns a column vector
 (`table/11`).
+
+## JIT switch (A-15, 2026-12-28)
+
+`ADYTUM_JIT=0` (or `off`/`false`/`no`) or the CLI flag `adytum --jit off ...`
+disables the Cranelift JIT and runs everything on the VM. Results are
+bit-identical either way; `bench --suite smoke --json` reports
+`jit_cases_passed = 0` when disabled and `4` by default
+(`jit.scalar_chain`, `jit.for_range`, `jit.while_loop`, `jit.branch`).
