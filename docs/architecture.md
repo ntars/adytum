@@ -25,7 +25,7 @@ No MATLAB license, no GPL code, no cloud, no Python.
 | CLI | single binary `adytum`, multiple subcommands | developers, CI, scripts |
 | REPL | `adytum repl` | exploration, teaching |
 
-## 3. Workspace crates (14 as of 2026-12-24)
+## 3. Workspace crates (17 as of 2026-12-28)
 
 | Crate | Responsibility | Delivery |
 |---|---|---|
@@ -45,7 +45,7 @@ No MATLAB license, no GPL code, no cloud, no Python.
 | `adytum-wasm` | Browser REPL bindings (`WasmRepl`) for `wasm32-unknown-unknown` | M6+ |
 | `adytum-capi` | `libadytum` cdylib + `include/adytum.h` C ABI | M6+ |
 | `adytum-bench` | `adytum.bench/v1` harness, `adytum.oracle/v1` Track T runner, corpus manifest | M0 onward |
-| `adytum-cli` | The `adytum` binary (`run eval repl parse check oracle bench mat mlx version`) | M0 onward |
+| `adytum-cli` | The `adytum` binary (`run eval repl parse check oracle bench mat mlx formats pkg lsp fmt lint version`) | M0 onward |
 
 ### Not built as crates
 
@@ -65,8 +65,23 @@ adytum oracle  run --suite <name> --json
 adytum bench   --suite <name> --json
 adytum mat     ls <file.mat>
 adytum mlx     extract <file.mlx> [out.m] | pack <in.m> <out.mlx>
+adytum formats inspect|extract|render|disasm <file>
+adytum pkg     install|list|remove|info ...
+adytum lsp
+adytum fmt     [--check] <file.m>
+adytum lint    <file.m>
 adytum version
 ```
+
+### JIT fast path (adytum-jit)
+
+Eligible scalar bodies (straight-line, branches, `while`, `for` over scalar
+ranges `a:b`/`a:step:b`) are compiled with Cranelift and run only when
+`jit_enabled()` is true (`ADYTUM_JIT=0` / `--jit off` disables). Eligible
+ops: `Const(f64 scalar)`, `Load/Store/Pop`, `Bin(+ - * / .* ./ comparisons
+& | Colon)`, `Un(Neg Not Plus)`, `Colon3`, `LoopInit/LoopNext`, `Jump/
+JumpIfFalse`, `Halt`. Arrays, indexing, calls and non-scalar values fall
+back to the VM; `scripts/jit_consistency.sh` verifies identical verdicts.
 
 Exit codes: `0` success; `1` runtime error (including registered but not yet
 implemented subcommands, which print `scheduled for Mx`); `2` usage error
