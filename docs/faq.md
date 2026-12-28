@@ -20,3 +20,16 @@
 16. **Where is the release history?** `CHANGELOG.md`.
 17. **What platforms are supported?** Linux x86_64, macOS ARM64/x86_64, Windows x86_64.
 18. **Is there a package manager?** Recipes in `packaging/`; built-in packages not yet.
+
+19. **Is there a language server?** Yes: `adytum lsp` (LSP over stdio:
+    diagnostics + completion); a VS Code client template is in
+    `editors/vscode/`.
+20. **Can I install packages?** Yes: `adytum pkg install <path>` (see
+    `docs/packages.md`, example packages under `packages/`).
+21. **Can I call C libraries?** Yes on host builds: `loadlibrary` / `calllib`
+    (up to 4 f64 args, f64 result); not available on wasm
+    (`docs/embedding.md`).
+22. **How is code coverage measured?** `bash scripts/coverage.sh` runs
+    `-C instrument-coverage` for adytum-syntax (measured 65.79%, floor 50).
+23. **How do I check the JIT vs VM consistency?** `ADYTUM_JIT=0` or
+    `adytum --jit off`; `bash scripts/jit_consistency.sh` compares verdicts.
