@@ -41,6 +41,18 @@ and versions follow Semantic Versioning without a `v` prefix.
   builtins `abs sqrt floor ceil min max sin cos ... round fix sign mod rem
   length numel isnan isinf isfinite`, `jit.math_builtins` smoke case).
 
+- Further stdlib: `insertBefore`/`insertAfter`/`eraseBetween`/`substr`/
+  `splitlines`/`isstrprop`, `setxor`/`ismembertol`/`uniquetol`,
+  `movmedian`/`movmax`/`movmin`/`movprod`/`movvar`/`movstd`,
+  `nanmean`/`nanmedian`/`nanstd`/`nanvar`/`nanmax`/`nanmin`/`nansum`,
+  `pow2`/`signbit`/`flintmax`, `repelem`/`flipdim`/`padarray`,
+  `isdeployed`/`ismcc`, `mkpp`/`ppval`/`pchip`, `expm1`/`log1p`,
+  `bitget`/`bitset`, `base2dec`/`dec2base`, `mad`/`geomean`/`harmmean`/
+  `trimmean`, `histcounts2`, `rat`/`rats`, `nargchk`/`genvarname`,
+  `datevec`/`addtodate`, `grammar`, `interp1` `'spline'`/`'pchip'` methods.
+- VM perf: in-place `c{k}=v` (cell_struct ~100 -> ~22 ms), `load_dims` and
+  `pop_slots` fast paths (vec_index_inc ~112 -> ~75 ms).
+
 ### Fixed
 
 - Complex indexed assignment via 2-D/N-D subscripts keeps the imaginary part.
