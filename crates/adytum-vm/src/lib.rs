@@ -850,6 +850,9 @@ impl Vm {
     /// Converts class-object index arguments through their `subsindex`
     /// method (MATLAB lets an object define zero-based indices).
     fn resolve_index_args(&mut self, args: Vec<Value>) -> Result<Vec<Value>, AdytumError> {
+        if !args.iter().any(|a| matches!(a, Value::ClassObject(_))) {
+            return Ok(args);
+        }
         let mut out = Vec::with_capacity(args.len());
         for arg in args {
             match &arg {
@@ -1926,8 +1929,12 @@ impl Vm {
                 let args = pop_slots(stack, frame, *count)?;
                 frame.end_stack.pop();
                 // subsasgn overloading takes priority over in-place writes.
-                if let Some(Value::ClassObject(obj)) = frame.load(name, self) {
-                    if let Some(method) = self.resolve_method(&obj.class, "subsasgn") {
+                let class_method = match frame.locals.get(name) {
+                    Some(Value::ClassObject(obj)) => self.resolve_method(&obj.class, "subsasgn"),
+                    _ => None,
+                };
+                if let Some(method) = class_method {
+                    {
                         let kind = if *brace { "{}" } else { "()" };
                         let sarg = Self::subs_struct(kind, &args);
                         let target = frame.load(name, self).unwrap_or_else(Value::empty_double);
