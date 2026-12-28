@@ -1,7 +1,7 @@
 # Adytum developer entry points. Every recipe is also run by CI.
 CARGO ?= cargo
 
-.PHONY: all fmt fmt-check lint test deny cleanroom release-check bench capi-smoke ci release clean
+.PHONY: all fmt fmt-check lint test deny cleanroom release-check bench capi-smoke coverage jit-consistency ci release clean
 
 all: ci
 
@@ -30,6 +30,12 @@ release-check:
 
 bench:
 	$(CARGO) run -q -p adytum-cli -- bench --suite smoke --json
+
+coverage:
+	bash scripts/coverage.sh --floor 50
+
+jit-consistency:
+	bash scripts/jit_consistency.sh target/release/adytum
 
 capi-smoke:
 	$(CARGO) build --release -p adytum-capi
