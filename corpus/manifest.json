@@ -4961,6 +4961,15 @@
       "sha256": "b6b7ae08f364db19b63334aaafd63b88bebed19881da06017597be2735d19848",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/157_isdeployed_ismcc.m",
+      "suite": "builtins",
+      "topic": "isdeployed_ismcc",
+      "expect": "ok",
+      "sha256": "7662ee0d018ea76e0a866bdfad077eaa516e405804d8f973db26b68b9634de18",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

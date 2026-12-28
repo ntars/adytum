@@ -288,6 +288,7 @@ Coverage: **500/500** implemented (100.0%).
 | `iscellstr` | 有 | self-authored | `adytum eval "help iscellstr"` / docs/api-reference.md |
 | `ischar` | 有 | self-authored | `adytum eval "help ischar"` / docs/api-reference.md |
 | `iscolumn` | 有 | self-authored | `adytum eval "help iscolumn"` / docs/api-reference.md |
+| `isdeployed` | 有 | self-authored | `adytum eval "help isdeployed"` / docs/api-reference.md |
 | `isdiag` | 有 | self-authored | `adytum eval "help isdiag"` / docs/api-reference.md |
 | `isdigit` | 有 | self-authored | `adytum eval "help isdigit"` / docs/api-reference.md |
 | `isempty` | 有 | self-authored | `adytum eval "help isempty"` / docs/api-reference.md |
@@ -303,6 +304,7 @@ Coverage: **500/500** implemented (100.0%).
 | `islogical` | 有 | self-authored | `adytum eval "help islogical"` / docs/api-reference.md |
 | `ismac` | 有 | self-authored | `adytum eval "help ismac"` / docs/api-reference.md |
 | `ismatrix` | 有 | self-authored | `adytum eval "help ismatrix"` / docs/api-reference.md |
+| `ismcc` | 有 | self-authored | `adytum eval "help ismcc"` / docs/api-reference.md |
 | `ismember` | 有 | self-authored | `adytum eval "help ismember"` / docs/api-reference.md |
 | `ismembertol` | 有 | self-authored | `adytum eval "help ismembertol"` / docs/api-reference.md |
 | `ismissing` | 有 | self-authored | `adytum eval "help ismissing"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `ribbon` | 有 | self-authored | `adytum eval "help ribbon"` / docs/api-reference.md |
 | `rmdir` | 有 | self-authored | `adytum eval "help rmdir"` / docs/api-reference.md |
 | `rmfield` | 有 | self-authored | `adytum eval "help rmfield"` / docs/api-reference.md |
-| `rmmissing` | 有 | self-authored | `adytum eval "help rmmissing"` / docs/api-reference.md |
-| `rmpath` | 有 | self-authored | `adytum eval "help rmpath"` / docs/api-reference.md |
