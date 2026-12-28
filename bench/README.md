@@ -161,3 +161,13 @@ Measured on Apple M5 Max (release): all 6 pass, total ~0.9 s, `rss_mb`
 
 Measured on Apple M5 Max (release, 3 runs): `perf.vec_index_inc`
 ~112 ms → ~90 ms; `perf.cell_struct` ~105 ms → ~91 ms.
+
+## Index paths reaching the historic baseline (2026-12-28 later)
+
+- `c{k} = value` in-bounds fast path (in-place `CellArray::data_mut`; was
+  copying the whole cell vector -> O(n²)).
+- `EndPushVar` uses `Frame::load_dims` (borrows locals, no `Value` clone).
+
+Measured (Apple M5 Max, release, 3 runs):
+`perf.vec_index_inc` **73.7–76.6 ms** (historic baseline 75–82 ms),
+`perf.cell_struct` **20.2–24.4 ms** (historic baseline ~78 ms).

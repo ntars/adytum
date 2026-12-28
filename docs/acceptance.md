@@ -113,3 +113,11 @@ stalled on 2026-12-28.
 |---|---|---|
 | A-15 JIT arrays / vector loops | not implemented | arrays/`Index`/`IndexSet` need a JIT value model beyond scalar `f64` (arrays still run on the VM; scalar JIT fast paths + consistency checks are in place: `scripts/jit_consistency.sh`, `jit.math_builtins`, smoke `jit_cases_passed = 5`) |
 | MB-09 cryptographic release signing | blocked by environment | no `gpg`/`minisign`/`cosign` available locally, and secret key file paths (`.pem`/`.key`) are blocked by the sandbox secret-path rule; `SHA256SUMS` + `scripts/verify_sums.sh` and the SBOM asset are in place |
+
+## A-15 partial evidence (2026-12-28 later)
+
+`bench perf` hotspots now meet the A-15 wording "not slower than baseline":
+`perf.vec_index_inc` ~74–77 ms (baseline ~75–82), `perf.cell_struct`
+~22 ms (baseline ~78); smoke `jit_cases_passed` = 5 (≥ 4), and
+`scripts/jit_consistency.sh` confirms identical verdicts with `ADYTUM_JIT=0`.
+JIT array/Index support itself remains the open part.
