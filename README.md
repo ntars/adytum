@@ -28,7 +28,7 @@ MATLAB's language is widely used in engineering and research, yet its runtime is
 **Does not apply to**: Simulink model execution, proprietary toolboxes, or GUI apps. Those are out of scope.
 
 **Strengths**: MIT throughout; single binary; 100% self-developed corpus and goldens.  
-**Limits**: MATLAB compatibility subset (see `docs/compat.md` for the tested surface); no GUI, no Simulink, no GPU backend (deliberately out of scope per [ADR 0011](./docs/adr/0011-non-goals.md)). Run `adytum oracle run --suite core --json` to check semantics against the committed self-developed goldens.
+**Limits**: MATLAB compatibility subset (see `docs/compat.md` for the tested surface); no GUI, no Simulink, no GPU backend (deliberately out of scope per [ADR 0011](./docs/adr/0011-gpu-backend.md)). Run `adytum oracle run --suite core --json` to check semantics against the committed self-developed goldens.
 
 ## 3. Core Features
 
