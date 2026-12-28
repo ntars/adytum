@@ -537,10 +537,7 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                             let _ = pop_scalar(&mut stack)?;
                             bcx.ins().f64const(1.0)
                         }
-                        "sum" | "prod" | "mean" => {
-                            let a = pop_scalar(&mut stack)?;
-                            a
-                        }
+                        "sum" | "prod" | "mean" => pop_scalar(&mut stack)?,
                         "atan2" | "hypot" | "power" | "mod" | "rem" => {
                             let b = pop_scalar(&mut stack)?;
                             let a = pop_scalar(&mut stack)?;
