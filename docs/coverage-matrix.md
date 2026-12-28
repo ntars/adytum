@@ -226,6 +226,7 @@ Coverage: **500/500** implemented (100.0%).
 | `grid` | 有 | self-authored | `adytum eval "help grid"` / docs/api-reference.md |
 | `groupsummary` | 有 | self-authored | `adytum eval "help groupsummary"` / docs/api-reference.md |
 | `gt` | 有 | self-authored | `adytum eval "help gt"` / docs/api-reference.md |
+| `hadamard` | 有 | self-authored | `adytum eval "help hadamard"` / docs/api-reference.md |
 | `hamming` | 有 | self-authored | `adytum eval "help hamming"` / docs/api-reference.md |
 | `hankel` | 有 | self-authored | `adytum eval "help hankel"` / docs/api-reference.md |
 | `hann` | 有 | self-authored | `adytum eval "help hann"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `sin` | 有 | self-authored | `adytum eval "help sin"` / docs/api-reference.md |
 | `sinc` | 有 | self-authored | `adytum eval "help sinc"` / docs/api-reference.md |
 | `sind` | 有 | self-authored | `adytum eval "help sind"` / docs/api-reference.md |
-| `single` | 有 | self-authored | `adytum eval "help single"` / docs/api-reference.md |

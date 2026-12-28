@@ -4862,6 +4862,15 @@
       "sha256": "318674942ccb3d75cb4cc21c92538c63aa32a55c240d9c91256e91b0a4b3e161",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/146_hadamard.m",
+      "suite": "builtins",
+      "topic": "hadamard",
+      "expect": "ok",
+      "sha256": "1af2b7f35331519a71cd1607019c1d21270cb2967be52f4376bcc696e1e321e0",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
