@@ -147,3 +147,10 @@ capi jobs. macOS test + release build live in `.github/workflows/macos-ci.yml`
 (weekly schedule and `workflow_dispatch`)
 because the hosted macOS runner queue is slow and was blocking main CI;
 macOS is covered locally by `make ci` and `scripts/usability_gate.sh`.
+
+## Developer make targets
+
+- `make ci` — fmt-check, clippy, test, deny, cleanroom (golden + claims), bench smoke, C ABI smoke
+- `make coverage` — line coverage baseline (`scripts/coverage.sh --floor 50`)
+- `make jit-consistency` — default vs `ADYTUM_JIT=0` verdicts (`scripts/jit_consistency.sh`)
+- `make release-check` — `scripts/release_check.sh --all`
