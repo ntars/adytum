@@ -4493,6 +4493,15 @@
       "sha256": "75d15df5e605466680a50f7d157fd9bbef1a96a83ea9b47248c4ae50694e8fe1",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/108_parfor_sequential.m",
+      "suite": "builtins",
+      "topic": "parfor_sequential",
+      "expect": "ok",
+      "sha256": "43290561fccfe14c05465a32b4079b6981378ee77e32c26e9b264ec0a2e89a68",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

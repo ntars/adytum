@@ -389,3 +389,10 @@ syntax diagnostics append a Chinese hint (`A203: unclosed '['（未闭合的定�
 `help <name>` prints a self-authored Chinese one-line summary for common
 builtins, and `adytum --help` prints Chinese usage. Default output stays
 English. All Chinese texts are written for this project.
+
+## Parallel execution (MB-02 decision, 2026-12-28)
+
+Adytum 1.x is single-threaded: `parfor` parses and executes sequentially
+(identical results to `for`), `maxNumCompThreads()` returns 1, and there is
+no parallel thread pool or GPU compute backend. This is a documented decision
+for 1.x (see `docs/compat.md` GPU section for the GPU analogue).

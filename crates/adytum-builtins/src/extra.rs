@@ -3552,6 +3552,13 @@ pub fn outerjoin(args: &[Value]) -> R {
     join_tables(args, true)
 }
 
+/// Builtin `maxNumCompThreads`: Adytum 1.x runs single-threaded (no parallel
+/// backend; `parfor` executes sequentially), so this always returns 1.
+pub fn max_num_comp_threads(args: &[Value]) -> R {
+    let _ = args;
+    Ok(Value::scalar(1.0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
