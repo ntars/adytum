@@ -157,6 +157,7 @@ Coverage: **500/500** implemented (100.0%).
 | `exceltime` | 有 | self-authored | `adytum eval "help exceltime"` / docs/api-reference.md |
 | `exist` | 有 | self-authored | `adytum eval "help exist"` / docs/api-reference.md |
 | `exp` | 有 | self-authored | `adytum eval "help exp"` / docs/api-reference.md |
+| `expm1` | 有 | self-authored | `adytum eval "help expm1"` / docs/api-reference.md |
 | `extractAfter` | 有 | self-authored | `adytum eval "help extractAfter"` / docs/api-reference.md |
 | `extractBefore` | 有 | self-authored | `adytum eval "help extractBefore"` / docs/api-reference.md |
 | `extractBetween` | 有 | self-authored | `adytum eval "help extractBetween"` / docs/api-reference.md |
@@ -347,6 +348,7 @@ Coverage: **500/500** implemented (100.0%).
 | `loadlibrary` | 有 | self-authored | `adytum eval "help loadlibrary"` / docs/api-reference.md |
 | `log` | 有 | self-authored | `adytum eval "help log"` / docs/api-reference.md |
 | `log10` | 有 | self-authored | `adytum eval "help log10"` / docs/api-reference.md |
+| `log1p` | 有 | self-authored | `adytum eval "help log1p"` / docs/api-reference.md |
 | `log2` | 有 | self-authored | `adytum eval "help log2"` / docs/api-reference.md |
 | `logical` | 有 | self-authored | `adytum eval "help logical"` / docs/api-reference.md |
 | `loglog` | 有 | self-authored | `adytum eval "help loglog"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `reordercats` | 有 | self-authored | `adytum eval "help reordercats"` / docs/api-reference.md |
 | `repelem` | 有 | self-authored | `adytum eval "help repelem"` / docs/api-reference.md |
 | `replace` | 有 | self-authored | `adytum eval "help replace"` / docs/api-reference.md |
-| `replaceBetween` | 有 | self-authored | `adytum eval "help replaceBetween"` / docs/api-reference.md |
-| `repmat` | 有 | self-authored | `adytum eval "help repmat"` / docs/api-reference.md |

@@ -5015,6 +5015,15 @@
       "sha256": "33d0384e109d290273b7e124034614fc01f3001177c6c4dadae5c35e6564dd2d",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/163_expm1_log1p.m",
+      "suite": "builtins",
+      "topic": "expm1_log1p",
+      "expect": "ok",
+      "sha256": "4b48cc3602829d2c0589ce2cb76f8a5b81b534dfcfb4c8707e306631b7c92002",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
