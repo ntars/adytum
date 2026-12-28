@@ -396,3 +396,11 @@ Adytum 1.x is single-threaded: `parfor` parses and executes sequentially
 (identical results to `for`), `maxNumCompThreads()` returns 1, and there is
 no parallel thread pool or GPU compute backend. This is a documented decision
 for 1.x (see `docs/compat.md` GPU section for the GPU analogue).
+
+## Interactive graphics window (MB-03 decision, 2026-12-28)
+
+Adytum 1.x is headless: there is no interactive figure window (no `winit`
+feature in 1.x). `figure('Visible','off')` is accepted (the figure is an
+in-memory object), `drawnow` is a no-op, and figures are exported with
+`saveas`/`print` to SVG, PNG or PDF. A GUI window is a documented non-goal
+for 1.x (see `docs/compat.md` "Unsupported by design" and `docs/manual/03-plotting.md`).

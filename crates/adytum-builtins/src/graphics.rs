@@ -472,6 +472,11 @@ pub fn mesh(args: &[Value]) -> R {
     surf(args)
 }
 
+/// Builtin `drawnow`: no-op (headless rendering; no interactive window).
+pub fn drawnow(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
 /// Builtin `sgtitle(text)`: figure-level title drawn at the top.
 pub fn sgtitle(args: &[Value]) -> R {
     let text = first(args).map(text_of).unwrap_or_default();

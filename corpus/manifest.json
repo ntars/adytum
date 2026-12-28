@@ -4502,6 +4502,24 @@
       "sha256": "43290561fccfe14c05465a32b4079b6981378ee77e32c26e9b264ec0a2e89a68",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/47_graphics_pdf.m",
+      "suite": "io",
+      "topic": "graphics_pdf",
+      "expect": "ok",
+      "sha256": "7b644388b69c323ff26a4ab337661b90536a8a0f6e554137c6e246e64cb2103a",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/48_graphics_drawnow.m",
+      "suite": "io",
+      "topic": "graphics_drawnow",
+      "expect": "ok",
+      "sha256": "b3604d2b221b64d68aa80abb4d2e9c1ac7a1c9e9c8aaba59ff10e0e375fbc763",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
