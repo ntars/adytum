@@ -149,3 +149,15 @@ Ubuntu (different hardware than the macOS dev baseline).
 
 Measured on Apple M5 Max (release): all 6 pass, total ~0.9 s, `rss_mb`
 ~1.5 GB (dominated by the 100 MB `fread` buffer).
+
+## VM index-path micro-optimizations (2026-12-28)
+
+- `resolve_index_args` returns the argument vector unchanged unless an
+  argument is a `ClassObject` (no per-read `Vec` allocation).
+- `IndexWriteVar` checks `frame.locals` directly for the `subsasgn` overload
+  instead of cloning the value with `frame.load`.
+- `CallOrIndex` has a scalar linear-index fast path for `Value::Double`
+  (bounds-checked, falls back to `index_read` for errors).
+
+Measured on Apple M5 Max (release, 3 runs): `perf.vec_index_inc`
+~112 ms → ~90 ms; `perf.cell_struct` ~105 ms → ~91 ms.
