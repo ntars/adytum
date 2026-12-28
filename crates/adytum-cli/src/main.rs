@@ -1341,6 +1341,26 @@ mod tests {
     }
 
     #[test]
+    fn subcommand_error_exit_codes() {
+        assert_eq!(run(&["formats".to_string()]), 2);
+        assert_eq!(run(&["pkg".to_string()]), 2);
+        assert_eq!(
+            run(&[
+                "oracle".into(),
+                "run".into(),
+                "--suite".into(),
+                "nope".into()
+            ]),
+            2
+        );
+        assert_eq!(run(&["bench".into(), "--suite".into(), "nope".into()]), 2);
+        assert_eq!(
+            run(&["pkg".into(), "info".into(), "no_such_pkg_xyz".into()]),
+            1
+        );
+    }
+
+    #[test]
     fn disp_does_not_print_ans() {
         assert_eq!(run(&["eval".to_string(), "disp(42)".to_string()]), 0);
     }
