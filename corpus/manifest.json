@@ -4907,6 +4907,15 @@
       "sha256": "45eedc58366431c9c00e89031c816b788bb09e4178708b32527d05b47f26a2bf",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/151_pow2_signbit_flintmax.m",
+      "suite": "builtins",
+      "topic": "pow2_signbit_flintmax",
+      "expect": "ok",
+      "sha256": "87ffd2f4f636859b3e9c49c78135d2ce2c17cab71b174ffb1021a2b9df97478e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

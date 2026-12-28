@@ -185,6 +185,7 @@ Coverage: **500/500** implemented (100.0%).
 | `filter2` | 有 | self-authored | `adytum eval "help filter2"` / docs/api-reference.md |
 | `find` | 有 | self-authored | `adytum eval "help find"` / docs/api-reference.md |
 | `fix` | 有 | self-authored | `adytum eval "help fix"` / docs/api-reference.md |
+| `flintmax` | 有 | self-authored | `adytum eval "help flintmax"` / docs/api-reference.md |
 | `flip` | 有 | self-authored | `adytum eval "help flip"` / docs/api-reference.md |
 | `fliplr` | 有 | self-authored | `adytum eval "help fliplr"` / docs/api-reference.md |
 | `flipud` | 有 | self-authored | `adytum eval "help flipud"` / docs/api-reference.md |
@@ -442,6 +443,7 @@ Coverage: **500/500** implemented (100.0%).
 | `polyint` | 有 | self-authored | `adytum eval "help polyint"` / docs/api-reference.md |
 | `polyval` | 有 | self-authored | `adytum eval "help polyval"` / docs/api-reference.md |
 | `posixtime` | 有 | self-authored | `adytum eval "help posixtime"` / docs/api-reference.md |
+| `pow2` | 有 | self-authored | `adytum eval "help pow2"` / docs/api-reference.md |
 | `power` | 有 | self-authored | `adytum eval "help power"` / docs/api-reference.md |
 | `prctile` | 有 | self-authored | `adytum eval "help prctile"` / docs/api-reference.md |
 | `primes` | 有 | self-authored | `adytum eval "help primes"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `seconds` | 有 | self-authored | `adytum eval "help seconds"` / docs/api-reference.md |
 | `semilogx` | 有 | self-authored | `adytum eval "help semilogx"` / docs/api-reference.md |
 | `semilogy` | 有 | self-authored | `adytum eval "help semilogy"` / docs/api-reference.md |
-| `setdiff` | 有 | self-authored | `adytum eval "help setdiff"` / docs/api-reference.md |
-| `setfield` | 有 | self-authored | `adytum eval "help setfield"` / docs/api-reference.md |
