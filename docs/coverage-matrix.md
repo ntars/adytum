@@ -38,6 +38,7 @@ Coverage: **500/500** implemented (100.0%).
 | `bar` | 有 | self-authored | `adytum eval "help bar"` / docs/api-reference.md |
 | `bar3` | 有 | self-authored | `adytum eval "help bar3"` / docs/api-reference.md |
 | `barh` | 有 | self-authored | `adytum eval "help barh"` / docs/api-reference.md |
+| `base2dec` | 有 | self-authored | `adytum eval "help base2dec"` / docs/api-reference.md |
 | `beep` | 有 | self-authored | `adytum eval "help beep"` / docs/api-reference.md |
 | `beta` | 有 | self-authored | `adytum eval "help beta"` / docs/api-reference.md |
 | `between` | 有 | self-authored | `adytum eval "help between"` / docs/api-reference.md |
@@ -121,6 +122,7 @@ Coverage: **500/500** implemented (100.0%).
 | `dbstack` | 有 | self-authored | `adytum eval "help dbstack"` / docs/api-reference.md |
 | `deal` | 有 | self-authored | `adytum eval "help deal"` / docs/api-reference.md |
 | `deblank` | 有 | self-authored | `adytum eval "help deblank"` / docs/api-reference.md |
+| `dec2base` | 有 | self-authored | `adytum eval "help dec2base"` / docs/api-reference.md |
 | `dec2bin` | 有 | self-authored | `adytum eval "help dec2bin"` / docs/api-reference.md |
 | `dec2hex` | 有 | self-authored | `adytum eval "help dec2hex"` / docs/api-reference.md |
 | `deconv` | 有 | self-authored | `adytum eval "help deconv"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `removecats` | 有 | self-authored | `adytum eval "help removecats"` / docs/api-reference.md |
 | `removevars` | 有 | self-authored | `adytum eval "help removevars"` / docs/api-reference.md |
 | `renamecats` | 有 | self-authored | `adytum eval "help renamecats"` / docs/api-reference.md |
-| `renamevars` | 有 | self-authored | `adytum eval "help renamevars"` / docs/api-reference.md |
-| `reordercats` | 有 | self-authored | `adytum eval "help reordercats"` / docs/api-reference.md |

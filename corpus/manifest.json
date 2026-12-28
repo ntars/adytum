@@ -5033,6 +5033,15 @@
       "sha256": "60db2bf86479a0f0d46dba87488721baeb5781a4ead6329262e5f78faa1c2b20",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/165_base_conv.m",
+      "suite": "builtins",
+      "topic": "base_conv",
+      "expect": "ok",
+      "sha256": "fc79a4e21e003a2d488666d8feb3e46183fab4b2e524b14897c101388bbc465e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
