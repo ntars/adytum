@@ -4483,6 +4483,34 @@ fn default_path_dirs() -> Vec<PathBuf> {
             dirs.push(dir);
         }
     };
+    // Installed packages (MB-07): each package root under the package dirs
+    // is a search root (so `+ns/fn.m` namespaces resolve).
+    let mut pkg_roots: Vec<PathBuf> = Vec::new();
+    if let Ok(v) = std::env::var("ADYTUM_PKG_DIR") {
+        if !v.is_empty() {
+            pkg_roots.push(PathBuf::from(v));
+        }
+    }
+    if let Ok(v) = std::env::var("XDG_DATA_HOME") {
+        if !v.is_empty() {
+            pkg_roots.push(PathBuf::from(v).join("adytum/packages"));
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        if !home.is_empty() {
+            pkg_roots.push(PathBuf::from(home).join(".local/share/adytum/packages"));
+        }
+    }
+    for root in pkg_roots {
+        if let Ok(entries) = std::fs::read_dir(&root) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if p.is_dir() {
+                    push(p);
+                }
+            }
+        }
+    }
     for var in ["ADYTUM_PATH", "ADYTUM_STDLIB"] {
         if let Ok(value) = std::env::var(var) {
             for part in value.split(':') {

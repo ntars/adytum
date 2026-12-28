@@ -104,6 +104,7 @@ fn run(args: &[String]) -> u8 {
         "mat" => mat_command(&args[1..]),
         "mlx" => mlx_command(&args[1..]),
         "formats" => formats_command(&args[1..]),
+        "pkg" => pkg_command(&args[1..]),
         "fmt" => fmt_command(&args[1..]),
         "lint" => lint_command(&args[1..]),
         other => {
@@ -600,6 +601,182 @@ fn oracle_command(args: &[String]) -> u8 {
         Err(error) => {
             eprintln!("adytum oracle: {error}");
             1
+        }
+    }
+}
+
+/// Recursively copies a directory tree.
+fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let ty = entry.file_type()?;
+        let dest = dst.join(entry.file_name());
+        if ty.is_dir() {
+            copy_dir_all(&entry.path(), &dest)?;
+        } else {
+            std::fs::copy(entry.path(), dest)?;
+        }
+    }
+    Ok(())
+}
+
+fn pkg_default_prefix() -> std::path::PathBuf {
+    if let Ok(v) = std::env::var("ADYTUM_PKG_DIR") {
+        if !v.is_empty() {
+            return std::path::PathBuf::from(v);
+        }
+    }
+    if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+        if !xdg.is_empty() {
+            return std::path::PathBuf::from(xdg).join("adytum/packages");
+        }
+    }
+    let home = std::env::var("HOME").unwrap_or_default();
+    std::path::PathBuf::from(home).join(".local/share/adytum/packages")
+}
+
+/// `adytum pkg install|list|remove|info ...` (MB-07).
+fn pkg_command(args: &[String]) -> u8 {
+    let usage = "Usage: adytum pkg install <path> [--prefix <dir>]\n       adytum pkg list [--prefix <dir>]\n       adytum pkg remove <name> [--prefix <dir>]\n       adytum pkg info <name> [--prefix <dir>]";
+    let Some(sub) = args.first().map(String::as_str) else {
+        eprintln!("adytum pkg: missing subcommand\n\n{usage}");
+        return 2;
+    };
+    if sub == "-h" || sub == "--help" {
+        println!("{usage}");
+        return 0;
+    }
+    let mut prefix = pkg_default_prefix();
+    let mut positional: Vec<&String> = Vec::new();
+    let mut i = 1usize;
+    while i < args.len() {
+        if (args[i] == "--prefix" || args[i] == "-o") && i + 1 < args.len() {
+            prefix = std::path::PathBuf::from(&args[i + 1]);
+            i += 2;
+            continue;
+        }
+        positional.push(&args[i]);
+        i += 1;
+    }
+    let index_path = prefix.join("index.json");
+    let read_index = || -> serde_json::Map<String, serde_json::Value> {
+        std::fs::read_to_string(&index_path)
+            .ok()
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .and_then(|v| v.get("packages").and_then(|p| p.as_object()).cloned())
+            .unwrap_or_default()
+    };
+    match sub {
+        "install" => {
+            let Some(src) = positional.first() else {
+                eprintln!("adytum pkg install: missing path\n\n{usage}");
+                return 2;
+            };
+            let src = std::path::Path::new(src.as_str());
+            let meta_text = match std::fs::read_to_string(src.join("adytum.json")) {
+                Ok(t) => t,
+                Err(e) => {
+                    eprintln!(
+                        "adytum pkg install: missing adytum.json in {}: {e}",
+                        src.display()
+                    );
+                    return 1;
+                }
+            };
+            let meta: serde_json::Value = match serde_json::from_str(&meta_text) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("adytum pkg install: bad adytum.json: {e}");
+                    return 1;
+                }
+            };
+            let Some(name) = meta.get("name").and_then(|v| v.as_str()) else {
+                eprintln!("adytum pkg install: adytum.json needs a 'name'");
+                return 1;
+            };
+            let version = meta
+                .get("version")
+                .and_then(|v| v.as_str())
+                .unwrap_or("0.0.0");
+            let dst = prefix.join(name);
+            if dst.exists() {
+                let _ = std::fs::remove_dir_all(&dst);
+            }
+            if let Err(e) = copy_dir_all(src, &dst) {
+                eprintln!("adytum pkg install: copy failed: {e}");
+                return 1;
+            }
+            let mut pkgs = read_index();
+            pkgs.insert(
+                name.to_string(),
+                serde_json::json!({
+                    "version": version,
+                    "description": meta.get("description").and_then(|v| v.as_str()).unwrap_or(""),
+                }),
+            );
+            let doc = serde_json::json!({"schema": "adytum.packages/v1", "packages": pkgs});
+            if let Err(e) = std::fs::write(
+                &index_path,
+                serde_json::to_string_pretty(&doc).unwrap_or_default(),
+            ) {
+                eprintln!("adytum pkg install: cannot write index: {e}");
+                return 1;
+            }
+            println!("installed {name} {version} -> {}", dst.display());
+            0
+        }
+        "list" => {
+            let pkgs = read_index();
+            if pkgs.is_empty() {
+                println!("no packages installed in {}", prefix.display());
+                return 0;
+            }
+            for (name, meta) in &pkgs {
+                let ver = meta.get("version").and_then(|v| v.as_str()).unwrap_or("?");
+                println!("{name}\t{ver}");
+            }
+            0
+        }
+        "remove" => {
+            let Some(name) = positional.first() else {
+                eprintln!("adytum pkg remove: missing package name\n\n{usage}");
+                return 2;
+            };
+            let dst = prefix.join(name.as_str());
+            if dst.exists() {
+                let _ = std::fs::remove_dir_all(&dst);
+            }
+            let mut pkgs = read_index();
+            pkgs.remove(name.as_str());
+            let doc = serde_json::json!({"schema": "adytum.packages/v1", "packages": pkgs});
+            let _ = std::fs::write(
+                &index_path,
+                serde_json::to_string_pretty(&doc).unwrap_or_default(),
+            );
+            println!("removed {name}");
+            0
+        }
+        "info" => {
+            let Some(name) = positional.first() else {
+                eprintln!("adytum pkg info: missing package name\n\n{usage}");
+                return 2;
+            };
+            let pkgs = read_index();
+            match pkgs.get(name.as_str()) {
+                Some(meta) => {
+                    println!("{}", serde_json::to_string_pretty(meta).unwrap_or_default());
+                    0
+                }
+                None => {
+                    eprintln!("adytum pkg info: package '{name}' is not installed");
+                    1
+                }
+            }
+        }
+        other => {
+            eprintln!("adytum pkg: unknown subcommand '{other}'\n\n{usage}");
+            2
         }
     }
 }
