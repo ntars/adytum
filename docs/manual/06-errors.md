@@ -7,4 +7,4 @@
   - `UndefinedFunction`：`help name`；确认路径（`addpath`/`ADYTUM_PATH`）。
   - `DimensionsMismatch`：检查矩阵维度，用 `size`。
   - 打不开文件：检查 `Adytum:FileRead`/`FormatError` 消息里的路径与格式。
-- 调试：`dbstack`、`adytum run --trace-errors`（若可用）、`adytum parse file.m`。
+- 调试：`dbstack`、`adytum --trace-errors run file.m`（错误消息后附调用栈 `at <函数名>` 行）、`adytum parse file.m`、`adytum lint file.m`、`adytum fmt --check file.m`。

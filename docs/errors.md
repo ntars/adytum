@@ -92,4 +92,6 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:Xlsx` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:stringConcat` | 运行时错误 | 读取错误消息中的 detail |
 
+CLI helpers: `adytum --trace-errors run file.m` appends `at <function>` call-stack lines to runtime errors; `adytum lint` / `adytum fmt --check` / `adytum parse` inspect files.
+
 Total codes: 13 syntax + 67 runtime = 80

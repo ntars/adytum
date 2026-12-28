@@ -47,6 +47,10 @@ const STUBS: &[(&str, &str)] = &[];
 
 fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(pos) = args.iter().position(|a| a == "--trace-errors") {
+        adytum_vm::set_trace_errors(true);
+        args.remove(pos);
+    }
     if let Some(pos) = args.iter().position(|a| a == "--jit") {
         let value = args.get(pos + 1).cloned().unwrap_or_default();
         adytum_vm::set_jit_enabled(!matches!(

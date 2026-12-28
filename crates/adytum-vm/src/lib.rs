@@ -36,6 +36,19 @@ pub fn eval(source: &str) -> Result<Value, AdytumError> {
     Ok(result.value.unwrap_or_else(Value::empty_double))
 }
 
+/// In-process trace switch set by the CLI `--trace-errors` flag.
+static TRACE_ERRORS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Enables/disables appending the call stack to runtime error messages.
+pub fn set_trace_errors(on: bool) {
+    TRACE_ERRORS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// True when runtime errors should carry the call stack.
+pub fn trace_errors() -> bool {
+    TRACE_ERRORS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// In-process JIT override set by the CLI `--jit off|on` flag.
 static JIT_OVERRIDE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
@@ -1630,6 +1643,37 @@ impl Vm {
 
     /// Attaches the source location of the failing statement to a runtime
     /// error when the function carries a statement span map.
+    /// Appends the current call stack to a runtime error when
+    /// `--trace-errors` is enabled.
+    fn attach_trace(&self, error: AdytumError) -> AdytumError {
+        if !trace_errors() || self.call_stack.is_empty() {
+            return error;
+        }
+        let mut trace = String::new();
+        for name in self.call_stack.iter().rev() {
+            trace.push_str("\n  at ");
+            trace.push_str(if name.is_empty() { "<script>" } else { name });
+        }
+        match error {
+            AdytumError::Runtime { id, message } => AdytumError::Runtime {
+                id,
+                message: format!("{message}{trace}"),
+            },
+            AdytumError::RuntimeAt {
+                id,
+                message,
+                unit,
+                offset,
+            } => AdytumError::RuntimeAt {
+                id,
+                message: format!("{message}{trace}"),
+                unit,
+                offset,
+            },
+            other => other,
+        }
+    }
+
     fn locate_runtime_error(
         &self,
         error: AdytumError,
@@ -1697,7 +1741,8 @@ impl Vm {
                             continue;
                         }
                     }
-                    return Err(self.locate_runtime_error(error, func, cur_pc));
+                    let located = self.locate_runtime_error(error, func, cur_pc);
+                    return Err(self.attach_trace(located));
                 }
             }
         }
