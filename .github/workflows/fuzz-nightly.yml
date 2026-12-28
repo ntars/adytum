@@ -76,3 +76,20 @@ jobs:
         with:
           name: fuzz-mlx
           path: fuzz-mlx.log
+
+  cli-fuzz-smoke:
+    name: CLI fuzz smoke (parser/eval/formats)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build -q -p adytum-cli
+      - name: Run fuzz_smoke.py
+        run: python3 scripts/fuzz_smoke.py --iters 200 --seed 1 --bin target/debug/adytum | tee fuzz-smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fuzz-smoke
+          path: fuzz-smoke.log
