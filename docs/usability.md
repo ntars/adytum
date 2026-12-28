@@ -63,12 +63,20 @@ baseline rather than a benchmark claim.
 ## 4. Known gaps
 
 See `docs/compat.md` for the tested compatibility surface and
-`docs/architecture.md` for crate boundaries. CSV text I/O is covered by
-`readmatrix`/`writematrix` and `readtable`/`writetable` in `stdlib/` (5 `io`
-goldens, `io` suite now 22). The largest open areas are interactive GUI figure windows,
-rich `.xlsx` formatting (only numeric single-sheet I/O is
-supported), legacy `.xls`, and first-class `datetime` objects (currently
-struct-based).
+`docs/architecture.md` for crate boundaries. CSV/XLSX/JSON I/O is covered by
+`readmatrix`/`writematrix`, `readtable`/`writetable`, `jsonencode/decode` and
+`xlsxwrite/xlsxread` (io suite 49 goldens). Known gaps (documented in
+`docs/compat.md`):
+
+- interactive GUI figure window (1.x is headless; SVG/PNG/PDF export);
+- rich `.xlsx` formatting and legacy `.xls` (numeric single-sheet only);
+- `datetime`/`categorical` are struct-backed values whose `class()`/`isa()`
+  report `datetime`/`categorical`; comparisons, `sort`, `TimeZone`,
+  `tzoffset`, `Format` and `datestr` are supported;
+- JIT covers scalar bodies, branches, while, for-range, `~`, `&`/`|`, unary
+  `+`; array/vector-loop JIT stays on the VM;
+- GPU is CPU simulation (`gpuArray`/`gather` identity, `gpuDeviceCount()` 0);
+- `.p` files are identified and byte-disassembled, not decompiled.
 
 ## 5. U5 performance and resource baseline (2026-12-27)
 
