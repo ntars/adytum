@@ -4997,6 +4997,15 @@
       "sha256": "9b1c59996086a2b1608a03be3884ac1a8ceea27fbbd8d60237343056a6082ff2",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/161_histcounts2.m",
+      "suite": "builtins",
+      "topic": "histcounts2",
+      "expect": "ok",
+      "sha256": "f93aec1ccfee8a74a1bec981c07db5e25e1a6352629790090bcb9d66a580e48c",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -241,6 +241,7 @@ Coverage: **500/500** implemented (100.0%).
 | `hist3` | 有 | self-authored | `adytum eval "help hist3"` / docs/api-reference.md |
 | `histc` | 有 | self-authored | `adytum eval "help histc"` / docs/api-reference.md |
 | `histcounts` | 有 | self-authored | `adytum eval "help histcounts"` / docs/api-reference.md |
+| `histcounts2` | 有 | self-authored | `adytum eval "help histcounts2"` / docs/api-reference.md |
 | `histogram` | 有 | self-authored | `adytum eval "help histogram"` / docs/api-reference.md |
 | `histogram2` | 有 | self-authored | `adytum eval "help histogram2"` / docs/api-reference.md |
 | `hold` | 有 | self-authored | `adytum eval "help hold"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `replace` | 有 | self-authored | `adytum eval "help replace"` / docs/api-reference.md |
 | `replaceBetween` | 有 | self-authored | `adytum eval "help replaceBetween"` / docs/api-reference.md |
 | `repmat` | 有 | self-authored | `adytum eval "help repmat"` / docs/api-reference.md |
-| `rescale` | 有 | self-authored | `adytum eval "help rescale"` / docs/api-reference.md |
