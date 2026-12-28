@@ -5006,6 +5006,15 @@
       "sha256": "f93aec1ccfee8a74a1bec981c07db5e25e1a6352629790090bcb9d66a580e48c",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/162_interp1_methods.m",
+      "suite": "builtins",
+      "topic": "interp1_methods",
+      "expect": "ok",
+      "sha256": "33d0384e109d290273b7e124034614fc01f3001177c6c4dadae5c35e6564dd2d",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -1,7 +1,16 @@
 function yi = interp1(x, y, xi, method)
-% Piecewise-linear interpolation of y(x) at xi.
+% INTERP1  1-D interpolation: linear (default), 'spline' or 'pchip'.
 if nargin < 4
   method = 'linear';
+end
+if ischar(method)
+  if strcmpi(method, 'spline')
+    yi = spline(x, y, xi);
+    return;
+  elseif strcmpi(method, 'pchip') || strcmpi(method, 'cubic')
+    yi = pchip(x, y, xi);
+    return;
+  end
 end
 x = x(:);
 y = y(:);
