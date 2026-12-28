@@ -4952,6 +4952,15 @@
       "sha256": "8681aa78da218fb3cd799b7f2aba2eefe351fbdfd526b275ae3266105ffbdf6a",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/156_repelem_padarray.m",
+      "suite": "builtins",
+      "topic": "repelem_padarray",
+      "expect": "ok",
+      "sha256": "b6b7ae08f364db19b63334aaafd63b88bebed19881da06017597be2735d19848",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

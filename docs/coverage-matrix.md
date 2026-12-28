@@ -187,6 +187,7 @@ Coverage: **500/500** implemented (100.0%).
 | `fix` | 有 | self-authored | `adytum eval "help fix"` / docs/api-reference.md |
 | `flintmax` | 有 | self-authored | `adytum eval "help flintmax"` / docs/api-reference.md |
 | `flip` | 有 | self-authored | `adytum eval "help flip"` / docs/api-reference.md |
+| `flipdim` | 有 | self-authored | `adytum eval "help flipdim"` / docs/api-reference.md |
 | `fliplr` | 有 | self-authored | `adytum eval "help fliplr"` / docs/api-reference.md |
 | `flipud` | 有 | self-authored | `adytum eval "help flipud"` / docs/api-reference.md |
 | `floor` | 有 | self-authored | `adytum eval "help floor"` / docs/api-reference.md |
@@ -435,6 +436,7 @@ Coverage: **500/500** implemented (100.0%).
 | `orth` | 有 | self-authored | `adytum eval "help orth"` / docs/api-reference.md |
 | `outerjoin` | 有 | self-authored | `adytum eval "help outerjoin"` / docs/api-reference.md |
 | `pad` | 有 | self-authored | `adytum eval "help pad"` / docs/api-reference.md |
+| `padarray` | 有 | self-authored | `adytum eval "help padarray"` / docs/api-reference.md |
 | `pagemtimes` | 有 | self-authored | `adytum eval "help pagemtimes"` / docs/api-reference.md |
 | `pascal` | 有 | self-authored | `adytum eval "help pascal"` / docs/api-reference.md |
 | `path` | 有 | self-authored | `adytum eval "help path"` / docs/api-reference.md |
@@ -494,6 +496,7 @@ Coverage: **500/500** implemented (100.0%).
 | `renamecats` | 有 | self-authored | `adytum eval "help renamecats"` / docs/api-reference.md |
 | `renamevars` | 有 | self-authored | `adytum eval "help renamevars"` / docs/api-reference.md |
 | `reordercats` | 有 | self-authored | `adytum eval "help reordercats"` / docs/api-reference.md |
+| `repelem` | 有 | self-authored | `adytum eval "help repelem"` / docs/api-reference.md |
 | `replace` | 有 | self-authored | `adytum eval "help replace"` / docs/api-reference.md |
 | `replaceBetween` | 有 | self-authored | `adytum eval "help replaceBetween"` / docs/api-reference.md |
 | `repmat` | 有 | self-authored | `adytum eval "help repmat"` / docs/api-reference.md |
@@ -505,6 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `rmfield` | 有 | self-authored | `adytum eval "help rmfield"` / docs/api-reference.md |
 | `rmmissing` | 有 | self-authored | `adytum eval "help rmmissing"` / docs/api-reference.md |
 | `rmpath` | 有 | self-authored | `adytum eval "help rmpath"` / docs/api-reference.md |
-| `rms` | 有 | self-authored | `adytum eval "help rms"` / docs/api-reference.md |
-| `rng` | 有 | self-authored | `adytum eval "help rng"` / docs/api-reference.md |
-| `roots` | 有 | self-authored | `adytum eval "help roots"` / docs/api-reference.md |
