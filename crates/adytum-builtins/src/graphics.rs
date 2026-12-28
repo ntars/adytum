@@ -532,20 +532,23 @@ pub fn boxplot(args: &[Value]) -> R {
     bar(&[bars])
 }
 
-/// Builtin `surfc(Z)` / `meshc(Z)` / `waterfall(Z)` / `ribbon(Z)` /
-/// `trisurf(Z)`: surface-style aliases of `surf`.
+/// Builtin `surfc(Z)`: surface-style alias of `surf`.
 pub fn surfc(args: &[Value]) -> R {
     surf(args)
 }
+/// Builtin `meshc(Z)`: mesh-style alias of `surf`.
 pub fn meshc(args: &[Value]) -> R {
     surf(args)
 }
+/// Builtin `waterfall(Z)`: waterfall sketch (alias of `surf`).
 pub fn waterfall(args: &[Value]) -> R {
     surf(args)
 }
+/// Builtin `ribbon(Z)`: ribbon sketch (alias of `surf`).
 pub fn ribbon(args: &[Value]) -> R {
     surf(args)
 }
+/// Builtin `trisurf(Z)`: triangle surface (alias of `surf`).
 pub fn trisurf(args: &[Value]) -> R {
     surf(args)
 }
@@ -573,10 +576,11 @@ pub fn feather(args: &[Value]) -> R {
 pub fn polarplot(args: &[Value]) -> R {
     plot(args)
 }
-/// Builtin `pie(v)` / `pie3(v)`: bar-style sketch of shares.
+/// Builtin `pie(v)`: bar-style sketch of shares.
 pub fn pie(args: &[Value]) -> R {
     bar(args)
 }
+/// Builtin `pie3(v)`: bar-style sketch of shares (3-D alias).
 pub fn pie3(args: &[Value]) -> R {
     bar(args)
 }
