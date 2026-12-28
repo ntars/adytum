@@ -394,6 +394,7 @@ Coverage: **500/500** implemented (100.0%).
 | `orth` | 有 | self-authored | `adytum eval "help orth"` / docs/api-reference.md |
 | `outerjoin` | 有 | self-authored | `adytum eval "help outerjoin"` / docs/api-reference.md |
 | `pad` | 有 | self-authored | `adytum eval "help pad"` / docs/api-reference.md |
+| `pagemtimes` | 有 | self-authored | `adytum eval "help pagemtimes"` / docs/api-reference.md |
 | `pascal` | 有 | self-authored | `adytum eval "help pascal"` / docs/api-reference.md |
 | `path` | 有 | self-authored | `adytum eval "help path"` / docs/api-reference.md |
 | `pathsep` | 有 | self-authored | `adytum eval "help pathsep"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `strcmpi` | 有 | self-authored | `adytum eval "help strcmpi"` / docs/api-reference.md |
 | `strfind` | 有 | self-authored | `adytum eval "help strfind"` / docs/api-reference.md |
 | `string` | 有 | self-authored | `adytum eval "help string"` / docs/api-reference.md |
-| `strings` | 有 | self-authored | `adytum eval "help strings"` / docs/api-reference.md |

@@ -4790,6 +4790,15 @@
       "sha256": "514ce2f9397726208ba5e981b5d75ec88ad6fce376f79c0932dee14df5413fac",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/138_pagemtimes.m",
+      "suite": "builtins",
+      "topic": "pagemtimes",
+      "expect": "ok",
+      "sha256": "248367ead054882326064edeedafaa414f0838b52fdd14203bafbec3d6d00c22",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
