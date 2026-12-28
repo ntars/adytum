@@ -1,0 +1,13 @@
+Package: adytum
+Version: 1.0.0-1
+Section: science
+Priority: optional
+Architecture: amd64
+Maintainer: Adytum maintainers <adytum@users.noreply.github.com>
+Homepage: https://github.com/ntars/adytum
+License: MIT
+Description: Self-developed MATLAB-compatible scientific computing runtime
+ Single-binary pure-Rust runtime for .m scripts: parser, bytecode VM,
+ linear algebra, plotting (SVG/PNG), data I/O and self-developed file formats.
+ .
+ MIT licensed; self-developed golden corpus and gates.

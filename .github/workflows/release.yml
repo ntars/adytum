@@ -47,6 +47,7 @@ jobs:
           [ -f "$BIN.exe" ] && BIN="$BIN.exe"
           cp "$BIN" "dist/$NAME/"
           for f in README.md LICENSE CHANGELOG.md; do cp "$f" "dist/$NAME/"; done
+          mkdir -p "dist/$NAME/stdlib" && cp -R stdlib/. "dist/$NAME/stdlib/"
           ( cd dist && tar czf "$NAME.tar.gz" "$NAME" )
           ( cd dist && shasum -a 256 "$NAME.tar.gz" > "$NAME.tar.gz.sha256" ) || \
             ( cd dist && sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256" )

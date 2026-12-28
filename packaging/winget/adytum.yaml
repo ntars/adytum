@@ -1,0 +1,13 @@
+PackageIdentifier: Adytum.Adytum
+PackageVersion: 1.0.0
+PackageName: Adytum
+Publisher: Adytum
+License: MIT
+ShortDescription: Self-developed MATLAB-compatible scientific computing runtime
+Installers:
+  - Architecture: x64
+    InstallerType: zip
+    InstallerUrl: https://github.com/ntars/adytum/releases/download/1.0.0/adytum-Windows-X64.tar.gz
+    InstallerSha256: PLACEHOLDER_SHA256_WINDOWS_X64
+ManifestType: singleton
+ManifestVersion: 1.6.0

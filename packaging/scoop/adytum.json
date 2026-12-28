@@ -1,0 +1,21 @@
+{
+  "version": "1.0.0",
+  "description": "Self-developed MATLAB-compatible scientific computing runtime",
+  "homepage": "https://github.com/ntars/adytum",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/ntars/adytum/releases/download/1.0.0/adytum-Windows-X64.tar.gz",
+      "hash": "PLACEHOLDER_SHA256_WINDOWS_X64"
+    }
+  },
+  "bin": "adytum.exe",
+  "checkver": "github",
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/ntars/adytum/releases/download/$version/adytum-Windows-X64.tar.gz"
+      }
+    }
+  }
+}
