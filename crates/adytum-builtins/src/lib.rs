@@ -346,6 +346,8 @@ pub fn builtin_names() -> &'static [&'static str] {
         "isfolder",
         "isabsolute",
         "clc",
+        "pause",
+        "beep",
         "dir",
         "mkdir",
         "rmdir",
@@ -452,6 +454,8 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "isfolder" => single(extra::isfolder_fn(args)?),
         "isabsolute" => single(extra::isabsolute_fn(args)?),
         "clc" => single(extra::clc_fn(args)?),
+        "pause" => single(extra::pause_fn(args)?),
+        "beep" => single(extra::beep_fn(args)?),
         "table" => {
             if args.len() % 2 != 0 {
                 return Err(rt_error(

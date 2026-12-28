@@ -4031,6 +4031,29 @@ pub fn clc_fn(_args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
+/// Builtin `pause(seconds)`: sleep for the given number of seconds (default 0,
+/// capped at 60). No-op on wasm (no thread sleep).
+pub fn pause_fn(args: &[Value]) -> R {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let secs = args
+            .first()
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0)
+            .clamp(0.0, 60.0);
+        if secs > 0.0 {
+            std::thread::sleep(std::time::Duration::from_secs_f64(secs));
+        }
+    }
+    let _ = args;
+    Ok(Value::empty_double())
+}
+
+/// Builtin `beep()`: no-op (no audio device in a headless runtime).
+pub fn beep_fn(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
