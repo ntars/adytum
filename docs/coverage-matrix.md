@@ -72,6 +72,7 @@ Coverage: **500/500** implemented (100.0%).
 | `colorbar` | 有 | self-authored | `adytum eval "help colorbar"` / docs/api-reference.md |
 | `colormap` | 有 | self-authored | `adytum eval "help colormap"` / docs/api-reference.md |
 | `complex` | 有 | self-authored | `adytum eval "help complex"` / docs/api-reference.md |
+| `compose` | 有 | self-authored | `adytum eval "help compose"` / docs/api-reference.md |
 | `computer` | 有 | self-authored | `adytum eval "help computer"` / docs/api-reference.md |
 | `cond` | 有 | self-authored | `adytum eval "help cond"` / docs/api-reference.md |
 | `conj` | 有 | self-authored | `adytum eval "help conj"` / docs/api-reference.md |
@@ -85,6 +86,7 @@ Coverage: **500/500** implemented (100.0%).
 | `cosd` | 有 | self-authored | `adytum eval "help cosd"` / docs/api-reference.md |
 | `cosh` | 有 | self-authored | `adytum eval "help cosh"` / docs/api-reference.md |
 | `cot` | 有 | self-authored | `adytum eval "help cot"` / docs/api-reference.md |
+| `count` | 有 | self-authored | `adytum eval "help count"` / docs/api-reference.md |
 | `countcats` | 有 | self-authored | `adytum eval "help countcats"` / docs/api-reference.md |
 | `cov` | 有 | self-authored | `adytum eval "help cov"` / docs/api-reference.md |
 | `cross` | 有 | self-authored | `adytum eval "help cross"` / docs/api-reference.md |
@@ -136,6 +138,8 @@ Coverage: **500/500** implemented (100.0%).
 | `exceltime` | 有 | self-authored | `adytum eval "help exceltime"` / docs/api-reference.md |
 | `exist` | 有 | self-authored | `adytum eval "help exist"` / docs/api-reference.md |
 | `exp` | 有 | self-authored | `adytum eval "help exp"` / docs/api-reference.md |
+| `extractAfter` | 有 | self-authored | `adytum eval "help extractAfter"` / docs/api-reference.md |
+| `extractBefore` | 有 | self-authored | `adytum eval "help extractBefore"` / docs/api-reference.md |
 | `extractBetween` | 有 | self-authored | `adytum eval "help extractBetween"` / docs/api-reference.md |
 | `eye` | 有 | self-authored | `adytum eval "help eye"` / docs/api-reference.md |
 | `factor` | 有 | self-authored | `adytum eval "help factor"` / docs/api-reference.md |
@@ -481,6 +485,7 @@ Coverage: **500/500** implemented (100.0%).
 | `strfind` | 有 | self-authored | `adytum eval "help strfind"` / docs/api-reference.md |
 | `string` | 有 | self-authored | `adytum eval "help string"` / docs/api-reference.md |
 | `strings` | 有 | self-authored | `adytum eval "help strings"` / docs/api-reference.md |
+| `strip` | 有 | self-authored | `adytum eval "help strip"` / docs/api-reference.md |
 | `strjoin` | 有 | self-authored | `adytum eval "help strjoin"` / docs/api-reference.md |
 | `strjust` | 有 | self-authored | `adytum eval "help strjust"` / docs/api-reference.md |
 | `strlength` | 有 | self-authored | `adytum eval "help strlength"` / docs/api-reference.md |
@@ -503,8 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `svd` | 有 | self-authored | `adytum eval "help svd"` / docs/api-reference.md |
 | `table` | 有 | self-authored | `adytum eval "help table"` / docs/api-reference.md |
 | `table2array` | 有 | self-authored | `adytum eval "help table2array"` / docs/api-reference.md |
-| `tan` | 有 | self-authored | `adytum eval "help tan"` / docs/api-reference.md |
-| `tand` | 有 | self-authored | `adytum eval "help tand"` / docs/api-reference.md |
-| `tanh` | 有 | self-authored | `adytum eval "help tanh"` / docs/api-reference.md |
-| `tempname` | 有 | self-authored | `adytum eval "help tempname"` / docs/api-reference.md |
-| `throw` | 有 | self-authored | `adytum eval "help throw"` / docs/api-reference.md |

@@ -4709,6 +4709,15 @@
       "sha256": "324ab51888e87fbaabdc10a7ddf48ea6321d195368ee7a05bde171a620c1b7fb",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/129_string_parts.m",
+      "suite": "builtins",
+      "topic": "string_parts",
+      "expect": "ok",
+      "sha256": "f52ea572026486e7a6c04fab31c65d2bd13c5644c3008827b4281ba3a856ac51",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
