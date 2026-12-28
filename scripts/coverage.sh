@@ -18,8 +18,9 @@ covdir="$root/target/coverage"
 rm -rf "$covdir" && mkdir -p "$covdir"
 export RUSTFLAGS="-C instrument-coverage"
 export LLVM_PROFILE_FILE="$covdir/%p-%m.profraw"
-cargo test -q -p adytum-syntax >/dev/null 2>&1 || true
-objs=$(cargo test -p adytum-syntax --no-run --message-format=json 2>/dev/null | python3 -c '
+crate="${COVERAGE_CRATE:-adytum-syntax}"
+cargo test -q -p "$crate" >/dev/null 2>&1 || true
+objs=$(cargo test -p "$crate" --no-run --message-format=json 2>/dev/null | python3 -c '
 import json,sys
 for line in sys.stdin:
     try: m=json.loads(line)
@@ -34,5 +35,5 @@ report=$("$bin/llvm-cov" report -summary-only -instr-profile="$covdir/merged.pro
 echo "$report"
 pct=$(printf '%s\n' "$report" | awk '/^TOTAL/ {for(i=1;i<=NF;i++) if ($i ~ /%$/) {print $i; exit}}' | tr -d '%')
 [ -n "$pct" ] || { echo "coverage: cannot parse TOTAL" >&2; exit 1; }
-echo "coverage: adytum-syntax line coverage ${pct}% (floor ${floor}%)"
+echo "coverage: ${crate} line coverage ${pct}% (floor ${floor}%)"
 python3 -c "import sys; sys.exit(0 if float('$pct') >= float('$floor') else 1)"

@@ -117,5 +117,7 @@ to `corpus/golden/formats/<fmt>/<stem>.json`: `slx`, `mlx`, `fig`, `p`
 toolchain's `llvm-profdata`/`llvm-cov`:
 
 - adytum-syntax line coverage: **65.79%** (floor 50%; includes test files)
+- adytum-core line coverage: **72.48%** (same method; `COVERAGE_CRATE=adytum-core`)
 
-The script exits non-zero when coverage falls below `--floor`.
+`COVERAGE_CRATE=<crate>` selects the crate to instrument (default
+`adytum-syntax`). The script exits non-zero when coverage falls below `--floor`.
