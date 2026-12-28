@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/builtins/123_angle_trig_rref.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,12],"value":{"kind":"numeric","re":[3.141592653589793,1.0,1.0,45.0,90.0,1.0,32.0,0.0,0.0,1.0,180.0,1.0000000000000002],"im":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}}

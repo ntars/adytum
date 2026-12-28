@@ -4655,6 +4655,15 @@
       "sha256": "7f9fa72501a364cb969366de6806270b42d62340371f3f52fbd789dad488436e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/123_angle_trig_rref.m",
+      "suite": "builtins",
+      "topic": "angle_trig_rref",
+      "expect": "ok",
+      "sha256": "0c1af2df4533bb471773ca00fab683993e8a1c9aae3b0be4c3de74da8f2170ee",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
