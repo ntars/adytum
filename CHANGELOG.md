@@ -53,6 +53,13 @@ and versions follow Semantic Versioning without a `v` prefix.
 - VM perf: in-place `c{k}=v` (cell_struct ~100 -> ~22 ms), `load_dims` and
   `pop_slots` fast paths (vec_index_inc ~112 -> ~75 ms).
 
+- Statistics distributions & tests: `gammaln`/`betacf`/`betainc`/`tcdf`/`ttest`/
+  `ttest2`/`fcdf`/`anova1`/`tinv`/`finv`/`fpdf`/`tpdf`/`chi2cdf`/`chi2pdf`/
+  `chi2inv`/`gammainc`/`expcdf`/`exppdf`/`expinv`/`poisspdf`/`poisscdf`/`poissinv`/
+  `geopdf`/`geocdf`/`geoinv`/`unifpdf`/`unifcdf`/`unifinv`/`binopdf`/`binocdf`/
+  `binoinv`; plus `table2struct`/`struct2table`/`table2cell`/`cell2table`,
+  `fillmissing`, `isoutlier`/`rmoutliers`, `pchip`/`mkpp`/`ppval`.
+
 ### Fixed
 
 - Complex indexed assignment via 2-D/N-D subscripts keeps the imaginary part.
