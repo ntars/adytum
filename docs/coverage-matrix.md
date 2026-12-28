@@ -303,6 +303,7 @@ Coverage: **500/500** implemented (100.0%).
 | `ismac` | 有 | self-authored | `adytum eval "help ismac"` / docs/api-reference.md |
 | `ismatrix` | 有 | self-authored | `adytum eval "help ismatrix"` / docs/api-reference.md |
 | `ismember` | 有 | self-authored | `adytum eval "help ismember"` / docs/api-reference.md |
+| `ismembertol` | 有 | self-authored | `adytum eval "help ismembertol"` / docs/api-reference.md |
 | `ismissing` | 有 | self-authored | `adytum eval "help ismissing"` / docs/api-reference.md |
 | `isnan` | 有 | self-authored | `adytum eval "help isnan"` / docs/api-reference.md |
 | `isnumeric` | 有 | self-authored | `adytum eval "help isnumeric"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `rms` | 有 | self-authored | `adytum eval "help rms"` / docs/api-reference.md |
 | `rng` | 有 | self-authored | `adytum eval "help rng"` / docs/api-reference.md |
 | `roots` | 有 | self-authored | `adytum eval "help roots"` / docs/api-reference.md |
-| `rot90` | 有 | self-authored | `adytum eval "help rot90"` / docs/api-reference.md |

@@ -4943,6 +4943,15 @@
       "sha256": "b0f9e5005124a026a78afee75fd9854073e7e55125a1d22529109cdd9222888a",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/155_tol_sets.m",
+      "suite": "builtins",
+      "topic": "tol_sets",
+      "expect": "ok",
+      "sha256": "8681aa78da218fb3cd799b7f2aba2eefe351fbdfd526b275ae3266105ffbdf6a",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
