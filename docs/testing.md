@@ -25,6 +25,21 @@ Track T suites (self-developed corpus): `core` (89), `builtins` (107),
 `io` (43), `table` (11), `formats` (6) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).
 
+## Oracle report fields (A-40)
+
+`adytum oracle run --suite <name> --json` emits one-line `adytum.oracle/v1`:
+
+- top level: `schema`, `suite`, `oracle { name, version, app, build }`,
+  `cases_total`, `cases_passed`, `cases[]`
+- per case: `name`, `case_id` (`<suite>/<name>`), `verdict` (`pass`/`fail`),
+  `passed`, `diff_kind`, `detail`, `metrics` (ordered name→number, e.g.
+  `{"passed":1.0}`), `tolerance` (`1e-12`), `oracle { app, version, build }`
+
+The parser snapshots `corpus/syntax` (26) and `corpus/syntax-errors` (7) are
+covered by `adytum-syntax` unit tests (option B), not by the oracle runner:
+`adytum oracle run --suite syntax` exits 2 with the available suite list,
+and that list includes `formats`.
+
 ## Golden gate
 
 `python3 scripts/golden_gate.py` (CI job `oracle`, before the suites) checks

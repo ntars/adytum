@@ -179,17 +179,25 @@ pub struct OracleInfo {
 }
 
 /// One Track T comparison case result.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct OracleCase {
     /// Case name (path relative to the suite).
     pub name: String,
+    /// Case identifier `<suite>/<name>` (A-40 report field).
+    pub case_id: String,
     /// Whether all five comparison dimensions matched.
     pub passed: bool,
+    /// Verdict: `pass` or `fail`.
+    pub verdict: String,
     /// Kind of difference when `passed` is false: `value`, `class`, `size`,
     /// `error` or `text`; empty when passed.
     pub diff_kind: String,
     /// Human-readable detail for failures.
     pub detail: String,
+    /// Ordered per-case metrics (name -> value), e.g. `passed`.
+    pub metrics: Vec<(String, f64)>,
+    /// Numeric comparison tolerance used for this case (1e-12).
+    pub tolerance: f64,
 }
 
 /// Builds a one-line `adytum.oracle/v1` JSON report.
@@ -207,15 +215,35 @@ pub fn oracle_report(
     let report = serde_json::json!({
         "schema": ORACLE_SCHEMA,
         "suite": suite,
-        "oracle": { "name": oracle.name, "version": oracle.version },
+        "oracle": {
+            "name": oracle.name,
+            "version": oracle.version,
+            "app": oracle.name,
+            "build": "self-authored",
+        },
         "cases_total": total,
         "cases_passed": passed,
-        "cases": cases.iter().map(|c| serde_json::json!({
-            "name": c.name,
-            "passed": c.passed,
-            "diff_kind": c.diff_kind,
-            "detail": c.detail,
-        })).collect::<Vec<_>>(),
+        "cases": cases.iter().map(|c| {
+            let mut metrics = serde_json::Map::new();
+            for (k, v) in &c.metrics {
+                metrics.insert(k.clone(), serde_json::json!(v));
+            }
+            serde_json::json!({
+                "name": c.name,
+                "case_id": c.case_id,
+                "verdict": c.verdict,
+                "passed": c.passed,
+                "diff_kind": c.diff_kind,
+                "detail": c.detail,
+                "metrics": serde_json::Value::Object(metrics),
+                "tolerance": c.tolerance,
+                "oracle": {
+                    "app": oracle.name,
+                    "version": oracle.version,
+                    "build": "self-authored",
+                },
+            })
+        }).collect::<Vec<_>>(),
     });
     serde_json::to_string(&report).map_err(|e| AdytumError::Runtime {
         id: "Adytum:BenchSerialize".into(),
@@ -619,15 +647,23 @@ mod tests {
         let cases = vec![
             OracleCase {
                 name: "arithmetic/add".into(),
+                case_id: "core/arithmetic/add".into(),
                 passed: true,
+                verdict: "pass".into(),
                 diff_kind: String::new(),
                 detail: String::new(),
+                metrics: vec![("passed".into(), 1.0)],
+                tolerance: 1e-12,
             },
             OracleCase {
                 name: "arithmetic/mod".into(),
+                case_id: "core/arithmetic/mod".into(),
                 passed: false,
+                verdict: "fail".into(),
                 diff_kind: "value".into(),
                 detail: "expected 2, got -1".into(),
+                metrics: vec![("passed".into(), 0.0)],
+                tolerance: 1e-12,
             },
         ];
         let json = oracle_report("core", &oracle, &cases).unwrap();

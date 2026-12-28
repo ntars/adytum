@@ -66,6 +66,15 @@ if [ -n "$suite_sum" ] && [ "$suite_sum" != "$goldens" ]; then
     fail "docs/testing.md per-suite counts sum to $suite_sum; corpus/golden has $goldens"
 fi
 
+# Suite count: per-suite entries listed in docs/testing.md must equal the
+# real suites (directories under corpus/cases plus the formats suite).
+suite_dirs=$(find corpus/cases -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
+actual_suites=$((suite_dirs + 1))
+listed_suites=$(grep 'Track T suites' -A2 docs/testing.md | grep -oE '`[a-z]+` \([0-9]+\)' | wc -l | tr -d ' ')
+if [ -n "$listed_suites" ] && [ "$listed_suites" != "$actual_suites" ]; then
+    fail "docs/testing.md lists $listed_suites suites; corpus has $actual_suites"
+fi
+
 # Documentation must not carry stale claims.
 if grep -rniE "GNU Octave 11\.3\.0|not yet enforced|not enforced\.|do not share the parent workspace" docs README.md README.zh-CN.md CHANGELOG.md 2>/dev/null; then
     fail "stale out-of-date claim found in docs"

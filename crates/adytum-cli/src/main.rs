@@ -498,7 +498,11 @@ fn oracle_command(args: &[String]) -> u8 {
                     .collect()
             })
             .unwrap_or_default();
+        if corpus_dir.join("formats").is_dir() {
+            known.push("formats".to_string());
+        }
         known.sort();
+        known.dedup();
         eprintln!(
             "adytum oracle: unknown suite '{suite}' (available: {})",
             known.join(", ")
@@ -535,9 +539,13 @@ fn oracle_command(args: &[String]) -> u8 {
         .iter()
         .map(|o| adytum_bench::OracleCase {
             name: o.name.clone(),
+            case_id: format!("{suite}/{}", o.name),
             passed: o.passed,
+            verdict: if o.passed { "pass" } else { "fail" }.to_string(),
             diff_kind: o.diff_kind.clone(),
             detail: o.detail.clone(),
+            metrics: vec![("passed".to_string(), if o.passed { 1.0 } else { 0.0 })],
+            tolerance: 1e-12,
         })
         .collect();
     match adytum_bench::oracle_report(suite, &oracle, &cases) {
