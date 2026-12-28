@@ -90,6 +90,14 @@ Total `#[test]`: **259** across 17 crates.
 
 The Track T golden suite adds 511 corpus cases across 12 suites (above).
 
+### Syntax suite (no goldens)
+
+`adytum oracle run --suite syntax` checks `corpus/syntax` (25 files, must
+parse with zero diagnostics) and `corpus/syntax-errors` (7 files, must produce
+at least one diagnostic) — 32 cases, all passing; this suite is counted
+separately from the 12 golden suites.
+
+
 ## Formats suite (2026-12-27)
 
 `adytum oracle run --suite formats --json` runs `adytum formats inspect` on

@@ -528,7 +528,11 @@ fn oracle_command(args: &[String]) -> u8 {
     // The `formats` suite inspects binary samples under corpus/formats/
     // rather than .m cases.
     let cases_root = corpus_dir.join("cases");
-    if suite != "formats" && suite != "plot" && !cases_root.join(suite).is_dir() {
+    if suite != "formats"
+        && suite != "plot"
+        && suite != "syntax"
+        && !cases_root.join(suite).is_dir()
+    {
         let mut known: Vec<String> = std::fs::read_dir(&cases_root)
             .map(|entries| {
                 entries
@@ -543,6 +547,9 @@ fn oracle_command(args: &[String]) -> u8 {
         }
         if corpus_dir.join("plot").is_dir() {
             known.push("plot".to_string());
+        }
+        if corpus_dir.join("syntax").is_dir() {
+            known.push("syntax".to_string());
         }
         known.sort();
         known.dedup();
@@ -562,6 +569,14 @@ fn oracle_command(args: &[String]) -> u8 {
         }
     } else if suite == "plot" {
         match adytum_bench::oracle::run_plot_suite(&corpus_dir) {
+            Ok(outcomes) => outcomes,
+            Err(error) => {
+                eprintln!("adytum oracle: {error}");
+                return 1;
+            }
+        }
+    } else if suite == "syntax" {
+        match adytum_bench::oracle::run_syntax_suite(&corpus_dir) {
             Ok(outcomes) => outcomes,
             Err(error) => {
                 eprintln!("adytum oracle: {error}");

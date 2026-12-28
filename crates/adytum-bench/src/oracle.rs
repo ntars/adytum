@@ -421,6 +421,68 @@ pub fn compare_case(name: &str, source: &str, golden: &serde_json::Value) -> Cas
     }
 }
 
+/// Runs the syntax suites: `corpus/syntax` must parse without diagnostics and
+/// `corpus/syntax-errors` must produce at least one diagnostic.
+pub fn run_syntax_suite(corpus_dir: &Path) -> Result<Vec<CaseOutcome>, AdytumError> {
+    let mut outcomes = Vec::new();
+    for (dir_name, expect_clean) in [("syntax", true), ("syntax-errors", false)] {
+        let cases_dir = corpus_dir.join(dir_name);
+        if !cases_dir.is_dir() {
+            continue;
+        }
+        let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&cases_dir)
+            .map_err(|e| {
+                rt_error(
+                    "Adytum:OracleIo",
+                    format!("cannot read {}: {e}", cases_dir.display()),
+                )
+            })?
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("m"))
+            .collect();
+        files.sort();
+        for file in files {
+            let stem = file
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("case")
+                .to_string();
+            let source = std::fs::read_to_string(&file).map_err(|e| {
+                rt_error(
+                    "Adytum:OracleIo",
+                    format!("cannot read {}: {e}", file.display()),
+                )
+            })?;
+            let parsed = adytum_syntax::parse(&source);
+            let codes: Vec<&str> = parsed.diagnostics.iter().map(|d| d.code).collect();
+            let passed = if expect_clean {
+                parsed.diagnostics.is_empty()
+            } else {
+                !parsed.diagnostics.is_empty()
+            };
+            let detail = if passed {
+                String::new()
+            } else if expect_clean {
+                format!("unexpected diagnostics: {}", codes.join(","))
+            } else {
+                "expected at least one diagnostic, got none".to_string()
+            };
+            outcomes.push(CaseOutcome {
+                name: format!("{dir_name}/{stem}"),
+                passed,
+                diff_kind: if passed {
+                    String::new()
+                } else {
+                    "syntax".to_string()
+                },
+                detail,
+            });
+        }
+    }
+    Ok(outcomes)
+}
+
 /// Runs the `formats` suite: every file under `corpus/formats/<fmt>/` is
 /// inspected with `adytum_formats::inspect` and compared to
 /// `corpus/golden/formats/<fmt>/<stem>.json` (the `inspect` field).
