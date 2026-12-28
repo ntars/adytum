@@ -41,6 +41,8 @@ Coverage: **500/500** implemented (100.0%).
 | `base2dec` | 有 | self-authored | `adytum eval "help base2dec"` / docs/api-reference.md |
 | `beep` | 有 | self-authored | `adytum eval "help beep"` / docs/api-reference.md |
 | `beta` | 有 | self-authored | `adytum eval "help beta"` / docs/api-reference.md |
+| `betacf` | 有 | self-authored | `adytum eval "help betacf"` / docs/api-reference.md |
+| `betainc` | 有 | self-authored | `adytum eval "help betainc"` / docs/api-reference.md |
 | `between` | 有 | self-authored | `adytum eval "help between"` / docs/api-reference.md |
 | `bin2dec` | 有 | self-authored | `adytum eval "help bin2dec"` / docs/api-reference.md |
 | `bitand` | 有 | self-authored | `adytum eval "help bitand"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `readmatrix` | 有 | self-authored | `adytum eval "help readmatrix"` / docs/api-reference.md |
 | `readtable` | 有 | self-authored | `adytum eval "help readtable"` / docs/api-reference.md |
 | `real` | 有 | self-authored | `adytum eval "help real"` / docs/api-reference.md |
-| `realmax` | 有 | self-authored | `adytum eval "help realmax"` / docs/api-reference.md |
-| `realmin` | 有 | self-authored | `adytum eval "help realmin"` / docs/api-reference.md |

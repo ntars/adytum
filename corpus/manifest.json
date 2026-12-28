@@ -5096,6 +5096,15 @@
       "sha256": "dbaddcbf42a8ce63ed69af65176ed00199ef33a20cde30b46ce3d70c7f6b9f9b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/172_betainc_tcdf_ttest.m",
+      "suite": "builtins",
+      "topic": "betainc_tcdf_ttest",
+      "expect": "ok",
+      "sha256": "c33de8e1b6ff3e1d2347d77f512decebe899acb269fe859bd139d63dfaa1d285",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
