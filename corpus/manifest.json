@@ -5159,6 +5159,15 @@
       "sha256": "0257590aa2749d242b4d05f3db2579db9ef9ba103e13a8a34ba67b9d12eb26da",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/179_chi2inv.m",
+      "suite": "builtins",
+      "topic": "chi2inv",
+      "expect": "ok",
+      "sha256": "ce9232ad8f9a9a43f7d8104fdeed0945131adad32568e7da75ca0bea47d0932b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
