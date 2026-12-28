@@ -4529,6 +4529,24 @@
       "sha256": "abdafd26ee11d81a6068b2502a5c00234660e2aa6ab667a5af6bedfe039b2701",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/110_cummax_cummin.m",
+      "suite": "builtins",
+      "topic": "cummax_cummin",
+      "expect": "ok",
+      "sha256": "92c87572c98d46f61e8193784890f15ea4a82db7f2cee54e8e9b573f9d63528d",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/111_movmean_movsum_histc.m",
+      "suite": "builtins",
+      "topic": "movmean_movsum_histc",
+      "expect": "ok",
+      "sha256": "295a9f8b182d16082c726838fb18785ba24d1297630171b3a77ffd6e5183a182",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -3559,6 +3559,112 @@ pub fn max_num_comp_threads(args: &[Value]) -> R {
     Ok(Value::scalar(1.0))
 }
 
+// ---------------------------------------------------------------------------
+// Extra numeric builtins (MB-01 coverage, 2026-12-28)
+// ---------------------------------------------------------------------------
+
+fn real_vec_preserve(v: &Value) -> Result<(Dims, Vec<f64>), AdytumError> {
+    let (dims, data) = real_data(v)?;
+    Ok((dims, data))
+}
+
+/// Builtin `cummax`: cumulative maximum along the column-major linear order.
+pub fn cummax(args: &[Value]) -> R {
+    let (dims, data) = real_vec_preserve(first(args)?)?;
+    let mut out = Vec::with_capacity(data.len());
+    let mut acc = f64::NEG_INFINITY;
+    for x in data {
+        if x > acc {
+            acc = x;
+        }
+        out.push(acc);
+    }
+    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+}
+
+/// Builtin `cummin`: cumulative minimum along the column-major linear order.
+pub fn cummin(args: &[Value]) -> R {
+    let (dims, data) = real_vec_preserve(first(args)?)?;
+    let mut out = Vec::with_capacity(data.len());
+    let mut acc = f64::INFINITY;
+    for x in data {
+        if x < acc {
+            acc = x;
+        }
+        out.push(acc);
+    }
+    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+}
+
+fn moving(data: &[f64], k: usize, sum_only: bool) -> Vec<f64> {
+    let n = data.len();
+    let half = k / 2;
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let lo = i.saturating_sub(half);
+        let hi = (i + half).min(n - 1);
+        let window = &data[lo..=hi];
+        let s: f64 = window.iter().sum();
+        if sum_only {
+            out.push(s);
+        } else {
+            out.push(s / window.len() as f64);
+        }
+    }
+    out
+}
+
+/// Builtin `movmean(v, k)`: centered moving mean with window `k`.
+pub fn movmean(args: &[Value]) -> R {
+    let (dims, data) = real_vec_preserve(first(args)?)?;
+    let k = args.get(1).and_then(|v| v.as_f64()).unwrap_or(3.0).max(1.0) as usize;
+    let out = moving(&data, k, false);
+    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+}
+
+/// Builtin `movsum(v, k)`: centered moving sum with window `k`.
+pub fn movsum(args: &[Value]) -> R {
+    let (dims, data) = real_vec_preserve(first(args)?)?;
+    let k = args.get(1).and_then(|v| v.as_f64()).unwrap_or(3.0).max(1.0) as usize;
+    let out = moving(&data, k, true);
+    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+}
+
+/// Builtin `histc(x, edges)`: bin counts; last bin includes the final edge.
+pub fn histc(args: &[Value]) -> R {
+    let (_, x) = real_data(first(args)?)?;
+    let (_, edges) = real_data(
+        args.get(1)
+            .ok_or_else(|| rt_error("Adytum:InvalidCall", "histc: expected (x, edges)"))?,
+    )?;
+    let m = edges.len();
+    if m == 0 {
+        return Ok(Value::Double(NumericArray::from_column_major(
+            Dims::matrix(1, 0),
+            Vec::new(),
+        )));
+    }
+    let mut counts = vec![0.0f64; m];
+    for &v in &x {
+        if v < edges[0] || v > edges[m - 1] {
+            continue;
+        }
+        for k in 0..m - 1 {
+            if v >= edges[k] && v < edges[k + 1] {
+                counts[k] += 1.0;
+                break;
+            }
+        }
+        if v == edges[m - 1] {
+            counts[m - 1] += 1.0;
+        }
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::matrix(m, 1),
+        counts,
+    )))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
