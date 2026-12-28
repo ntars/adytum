@@ -4574,6 +4574,15 @@
       "sha256": "34a1a11a631da30ba2cec906e28012bbf117b4a78685b961c831c7d4db530803",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/114_categorical_eq.m",
+      "suite": "builtins",
+      "topic": "categorical_eq",
+      "expect": "ok",
+      "sha256": "c9bd7fc4fe1e6fda777fb8e0b5095354229d0d9859e75647d9319bf4ef2bb622",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

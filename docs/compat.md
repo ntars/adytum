@@ -417,5 +417,6 @@ for 1.x (see `docs/compat.md` "Unsupported by design" and `docs/manual/03-plotti
 `datetime` and `categorical` are still struct-backed values, but `class()`
 reports `'datetime'` / `'categorical'` (and `isa(x,'datetime')` /
 `isa(x,'categorical')` are true) when the struct carries the corresponding
-fields (`Year..Second`; `Categories`+`Values`). Comparisons, subtraction,
+fields (`Year..Second`; `Categories`+`Values`). Categorical `==`/`~=` compare elementwise with a string; datetime
+comparisons, subtraction,
 `sort`, `TimeZone` and `tzoffset` work on datetime structs.

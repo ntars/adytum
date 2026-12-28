@@ -5224,11 +5224,48 @@ fn datetime_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
     }
 }
 
+/// Elementwise `==`/`~=` between a categorical struct and a string, compared
+/// through the `Values` cell (MB-01 first-class categorical surface).
+fn categorical_compare(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
+    let (st, other) = match (a, b) {
+        (Value::Struct(st), Value::Char(c)) => (st, c.as_string()),
+        (Value::Struct(st), Value::String(t)) => {
+            (st, t.data().first().cloned().unwrap_or_default())
+        }
+        _ => return None,
+    };
+    if st.numel() != 1 || op != BinOp::Eq && op != BinOp::Ne {
+        return None;
+    }
+    let slot = st.slot_of("Values")?;
+    let Value::Cell(cell) = st.data().get(slot)? else {
+        return None;
+    };
+    let dims = cell.dims().clone();
+    let want = matches!(op, BinOp::Eq);
+    let out: Vec<bool> = cell
+        .data()
+        .iter()
+        .map(|v| {
+            let eq = match v {
+                Value::Char(c) => c.as_string() == other,
+                Value::String(t) => t.data().first().is_some_and(|x| *x == other),
+                _ => false,
+            };
+            eq == want
+        })
+        .collect();
+    Some(Value::Logical(LogicalArray::from_column_major(dims, out)))
+}
+
 fn binary_op(op: BinOp, a: &Value, b: &Value) -> Result<Value, AdytumError> {
     if let Some(result) = sparse_binary_op(op, a, b) {
         return result;
     }
     if let Some(result) = datetime_binary_op(op, a, b) {
+        return Ok(result);
+    }
+    if let Some(result) = categorical_compare(op, a, b) {
         return Ok(result);
     }
     let (da_v, db_v) = (densify(a), densify(b));
