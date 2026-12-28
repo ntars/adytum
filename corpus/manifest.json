@@ -5123,6 +5123,15 @@
       "sha256": "056d1850c6c4b672e6ff1159e817a02013039a5973ceaf375da47b1a4752a48f",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/175_gammainc_chi2cdf.m",
+      "suite": "builtins",
+      "topic": "gammainc_chi2cdf",
+      "expect": "ok",
+      "sha256": "cd45fb6fc4cc1fe8b66e33a825cb9e1636c748a1ccfbe5773051b40a3578110a",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

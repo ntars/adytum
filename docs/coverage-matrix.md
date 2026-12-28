@@ -72,6 +72,7 @@ Coverage: **500/500** implemented (100.0%).
 | `cellfun` | 有 | self-authored | `adytum eval "help cellfun"` / docs/api-reference.md |
 | `cellstr` | 有 | self-authored | `adytum eval "help cellstr"` / docs/api-reference.md |
 | `char` | 有 | self-authored | `adytum eval "help char"` / docs/api-reference.md |
+| `chi2cdf` | 有 | self-authored | `adytum eval "help chi2cdf"` / docs/api-reference.md |
 | `chol` | 有 | self-authored | `adytum eval "help chol"` / docs/api-reference.md |
 | `circshift` | 有 | self-authored | `adytum eval "help circshift"` / docs/api-reference.md |
 | `class` | 有 | self-authored | `adytum eval "help class"` / docs/api-reference.md |
@@ -223,6 +224,7 @@ Coverage: **500/500** implemented (100.0%).
 | `fwrite` | 有 | self-authored | `adytum eval "help fwrite"` / docs/api-reference.md |
 | `fzero` | 有 | self-authored | `adytum eval "help fzero"` / docs/api-reference.md |
 | `gamma` | 有 | self-authored | `adytum eval "help gamma"` / docs/api-reference.md |
+| `gammainc` | 有 | self-authored | `adytum eval "help gammainc"` / docs/api-reference.md |
 | `gammaln` | 有 | self-authored | `adytum eval "help gammaln"` / docs/api-reference.md |
 | `gather` | 有 | self-authored | `adytum eval "help gather"` / docs/api-reference.md |
 | `gca` | 有 | self-authored | `adytum eval "help gca"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `rank` | 有 | self-authored | `adytum eval "help rank"` / docs/api-reference.md |
 | `rat` | 有 | self-authored | `adytum eval "help rat"` / docs/api-reference.md |
 | `rats` | 有 | self-authored | `adytum eval "help rats"` / docs/api-reference.md |
-| `rdivide` | 有 | self-authored | `adytum eval "help rdivide"` / docs/api-reference.md |
-| `readmatrix` | 有 | self-authored | `adytum eval "help readmatrix"` / docs/api-reference.md |
