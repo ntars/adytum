@@ -865,7 +865,7 @@ mod tests {
         assert_eq!(parsed["schema"], "adytum.bench/v1");
         assert_eq!(parsed["suite"], "smoke");
         assert_eq!(parsed["metrics"][2]["value"], 1.0);
-        assert_eq!(parsed["cases"].as_array().unwrap().len(), 10);
+        assert_eq!(parsed["cases"].as_array().unwrap().len(), 11);
         assert!(!json.contains('\n'));
     }
 
