@@ -385,6 +385,7 @@ Coverage: **500/500** implemented (100.0%).
 | `regexprep` | 有 | self-authored | `adytum eval "help regexprep"` / docs/api-reference.md |
 | `rem` | 有 | self-authored | `adytum eval "help rem"` / docs/api-reference.md |
 | `removevars` | 有 | self-authored | `adytum eval "help removevars"` / docs/api-reference.md |
+| `renamecats` | 有 | self-authored | `adytum eval "help renamecats"` / docs/api-reference.md |
 | `renamevars` | 有 | self-authored | `adytum eval "help renamevars"` / docs/api-reference.md |
 | `replace` | 有 | self-authored | `adytum eval "help replace"` / docs/api-reference.md |
 | `replaceBetween` | 有 | self-authored | `adytum eval "help replaceBetween"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `xlim` | 有 | self-authored | `adytum eval "help xlim"` / docs/api-reference.md |
 | `xlsxread` | 有 | self-authored | `adytum eval "help xlsxread"` / docs/api-reference.md |
 | `xlsxwrite` | 有 | self-authored | `adytum eval "help xlsxwrite"` / docs/api-reference.md |
-| `xor` | 有 | self-authored | `adytum eval "help xor"` / docs/api-reference.md |

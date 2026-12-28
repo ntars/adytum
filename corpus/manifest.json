@@ -4601,6 +4601,15 @@
       "sha256": "2a3139fa5526667b5e92adc20bc2e690dbafa689beda8314772ecb4c34437b8c",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/117_renamecats.m",
+      "suite": "builtins",
+      "topic": "renamecats",
+      "expect": "ok",
+      "sha256": "590d90c6093432f99f465c823101c7367b324dbd93e2af8871592d31269369a3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
