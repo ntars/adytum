@@ -80,8 +80,11 @@ ranges `a:b`/`a:step:b`) are compiled with Cranelift and run only when
 `jit_enabled()` is true (`ADYTUM_JIT=0` / `--jit off` disables). Eligible
 ops: `Const(f64 scalar)`, `Load/Store/Pop`, `Bin(+ - * / .* ./ comparisons
 & | Colon)`, `Un(Neg Not Plus)`, `Colon3`, `LoopInit/LoopNext`, `Jump/
-JumpIfFalse`, `Halt`. Arrays, indexing, calls and non-scalar values fall
-back to the VM; `scripts/jit_consistency.sh` verifies identical verdicts.
+JumpIfFalse`, `Halt`, and `Call` to scalar builtins (`abs sqrt floor ceil
+min max round fix sign mod rem`, the trig/exp/log family via `libm`-wrapper
+imports, `isnan isinf isfinite`, `length numel`, `sum prod mean any all`).
+Arrays, indexing, general calls and non-scalar values fall back to the VM;
+`scripts/jit_consistency.sh` verifies identical verdicts.
 
 Exit codes: `0` success; `1` runtime error (including registered but not yet
 implemented subcommands, which print `scheduled for Mx`); `2` usage error
