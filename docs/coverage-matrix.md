@@ -395,6 +395,13 @@ Coverage: **500/500** implemented (100.0%).
 | `mustBeReal` | 有 | self-authored | `adytum eval "help mustBeReal"` / docs/api-reference.md |
 | `mustBeScalarOrEmpty` | 有 | self-authored | `adytum eval "help mustBeScalarOrEmpty"` / docs/api-reference.md |
 | `nan` | 有 | self-authored | `adytum eval "help nan"` / docs/api-reference.md |
+| `nanmax` | 有 | self-authored | `adytum eval "help nanmax"` / docs/api-reference.md |
+| `nanmean` | 有 | self-authored | `adytum eval "help nanmean"` / docs/api-reference.md |
+| `nanmedian` | 有 | self-authored | `adytum eval "help nanmedian"` / docs/api-reference.md |
+| `nanmin` | 有 | self-authored | `adytum eval "help nanmin"` / docs/api-reference.md |
+| `nanstd` | 有 | self-authored | `adytum eval "help nanstd"` / docs/api-reference.md |
+| `nansum` | 有 | self-authored | `adytum eval "help nansum"` / docs/api-reference.md |
+| `nanvar` | 有 | self-authored | `adytum eval "help nanvar"` / docs/api-reference.md |
 | `nargin` | 有 | self-authored | `adytum eval "help nargin"` / docs/api-reference.md |
 | `narginchk` | 有 | self-authored | `adytum eval "help narginchk"` / docs/api-reference.md |
 | `nargoutchk` | 有 | self-authored | `adytum eval "help nargoutchk"` / docs/api-reference.md |
@@ -501,10 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `rng` | 有 | self-authored | `adytum eval "help rng"` / docs/api-reference.md |
 | `roots` | 有 | self-authored | `adytum eval "help roots"` / docs/api-reference.md |
 | `rot90` | 有 | self-authored | `adytum eval "help rot90"` / docs/api-reference.md |
-| `round` | 有 | self-authored | `adytum eval "help round"` / docs/api-reference.md |
-| `rowfun` | 有 | self-authored | `adytum eval "help rowfun"` / docs/api-reference.md |
-| `rref` | 有 | self-authored | `adytum eval "help rref"` / docs/api-reference.md |
-| `save` | 有 | self-authored | `adytum eval "help save"` / docs/api-reference.md |
-| `saveas` | 有 | self-authored | `adytum eval "help saveas"` / docs/api-reference.md |
-| `sawtooth` | 有 | self-authored | `adytum eval "help sawtooth"` / docs/api-reference.md |
-| `scatter` | 有 | self-authored | `adytum eval "help scatter"` / docs/api-reference.md |
