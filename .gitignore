@@ -7,3 +7,7 @@ fuzz/target
 fuzz/artifacts
 .env*
 examples/wasm/pkg
+
+# Baidu Netdisk sync temp files
+*.baiduyun.uploading.cfg
+.baiduyun.*
