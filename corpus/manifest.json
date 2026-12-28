@@ -4826,6 +4826,15 @@
       "sha256": "2a2a05bbea252ba4acdda81536681e377cbfe3a105c78cdff23d6ead9610b108",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/142_filter2_fspecial.m",
+      "suite": "builtins",
+      "topic": "filter2_fspecial",
+      "expect": "ok",
+      "sha256": "6b41d02d8f3728e34e365941e0b16a5c44ffa8a142807fe8235159457b8905fa",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

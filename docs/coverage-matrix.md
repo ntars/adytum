@@ -174,6 +174,7 @@ Coverage: **500/500** implemented (100.0%).
 | `filesep` | 有 | self-authored | `adytum eval "help filesep"` / docs/api-reference.md |
 | `filewrite` | 有 | self-authored | `adytum eval "help filewrite"` / docs/api-reference.md |
 | `filter` | 有 | self-authored | `adytum eval "help filter"` / docs/api-reference.md |
+| `filter2` | 有 | self-authored | `adytum eval "help filter2"` / docs/api-reference.md |
 | `find` | 有 | self-authored | `adytum eval "help find"` / docs/api-reference.md |
 | `fix` | 有 | self-authored | `adytum eval "help fix"` / docs/api-reference.md |
 | `flip` | 有 | self-authored | `adytum eval "help flip"` / docs/api-reference.md |
@@ -190,6 +191,7 @@ Coverage: **500/500** implemented (100.0%).
 | `fscanf` | 有 | self-authored | `adytum eval "help fscanf"` / docs/api-reference.md |
 | `fseek` | 有 | self-authored | `adytum eval "help fseek"` / docs/api-reference.md |
 | `fsolve` | 有 | self-authored | `adytum eval "help fsolve"` / docs/api-reference.md |
+| `fspecial` | 有 | self-authored | `adytum eval "help fspecial"` / docs/api-reference.md |
 | `ftell` | 有 | self-authored | `adytum eval "help ftell"` / docs/api-reference.md |
 | `full` | 有 | self-authored | `adytum eval "help full"` / docs/api-reference.md |
 | `fullfile` | 有 | self-authored | `adytum eval "help fullfile"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `squeeze` | 有 | self-authored | `adytum eval "help squeeze"` / docs/api-reference.md |
 | `sscanf` | 有 | self-authored | `adytum eval "help sscanf"` / docs/api-reference.md |
 | `stairs` | 有 | self-authored | `adytum eval "help stairs"` / docs/api-reference.md |
-| `startsWith` | 有 | self-authored | `adytum eval "help startsWith"` / docs/api-reference.md |
-| `std` | 有 | self-authored | `adytum eval "help std"` / docs/api-reference.md |
