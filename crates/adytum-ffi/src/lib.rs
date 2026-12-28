@@ -4,16 +4,41 @@
 //! path and calls a symbol as `extern "C" fn(f64...) -> f64` (0–4 f64 args).
 //! This crate is the second place (after `adytum-jit`) allowed to use `unsafe`.
 
+#[cfg(not(target_arch = "wasm32"))]
 use std::collections::HashMap;
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::{Mutex, OnceLock};
 
+#[cfg(not(target_arch = "wasm32"))]
 use libloading::{Library, Symbol};
 
+#[cfg(target_arch = "wasm32")]
+pub fn load(_name: &str) -> Result<(), String> {
+    Err("loadlibrary: dynamic libraries are not available on wasm".into())
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn is_loaded(_name: &str) -> bool {
+    false
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn unload(_name: &str) -> Result<(), String> {
+    Err("unloadlibrary: not available on wasm".into())
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn call(_name: &str, _func: &str, _args: &[f64]) -> Result<f64, String> {
+    Err("calllib: dynamic libraries are not available on wasm".into())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn registry() -> &'static Mutex<HashMap<String, Library>> {
     static REG: OnceLock<Mutex<HashMap<String, Library>>> = OnceLock::new();
     REG.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn candidate_names(name: &str) -> Vec<String> {
     if name.contains('/') || name.contains('\\') {
         return vec![name.to_string()];
@@ -35,6 +60,7 @@ fn candidate_names(name: &str) -> Vec<String> {
 }
 
 /// Loads (and caches) a shared library under `name`.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn load(name: &str) -> Result<(), String> {
     let mut reg = registry().lock().map_err(|_| "library registry poisoned")?;
     if reg.contains_key(name) {
@@ -57,6 +83,7 @@ pub fn load(name: &str) -> Result<(), String> {
 }
 
 /// True when `name` has been loaded.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn is_loaded(name: &str) -> bool {
     registry()
         .lock()
@@ -65,6 +92,7 @@ pub fn is_loaded(name: &str) -> bool {
 }
 
 /// Unloads a previously loaded library.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn unload(name: &str) -> Result<(), String> {
     let mut reg = registry().lock().map_err(|_| "library registry poisoned")?;
     reg.remove(name);
@@ -73,6 +101,7 @@ pub fn unload(name: &str) -> Result<(), String> {
 
 /// Calls symbol `func` in library `name` with up to 4 `f64` arguments and
 /// returns the `f64` result.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn call(name: &str, func: &str, args: &[f64]) -> Result<f64, String> {
     if args.len() > 4 {
         return Err("calllib: at most 4 numeric arguments are supported".into());

@@ -609,6 +609,7 @@ fn check_jit_branch() -> Result<(), AdytumError> {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn check_jit_math_builtins() -> Result<(), AdytumError> {
     let source = "x = sqrt(16) + abs(-2) + round(2.5) + mod(7, 3);";
     let expected = 10.0;
