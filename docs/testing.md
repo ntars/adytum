@@ -138,3 +138,12 @@ runs 3 modes per iteration (parse/eval on mutated inputs, formats inspect on
 random bytes): **180 runs, 0 crashes** (~1.1 s). The nightly workflow
 `fuzz-nightly.yml` runs the same script with 200 iterations (`cli-fuzz-smoke`
 job) plus the lexer/parser, lowering/VM, MAT and MLX fuzzers.
+
+## CI platform matrix
+
+Main CI (`.github/workflows/ci.yml`) runs tests on `ubuntu-latest` and
+`windows-latest` plus fmt/clippy/deny/wasm32/bench/golden/capi jobs; macOS
+also builds in the release-build matrix. The hosted macOS test job lives in
+`.github/workflows/macos-ci.yml` (weekly schedule and `workflow_dispatch`)
+because the hosted macOS runner queue is slow and was blocking main CI;
+macOS is covered locally by `make ci` and `scripts/usability_gate.sh`.

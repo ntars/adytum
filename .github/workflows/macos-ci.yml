@@ -1,0 +1,31 @@
+name: macOS CI
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1"  # weekly (Monday 04:00 UTC)
+
+concurrency:
+  group: macos-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  test-macos:
+    name: test (macos-latest)
+    timeout-minutes: 60
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - run: cargo build --release -p adytum-cli
+      - run: bash scripts/usability_gate.sh
