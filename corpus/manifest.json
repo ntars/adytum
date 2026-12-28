@@ -4934,6 +4934,15 @@
       "sha256": "d8e24242a073c1de70e0aa42eee9d3ede06aa668ea1386debf8f56c745925a89",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/154_setxor.m",
+      "suite": "builtins",
+      "topic": "setxor",
+      "expect": "ok",
+      "sha256": "b0f9e5005124a026a78afee75fd9854073e7e55125a1d22529109cdd9222888a",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
