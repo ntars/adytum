@@ -5078,6 +5078,15 @@
       "sha256": "01862089b68ec4532e7a6c6d8e5a89952e0bb88ef553619d06d5c7756c385ff4",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/170_fillmissing.m",
+      "suite": "builtins",
+      "topic": "fillmissing",
+      "expect": "ok",
+      "sha256": "85d13fa63cc85d11a937e1cd3128ddf60bb9e8fc40aa6dd78d66b44d95bc6de0",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

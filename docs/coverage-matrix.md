@@ -188,6 +188,7 @@ Coverage: **500/500** implemented (100.0%).
 | `fileread` | 有 | self-authored | `adytum eval "help fileread"` / docs/api-reference.md |
 | `filesep` | 有 | self-authored | `adytum eval "help filesep"` / docs/api-reference.md |
 | `filewrite` | 有 | self-authored | `adytum eval "help filewrite"` / docs/api-reference.md |
+| `fillmissing` | 有 | self-authored | `adytum eval "help fillmissing"` / docs/api-reference.md |
 | `filter` | 有 | self-authored | `adytum eval "help filter"` / docs/api-reference.md |
 | `filter2` | 有 | self-authored | `adytum eval "help filter2"` / docs/api-reference.md |
 | `find` | 有 | self-authored | `adytum eval "help find"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `realmax` | 有 | self-authored | `adytum eval "help realmax"` / docs/api-reference.md |
 | `realmin` | 有 | self-authored | `adytum eval "help realmin"` / docs/api-reference.md |
 | `regexp` | 有 | self-authored | `adytum eval "help regexp"` / docs/api-reference.md |
-| `regexpi` | 有 | self-authored | `adytum eval "help regexpi"` / docs/api-reference.md |
