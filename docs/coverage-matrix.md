@@ -241,6 +241,7 @@ Coverage: **500/500** implemented (100.0%).
 | `ifftshift` | 有 | self-authored | `adytum eval "help ifftshift"` / docs/api-reference.md |
 | `imag` | 有 | self-authored | `adytum eval "help imag"` / docs/api-reference.md |
 | `imagesc` | 有 | self-authored | `adytum eval "help imagesc"` / docs/api-reference.md |
+| `imfilter` | 有 | self-authored | `adytum eval "help imfilter"` / docs/api-reference.md |
 | `import` | 有 | self-authored | `adytum eval "help import"` / docs/api-reference.md |
 | `imread` | 有 | self-authored | `adytum eval "help imread"` / docs/api-reference.md |
 | `imshow` | 有 | self-authored | `adytum eval "help imshow"` / docs/api-reference.md |
@@ -339,6 +340,7 @@ Coverage: **500/500** implemented (100.0%).
 | `maxNumCompThreads` | 有 | self-authored | `adytum eval "help maxNumCompThreads"` / docs/api-reference.md |
 | `mean` | 有 | self-authored | `adytum eval "help mean"` / docs/api-reference.md |
 | `medfilt1` | 有 | self-authored | `adytum eval "help medfilt1"` / docs/api-reference.md |
+| `medfilt2` | 有 | self-authored | `adytum eval "help medfilt2"` / docs/api-reference.md |
 | `median` | 有 | self-authored | `adytum eval "help median"` / docs/api-reference.md |
 | `mergecats` | 有 | self-authored | `adytum eval "help mergecats"` / docs/api-reference.md |
 | `mesh` | 有 | self-authored | `adytum eval "help mesh"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `sqrt` | 有 | self-authored | `adytum eval "help sqrt"` / docs/api-reference.md |
 | `square` | 有 | self-authored | `adytum eval "help square"` / docs/api-reference.md |
 | `squeeze` | 有 | self-authored | `adytum eval "help squeeze"` / docs/api-reference.md |
-| `sscanf` | 有 | self-authored | `adytum eval "help sscanf"` / docs/api-reference.md |
-| `stairs` | 有 | self-authored | `adytum eval "help stairs"` / docs/api-reference.md |

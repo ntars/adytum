@@ -4835,6 +4835,15 @@
       "sha256": "6b41d02d8f3728e34e365941e0b16a5c44ffa8a142807fe8235159457b8905fa",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/143_imfilter_medfilt2.m",
+      "suite": "builtins",
+      "topic": "imfilter_medfilt2",
+      "expect": "ok",
+      "sha256": "b57d1148ac58ec0825fe76f665cb1856cd73e5788583e6e6b3f6730d954fde57",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
