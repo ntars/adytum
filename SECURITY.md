@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-Adytum is pre-release software (`1.0.0-alpha.N`). Security fixes are applied to
-the latest published version only.
+The current supported line is **1.0.x** (initial LTS line, see `docs/lts.md`).
+Security fixes are applied to the latest patch of each supported line.
 
 ## Reporting a vulnerability
 

@@ -91,3 +91,16 @@ The Track T golden suite adds 502 corpus cases across 12 suites (above).
 the self-authored samples under `corpus/formats/<fmt>/` and compares the JSON
 to `corpus/golden/formats/<fmt>/<stem>.json`: `slx`, `mlx`, `fig`, `p`
 (6/6). Unknown containers fail with `Adytum:FormatError`.
+
+## Fuzz, SBOM and reproducible builds (MB-09)
+
+- Nightly fuzz workflow `.github/workflows/fuzz-nightly.yml`: in-process fuzz
+  examples for lexer/parser (`adytum-syntax --example fuzz`), lowering/VM
+  (`adytum-vm --example vm_fuzz`) and MAT parsing (`adytum-mat --example
+  mat_fuzz`), plus the self-contained `scripts/fuzz_smoke.py` (parser / eval /
+  formats random inputs).
+- `python3 scripts/sbom.py --out sbom.json` emits a CycloneDX-style SBOM from
+  `Cargo.lock` (116 components in the current lock).
+- `bash scripts/reproducible.sh --out docs/reproducible.md` builds the release
+  CLI twice (`--locked`, fixed `rust-toolchain.toml`) and compares sha256
+  (identical: `d7fd57d2...`).
