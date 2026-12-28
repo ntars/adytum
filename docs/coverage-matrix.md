@@ -375,8 +375,14 @@ Coverage: **500/500** implemented (100.0%).
 | `month` | 有 | self-authored | `adytum eval "help month"` / docs/api-reference.md |
 | `more` | 有 | self-authored | `adytum eval "help more"` / docs/api-reference.md |
 | `movefile` | 有 | self-authored | `adytum eval "help movefile"` / docs/api-reference.md |
+| `movmax` | 有 | self-authored | `adytum eval "help movmax"` / docs/api-reference.md |
 | `movmean` | 有 | self-authored | `adytum eval "help movmean"` / docs/api-reference.md |
+| `movmedian` | 有 | self-authored | `adytum eval "help movmedian"` / docs/api-reference.md |
+| `movmin` | 有 | self-authored | `adytum eval "help movmin"` / docs/api-reference.md |
+| `movprod` | 有 | self-authored | `adytum eval "help movprod"` / docs/api-reference.md |
+| `movstd` | 有 | self-authored | `adytum eval "help movstd"` / docs/api-reference.md |
 | `movsum` | 有 | self-authored | `adytum eval "help movsum"` / docs/api-reference.md |
+| `movvar` | 有 | self-authored | `adytum eval "help movvar"` / docs/api-reference.md |
 | `mpower` | 有 | self-authored | `adytum eval "help mpower"` / docs/api-reference.md |
 | `mrdivide` | 有 | self-authored | `adytum eval "help mrdivide"` / docs/api-reference.md |
 | `mtimes` | 有 | self-authored | `adytum eval "help mtimes"` / docs/api-reference.md |
@@ -502,9 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `saveas` | 有 | self-authored | `adytum eval "help saveas"` / docs/api-reference.md |
 | `sawtooth` | 有 | self-authored | `adytum eval "help sawtooth"` / docs/api-reference.md |
 | `scatter` | 有 | self-authored | `adytum eval "help scatter"` / docs/api-reference.md |
-| `scatter3` | 有 | self-authored | `adytum eval "help scatter3"` / docs/api-reference.md |
-| `sec` | 有 | self-authored | `adytum eval "help sec"` / docs/api-reference.md |
-| `second` | 有 | self-authored | `adytum eval "help second"` / docs/api-reference.md |
-| `seconds` | 有 | self-authored | `adytum eval "help seconds"` / docs/api-reference.md |
-| `semilogx` | 有 | self-authored | `adytum eval "help semilogx"` / docs/api-reference.md |
-| `semilogy` | 有 | self-authored | `adytum eval "help semilogy"` / docs/api-reference.md |

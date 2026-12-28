@@ -4916,6 +4916,15 @@
       "sha256": "87ffd2f4f636859b3e9c49c78135d2ce2c17cab71b174ffb1021a2b9df97478e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/152_mov_family.m",
+      "suite": "builtins",
+      "topic": "mov_family",
+      "expect": "ok",
+      "sha256": "0a18f652c95700eaf1da3b4952b3296e49b4a1645a85fb9312426085185369d6",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
