@@ -4745,6 +4745,15 @@
       "sha256": "c69a381c48b8a4cd5c4b6f7ce8d536ad7cc50852455e763e511be44e14ea55df",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/133_fileread_filewrite.m",
+      "suite": "builtins",
+      "topic": "fileread_filewrite",
+      "expect": "ok",
+      "sha256": "fb97b0d24bb72118ef26e551decee938421a91111fdd97689276370236988987",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

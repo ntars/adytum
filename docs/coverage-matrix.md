@@ -160,7 +160,10 @@ Coverage: **500/500** implemented (100.0%).
 | `fgets` | 有 | self-authored | `adytum eval "help fgets"` / docs/api-reference.md |
 | `fieldnames` | 有 | self-authored | `adytum eval "help fieldnames"` / docs/api-reference.md |
 | `figure` | 有 | self-authored | `adytum eval "help figure"` / docs/api-reference.md |
+| `fileparts` | 有 | self-authored | `adytum eval "help fileparts"` / docs/api-reference.md |
+| `fileread` | 有 | self-authored | `adytum eval "help fileread"` / docs/api-reference.md |
 | `filesep` | 有 | self-authored | `adytum eval "help filesep"` / docs/api-reference.md |
+| `filewrite` | 有 | self-authored | `adytum eval "help filewrite"` / docs/api-reference.md |
 | `filter` | 有 | self-authored | `adytum eval "help filter"` / docs/api-reference.md |
 | `find` | 有 | self-authored | `adytum eval "help find"` / docs/api-reference.md |
 | `fix` | 有 | self-authored | `adytum eval "help fix"` / docs/api-reference.md |
@@ -505,6 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `strvcat` | 有 | self-authored | `adytum eval "help strvcat"` / docs/api-reference.md |
 | `sub2ind` | 有 | self-authored | `adytum eval "help sub2ind"` / docs/api-reference.md |
 | `subplot` | 有 | self-authored | `adytum eval "help subplot"` / docs/api-reference.md |
-| `sum` | 有 | self-authored | `adytum eval "help sum"` / docs/api-reference.md |
-| `superclass` | 有 | self-authored | `adytum eval "help superclass"` / docs/api-reference.md |
-| `surf` | 有 | self-authored | `adytum eval "help surf"` / docs/api-reference.md |
