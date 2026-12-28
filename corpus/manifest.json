@@ -4808,6 +4808,15 @@
       "sha256": "50786e4b7a5645124e569462c2a60497adc9c326361e15cfc9fd8f2d7e7bdd61",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/140_rms_range_smooth.m",
+      "suite": "builtins",
+      "topic": "rms_range_smooth",
+      "expect": "ok",
+      "sha256": "a77967b9508a9f9a029e6452855151523612745f350e201fa5e75bef57866754",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -334,6 +334,7 @@ Coverage: **500/500** implemented (100.0%).
 | `max` | 有 | self-authored | `adytum eval "help max"` / docs/api-reference.md |
 | `maxNumCompThreads` | 有 | self-authored | `adytum eval "help maxNumCompThreads"` / docs/api-reference.md |
 | `mean` | 有 | self-authored | `adytum eval "help mean"` / docs/api-reference.md |
+| `medfilt1` | 有 | self-authored | `adytum eval "help medfilt1"` / docs/api-reference.md |
 | `median` | 有 | self-authored | `adytum eval "help median"` / docs/api-reference.md |
 | `mergecats` | 有 | self-authored | `adytum eval "help mergecats"` / docs/api-reference.md |
 | `mesh` | 有 | self-authored | `adytum eval "help mesh"` / docs/api-reference.md |
@@ -379,6 +380,7 @@ Coverage: **500/500** implemented (100.0%).
 | `normcdf` | 有 | self-authored | `adytum eval "help normcdf"` / docs/api-reference.md |
 | `norminv` | 有 | self-authored | `adytum eval "help norminv"` / docs/api-reference.md |
 | `normpdf` | 有 | self-authored | `adytum eval "help normpdf"` / docs/api-reference.md |
+| `normrnd` | 有 | self-authored | `adytum eval "help normrnd"` / docs/api-reference.md |
 | `not` | 有 | self-authored | `adytum eval "help not"` / docs/api-reference.md |
 | `notify` | 有 | self-authored | `adytum eval "help notify"` / docs/api-reference.md |
 | `now` | 有 | self-authored | `adytum eval "help now"` / docs/api-reference.md |
@@ -429,6 +431,7 @@ Coverage: **500/500** implemented (100.0%).
 | `randi` | 有 | self-authored | `adytum eval "help randi"` / docs/api-reference.md |
 | `randn` | 有 | self-authored | `adytum eval "help randn"` / docs/api-reference.md |
 | `randperm` | 有 | self-authored | `adytum eval "help randperm"` / docs/api-reference.md |
+| `range` | 有 | self-authored | `adytum eval "help range"` / docs/api-reference.md |
 | `rank` | 有 | self-authored | `adytum eval "help rank"` / docs/api-reference.md |
 | `rdivide` | 有 | self-authored | `adytum eval "help rdivide"` / docs/api-reference.md |
 | `readmatrix` | 有 | self-authored | `adytum eval "help readmatrix"` / docs/api-reference.md |
@@ -455,6 +458,7 @@ Coverage: **500/500** implemented (100.0%).
 | `rmfield` | 有 | self-authored | `adytum eval "help rmfield"` / docs/api-reference.md |
 | `rmmissing` | 有 | self-authored | `adytum eval "help rmmissing"` / docs/api-reference.md |
 | `rmpath` | 有 | self-authored | `adytum eval "help rmpath"` / docs/api-reference.md |
+| `rms` | 有 | self-authored | `adytum eval "help rms"` / docs/api-reference.md |
 | `rng` | 有 | self-authored | `adytum eval "help rng"` / docs/api-reference.md |
 | `roots` | 有 | self-authored | `adytum eval "help roots"` / docs/api-reference.md |
 | `rot90` | 有 | self-authored | `adytum eval "help rot90"` / docs/api-reference.md |
@@ -484,6 +488,7 @@ Coverage: **500/500** implemented (100.0%).
 | `size` | 有 | self-authored | `adytum eval "help size"` / docs/api-reference.md |
 | `skewness` | 有 | self-authored | `adytum eval "help skewness"` / docs/api-reference.md |
 | `slice` | 有 | self-authored | `adytum eval "help slice"` / docs/api-reference.md |
+| `smooth` | 有 | self-authored | `adytum eval "help smooth"` / docs/api-reference.md |
 | `smoothdata` | 有 | self-authored | `adytum eval "help smoothdata"` / docs/api-reference.md |
 | `sort` | 有 | self-authored | `adytum eval "help sort"` / docs/api-reference.md |
 | `sortrows` | 有 | self-authored | `adytum eval "help sortrows"` / docs/api-reference.md |
@@ -503,8 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `stem` | 有 | self-authored | `adytum eval "help stem"` / docs/api-reference.md |
 | `str2double` | 有 | self-authored | `adytum eval "help str2double"` / docs/api-reference.md |
 | `str2func` | 有 | self-authored | `adytum eval "help str2func"` / docs/api-reference.md |
-| `str2num` | 有 | self-authored | `adytum eval "help str2num"` / docs/api-reference.md |
-| `strcat` | 有 | self-authored | `adytum eval "help strcat"` / docs/api-reference.md |
-| `strcmp` | 有 | self-authored | `adytum eval "help strcmp"` / docs/api-reference.md |
-| `strcmpi` | 有 | self-authored | `adytum eval "help strcmpi"` / docs/api-reference.md |
-| `strfind` | 有 | self-authored | `adytum eval "help strfind"` / docs/api-reference.md |
