@@ -39,6 +39,7 @@ No MATLAB license, no GPL code, no cloud, no Python.
 | `adytum-mat` | MAT Level 5 v5/v6 read/write, `miCOMPRESSED` read/write | M6 |
 | `adytum-mat73` | MAT v7.3 (HDF5) read/write via pure-Rust `hdf5-pure` | M6+ |
 | `adytum-mlx` | Minimal `.mlx` OPC zip code extraction/packing | M6+ |
+| `adytum-ffi` | Dynamic library loading and C calls (`loadlibrary`/`calllib`/`libisloaded`/`unloadlibrary`, host-only) | M6+ |
 | `adytum-lsp` | Minimal Language Server Protocol (JSON-RPC over stdio: diagnostics/completion) | M6+ |
 | `adytum-formats` | File-format inspection: `.slx`/`.mlx`/`.fig`/`.p`/MAT container identify + structure JSON | M6+ |
 | `adytum-wasm` | Browser REPL bindings (`WasmRepl`) for `wasm32-unknown-unknown` | M6+ |

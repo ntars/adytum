@@ -42,6 +42,7 @@ Coverage: **500/500** implemented (100.0%).
 | `box` | 有 | self-authored | `adytum eval "help box"` / docs/api-reference.md |
 | `boxplot` | 有 | self-authored | `adytum eval "help boxplot"` / docs/api-reference.md |
 | `bsxfun` | 有 | self-authored | `adytum eval "help bsxfun"` / docs/api-reference.md |
+| `calllib` | 有 | self-authored | `adytum eval "help calllib"` / docs/api-reference.md |
 | `cat` | 有 | self-authored | `adytum eval "help cat"` / docs/api-reference.md |
 | `categorical` | 有 | self-authored | `adytum eval "help categorical"` / docs/api-reference.md |
 | `categories` | 有 | self-authored | `adytum eval "help categories"` / docs/api-reference.md |
@@ -266,8 +267,10 @@ Coverage: **500/500** implemented (100.0%).
 | `le` | 有 | self-authored | `adytum eval "help le"` / docs/api-reference.md |
 | `legend` | 有 | self-authored | `adytum eval "help legend"` / docs/api-reference.md |
 | `length` | 有 | self-authored | `adytum eval "help length"` / docs/api-reference.md |
+| `libisloaded` | 有 | self-authored | `adytum eval "help libisloaded"` / docs/api-reference.md |
 | `linspace` | 有 | self-authored | `adytum eval "help linspace"` / docs/api-reference.md |
 | `load` | 有 | self-authored | `adytum eval "help load"` / docs/api-reference.md |
+| `loadlibrary` | 有 | self-authored | `adytum eval "help loadlibrary"` / docs/api-reference.md |
 | `log` | 有 | self-authored | `adytum eval "help log"` / docs/api-reference.md |
 | `log10` | 有 | self-authored | `adytum eval "help log10"` / docs/api-reference.md |
 | `log2` | 有 | self-authored | `adytum eval "help log2"` / docs/api-reference.md |
@@ -482,6 +485,7 @@ Coverage: **500/500** implemented (100.0%).
 | `uminus` | 有 | self-authored | `adytum eval "help uminus"` / docs/api-reference.md |
 | `union` | 有 | self-authored | `adytum eval "help union"` / docs/api-reference.md |
 | `unique` | 有 | self-authored | `adytum eval "help unique"` / docs/api-reference.md |
+| `unloadlibrary` | 有 | self-authored | `adytum eval "help unloadlibrary"` / docs/api-reference.md |
 | `uplus` | 有 | self-authored | `adytum eval "help uplus"` / docs/api-reference.md |
 | `upper` | 有 | self-authored | `adytum eval "help upper"` / docs/api-reference.md |
 | `validateattributes` | 有 | self-authored | `adytum eval "help validateattributes"` / docs/api-reference.md |
@@ -504,7 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `xor` | 有 | self-authored | `adytum eval "help xor"` / docs/api-reference.md |
 | `year` | 有 | self-authored | `adytum eval "help year"` / docs/api-reference.md |
 | `ylabel` | 有 | self-authored | `adytum eval "help ylabel"` / docs/api-reference.md |
-| `ylim` | 有 | self-authored | `adytum eval "help ylim"` / docs/api-reference.md |
-| `yyaxis` | 有 | self-authored | `adytum eval "help yyaxis"` / docs/api-reference.md |
-| `zeros` | 有 | self-authored | `adytum eval "help zeros"` / docs/api-reference.md |
-| `zlabel` | 有 | self-authored | `adytum eval "help zlabel"` / docs/api-reference.md |

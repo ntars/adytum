@@ -3751,6 +3751,88 @@ pub fn imshow(args: &[Value]) -> R {
     crate::graphics::imagesc(args)
 }
 
+// ---------------------------------------------------------------------------
+// FFI: loadlibrary / calllib / libisloaded / unloadlibrary (MB-08)
+// ---------------------------------------------------------------------------
+
+/// Builtin `loadlibrary(name)`: loads a shared library (by name or path).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn loadlibrary(args: &[Value]) -> R {
+    let name = as_text(first(args)?, "loadlibrary")?;
+    adytum_ffi::load(&name).map_err(|e| rt_error("Adytum:FfiError", e))?;
+    Ok(Value::logical_scalar(true))
+}
+
+/// Builtin `loadlibrary(name)`: not available on wasm targets.
+#[cfg(target_arch = "wasm32")]
+pub fn loadlibrary(_args: &[Value]) -> R {
+    Err(rt_error(
+        "Adytum:Unsupported",
+        "loadlibrary is not available on wasm",
+    ))
+}
+
+/// Builtin `calllib(name, func, args...)`: calls a C symbol returning f64
+/// (up to 4 numeric arguments).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn calllib(args: &[Value]) -> R {
+    let name = as_text(first(args)?, "calllib")?;
+    let func = as_text(
+        args.get(1).ok_or_else(|| {
+            rt_error(
+                "Adytum:InvalidCall",
+                "calllib: expected (library, function, ...)",
+            )
+        })?,
+        "calllib",
+    )?;
+    let mut fargs = Vec::new();
+    for a in args.iter().skip(2) {
+        fargs.push(a.as_f64().unwrap_or(0.0));
+    }
+    let r = adytum_ffi::call(&name, &func, &fargs).map_err(|e| rt_error("Adytum:FfiError", e))?;
+    Ok(Value::scalar(r))
+}
+
+/// Builtin `calllib`: not available on wasm targets.
+#[cfg(target_arch = "wasm32")]
+pub fn calllib(_args: &[Value]) -> R {
+    Err(rt_error(
+        "Adytum:Unsupported",
+        "calllib is not available on wasm",
+    ))
+}
+
+/// Builtin `libisloaded(name)`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn libisloaded(args: &[Value]) -> R {
+    let name = as_text(first(args)?, "libisloaded")?;
+    Ok(Value::logical_scalar(adytum_ffi::is_loaded(&name)))
+}
+
+/// Builtin `libisloaded`: not available on wasm targets.
+#[cfg(target_arch = "wasm32")]
+pub fn libisloaded(_args: &[Value]) -> R {
+    Ok(Value::logical_scalar(false))
+}
+
+/// Builtin `unloadlibrary(name)`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn unloadlibrary(args: &[Value]) -> R {
+    let name = as_text(first(args)?, "unloadlibrary")?;
+    adytum_ffi::unload(&name).map_err(|e| rt_error("Adytum:FfiError", e))?;
+    Ok(Value::empty_double())
+}
+
+/// Builtin `unloadlibrary`: not available on wasm targets.
+#[cfg(target_arch = "wasm32")]
+pub fn unloadlibrary(_args: &[Value]) -> R {
+    Err(rt_error(
+        "Adytum:Unsupported",
+        "unloadlibrary is not available on wasm",
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

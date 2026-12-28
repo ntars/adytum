@@ -53,3 +53,15 @@ bash examples/embed/run_all.sh
 # rust: eval rc=0 out=42
 # embed examples: ok
 ```
+
+## Calling C libraries from .m (`calllib`)
+
+`adytum-ffi` wraps `libloading`: `loadlibrary(name)`, `calllib(name, func,
+args...)` (0–4 f64 args, f64 result), `libisloaded(name)`,
+`unloadlibrary(name)`. On macOS `'libm'` resolves to `/usr/lib/libSystem.B.dylib`.
+
+```matlab
+loadlibrary('libm')
+y = calllib('libm', 'cos', 0)        % 1
+z = calllib('libm', 'pow', 2, 10)    % 1024
+```

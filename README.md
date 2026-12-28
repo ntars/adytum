@@ -126,7 +126,7 @@ Full API reference: [docs/api.md](./docs/api.md). CLI and report schemas are des
 ## 11. Directory Structure
 
 ```text
-crates/            16 workspace crates (core, syntax, ir, vm, builtins, linalg, mat, mat73, mlx, formats, lsp, jit, wasm, capi, bench, cli)
+crates/            17 workspace crates (core, syntax, ir, vm, builtins, linalg, mat, mat73, mlx, formats, lsp, ffi, jit, wasm, capi, bench, cli)
 docs/              architecture, API, compatibility, naming, release, ADRs
 bench/             benchmark harness documentation and records
 corpus/            input corpus manifest and hashes
