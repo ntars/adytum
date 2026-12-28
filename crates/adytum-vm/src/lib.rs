@@ -1918,10 +1918,7 @@ impl Vm {
                 stack.push(Value::logical_scalar(truthy(&rhs)));
             }
             Insn::EndPushVar(name) => {
-                let dims = frame
-                    .load(name, self)
-                    .map(|v| v.dims())
-                    .unwrap_or_else(Dims::empty);
+                let dims = frame.load_dims(name, self).unwrap_or_else(Dims::empty);
                 frame.end_stack.push(dims);
             }
             Insn::IndexWriteVar { name, brace, count } => {
@@ -4552,6 +4549,15 @@ impl Frame {
                 .cloned();
         }
         self.locals.get(name).cloned()
+    }
+
+    /// Hot-path dims lookup: borrows locals directly (no Value clone unless
+    /// the name is declared global/persistent).
+    fn load_dims(&self, name: &str, vm: &Vm) -> Option<Dims> {
+        if !self.global_names.contains(name) && !self.persistent_names.contains(name) {
+            return self.locals.get(name).map(|v| v.dims().clone());
+        }
+        self.load(name, vm).map(|v| v.dims().clone())
     }
 
     fn store(&mut self, name: &str, value: Value, vm: &mut Vm) {
