@@ -133,6 +133,7 @@ Coverage: **500/500** implemented (100.0%).
 | `eval` | 有 | self-authored | `adytum eval "help eval"` / docs/api-reference.md |
 | `evalc` | 有 | self-authored | `adytum eval "help evalc"` / docs/api-reference.md |
 | `evalin` | 有 | self-authored | `adytum eval "help evalin"` / docs/api-reference.md |
+| `exceltime` | 有 | self-authored | `adytum eval "help exceltime"` / docs/api-reference.md |
 | `exist` | 有 | self-authored | `adytum eval "help exist"` / docs/api-reference.md |
 | `exp` | 有 | self-authored | `adytum eval "help exp"` / docs/api-reference.md |
 | `extractBetween` | 有 | self-authored | `adytum eval "help extractBetween"` / docs/api-reference.md |
@@ -260,6 +261,7 @@ Coverage: **500/500** implemented (100.0%).
 | `ismac` | 有 | self-authored | `adytum eval "help ismac"` / docs/api-reference.md |
 | `ismatrix` | 有 | self-authored | `adytum eval "help ismatrix"` / docs/api-reference.md |
 | `ismember` | 有 | self-authored | `adytum eval "help ismember"` / docs/api-reference.md |
+| `ismissing` | 有 | self-authored | `adytum eval "help ismissing"` / docs/api-reference.md |
 | `isnan` | 有 | self-authored | `adytum eval "help isnan"` / docs/api-reference.md |
 | `isnumeric` | 有 | self-authored | `adytum eval "help isnumeric"` / docs/api-reference.md |
 | `ispc` | 有 | self-authored | `adytum eval "help ispc"` / docs/api-reference.md |
@@ -383,6 +385,7 @@ Coverage: **500/500** implemented (100.0%).
 | `polyfit` | 有 | self-authored | `adytum eval "help polyfit"` / docs/api-reference.md |
 | `polyint` | 有 | self-authored | `adytum eval "help polyint"` / docs/api-reference.md |
 | `polyval` | 有 | self-authored | `adytum eval "help polyval"` / docs/api-reference.md |
+| `posixtime` | 有 | self-authored | `adytum eval "help posixtime"` / docs/api-reference.md |
 | `power` | 有 | self-authored | `adytum eval "help power"` / docs/api-reference.md |
 | `prctile` | 有 | self-authored | `adytum eval "help prctile"` / docs/api-reference.md |
 | `primes` | 有 | self-authored | `adytum eval "help primes"` / docs/api-reference.md |
@@ -422,6 +425,7 @@ Coverage: **500/500** implemented (100.0%).
 | `reshape` | 有 | self-authored | `adytum eval "help reshape"` / docs/api-reference.md |
 | `rethrow` | 有 | self-authored | `adytum eval "help rethrow"` / docs/api-reference.md |
 | `rmfield` | 有 | self-authored | `adytum eval "help rmfield"` / docs/api-reference.md |
+| `rmmissing` | 有 | self-authored | `adytum eval "help rmmissing"` / docs/api-reference.md |
 | `rmpath` | 有 | self-authored | `adytum eval "help rmpath"` / docs/api-reference.md |
 | `rng` | 有 | self-authored | `adytum eval "help rng"` / docs/api-reference.md |
 | `roots` | 有 | self-authored | `adytum eval "help roots"` / docs/api-reference.md |
@@ -504,7 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `tanh` | 有 | self-authored | `adytum eval "help tanh"` / docs/api-reference.md |
 | `tempname` | 有 | self-authored | `adytum eval "help tempname"` / docs/api-reference.md |
 | `throw` | 有 | self-authored | `adytum eval "help throw"` / docs/api-reference.md |
-| `throwAsCaller` | 有 | self-authored | `adytum eval "help throwAsCaller"` / docs/api-reference.md |
-| `tic` | 有 | self-authored | `adytum eval "help tic"` / docs/api-reference.md |
-| `times` | 有 | self-authored | `adytum eval "help times"` / docs/api-reference.md |
-| `title` | 有 | self-authored | `adytum eval "help title"` / docs/api-reference.md |

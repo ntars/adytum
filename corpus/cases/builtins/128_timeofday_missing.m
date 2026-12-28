@@ -1,0 +1,3 @@
+d = datetime('2026-01-02 03:04:05');
+result = [timeofday(d).Seconds, posixtime(datetime('1970-01-02')), ...
+    exceltime(datetime('1900-01-01')), double(ismissing([1 NaN 3])), rmmissing([1 NaN 3])'];

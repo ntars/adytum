@@ -4700,6 +4700,15 @@
       "sha256": "836361c60866ba1995c8dae0fec7c3e48fb40aa6ead13feaef9d36f4f396b985",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/128_timeofday_missing.m",
+      "suite": "builtins",
+      "topic": "timeofday_missing",
+      "expect": "ok",
+      "sha256": "324ab51888e87fbaabdc10a7ddf48ea6321d195368ee7a05bde171a620c1b7fb",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
