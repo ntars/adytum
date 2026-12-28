@@ -1,3 +1,15 @@
+# Adytum Acceptance — Current Version
+
+| Current version | Tag commit | Release | Status |
+|---|---|---|---|
+| **1.0.0** | `588d070` (annotated tag `1.0.0`) | [1.0.0](https://github.com/ntars/adytum/releases/tag/1.0.0) | current, verified 2026-12-28 |
+
+> A `1.1.0` tag/Release was briefly created on 2026-12-28 and then reverted:
+> it is **historical only** (tag and Release removed; local tag deleted). The
+> only valid release is 1.0.0.
+
+---
+
 # Clean-Clone Acceptance — Adytum 1.0.0 (2026-12-28)
 
 Run against a fresh `git clone --branch 1.0.0` of the repository

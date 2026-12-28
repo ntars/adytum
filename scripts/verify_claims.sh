@@ -73,6 +73,9 @@ fi
 if grep -nE '^## \[1\.0\.0-(rc|alpha)' CHANGELOG.md >/dev/null 2>&1; then
     fail "CHANGELOG.md still has pre-release sections"
 fi
+if grep -qi 'octave' CHANGELOG.md; then
+    fail "CHANGELOG.md mentions Octave (use neutral wording)"
+fi
 
 if [ "$status" -eq 0 ]; then
     echo "verify_claims: consistent (version $version, $members crates, $goldens goldens)"

@@ -77,6 +77,19 @@ if [ -n "$main_ref" ]; then
     fi
 fi
 
+# Every local tag must exist on origin (no stray local-only tags such as the
+# removed 1.1.0 tag). Skipped when there is no remote or no tags.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    remote_tags=$(git ls-remote --tags origin 2>/dev/null | awk '{print $2}' | sed 's#^refs/tags/##; s#\^{}$##' | sort -u)
+    if [ -n "$remote_tags" ]; then
+        for local_tag in $(git tag -l); do
+            if ! printf '%s\n' "$remote_tags" | grep -qx "$local_tag"; then
+                fail "local tag '$local_tag' is not on origin"
+            fi
+        done
+    fi
+fi
+
 # README version claims.
 grep -q "Expected output: \`adytum $version_arg\`" README.md \
     || fail "README.md does not state expected version adytum $version_arg"

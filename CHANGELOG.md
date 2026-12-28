@@ -110,7 +110,7 @@ and versions follow Semantic Versioning without a `v` prefix.
   `scripts/generate_golden.py`, `corpus/self_cases/*` + `corpus/golden/*` (193 cases),
   `adytum-bench::oracle` runner and `adytum oracle run --suite <name> [--json]`
   (exit 0 only when every case matches, `adytum.oracle/v1` report).
-- `scripts/parse_rate.py --skip-octave-dialect` and external sampling notes
+- `scripts/parse_rate.py` (its dialect-guard option) and sampling notes
   in `docs/compat.md`.
 - `docs/builtins.md` coverage table v1; Track T compatibility tables with
   verified rows in `docs/compat.md`.
@@ -139,7 +139,7 @@ and versions follow Semantic Versioning without a `v` prefix.
 - cs-list: struct-field expansion `Insn::FieldReadAll` in call arguments,
   matrix/cell literals and multi-output assignment RHS; multi-assignment now
   uses stack marks (`StackMark`/`PickBottom`/`StackUnwind`) so a cs-list
-  with more values than targets assigns positionally like Octave
+  with more values than targets assigns positionally
   (`[a,b] = s.a`); `varargout{:}` forwarding verified. Track T core/87.
 - cs-list expansion: `c{:}` / `C{:,j}` emit `CellExpand` so `f(c{:})`,
   `[c{:}]`, `{c{:}, x}` expand elements across call arguments and matrix/cell
@@ -221,7 +221,7 @@ and versions follow Semantic Versioning without a `v` prefix.
 
 ### Initial 1.0.0 snapshot (2026-12-23)
 
-Stable release: the rc.1 surface plus Octave default parameter values,
+Stable release: the rc.1 surface plus default parameter values,
 `table` self-golden suite, golden gate, compressed-v7 default `save`,
 Dependent/Constant/protected access modifiers, stdlib expansion and the
 public-corpus parse/execution sampling fixes.
@@ -233,7 +233,7 @@ public-corpus parse/execution sampling fixes.
 - Syntax: arguments (positional, name-value, Repeating, validators, dynamic
   sizes), classdef (value/handle, inheritance, access modifiers, events,
   subsref/subsasgn, overloads), nested functions with shared workspaces,
-  Octave default parameters.
+  Default parameter values.
 - Data: `.mat` v5/v6/v7/v7.3 (big-endian read, sparse, string/table roundtrip),
   `.mlx` read/write/run, C ABI (shared + static, wasm-bindgen REPL).
 - JIT: straight-line scalar + branches/while loops, 120 generated consistency
