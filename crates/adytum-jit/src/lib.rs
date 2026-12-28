@@ -109,9 +109,22 @@ pub enum JitResult {
     NotEligible(String),
 }
 
+/// True when a `Call` is one of the supported scalar math builtins.
+fn scalar_builtin_eligible(name: &str, nargs: usize, nout: usize) -> bool {
+    if nout != 1 {
+        return false;
+    }
+    match nargs {
+        1 => matches!(name, "abs" | "sqrt" | "floor" | "ceil"),
+        2 => matches!(name, "min" | "max"),
+        _ => false,
+    }
+}
+
 /// True when the instruction belongs to the straight-line scalar subset.
 fn eligible_insn(insn: &Insn) -> Option<&'static str> {
     match insn {
+        Insn::Call { name, nargs, nout } if scalar_builtin_eligible(name, *nargs, *nout) => None,
         Insn::Const(Value::Double(a)) if a.numel() == 1 => None,
         Insn::Const(_) => Some("non-scalar constant"),
         Insn::Load(_) | Insn::Store(_) | Insn::Pop | Insn::Halt => None,
@@ -343,6 +356,39 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                     let var = var_of(name, &decls)?;
                     let v = bcx.use_var(var);
                     stack.push(StackVal::Scalar(v));
+                }
+                Insn::Call { name, nargs, nout }
+                    if scalar_builtin_eligible(name, *nargs, *nout) =>
+                {
+                    let r = match name.as_str() {
+                        "abs" => {
+                            let a = pop_scalar(&mut stack)?;
+                            bcx.ins().fabs(a)
+                        }
+                        "sqrt" => {
+                            let a = pop_scalar(&mut stack)?;
+                            bcx.ins().sqrt(a)
+                        }
+                        "floor" => {
+                            let a = pop_scalar(&mut stack)?;
+                            bcx.ins().floor(a)
+                        }
+                        "ceil" => {
+                            let a = pop_scalar(&mut stack)?;
+                            bcx.ins().ceil(a)
+                        }
+                        "min" => {
+                            let b = pop_scalar(&mut stack)?;
+                            let a = pop_scalar(&mut stack)?;
+                            bcx.ins().fmin(a, b)
+                        }
+                        _ => {
+                            let b = pop_scalar(&mut stack)?;
+                            let a = pop_scalar(&mut stack)?;
+                            bcx.ins().fmax(a, b)
+                        }
+                    };
+                    stack.push(StackVal::Scalar(r));
                 }
                 Insn::Store(name) => {
                     let var = var_of(name, &decls)?;
@@ -784,6 +830,47 @@ mod tests {
         );
         match compile(&f, "z").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 1.0),
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn compiles_scalar_builtin_calls() {
+        // sqrt(16)+abs(-2)+floor(2.7)+ceil(1.2)+min(3,5)+max(1,4) = 17
+        let call = |name: &str, nargs: usize| Insn::Call {
+            name: name.to_string(),
+            nargs,
+            nout: 1,
+        };
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(16.0)),
+                call("sqrt", 1),
+                Insn::Const(d(-2.0)),
+                call("abs", 1),
+                Insn::Bin(BinOp::Add),
+                Insn::Const(d(2.7)),
+                call("floor", 1),
+                Insn::Bin(BinOp::Add),
+                Insn::Const(d(1.2)),
+                call("ceil", 1),
+                Insn::Bin(BinOp::Add),
+                Insn::Const(d(3.0)),
+                Insn::Const(d(5.0)),
+                call("min", 2),
+                Insn::Bin(BinOp::Add),
+                Insn::Const(d(1.0)),
+                Insn::Const(d(4.0)),
+                call("max", 2),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("y".into()),
+                Insn::Halt,
+            ],
+            vec!["y"],
+        );
+        match compile(&f, "y").unwrap() {
+            JitResult::Compiled(jf) => assert_eq!(jf.run(), 17.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
         }
     }
