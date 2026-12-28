@@ -145,6 +145,7 @@ Coverage: **500/500** implemented (100.0%).
 | `eps` | 有 | self-authored | `adytum eval "help eps"` / docs/api-reference.md |
 | `eq` | 有 | self-authored | `adytum eval "help eq"` / docs/api-reference.md |
 | `erase` | 有 | self-authored | `adytum eval "help erase"` / docs/api-reference.md |
+| `eraseBetween` | 有 | self-authored | `adytum eval "help eraseBetween"` / docs/api-reference.md |
 | `erf` | 有 | self-authored | `adytum eval "help erf"` / docs/api-reference.md |
 | `erfc` | 有 | self-authored | `adytum eval "help erfc"` / docs/api-reference.md |
 | `error` | 有 | self-authored | `adytum eval "help error"` / docs/api-reference.md |
@@ -262,6 +263,8 @@ Coverage: **500/500** implemented (100.0%).
 | `innerjoin` | 有 | self-authored | `adytum eval "help innerjoin"` / docs/api-reference.md |
 | `input` | 有 | self-authored | `adytum eval "help input"` / docs/api-reference.md |
 | `inputname` | 有 | self-authored | `adytum eval "help inputname"` / docs/api-reference.md |
+| `insertAfter` | 有 | self-authored | `adytum eval "help insertAfter"` / docs/api-reference.md |
+| `insertBefore` | 有 | self-authored | `adytum eval "help insertBefore"` / docs/api-reference.md |
 | `int16` | 有 | self-authored | `adytum eval "help int16"` / docs/api-reference.md |
 | `int2str` | 有 | self-authored | `adytum eval "help int2str"` / docs/api-reference.md |
 | `int32` | 有 | self-authored | `adytum eval "help int32"` / docs/api-reference.md |
@@ -505,6 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `setdiff` | 有 | self-authored | `adytum eval "help setdiff"` / docs/api-reference.md |
 | `setfield` | 有 | self-authored | `adytum eval "help setfield"` / docs/api-reference.md |
 | `sgtitle` | 有 | self-authored | `adytum eval "help sgtitle"` / docs/api-reference.md |
-| `shiftdim` | 有 | self-authored | `adytum eval "help shiftdim"` / docs/api-reference.md |
-| `sign` | 有 | self-authored | `adytum eval "help sign"` / docs/api-reference.md |
-| `sin` | 有 | self-authored | `adytum eval "help sin"` / docs/api-reference.md |

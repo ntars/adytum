@@ -4889,6 +4889,15 @@
       "sha256": "e1041a809781f7c81d11e0c02ff72f7b0bef34cd0ec498b1b6e0f2fb12a96969",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/149_string_edit.m",
+      "suite": "builtins",
+      "topic": "string_edit",
+      "expect": "ok",
+      "sha256": "362ab45fba30a933886b63d73e3538eece3cce1a17bb211ddf1dad267db1c255",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
