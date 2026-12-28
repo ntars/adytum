@@ -227,7 +227,7 @@ fn scalar_builtin_eligible(name: &str, nargs: usize, nout: usize) -> bool {
     }
     match nargs {
         1 => {
-            matches!(name, "abs" | "sqrt" | "floor" | "ceil")
+            matches!(name, "abs" | "sqrt" | "floor" | "ceil" | "length" | "numel")
                 || MATH_ONE_ARG.iter().any(|(n, _)| *n == name)
         }
         2 => matches!(name, "min" | "max") || MATH_TWO_ARG.iter().any(|(n, _)| *n == name),
@@ -530,6 +530,10 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                             let b = pop_scalar(&mut stack)?;
                             let a = pop_scalar(&mut stack)?;
                             bcx.ins().fmax(a, b)
+                        }
+                        "length" | "numel" => {
+                            let _ = pop_scalar(&mut stack)?;
+                            bcx.ins().f64const(1.0)
                         }
                         "atan2" | "hypot" | "power" | "mod" | "rem" => {
                             let b = pop_scalar(&mut stack)?;
@@ -1184,6 +1188,33 @@ mod tests {
                 let r = jf.run();
                 assert!((r - 3.0).abs() < 1e-9, "got {r}");
             }
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn compiles_length_numel_on_scalars() {
+        // length(5) + numel(7) = 2
+        let call = |name: &str| Insn::Call {
+            name: name.to_string(),
+            nargs: 1,
+            nout: 1,
+        };
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(5.0)),
+                call("length"),
+                Insn::Const(d(7.0)),
+                call("numel"),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("y".into()),
+                Insn::Halt,
+            ],
+            vec!["y"],
+        );
+        match compile(&f, "y").unwrap() {
+            JitResult::Compiled(jf) => assert_eq!(jf.run(), 2.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
         }
     }
