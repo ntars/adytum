@@ -73,6 +73,7 @@ Coverage: **500/500** implemented (100.0%).
 | `cellstr` | 有 | self-authored | `adytum eval "help cellstr"` / docs/api-reference.md |
 | `char` | 有 | self-authored | `adytum eval "help char"` / docs/api-reference.md |
 | `chi2cdf` | 有 | self-authored | `adytum eval "help chi2cdf"` / docs/api-reference.md |
+| `chi2pdf` | 有 | self-authored | `adytum eval "help chi2pdf"` / docs/api-reference.md |
 | `chol` | 有 | self-authored | `adytum eval "help chol"` / docs/api-reference.md |
 | `circshift` | 有 | self-authored | `adytum eval "help circshift"` / docs/api-reference.md |
 | `class` | 有 | self-authored | `adytum eval "help class"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `range` | 有 | self-authored | `adytum eval "help range"` / docs/api-reference.md |
 | `rank` | 有 | self-authored | `adytum eval "help rank"` / docs/api-reference.md |
 | `rat` | 有 | self-authored | `adytum eval "help rat"` / docs/api-reference.md |
-| `rats` | 有 | self-authored | `adytum eval "help rats"` / docs/api-reference.md |

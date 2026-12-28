@@ -5132,6 +5132,15 @@
       "sha256": "cd45fb6fc4cc1fe8b66e33a825cb9e1636c748a1ccfbe5773051b40a3578110a",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/176_pdfs.m",
+      "suite": "builtins",
+      "topic": "pdfs",
+      "expect": "ok",
+      "sha256": "e06659082dd479e09fa6bea5225ebdb4cec3937af32731cea405fa30486be3d1",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
