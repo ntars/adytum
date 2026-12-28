@@ -44,7 +44,9 @@ Coverage: **500/500** implemented (100.0%).
 | `bin2dec` | 有 | self-authored | `adytum eval "help bin2dec"` / docs/api-reference.md |
 | `bitand` | 有 | self-authored | `adytum eval "help bitand"` / docs/api-reference.md |
 | `bitcmp` | 有 | self-authored | `adytum eval "help bitcmp"` / docs/api-reference.md |
+| `bitget` | 有 | self-authored | `adytum eval "help bitget"` / docs/api-reference.md |
 | `bitor` | 有 | self-authored | `adytum eval "help bitor"` / docs/api-reference.md |
+| `bitset` | 有 | self-authored | `adytum eval "help bitset"` / docs/api-reference.md |
 | `bitshift` | 有 | self-authored | `adytum eval "help bitshift"` / docs/api-reference.md |
 | `bitxor` | 有 | self-authored | `adytum eval "help bitxor"` / docs/api-reference.md |
 | `blanks` | 有 | self-authored | `adytum eval "help blanks"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `renamecats` | 有 | self-authored | `adytum eval "help renamecats"` / docs/api-reference.md |
 | `renamevars` | 有 | self-authored | `adytum eval "help renamevars"` / docs/api-reference.md |
 | `reordercats` | 有 | self-authored | `adytum eval "help reordercats"` / docs/api-reference.md |
-| `repelem` | 有 | self-authored | `adytum eval "help repelem"` / docs/api-reference.md |
-| `replace` | 有 | self-authored | `adytum eval "help replace"` / docs/api-reference.md |

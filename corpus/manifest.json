@@ -5024,6 +5024,15 @@
       "sha256": "4b48cc3602829d2c0589ce2cb76f8a5b81b534dfcfb4c8707e306631b7c92002",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/164_bitget_bitset.m",
+      "suite": "builtins",
+      "topic": "bitget_bitset",
+      "expect": "ok",
+      "sha256": "60db2bf86479a0f0d46dba87488721baeb5781a4ead6329262e5f78faa1c2b20",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
