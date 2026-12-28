@@ -200,4 +200,8 @@ Third-party dependencies and their licences are listed in [THIRD-PARTY.md](./THI
 - [docs/naming.md](./docs/naming.md) · [docs/release.md](./docs/release.md)
 - [docs/usability.md](./docs/usability.md) — usability ledger and acceptance checks
 - [docs/provenance.md](./docs/provenance.md) — provenance and cleanroom statement
+- [docs/quickstart.md](./docs/quickstart.md) · [docs/manual/00-install.md](./docs/manual/00-install.md) — quick start and manual chapters
+- [docs/embedding.md](./docs/embedding.md) · [docs/packages.md](./docs/packages.md) — embedding (C/Python/Rust, `calllib`) and `adytum pkg`
+- [docs/formats-matrix.md](./docs/formats-matrix.md) · [docs/coverage-matrix.md](./docs/coverage-matrix.md) — format capability and 500-function coverage
+- [docs/testing.md](./docs/testing.md) · [docs/faq.md](./docs/faq.md) — test/coverage gates and FAQ
 - [CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)

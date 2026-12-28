@@ -193,4 +193,8 @@ Copyright © 2026 Adytum contributors。采用 MIT 许可（SPDX：`MIT`），�
 - [docs/naming.md](./docs/naming.md) · [docs/release.md](./docs/release.md)
 - [docs/usability.md](./docs/usability.md) — 可用性台账与验收检查
 - [docs/provenance.md](./docs/provenance.md) — 起源与洁净室声明
+- [docs/quickstart.md](./docs/quickstart.md) · [docs/manual/00-install.md](./docs/manual/00-install.md) — 快速上手与手册章节
+- [docs/embedding.md](./docs/embedding.md) · [docs/packages.md](./docs/packages.md) — 嵌入（C、Python、Rust 和 `calllib`）与 `adytum pkg`
+- [docs/formats-matrix.md](./docs/formats-matrix.md) · [docs/coverage-matrix.md](./docs/coverage-matrix.md) — 格式能力矩阵与 500 函数覆盖
+- [docs/testing.md](./docs/testing.md) · [docs/faq.md](./docs/faq.md) — 测试与覆盖率门禁、FAQ
 - [CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
