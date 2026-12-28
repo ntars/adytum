@@ -102,6 +102,17 @@ if grep -qi 'octave' CHANGELOG.md; then
     fail "CHANGELOG.md mentions Octave (use neutral wording)"
 fi
 
+# Error dictionary (MB-04): docs/errors.md must cover >= 30 codes.
+if [ -f docs/errors.md ]; then
+    error_rows=$(grep -c '^| `' docs/errors.md || true)
+    [ "$error_rows" -ge 30 ] || fail "docs/errors.md has $error_rows codes (<30)"
+    for code in A101 A102 A103 A104 A201 A202 A203 A204 A205 A206 A207 A208 A209; do
+        grep -q "$code" docs/errors.md || fail "docs/errors.md missing syntax code $code"
+    done
+else
+    fail "docs/errors.md missing"
+fi
+
 if [ -f scripts/gen_api_docs.py ]; then
     if ! python3 scripts/gen_api_docs.py --check >/dev/null 2>&1; then
         fail "docs/api-reference.md is stale; run python3 scripts/gen_api_docs.py"

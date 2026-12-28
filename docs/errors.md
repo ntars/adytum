@@ -1,0 +1,95 @@
+# Error code dictionary
+
+Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` identifiers in `crates/` and `stdlib/`.
+
+## Syntax diagnostics (A-codes)
+
+| Code | Meaning (EN) | 中文提示 |
+|---|---|---|
+| `A101` | invalid character | 无效字符 |
+| `A102` | unterminated string literal | 字符串字面量未结束 |
+| `A103` | malformed numeric literal | 数字字面量格式错误 |
+| `A104` | unterminated block comment | 块注释未结束 |
+| `A201` | unexpected token | 意外的记号 |
+| `A202` | expected token/construct | 缺少期望的记号或结构 |
+| `A203` | unclosed delimiter | 未闭合的定界符 |
+| `A204` | missing statement separator | 缺少语句分隔符 |
+| `A205` | invalid assignment target | 赋值目标无效 |
+| `A206` | block missing its end | 代码块缺少 end |
+| `A207` | stray block terminator | 多余的块结束符 |
+| `A208` | invalid function header | 函数头无效 |
+| `A209` | text before first case in switch | switch 中 case 之前有文本 |
+
+## Runtime identifiers
+
+| Identifier | 含义 | 修法提示 |
+|---|---|---|
+| `Adytum:AccessViolation` | 访问权限违规 | 检查属性/方法的访问修饰符 |
+| `Adytum:AssertionFailed` | 断言失败 | 检查 assert 条件 |
+| `Adytum:AssignmentSize` | 赋值大小不匹配 | 检查左右两侧元素数 |
+| `Adytum:BenchFailed` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:BenchSerialize` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:CellConstruction` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:CellIndex` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:CholeskyNotPD` | 矩阵非正定 | chol 需要正定矩阵 |
+| `Adytum:ComplexOrdering` | 复数不可排序 | 对 abs 或 real 排序 |
+| `Adytum:CorpusManifest` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:DimensionMismatch` | 数组维度不匹配 | 用 size 检查维度 |
+| `Adytum:DimensionsMismatch` | 矩阵维度不匹配 | 用 size 检查维度 |
+| `Adytum:EndOutsideIndex` | end 出现在索引之外 | 仅可在索引表达式中使用 end |
+| `Adytum:Fatal` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:FileNotFound` | 文件不存在 | 检查路径 |
+| `Adytum:FileOpen` | 文件打开失败 | 检查权限/路径 |
+| `Adytum:FileRead` | 文件读取失败 | 检查路径与权限 |
+| `Adytum:FileWrite` | 文件写入失败 | 检查路径与权限 |
+| `Adytum:FormatError` | 文件格式错误 | 用 adytum formats inspect 检查文件 |
+| `Adytum:IndexMask` | 索引掩码无效 | 逻辑掩码长度需匹配 |
+| `Adytum:IndexOutOfBounds` | 索引越界 | 检查下标范围与 end |
+| `Adytum:Internal` | 内部错误 | 提交 issue 并提供复现 |
+| `Adytum:InvalidArgument` | 参数无效 | 检查参数类型/取值 |
+| `Adytum:InvalidAssignment` | 赋值无效 | 检查左值 |
+| `Adytum:InvalidCall` | 调用形式无效 | 检查参数个数与用法 |
+| `Adytum:InvalidDate` | 日期字符串无效 | datetime 需要 YYYY-MM-DD 等格式 |
+| `Adytum:InvalidField` | 字段名无效 | 检查字段名 |
+| `Adytum:InvalidFileId` | 无效文件句柄 | fopen 是否成功、是否已 fclose |
+| `Adytum:InvalidIndex` | 索引无效 | 检查索引表达式 |
+| `Adytum:InvalidJSON` | JSON 解析失败 | 检查 JSON 文本 |
+| `Adytum:InvalidOperand` | 运算符不支持该操作数 | 检查类型与比较运算 |
+| `Adytum:InvalidParameterName` | 名值参数名无效 | 检查 arguments 声明 |
+| `Adytum:InvalidWorkspace` | 工作区无效 | 检查变量名 |
+| `Adytum:Io` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:Jit` | JIT 编译错误 | 用 --jit off 回退 VM 对比 |
+| `Adytum:Mat` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:MatFormat` | MAT 格式错误 | 确认是 v5/v6/v7 或 v7.3 |
+| `Adytum:MatIo` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:MatUnsupported` | MAT 不支持的存储类型 | 函数句柄/对象不能存入 .mat |
+| `Adytum:MaxRecursion` | 递归过深 | 检查递归终止条件 |
+| `Adytum:Mlx` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:NonExistentField` | 字段不存在 | 用 fieldnames 查看 |
+| `Adytum:NotEnoughInputs` | 输入参数不足 | 检查函数签名 |
+| `Adytum:NotEnoughOutputs` | 输出参数不足 | 检查调用形式 |
+| `Adytum:OracleCase` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:OracleGolden` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:OracleIo` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:OracleMissingSuite` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:RankDeficient` | 矩阵秩亏 | 检查线性方程组 |
+| `Adytum:ReshapeError` | reshape 元素数不匹配 | 检查维度乘积 |
+| `Adytum:SingularMatrix` | 矩阵奇异 | 检查可逆性/条件数 |
+| `Adytum:StepLimit` | 执行步数超限 | 检查循环终止条件 |
+| `Adytum:TableDimensionMismatch` | 表列长度不一致 | 检查各列行数 |
+| `Adytum:TooManyInputs` | 输入参数过多 | 检查函数签名 |
+| `Adytum:TooManyOutputs` | 输出参数过多 | 检查调用形式 |
+| `Adytum:UnassignedOutput` | 输出未赋值 | 检查函数输出变量 |
+| `Adytum:UnboundResult` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:UndefinedFunction` | 未定义函数或变量 | 用 help <name> 确认函数；检查拼写与路径 |
+| `Adytum:UndefinedMethod` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:UndefinedVariable` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:UnknownSuite` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:UnknownTableVariable` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:UnrecognizedEvent` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:Unsupported` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:X` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:Xlsx` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:stringConcat` | 运行时错误 | 读取错误消息中的 detail |
+
+Total codes: 13 syntax + 67 runtime = 80

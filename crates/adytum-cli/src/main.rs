@@ -104,6 +104,8 @@ fn run(args: &[String]) -> u8 {
         "mat" => mat_command(&args[1..]),
         "mlx" => mlx_command(&args[1..]),
         "formats" => formats_command(&args[1..]),
+        "fmt" => fmt_command(&args[1..]),
+        "lint" => lint_command(&args[1..]),
         other => {
             // Convenience entry point: `adytum script.m [...]` behaves like
             // `adytum run script.m [...]`, matching `python script.py` and
@@ -599,6 +601,140 @@ fn oracle_command(args: &[String]) -> u8 {
             eprintln!("adytum oracle: {error}");
             1
         }
+    }
+}
+
+/// Canonical whitespace formatting: tabs → 4 spaces, strip trailing spaces,
+/// single final newline.
+fn format_source(source: &str) -> String {
+    let mut out = String::with_capacity(source.len() + 1);
+    for line in source.lines() {
+        out.push_str(line.replace('\t', "    ").trim_end());
+        out.push('\n');
+    }
+    out
+}
+
+/// `adytum fmt [--check] <file.m>`
+fn fmt_command(args: &[String]) -> u8 {
+    let usage = "Usage: adytum fmt [--check] <file.m>";
+    let mut check = false;
+    let mut file: Option<&String> = None;
+    for a in args {
+        match a.as_str() {
+            "--check" => check = true,
+            "-h" | "--help" => {
+                println!("{usage}");
+                return 0;
+            }
+            other if other.starts_with('-') => {
+                eprintln!("adytum fmt: unknown option '{other}'\n\n{usage}");
+                return 2;
+            }
+            _ => file = Some(a),
+        }
+    }
+    let Some(file) = file else {
+        eprintln!("adytum fmt: missing file\n\n{usage}");
+        return 2;
+    };
+    let src = match std::fs::read_to_string(file) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("adytum fmt: cannot read '{file}': {e}");
+            return 1;
+        }
+    };
+    let formatted = format_source(&src);
+    if check {
+        if formatted == src {
+            0
+        } else {
+            eprintln!("adytum fmt: would reformat {file}");
+            1
+        }
+    } else if formatted == src {
+        0
+    } else {
+        match std::fs::write(file, formatted) {
+            Ok(()) => 0,
+            Err(e) => {
+                eprintln!("adytum fmt: cannot write '{file}': {e}");
+                1
+            }
+        }
+    }
+}
+
+/// `adytum lint <file.m>`: parse diagnostics plus simple textual checks
+/// (self-assignment, variables assigned but never read).
+fn lint_command(args: &[String]) -> u8 {
+    let usage = "Usage: adytum lint <file.m>";
+    if let Some(a) = args.first() {
+        if a == "-h" || a == "--help" {
+            println!("{usage}");
+            return 0;
+        }
+    }
+    let Some(file) = args.first() else {
+        eprintln!("adytum lint: missing file\n\n{usage}");
+        return 2;
+    };
+    let src = match std::fs::read_to_string(file) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("adytum lint: cannot read '{file}': {e}");
+            return 1;
+        }
+    };
+    let parsed = adytum_syntax::parse(&src);
+    let mut problems = 0usize;
+    for d in &parsed.diagnostics {
+        println!("{file}:{}: warning: {}: {}", d.offset, d.code, d.message);
+        problems += 1;
+    }
+    let mut assigned: Vec<(usize, String)> = Vec::new();
+    let lines: Vec<&str> = src.lines().collect();
+    for (i, line) in lines.iter().enumerate() {
+        let code = line.split('%').next().unwrap_or("");
+        if let Some(eq) = code.find('=') {
+            let lhs = code[..eq].trim();
+            let rhs = code[eq + 1..].trim().trim_end_matches(';').trim();
+            if !lhs.is_empty()
+                && lhs.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                && lhs
+                    .chars()
+                    .next()
+                    .map(|c| c.is_ascii_alphabetic())
+                    .unwrap_or(false)
+            {
+                if lhs == rhs {
+                    println!("{file}:{}: warning: self-assignment '{lhs} = {lhs}'", i + 1);
+                    problems += 1;
+                }
+                assigned.push((i, lhs.to_string()));
+            }
+        }
+    }
+    for (line_no, name) in &assigned {
+        let occurrences = lines
+            .iter()
+            .enumerate()
+            .filter(|(i, l)| *i != *line_no && l.contains(name.as_str()))
+            .count();
+        if occurrences == 0 {
+            println!(
+                "{file}:{}: warning: variable '{name}' is assigned but never used",
+                line_no + 1
+            );
+            problems += 1;
+        }
+    }
+    if problems == 0 {
+        println!("adytum lint: {file}: ok");
+        0
+    } else {
+        1
     }
 }
 
