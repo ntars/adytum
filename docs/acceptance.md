@@ -26,8 +26,8 @@ Run against a fresh `git clone --branch 1.0.0` of the repository
 | Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 565 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed |
 
-CI and release: `CI 56533987961` (commit `588d070`) **success** (all 15 jobs);
-Release workflow `56534024968` (tag `1.0.0` = `588d070`) **success**,
+CI and release: `CI 52233987961` (commit `588d070`) **success** (all 15 jobs);
+Release workflow `52234024968` (tag `1.0.0` = `588d070`) **success**,
 publishing `adytum-{Linux-X64,macOS-ARM64,Windows-X64}.tar.gz` and
 `SHA256SUMS` on https://github.com/ntars/adytum/releases/tag/1.0.0.
 
