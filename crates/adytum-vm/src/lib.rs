@@ -4940,6 +4940,11 @@ fn pop_slots(
     frame: &mut Frame,
     n: usize,
 ) -> Result<Vec<Value>, AdytumError> {
+    // Fast path: no pending expansion groups -> just take the top n values.
+    if frame.expansions.is_empty() && stack.len() >= n {
+        let start = stack.len() - n;
+        return Ok(stack.split_off(start));
+    }
     let mut collected: Vec<Vec<Value>> = Vec::with_capacity(n);
     for _ in 0..n {
         // Is the top of the stack an expansion group?
