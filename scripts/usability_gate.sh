@@ -198,6 +198,14 @@ else
     fail "U5b scale suite"
 fi
 
+# U5c: JIT consistency — ADYTUM_JIT=0 gives identical verdicts and
+# jit_cases_passed = 0.
+if bash scripts/jit_consistency.sh "$bin" >/dev/null 2>&1; then
+    pass "U5c jit consistency (ADYTUM_JIT=0)"
+else
+    fail "U5c jit consistency"
+fi
+
 # U6: Track T suites run and pass.
 for suite in core builtins linalg program sparse lang toolbox io table formats; do
     report=$("$bin" oracle run --suite "$suite" --json 2>/dev/null)
