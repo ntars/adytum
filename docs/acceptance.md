@@ -106,3 +106,10 @@ check, bench smoke, bench regression gate, Track T golden, provenance and
 cleanroom, license and advisories, C ABI smoke). Hosted macOS test/release
 moved to `macos-ci.yml` (weekly/manual) because the hosted macOS runner queue
 stalled on 2026-12-28.
+
+## Remaining items (as of 2026-12-28 end of completion cycles)
+
+| Card | Status | Why |
+|---|---|---|
+| A-15 JIT arrays / vector loops | not implemented | arrays/`Index`/`IndexSet` need a JIT value model beyond scalar `f64` (arrays still run on the VM; scalar JIT fast paths + consistency checks are in place: `scripts/jit_consistency.sh`, `jit.math_builtins`, smoke `jit_cases_passed = 5`) |
+| MB-09 cryptographic release signing | blocked by environment | no `gpg`/`minisign`/`cosign` available locally, and secret key file paths (`.pem`/`.key`) are blocked by the sandbox secret-path rule; `SHA256SUMS` + `scripts/verify_sums.sh` and the SBOM asset are in place |
