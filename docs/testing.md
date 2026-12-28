@@ -20,7 +20,7 @@
 | `adytum-bench` | smoke/perf suite self-tests, manifest validation, oracle report schema |
 | `adytum-cli` | CLI contract tests (version/help/exit codes/eval/run/repl/parse/oracle/mlx) |
 
-Track T suites (self-developed corpus): `core` (89), `builtins` (112),
+Track T suites (self-developed corpus): `core` (89), `builtins` (113),
 `linalg` (41), `program` (6), `sparse` (27), `lang` (37), `toolbox` (97),
 `io` (49), `table` (11), `formats` (15), `plot` (20), `gpu` (6) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).
@@ -83,7 +83,7 @@ per crate:
 | `adytum-bench` | 10 |
 | `adytum-cli` | 34 |
 
-The Track T golden suite adds 510 corpus cases across 12 suites (above).
+The Track T golden suite adds 511 corpus cases across 12 suites (above).
 
 ## Formats suite (2026-12-27)
 

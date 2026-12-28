@@ -24,10 +24,13 @@ if ~ischar(s)
     error('Adytum:InvalidArgument', 'datetime: expected a date string');
 end
 tz = 'UTC';
+fmt = 'yyyy-MM-dd HH:mm:ss';
 k = 1;
 while k + 1 <= numel(varargin)
     if ischar(varargin{k}) && strcmpi(varargin{k}, 'TimeZone')
         tz = varargin{k + 1};
+    elseif ischar(varargin{k}) && strcmpi(varargin{k}, 'Format')
+        fmt = varargin{k + 1};
     end
     k = k + 2;
 end
@@ -35,12 +38,12 @@ ls = lower(strtrim(s));
 if strcmp(ls, 'now')
     c = clock;
     d = struct('Year', c(1), 'Month', c(2), 'Day', c(3), ...
-        'Hour', c(4), 'Minute', c(5), 'Second', floor(c(6)), 'TimeZone', tz);
+        'Hour', c(4), 'Minute', c(5), 'Second', floor(c(6)), 'TimeZone', tz, 'Format', fmt);
     return;
 elseif strcmp(ls, 'today')
     c = clock;
     d = struct('Year', c(1), 'Month', c(2), 'Day', c(3), ...
-        'Hour', 0, 'Minute', 0, 'Second', 0, 'TimeZone', tz);
+        'Hour', 0, 'Minute', 0, 'Second', 0, 'TimeZone', tz, 'Format', fmt);
     return;
 end
 parts = strsplit(strtrim(s), ' ');
@@ -69,7 +72,7 @@ if isnan(y) || isnan(mo) || isnan(da) || mo < 1 || mo > 12 || da < 1 || da > 31
     error('Adytum:InvalidDate', 'datetime: invalid date');
 end
 d = struct('Year', y, 'Month', mo, 'Day', da, ...
-    'Hour', hh, 'Minute', mi, 'Second', ss, 'TimeZone', tz);
+    'Hour', hh, 'Minute', mi, 'Second', ss, 'TimeZone', tz, 'Format', fmt);
 end
 
 function m = month_num(name)

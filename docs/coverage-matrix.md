@@ -85,6 +85,7 @@ Coverage: **500/500** implemented (100.0%).
 | `date` | 有 | self-authored | `adytum eval "help date"` / docs/api-reference.md |
 | `datenum` | 有 | self-authored | `adytum eval "help datenum"` / docs/api-reference.md |
 | `dateshift` | 有 | self-authored | `adytum eval "help dateshift"` / docs/api-reference.md |
+| `datestr` | 有 | self-authored | `adytum eval "help datestr"` / docs/api-reference.md |
 | `datetime` | 有 | self-authored | `adytum eval "help datetime"` / docs/api-reference.md |
 | `day` | 有 | self-authored | `adytum eval "help day"` / docs/api-reference.md |
 | `dbstack` | 有 | self-authored | `adytum eval "help dbstack"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `yyaxis` | 有 | self-authored | `adytum eval "help yyaxis"` / docs/api-reference.md |
 | `zeros` | 有 | self-authored | `adytum eval "help zeros"` / docs/api-reference.md |
 | `zlabel` | 有 | self-authored | `adytum eval "help zlabel"` / docs/api-reference.md |
-| `zscore` | 有 | self-authored | `adytum eval "help zscore"` / docs/api-reference.md |

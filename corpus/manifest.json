@@ -4565,6 +4565,15 @@
       "sha256": "520d8687a955fecf6082837cf21e3309e279c23861e257b4684250fcc2a386de",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/113_datetime_format.m",
+      "suite": "builtins",
+      "topic": "datetime_format",
+      "expect": "ok",
+      "sha256": "34a1a11a631da30ba2cec906e28012bbf117b4a78685b961c831c7d4db530803",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
