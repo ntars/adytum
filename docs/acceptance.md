@@ -91,3 +91,9 @@ Notes:
 | Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 530 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed (incl. U5b scale, U5c jit consistency) |
 | Coverage baseline | `bash scripts/coverage.sh --floor 50` | adytum-syntax 65.79% |
+
+## Release 1.0.0 assets (2026-12-28 later update)
+
+Release 1.0.0 now carries `adytum-{Linux-X64,macOS-ARM64,Windows-X64}.tar.gz`,
+`SHA256SUMS` and `sbom.json` (33,584 bytes, 119 components), uploaded via the
+GitHub API after the workflow gained the SBOM step.
