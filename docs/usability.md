@@ -74,7 +74,9 @@ See `docs/compat.md` for the tested compatibility surface and
   report `datetime`/`categorical`; comparisons, `sort`, `TimeZone`,
   `tzoffset`, `Format` and `datestr` are supported;
 - JIT covers scalar bodies, branches, while, for-range, `~`, `&`/`|`, unary
-  `+`; array/vector-loop JIT stays on the VM;
+  `+` and scalar math builtins (`abs sqrt floor ceil min max round fix sign
+  mod rem`, trig/exp/log family, `isnan isinf isfinite length numel`);
+  array/vector-loop JIT stays on the VM;
 - GPU is CPU simulation (`gpuArray`/`gather` identity, `gpuDeviceCount()` 0);
 - `.p` files are identified and byte-disassembled, not decompiled.
 
