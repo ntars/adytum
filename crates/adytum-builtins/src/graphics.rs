@@ -472,6 +472,24 @@ pub fn mesh(args: &[Value]) -> R {
     surf(args)
 }
 
+/// Builtin `close(...)`: close figures (`close all`, `close`, `close(h)`).
+pub fn close(args: &[Value]) -> R {
+    let mut st = state().lock().unwrap();
+    let all = args
+        .iter()
+        .any(|v| matches!(v, Value::Char(c) if c.as_string().eq_ignore_ascii_case("all")));
+    if all || args.is_empty() {
+        st.figures.clear();
+        st.current = 0;
+        return Ok(Value::empty_double());
+    }
+    if let Some(id) = args.first().and_then(|v| v.as_f64()) {
+        let id = id as usize;
+        st.figures.retain(|(i, _)| *i != id);
+    }
+    Ok(Value::empty_double())
+}
+
 /// Builtin `drawnow`: no-op (headless rendering; no interactive window).
 pub fn drawnow(_args: &[Value]) -> R {
     Ok(Value::empty_double())

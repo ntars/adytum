@@ -4054,6 +4054,21 @@ pub fn beep_fn(_args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
+/// Builtin `more(...)`: no-op (paging is not needed in a headless runtime).
+pub fn more_fn(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
+/// Builtin `echo(...)`: no-op (command echoing not implemented).
+pub fn echo_fn(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
+/// Builtin `diary(...)`: no-op (session logging not implemented).
+pub fn diary_fn(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
