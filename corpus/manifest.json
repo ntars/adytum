@@ -4970,6 +4970,15 @@
       "sha256": "7662ee0d018ea76e0a866bdfad077eaa516e405804d8f973db26b68b9634de18",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/158_nargchk_genvarname.m",
+      "suite": "builtins",
+      "topic": "nargchk_genvarname",
+      "expect": "ok",
+      "sha256": "34addbdd605f959b59aed0ed6343e78b621badedcc0b6dc5919902a84c5fc8d1",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -218,6 +218,7 @@ Coverage: **500/500** implemented (100.0%).
 | `gcf` | 有 | self-authored | `adytum eval "help gcf"` / docs/api-reference.md |
 | `ge` | 有 | self-authored | `adytum eval "help ge"` / docs/api-reference.md |
 | `genpath` | 有 | self-authored | `adytum eval "help genpath"` / docs/api-reference.md |
+| `genvarname` | 有 | self-authored | `adytum eval "help genvarname"` / docs/api-reference.md |
 | `getReport` | 有 | self-authored | `adytum eval "help getReport"` / docs/api-reference.md |
 | `getenv` | 有 | self-authored | `adytum eval "help getenv"` / docs/api-reference.md |
 | `getfield` | 有 | self-authored | `adytum eval "help getfield"` / docs/api-reference.md |
@@ -406,6 +407,7 @@ Coverage: **500/500** implemented (100.0%).
 | `nanstd` | 有 | self-authored | `adytum eval "help nanstd"` / docs/api-reference.md |
 | `nansum` | 有 | self-authored | `adytum eval "help nansum"` / docs/api-reference.md |
 | `nanvar` | 有 | self-authored | `adytum eval "help nanvar"` / docs/api-reference.md |
+| `nargchk` | 有 | self-authored | `adytum eval "help nargchk"` / docs/api-reference.md |
 | `nargin` | 有 | self-authored | `adytum eval "help nargin"` / docs/api-reference.md |
 | `narginchk` | 有 | self-authored | `adytum eval "help narginchk"` / docs/api-reference.md |
 | `nargoutchk` | 有 | self-authored | `adytum eval "help nargoutchk"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `reshape` | 有 | self-authored | `adytum eval "help reshape"` / docs/api-reference.md |
 | `rethrow` | 有 | self-authored | `adytum eval "help rethrow"` / docs/api-reference.md |
 | `ribbon` | 有 | self-authored | `adytum eval "help ribbon"` / docs/api-reference.md |
-| `rmdir` | 有 | self-authored | `adytum eval "help rmdir"` / docs/api-reference.md |
-| `rmfield` | 有 | self-authored | `adytum eval "help rmfield"` / docs/api-reference.md |
