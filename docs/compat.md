@@ -376,7 +376,8 @@ non-key column names from B are suffixed `_B`. Track T cases:
 
 ## JIT switch (A-15, 2026-12-28)
 
-`ADYTUM_JIT=0` (or `off`/`false`/`no`) or the CLI flag `adytum --jit off ...`
+JIT-eligible scalar ops include `+ - * /`, comparisons, `~` (logical not) and
+`for` ranges. `ADYTUM_JIT=0` (or `off`/`false`/`no`) or the CLI flag `adytum --jit off ...`
 disables the Cranelift JIT and runs everything on the VM.
 `scripts/jit_consistency.sh` verifies that both paths agree (`bench perf`
 verdict flags, oracle core/builtins/linalg/toolbox verdicts, `jit_cases_passed=0`). Results are

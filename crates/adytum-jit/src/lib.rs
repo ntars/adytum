@@ -133,7 +133,7 @@ fn eligible_insn(insn: &Insn) -> Option<&'static str> {
         ) => None,
         Insn::Colon3 => None,
         Insn::LoopInit { .. } | Insn::LoopNext { .. } => None,
-        Insn::Un(UnOp::Neg) => None,
+        Insn::Un(UnOp::Neg) | Insn::Un(UnOp::Not) => None,
         _ => Some("instruction outside the scalar subset"),
     }
 }
@@ -395,6 +395,14 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                 Insn::Un(UnOp::Neg) => {
                     let v = pop_scalar(&mut stack)?;
                     let r = bcx.ins().fneg(v);
+                    stack.push(StackVal::Scalar(r));
+                }
+                Insn::Un(UnOp::Not) => {
+                    let v = pop_scalar(&mut stack)?;
+                    let zero = bcx.ins().f64const(0.0);
+                    let is_zero = bcx.ins().fcmp(cranelift::prelude::FloatCC::Equal, v, zero);
+                    let widened = bcx.ins().uextend(types::I32, is_zero);
+                    let r = bcx.ins().fcvt_from_uint(types::F64, widened);
                     stack.push(StackVal::Scalar(r));
                 }
                 Insn::LoopInit { var, exit } => {
@@ -696,6 +704,32 @@ mod tests {
         );
         match compile(&f, "x").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 15.0),
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn compiles_logical_not() {
+        // x = ~0 -> 1; y = ~2 -> 0; z = x + y -> 1
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(0.0)),
+                Insn::Un(UnOp::Not),
+                Insn::Store("x".into()),
+                Insn::Const(d(2.0)),
+                Insn::Un(UnOp::Not),
+                Insn::Store("y".into()),
+                Insn::Load("x".into()),
+                Insn::Load("y".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("z".into()),
+                Insn::Halt,
+            ],
+            vec!["z"],
+        );
+        match compile(&f, "z").unwrap() {
+            JitResult::Compiled(jf) => assert_eq!(jf.run(), 1.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
         }
     }
