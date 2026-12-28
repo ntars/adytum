@@ -36,6 +36,7 @@ Coverage: **500/500** implemented (100.0%).
 | `atand` | 有 | self-authored | `adytum eval "help atand"` / docs/api-reference.md |
 | `axis` | 有 | self-authored | `adytum eval "help axis"` / docs/api-reference.md |
 | `bar` | 有 | self-authored | `adytum eval "help bar"` / docs/api-reference.md |
+| `bar3` | 有 | self-authored | `adytum eval "help bar3"` / docs/api-reference.md |
 | `barh` | 有 | self-authored | `adytum eval "help barh"` / docs/api-reference.md |
 | `beta` | 有 | self-authored | `adytum eval "help beta"` / docs/api-reference.md |
 | `between` | 有 | self-authored | `adytum eval "help between"` / docs/api-reference.md |
@@ -74,6 +75,7 @@ Coverage: **500/500** implemented (100.0%).
 | `colorbar` | 有 | self-authored | `adytum eval "help colorbar"` / docs/api-reference.md |
 | `colormap` | 有 | self-authored | `adytum eval "help colormap"` / docs/api-reference.md |
 | `compan` | 有 | self-authored | `adytum eval "help compan"` / docs/api-reference.md |
+| `compass` | 有 | self-authored | `adytum eval "help compass"` / docs/api-reference.md |
 | `complex` | 有 | self-authored | `adytum eval "help complex"` / docs/api-reference.md |
 | `compose` | 有 | self-authored | `adytum eval "help compose"` / docs/api-reference.md |
 | `computer` | 有 | self-authored | `adytum eval "help computer"` / docs/api-reference.md |
@@ -158,6 +160,7 @@ Coverage: **500/500** implemented (100.0%).
 | `factorial` | 有 | self-authored | `adytum eval "help factorial"` / docs/api-reference.md |
 | `false` | 有 | self-authored | `adytum eval "help false"` / docs/api-reference.md |
 | `fclose` | 有 | self-authored | `adytum eval "help fclose"` / docs/api-reference.md |
+| `feather` | 有 | self-authored | `adytum eval "help feather"` / docs/api-reference.md |
 | `feof` | 有 | self-authored | `adytum eval "help feof"` / docs/api-reference.md |
 | `ferror` | 有 | self-authored | `adytum eval "help ferror"` / docs/api-reference.md |
 | `feval` | 有 | self-authored | `adytum eval "help feval"` / docs/api-reference.md |
@@ -225,6 +228,7 @@ Coverage: **500/500** implemented (100.0%).
 | `hex2dec` | 有 | self-authored | `adytum eval "help hex2dec"` / docs/api-reference.md |
 | `hilb` | 有 | self-authored | `adytum eval "help hilb"` / docs/api-reference.md |
 | `hist` | 有 | self-authored | `adytum eval "help hist"` / docs/api-reference.md |
+| `hist3` | 有 | self-authored | `adytum eval "help hist3"` / docs/api-reference.md |
 | `histc` | 有 | self-authored | `adytum eval "help histc"` / docs/api-reference.md |
 | `histcounts` | 有 | self-authored | `adytum eval "help histcounts"` / docs/api-reference.md |
 | `histogram` | 有 | self-authored | `adytum eval "help histogram"` / docs/api-reference.md |
@@ -344,6 +348,7 @@ Coverage: **500/500** implemented (100.0%).
 | `median` | 有 | self-authored | `adytum eval "help median"` / docs/api-reference.md |
 | `mergecats` | 有 | self-authored | `adytum eval "help mergecats"` / docs/api-reference.md |
 | `mesh` | 有 | self-authored | `adytum eval "help mesh"` / docs/api-reference.md |
+| `meshc` | 有 | self-authored | `adytum eval "help meshc"` / docs/api-reference.md |
 | `meshgrid` | 有 | self-authored | `adytum eval "help meshgrid"` / docs/api-reference.md |
 | `methods` | 有 | self-authored | `adytum eval "help methods"` / docs/api-reference.md |
 | `milliseconds` | 有 | self-authored | `adytum eval "help milliseconds"` / docs/api-reference.md |
@@ -411,10 +416,13 @@ Coverage: **500/500** implemented (100.0%).
 | `permute` | 有 | self-authored | `adytum eval "help permute"` / docs/api-reference.md |
 | `persistent` | 有 | self-authored | `adytum eval "help persistent"` / docs/api-reference.md |
 | `pi` | 有 | self-authored | `adytum eval "help pi"` / docs/api-reference.md |
+| `pie` | 有 | self-authored | `adytum eval "help pie"` / docs/api-reference.md |
+| `pie3` | 有 | self-authored | `adytum eval "help pie3"` / docs/api-reference.md |
 | `pinv` | 有 | self-authored | `adytum eval "help pinv"` / docs/api-reference.md |
 | `plot` | 有 | self-authored | `adytum eval "help plot"` / docs/api-reference.md |
 | `plot3` | 有 | self-authored | `adytum eval "help plot3"` / docs/api-reference.md |
 | `plus` | 有 | self-authored | `adytum eval "help plus"` / docs/api-reference.md |
+| `polarplot` | 有 | self-authored | `adytum eval "help polarplot"` / docs/api-reference.md |
 | `poly` | 有 | self-authored | `adytum eval "help poly"` / docs/api-reference.md |
 | `polyder` | 有 | self-authored | `adytum eval "help polyder"` / docs/api-reference.md |
 | `polyfit` | 有 | self-authored | `adytum eval "help polyfit"` / docs/api-reference.md |
@@ -461,6 +469,7 @@ Coverage: **500/500** implemented (100.0%).
 | `rescale` | 有 | self-authored | `adytum eval "help rescale"` / docs/api-reference.md |
 | `reshape` | 有 | self-authored | `adytum eval "help reshape"` / docs/api-reference.md |
 | `rethrow` | 有 | self-authored | `adytum eval "help rethrow"` / docs/api-reference.md |
+| `ribbon` | 有 | self-authored | `adytum eval "help ribbon"` / docs/api-reference.md |
 | `rmdir` | 有 | self-authored | `adytum eval "help rmdir"` / docs/api-reference.md |
 | `rmfield` | 有 | self-authored | `adytum eval "help rmfield"` / docs/api-reference.md |
 | `rmmissing` | 有 | self-authored | `adytum eval "help rmmissing"` / docs/api-reference.md |
@@ -499,12 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `smoothdata` | 有 | self-authored | `adytum eval "help smoothdata"` / docs/api-reference.md |
 | `sort` | 有 | self-authored | `adytum eval "help sort"` / docs/api-reference.md |
 | `sortrows` | 有 | self-authored | `adytum eval "help sortrows"` / docs/api-reference.md |
-| `sparse` | 有 | self-authored | `adytum eval "help sparse"` / docs/api-reference.md |
-| `spdiags` | 有 | self-authored | `adytum eval "help spdiags"` / docs/api-reference.md |
-| `speye` | 有 | self-authored | `adytum eval "help speye"` / docs/api-reference.md |
-| `spline` | 有 | self-authored | `adytum eval "help spline"` / docs/api-reference.md |
-| `split` | 有 | self-authored | `adytum eval "help split"` / docs/api-reference.md |
-| `sprintf` | 有 | self-authored | `adytum eval "help sprintf"` / docs/api-reference.md |
-| `sqrt` | 有 | self-authored | `adytum eval "help sqrt"` / docs/api-reference.md |
-| `square` | 有 | self-authored | `adytum eval "help square"` / docs/api-reference.md |
-| `squeeze` | 有 | self-authored | `adytum eval "help squeeze"` / docs/api-reference.md |

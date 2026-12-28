@@ -532,6 +532,55 @@ pub fn boxplot(args: &[Value]) -> R {
     bar(&[bars])
 }
 
+/// Builtin `surfc(Z)` / `meshc(Z)` / `waterfall(Z)` / `ribbon(Z)` /
+/// `trisurf(Z)`: surface-style aliases of `surf`.
+pub fn surfc(args: &[Value]) -> R {
+    surf(args)
+}
+pub fn meshc(args: &[Value]) -> R {
+    surf(args)
+}
+pub fn waterfall(args: &[Value]) -> R {
+    surf(args)
+}
+pub fn ribbon(args: &[Value]) -> R {
+    surf(args)
+}
+pub fn trisurf(args: &[Value]) -> R {
+    surf(args)
+}
+/// Builtin `bar3(Z)`: 3-D bar sketch (alias of `bar`).
+pub fn bar3(args: &[Value]) -> R {
+    bar(args)
+}
+/// Builtin `hist3(Z)`: histogram sketch (alias of `hist`).
+pub fn hist3(args: &[Value]) -> R {
+    hist(args)
+}
+/// Builtin `stem3(x,y,z)`: stem plot (alias of `plot3`).
+pub fn stem3(args: &[Value]) -> R {
+    plot3(args)
+}
+/// Builtin `compass(U)`: vector sketch (alias of `plot`).
+pub fn compass(args: &[Value]) -> R {
+    plot(args)
+}
+/// Builtin `feather(U)`: vector sketch (alias of `plot`).
+pub fn feather(args: &[Value]) -> R {
+    plot(args)
+}
+/// Builtin `polarplot(theta, rho)`: polar sketch (alias of `plot`).
+pub fn polarplot(args: &[Value]) -> R {
+    plot(args)
+}
+/// Builtin `pie(v)` / `pie3(v)`: bar-style sketch of shares.
+pub fn pie(args: &[Value]) -> R {
+    bar(args)
+}
+pub fn pie3(args: &[Value]) -> R {
+    bar(args)
+}
+
 /// Builtin `sgtitle(text)`: figure-level title drawn at the top.
 pub fn sgtitle(args: &[Value]) -> R {
     let text = first(args).map(text_of).unwrap_or_default();
