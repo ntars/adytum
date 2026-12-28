@@ -121,3 +121,26 @@ stalled on 2026-12-28.
 ~22 ms (baseline ~78); smoke `jit_cases_passed` = 5 (≥ 4), and
 `scripts/jit_consistency.sh` confirms identical verdicts with `ADYTUM_JIT=0`.
 JIT array/Index support itself remains the open part.
+
+## Checklist card status (2026-12-28, end of session)
+
+| Card | Status | Evidence |
+|---|---|---|
+| A-15 | partial | scalar JIT ops + `jit_consistency.sh` + `jit_cases_passed=5`; array/Index JIT open |
+| A-34 | done | `grep -ci octave CHANGELOG.md` = 0 |
+| A-40 | done | per-case `case_id/verdict/metrics/tolerance/oracle`; `--suite syntax` 32/32, `syntax-errors` 7/7, formats/plot usable |
+| A-61 | done | 62 graphics functions, 20 plot goldens, `oracle run --suite plot` 20/20, PDF export |
+| A-72 | done | mlx/fig/slx/p extract+render, `.p` disasm, 15 format samples |
+| A-73 | decision | GPU = CPU simulation (identity `gpuArray`/`gather`, `gpuDeviceCount()=0`); gpu suite 6/6 |
+| MB-01 | done | coverage matrix 500/500, compat_scan, class/isa datetime/categorical, Format/datestr |
+| MB-02 | done | scale suite 6/6 + rss cap, parfor sequential decision |
+| MB-03 | done | PDF export, `drawnow`, GUI non-goal documented |
+| MB-04 | done | `docs/errors.md`, fmt/lint, `--trace-errors`, `adytum-lsp` + VS Code template |
+| MB-05 | done | install.sh `--from-release`, offline bundle, packaging recipes 6 files, Dockerfile |
+| MB-06 | done | manual 00–06, quickstart, FAQ, migration, api-reference, 41 examples |
+| MB-07 | done | `adytum pkg install/list/remove/info` + 3 example packages |
+| MB-08 | done | embedding docs, C/Python/Rust examples, `calllib/loadlibrary` (adytum-ffi) |
+| MB-09 | partial | SBOM + verify_sums + reproducible build + fuzz smoke/nightly + coverage baseline; cryptographic signing blocked by environment |
+| MB-10 | done | versioning/lts/governance/compatibility/release-process/telemetry + RFC template |
+| MB-11 | done | release_check tags on origin; only 1.0.0 remains |
+| MB-12 | done | ADYTUM_LANG zh help/diagnostics, CJK width, `help -zh` |
