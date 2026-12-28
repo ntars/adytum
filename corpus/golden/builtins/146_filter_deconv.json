@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/builtins/146_filter_deconv.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,8],"value":{"kind":"numeric","re":[1.0,3.0,5.0,1.0,1.0,0.0,0.0,0.0],"im":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}}

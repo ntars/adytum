@@ -38,6 +38,7 @@ Coverage: **500/500** implemented (100.0%).
 | `bar` | 有 | self-authored | `adytum eval "help bar"` / docs/api-reference.md |
 | `bar3` | 有 | self-authored | `adytum eval "help bar3"` / docs/api-reference.md |
 | `barh` | 有 | self-authored | `adytum eval "help barh"` / docs/api-reference.md |
+| `beep` | 有 | self-authored | `adytum eval "help beep"` / docs/api-reference.md |
 | `beta` | 有 | self-authored | `adytum eval "help beta"` / docs/api-reference.md |
 | `between` | 有 | self-authored | `adytum eval "help between"` / docs/api-reference.md |
 | `bin2dec` | 有 | self-authored | `adytum eval "help bin2dec"` / docs/api-reference.md |
@@ -71,6 +72,7 @@ Coverage: **500/500** implemented (100.0%).
 | `clear` | 有 | self-authored | `adytum eval "help clear"` / docs/api-reference.md |
 | `clf` | 有 | self-authored | `adytum eval "help clf"` / docs/api-reference.md |
 | `clock` | 有 | self-authored | `adytum eval "help clock"` / docs/api-reference.md |
+| `close` | 有 | self-authored | `adytum eval "help close"` / docs/api-reference.md |
 | `colon` | 有 | self-authored | `adytum eval "help colon"` / docs/api-reference.md |
 | `colorbar` | 有 | self-authored | `adytum eval "help colorbar"` / docs/api-reference.md |
 | `colormap` | 有 | self-authored | `adytum eval "help colormap"` / docs/api-reference.md |
@@ -125,6 +127,7 @@ Coverage: **500/500** implemented (100.0%).
 | `det` | 有 | self-authored | `adytum eval "help det"` / docs/api-reference.md |
 | `detrend` | 有 | self-authored | `adytum eval "help detrend"` / docs/api-reference.md |
 | `diag` | 有 | self-authored | `adytum eval "help diag"` / docs/api-reference.md |
+| `diary` | 有 | self-authored | `adytum eval "help diary"` / docs/api-reference.md |
 | `diff` | 有 | self-authored | `adytum eval "help diff"` / docs/api-reference.md |
 | `dir` | 有 | self-authored | `adytum eval "help dir"` / docs/api-reference.md |
 | `discretize` | 有 | self-authored | `adytum eval "help discretize"` / docs/api-reference.md |
@@ -134,6 +137,7 @@ Coverage: **500/500** implemented (100.0%).
 | `double` | 有 | self-authored | `adytum eval "help double"` / docs/api-reference.md |
 | `drawnow` | 有 | self-authored | `adytum eval "help drawnow"` / docs/api-reference.md |
 | `duration` | 有 | self-authored | `adytum eval "help duration"` / docs/api-reference.md |
+| `echo` | 有 | self-authored | `adytum eval "help echo"` / docs/api-reference.md |
 | `eig` | 有 | self-authored | `adytum eval "help eig"` / docs/api-reference.md |
 | `endsWith` | 有 | self-authored | `adytum eval "help endsWith"` / docs/api-reference.md |
 | `entropy` | 有 | self-authored | `adytum eval "help entropy"` / docs/api-reference.md |
@@ -188,6 +192,7 @@ Coverage: **500/500** implemented (100.0%).
 | `fminsearch` | 有 | self-authored | `adytum eval "help fminsearch"` / docs/api-reference.md |
 | `fminunc` | 有 | self-authored | `adytum eval "help fminunc"` / docs/api-reference.md |
 | `fopen` | 有 | self-authored | `adytum eval "help fopen"` / docs/api-reference.md |
+| `format` | 有 | self-authored | `adytum eval "help format"` / docs/api-reference.md |
 | `fprintf` | 有 | self-authored | `adytum eval "help fprintf"` / docs/api-reference.md |
 | `fread` | 有 | self-authored | `adytum eval "help fread"` / docs/api-reference.md |
 | `frewind` | 有 | self-authored | `adytum eval "help frewind"` / docs/api-reference.md |
@@ -362,6 +367,7 @@ Coverage: **500/500** implemented (100.0%).
 | `mod` | 有 | self-authored | `adytum eval "help mod"` / docs/api-reference.md |
 | `mode` | 有 | self-authored | `adytum eval "help mode"` / docs/api-reference.md |
 | `month` | 有 | self-authored | `adytum eval "help month"` / docs/api-reference.md |
+| `more` | 有 | self-authored | `adytum eval "help more"` / docs/api-reference.md |
 | `movefile` | 有 | self-authored | `adytum eval "help movefile"` / docs/api-reference.md |
 | `movmean` | 有 | self-authored | `adytum eval "help movmean"` / docs/api-reference.md |
 | `movsum` | 有 | self-authored | `adytum eval "help movsum"` / docs/api-reference.md |
@@ -413,6 +419,7 @@ Coverage: **500/500** implemented (100.0%).
 | `pascal` | 有 | self-authored | `adytum eval "help pascal"` / docs/api-reference.md |
 | `path` | 有 | self-authored | `adytum eval "help path"` / docs/api-reference.md |
 | `pathsep` | 有 | self-authored | `adytum eval "help pathsep"` / docs/api-reference.md |
+| `pause` | 有 | self-authored | `adytum eval "help pause"` / docs/api-reference.md |
 | `perms` | 有 | self-authored | `adytum eval "help perms"` / docs/api-reference.md |
 | `permute` | 有 | self-authored | `adytum eval "help permute"` / docs/api-reference.md |
 | `persistent` | 有 | self-authored | `adytum eval "help persistent"` / docs/api-reference.md |
@@ -501,10 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `sinc` | 有 | self-authored | `adytum eval "help sinc"` / docs/api-reference.md |
 | `sind` | 有 | self-authored | `adytum eval "help sind"` / docs/api-reference.md |
 | `single` | 有 | self-authored | `adytum eval "help single"` / docs/api-reference.md |
-| `sinh` | 有 | self-authored | `adytum eval "help sinh"` / docs/api-reference.md |
-| `size` | 有 | self-authored | `adytum eval "help size"` / docs/api-reference.md |
-| `skewness` | 有 | self-authored | `adytum eval "help skewness"` / docs/api-reference.md |
-| `slice` | 有 | self-authored | `adytum eval "help slice"` / docs/api-reference.md |
-| `smooth` | 有 | self-authored | `adytum eval "help smooth"` / docs/api-reference.md |
-| `smoothdata` | 有 | self-authored | `adytum eval "help smoothdata"` / docs/api-reference.md |
-| `sort` | 有 | self-authored | `adytum eval "help sort"` / docs/api-reference.md |

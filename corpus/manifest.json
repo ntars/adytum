@@ -4862,6 +4862,15 @@
       "sha256": "318674942ccb3d75cb4cc21c92538c63aa32a55c240d9c91256e91b0a4b3e161",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/146_filter_deconv.m",
+      "suite": "builtins",
+      "topic": "filter_deconv",
+      "expect": "ok",
+      "sha256": "d909ab75419620aacd5b81cdb03fafe935c374ef60be86aa3012aaed12750384",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
