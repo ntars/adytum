@@ -1275,10 +1275,229 @@ fn render_png(fig: &Figure) -> Vec<u8> {
     png_encode(WIDTH, HEIGHT, &rgb)
 }
 
+fn pdf_escape(text: &str) -> String {
+    let mut out = String::new();
+    for ch in text.chars() {
+        match ch {
+            '(' | ')' | '\\' => {
+                out.push('\\');
+                out.push(ch);
+            }
+            c if c.is_ascii() => out.push(c),
+            _ => out.push('?'),
+        }
+    }
+    out
+}
+
+fn pdf_rgb(color: &str) -> String {
+    let (r, g, b) = hex_color(color);
+    format!(
+        "{:.3} {:.3} {:.3}",
+        r as f64 / 255.0,
+        g as f64 / 255.0,
+        b as f64 / 255.0
+    )
+}
+
+/// Minimal self-authored PDF 1.4 writer (one 640x480 page, Helvetica text).
+fn render_pdf(fig: &Figure) -> Vec<u8> {
+    let h = HEIGHT as f64;
+    let mut c = String::new();
+    c.push_str("1 1 1 rg 0 0 640 480 re f\n");
+    let naxes = fig.axes.len().max(1);
+    for idx in 0..naxes {
+        let axes = &fig.axes[idx];
+        let data = bounds(axes);
+        let box_px = axes_box(fig, idx);
+        let (x0, x1, y0, y1) = (box_px[0], box_px[1], box_px[2], box_px[3]);
+        c.push_str(&format!("{} RG 1 w\n", pdf_rgb("#222222")));
+        c.push_str(&format!("{} {} {} {} re S\n", x0, h - y1, x1 - x0, y1 - y0));
+        if axes.grid {
+            c.push_str(&format!("{} RG\n", pdf_rgb("#dddddd")));
+            for k in 1..5 {
+                let x = x0 + (x1 - x0) * k as f64 / 5.0;
+                let y = y0 + (y1 - y0) * k as f64 / 5.0;
+                c.push_str(&format!(
+                    "{x:.2} {:.2} m {x:.2} {:.2} l S\n",
+                    h - y0,
+                    h - y1
+                ));
+                c.push_str(&format!(
+                    "{x0:.2} {:.2} m {x1:.2} {:.2} l S\n",
+                    h - y,
+                    h - y
+                ));
+            }
+        }
+        // 2D lines
+        for line in &axes.lines {
+            c.push_str(&format!(
+                "{} RG 2 w\n",
+                pdf_rgb(PALETTE[line.color % PALETTE.len()])
+            ));
+            let mut started = false;
+            for (&x, &y) in line.xs.iter().zip(line.ys.iter()) {
+                if !x.is_finite() || !y.is_finite() {
+                    continue;
+                }
+                let (sx, sy) = map_point(x, y, &data, &box_px);
+                if started {
+                    c.push_str(&format!("{sx} {:.2} l\n", h - sy as f64));
+                } else {
+                    c.push_str(&format!("{sx} {:.2} m\n", h - sy as f64));
+                    started = true;
+                }
+            }
+            if started {
+                c.push_str("S\n");
+            }
+        }
+        // 3D lines (projected)
+        for line3 in &axes.lines3d {
+            c.push_str(&format!(
+                "{} RG 2 w\n",
+                pdf_rgb(PALETTE[line3.color % PALETTE.len()])
+            ));
+            let mut started = false;
+            for &(x, y, z) in &line3.pts {
+                if !x.is_finite() || !y.is_finite() || !z.is_finite() {
+                    continue;
+                }
+                let (u, v) = project3(x, y, z);
+                let (sx, sy) = map_point(u, v, &data, &box_px);
+                if started {
+                    c.push_str(&format!("{sx} {:.2} l\n", h - sy as f64));
+                } else {
+                    c.push_str(&format!("{sx} {:.2} m\n", h - sy as f64));
+                    started = true;
+                }
+            }
+            if started {
+                c.push_str("S\n");
+            }
+        }
+        // scatter points as small filled squares
+        for pt in &axes.points {
+            let color = pdf_rgb(PALETTE[pt.color % PALETTE.len()]);
+            c.push_str(&format!("{color} rg\n"));
+            for (&x, &y) in pt.xs.iter().zip(pt.ys.iter()) {
+                if !x.is_finite() || !y.is_finite() {
+                    continue;
+                }
+                let (sx, sy) = map_point(x, y, &data, &box_px);
+                c.push_str(&format!(
+                    "{} {} {} {} re f\n",
+                    sx - 2,
+                    h - sy as f64 - 2.0,
+                    4,
+                    4
+                ));
+            }
+        }
+        // bars
+        for b in &axes.bars {
+            let color = pdf_rgb(PALETTE[b.color % PALETTE.len()]);
+            c.push_str(&format!("{color} rg\n"));
+            let w = bar_width(&b.xs);
+            for (&x, &hval) in b.xs.iter().zip(b.heights.iter()) {
+                if !x.is_finite() || !hval.is_finite() {
+                    continue;
+                }
+                let (px0, _) = map_point(x - w / 2.0, 0.0, &data, &box_px);
+                let (px1, _) = map_point(x + w / 2.0, 0.0, &data, &box_px);
+                let (_, py0) = map_point(x, 0.0, &data, &box_px);
+                let (_, py1) = map_point(x, hval, &data, &box_px);
+                let top = py0.min(py1) as f64;
+                let height = (py1 - py0).abs() as f64;
+                c.push_str(&format!(
+                    "{} {:.2} {} {:.2} re f\n",
+                    px0.min(px1),
+                    h - top - height,
+                    (px1 - px0).abs(),
+                    height
+                ));
+            }
+        }
+        // text: title, labels
+        let text_at = |c: &mut String, size: usize, x: f64, y: f64, body: &str| {
+            if body.is_empty() {
+                return;
+            }
+            c.push_str(&format!(
+                "0 0 0 rg BT /F1 {size} Tf {x:.1} {y:.1} Td ({}) Tj ET\n",
+                pdf_escape(body)
+            ));
+        };
+        let cx = (x0 + x1) / 2.0;
+        text_at(
+            &mut c,
+            16,
+            cx - 20.0,
+            h - (y0 - 6.0).max(12.0) + 4.0,
+            &axes.title,
+        );
+        text_at(
+            &mut c,
+            13,
+            cx - 10.0,
+            (h - (y1 + 16.0)).max(4.0),
+            &axes.xlabel,
+        );
+        text_at(
+            &mut c,
+            13,
+            (x0 - 32.0).max(10.0),
+            h - (y0 + y1) / 2.0,
+            &axes.ylabel,
+        );
+        for (i, label) in axes.legend.iter().enumerate() {
+            text_at(
+                &mut c,
+                12,
+                x0 + 6.0,
+                h - (y0 + 16.0 + 14.0 * i as f64) + 4.0,
+                label,
+            );
+        }
+        if !fig.sgtitle.is_empty() {
+            text_at(&mut c, 15, 280.0, h - 16.0 + 4.0, &fig.sgtitle);
+        }
+    }
+
+    let objects: Vec<String> = vec![
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 640 480] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>".to_string(),
+        format!("<< /Length {} >>\nstream\n{}\nendstream", c.len(), c),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_string(),
+    ];
+    let mut pdf = String::from("%PDF-1.4\n");
+    let mut offsets: Vec<usize> = Vec::new();
+    for (i, obj) in objects.iter().enumerate() {
+        offsets.push(pdf.len());
+        pdf.push_str(&format!("{} 0 obj\n{}\nendobj\n", i + 1, obj));
+    }
+    let xref = pdf.len();
+    pdf.push_str(&format!(
+        "xref\n0 {}\n0000000000 65535 f \n",
+        objects.len() + 1
+    ));
+    for off in &offsets {
+        pdf.push_str(&format!("{off:010} 00000 n \n"));
+    }
+    pdf.push_str(&format!(
+        "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+        objects.len() + 1
+    ));
+    pdf.into_bytes()
+}
+
 #[derive(Clone, Copy)]
 enum Format {
     Png,
     Svg,
+    Pdf,
 }
 
 fn format_of(path: &str) -> Result<Format, AdytumError> {
@@ -1287,10 +1506,12 @@ fn format_of(path: &str) -> Result<Format, AdytumError> {
         Ok(Format::Png)
     } else if lower.ends_with(".svg") {
         Ok(Format::Svg)
+    } else if lower.ends_with(".pdf") {
+        Ok(Format::Pdf)
     } else {
         Err(rt_error(
             "Adytum:Unsupported",
-            "saveas: expected a .png or .svg filename",
+            "saveas: expected a .png, .svg or .pdf filename",
         ))
     }
 }
@@ -1320,6 +1541,7 @@ pub fn saveas(args: &[Value]) -> R {
     let bytes = match fmt {
         Format::Png => render_png(&snapshot),
         Format::Svg => render_svg(&snapshot).into_bytes(),
+        Format::Pdf => render_pdf(&snapshot),
     };
     std::fs::write(&path, &bytes).map_err(|e| {
         rt_error(
