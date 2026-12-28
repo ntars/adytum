@@ -2229,8 +2229,23 @@ impl Vm {
                         }
                     },
                     other => {
-                        let indexed = index_read(other, &args, false)?;
-                        stack.push(indexed);
+                        // Fast path: scalar linear index into a double array.
+                        let mut done = false;
+                        if let Value::Double(arr) = other {
+                            if args.len() == 1 {
+                                if let Some(pos) = scalar_index(&args[0]) {
+                                    let n = arr.numel();
+                                    if pos >= 1 && pos <= n {
+                                        stack.push(Value::scalar(arr.data()[pos - 1]));
+                                        done = true;
+                                    }
+                                }
+                            }
+                        }
+                        if !done {
+                            let indexed = index_read(other, &args, false)?;
+                            stack.push(indexed);
+                        }
                     }
                 }
             }
