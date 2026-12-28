@@ -374,6 +374,7 @@ Coverage: **500/500** implemented (100.0%).
 | `minute` | 有 | self-authored | `adytum eval "help minute"` / docs/api-reference.md |
 | `minutes` | 有 | self-authored | `adytum eval "help minutes"` / docs/api-reference.md |
 | `mkdir` | 有 | self-authored | `adytum eval "help mkdir"` / docs/api-reference.md |
+| `mkpp` | 有 | self-authored | `adytum eval "help mkpp"` / docs/api-reference.md |
 | `mldivide` | 有 | self-authored | `adytum eval "help mldivide"` / docs/api-reference.md |
 | `mod` | 有 | self-authored | `adytum eval "help mod"` / docs/api-reference.md |
 | `mode` | 有 | self-authored | `adytum eval "help mode"` / docs/api-reference.md |
@@ -466,6 +467,7 @@ Coverage: **500/500** implemented (100.0%).
 | `posixtime` | 有 | self-authored | `adytum eval "help posixtime"` / docs/api-reference.md |
 | `pow2` | 有 | self-authored | `adytum eval "help pow2"` / docs/api-reference.md |
 | `power` | 有 | self-authored | `adytum eval "help power"` / docs/api-reference.md |
+| `ppval` | 有 | self-authored | `adytum eval "help ppval"` / docs/api-reference.md |
 | `prctile` | 有 | self-authored | `adytum eval "help prctile"` / docs/api-reference.md |
 | `primes` | 有 | self-authored | `adytum eval "help primes"` / docs/api-reference.md |
 | `print` | 有 | self-authored | `adytum eval "help print"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `replaceBetween` | 有 | self-authored | `adytum eval "help replaceBetween"` / docs/api-reference.md |
 | `repmat` | 有 | self-authored | `adytum eval "help repmat"` / docs/api-reference.md |
 | `rescale` | 有 | self-authored | `adytum eval "help rescale"` / docs/api-reference.md |
-| `reshape` | 有 | self-authored | `adytum eval "help reshape"` / docs/api-reference.md |
-| `rethrow` | 有 | self-authored | `adytum eval "help rethrow"` / docs/api-reference.md |

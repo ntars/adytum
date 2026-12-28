@@ -4988,6 +4988,15 @@
       "sha256": "a531a8ef4a164d64d6e52ecf391d00678cb3d8439e04c9e2a580413589968f27",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/160_ppval.m",
+      "suite": "builtins",
+      "topic": "ppval",
+      "expect": "ok",
+      "sha256": "9b1c59996086a2b1608a03be3884ac1a8ceea27fbbd8d60237343056a6082ff2",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
