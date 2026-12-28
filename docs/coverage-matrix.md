@@ -12,6 +12,7 @@ Coverage: **500/500** implemented (100.0%).
 | `MException` | 有 | self-authored | `adytum eval "help MException"` / docs/api-reference.md |
 | `NaN` | 有 | self-authored | `adytum eval "help NaN"` / docs/api-reference.md |
 | `abs` | 有 | self-authored | `adytum eval "help abs"` / docs/api-reference.md |
+| `accumarray` | 有 | self-authored | `adytum eval "help accumarray"` / docs/api-reference.md |
 | `acos` | 有 | self-authored | `adytum eval "help acos"` / docs/api-reference.md |
 | `addcats` | 有 | self-authored | `adytum eval "help addcats"` / docs/api-reference.md |
 | `addlistener` | 有 | self-authored | `adytum eval "help addlistener"` / docs/api-reference.md |
@@ -331,6 +332,7 @@ Coverage: **500/500** implemented (100.0%).
 | `nnz` | 有 | self-authored | `adytum eval "help nnz"` / docs/api-reference.md |
 | `nonzeros` | 有 | self-authored | `adytum eval "help nonzeros"` / docs/api-reference.md |
 | `norm` | 有 | self-authored | `adytum eval "help norm"` / docs/api-reference.md |
+| `normalize` | 有 | self-authored | `adytum eval "help normalize"` / docs/api-reference.md |
 | `normcdf` | 有 | self-authored | `adytum eval "help normcdf"` / docs/api-reference.md |
 | `norminv` | 有 | self-authored | `adytum eval "help norminv"` / docs/api-reference.md |
 | `normpdf` | 有 | self-authored | `adytum eval "help normpdf"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `ver` | 有 | self-authored | `adytum eval "help ver"` / docs/api-reference.md |
 | `version` | 有 | self-authored | `adytum eval "help version"` / docs/api-reference.md |
 | `vertcat` | 有 | self-authored | `adytum eval "help vertcat"` / docs/api-reference.md |
-| `warning` | 有 | self-authored | `adytum eval "help warning"` / docs/api-reference.md |
-| `weekday` | 有 | self-authored | `adytum eval "help weekday"` / docs/api-reference.md |

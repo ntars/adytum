@@ -4628,6 +4628,15 @@
       "sha256": "ebbce61d2a9941a485505a77da7e5f5f5efb267e5bcda2c72a8e9d7afda65e63",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/120_normalize_accumarray.m",
+      "suite": "builtins",
+      "topic": "normalize_accumarray",
+      "expect": "ok",
+      "sha256": "54092dcc0603fb3003bc2a6c288087d3b1d72fd3c8578b46d362a4c4c461ee1a",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
