@@ -35,6 +35,7 @@ Coverage: **500/500** implemented (100.0%).
 | `axis` | 有 | self-authored | `adytum eval "help axis"` / docs/api-reference.md |
 | `bar` | 有 | self-authored | `adytum eval "help bar"` / docs/api-reference.md |
 | `barh` | 有 | self-authored | `adytum eval "help barh"` / docs/api-reference.md |
+| `beta` | 有 | self-authored | `adytum eval "help beta"` / docs/api-reference.md |
 | `between` | 有 | self-authored | `adytum eval "help between"` / docs/api-reference.md |
 | `bin2dec` | 有 | self-authored | `adytum eval "help bin2dec"` / docs/api-reference.md |
 | `bitand` | 有 | self-authored | `adytum eval "help bitand"` / docs/api-reference.md |
@@ -174,6 +175,7 @@ Coverage: **500/500** implemented (100.0%).
 | `functions` | 有 | self-authored | `adytum eval "help functions"` / docs/api-reference.md |
 | `fwrite` | 有 | self-authored | `adytum eval "help fwrite"` / docs/api-reference.md |
 | `fzero` | 有 | self-authored | `adytum eval "help fzero"` / docs/api-reference.md |
+| `gamma` | 有 | self-authored | `adytum eval "help gamma"` / docs/api-reference.md |
 | `gammaln` | 有 | self-authored | `adytum eval "help gammaln"` / docs/api-reference.md |
 | `gather` | 有 | self-authored | `adytum eval "help gather"` / docs/api-reference.md |
 | `gca` | 有 | self-authored | `adytum eval "help gca"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `trapz` | 有 | self-authored | `adytum eval "help trapz"` / docs/api-reference.md |
 | `tril` | 有 | self-authored | `adytum eval "help tril"` / docs/api-reference.md |
 | `triu` | 有 | self-authored | `adytum eval "help triu"` / docs/api-reference.md |
-| `true` | 有 | self-authored | `adytum eval "help true"` / docs/api-reference.md |
-| `tzoffset` | 有 | self-authored | `adytum eval "help tzoffset"` / docs/api-reference.md |

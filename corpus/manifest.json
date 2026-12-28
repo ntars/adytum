@@ -4664,6 +4664,15 @@
       "sha256": "0c1af2df4533bb471773ca00fab683993e8a1c9aae3b0be4c3de74da8f2170ee",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/124_gamma_beta_erf.m",
+      "suite": "builtins",
+      "topic": "gamma_beta_erf",
+      "expect": "ok",
+      "sha256": "b257435956a286bdcd0dce6f884a3ae2ef765e2f5ced2b5099cfd949c1083c45",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
