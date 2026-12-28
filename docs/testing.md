@@ -109,3 +109,13 @@ to `corpus/golden/formats/<fmt>/<stem>.json`: `slx`, `mlx`, `fig`, `p`
 - `bash scripts/reproducible.sh --out docs/reproducible.md` builds the release
   CLI twice (`--locked`, fixed `rust-toolchain.toml`) and compares sha256
   (identical: `d7fd57d2...`).
+
+## Line coverage baseline (MB-09, 2026-12-28)
+
+`bash scripts/coverage.sh --floor 50` builds `adytum-syntax` with
+`-C instrument-coverage`, runs its tests, and reports line coverage with the
+toolchain's `llvm-profdata`/`llvm-cov`:
+
+- adytum-syntax line coverage: **65.79%** (floor 50%; includes test files)
+
+The script exits non-zero when coverage falls below `--floor`.
