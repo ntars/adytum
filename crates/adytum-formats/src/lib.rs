@@ -370,6 +370,41 @@ fn mlx_text(xml: &str) -> String {
     out
 }
 
+fn fig_value_json(v: &adytum_core::Value) -> Json {
+    match v {
+        adytum_core::Value::Double(a) => json!({
+            "class": "double",
+            "dims": a.dims().as_slice(),
+            "values": a.data(),
+        }),
+        adytum_core::Value::Char(a) => json!({"class": "char", "text": a.as_string()}),
+        adytum_core::Value::String(a) => {
+            json!({"class": "string", "text": a.data().first().cloned().unwrap_or_default()})
+        }
+        adytum_core::Value::Struct(st) => {
+            if st.numel() <= 1 {
+                fig_tree(st, 0)
+            } else {
+                let n = st.numel().min(64);
+                let arr: Vec<Json> = (0..n).map(|i| fig_tree(st, i)).collect();
+                json!({"class": "struct", "count": st.numel(), "elements": arr})
+            }
+        }
+        other => json!({"class": other.class_name()}),
+    }
+}
+
+fn fig_tree(st: &adytum_core::StructArray, elem: usize) -> Json {
+    let nf = st.nfields();
+    let mut map = serde_json::Map::new();
+    for (slot, name) in st.fields().iter().enumerate() {
+        if let Some(v) = st.data().get(elem * nf + slot) {
+            map.insert(name.clone(), fig_value_json(v));
+        }
+    }
+    Json::Object(map)
+}
+
 /// Extracts rich content from `path` into `out_dir` (A-72).
 ///
 /// Writes per-format files and returns a JSON summary of what was exported:
@@ -464,13 +499,22 @@ pub fn extract_to(path: &std::path::Path, out_dir: &std::path::Path) -> Result<J
         }
         "fig" => {
             let lines = fig_lines(path)?;
+            let mut tree = Json::Null;
+            if let Ok(vars) = adytum_mat::read_bytes(&data) {
+                if let Some((_, adytum_core::Value::Struct(st))) =
+                    vars.iter().find(|(n, _)| n == "hgS_070000")
+                {
+                    tree = fig_tree(st, 0);
+                }
+            }
             let body = json!({
                 "children": info.get("children").cloned().unwrap_or(Json::Null),
                 "lines": lines.iter().map(|(xs, ys)| json!({"x": xs, "y": ys})).collect::<Vec<_>>(),
+                "tree": tree,
             });
             let text = serde_json::to_string_pretty(&body).unwrap();
             write("figure.json", text.as_bytes())?;
-            json!({"format": "fig", "figure": "figure.json", "line_count": lines.len()})
+            json!({"format": "fig", "figure": "figure.json", "line_count": lines.len(), "has_tree": !tree.is_null()})
         }
         "p" => {
             let body = info.get("p_meta").cloned().unwrap_or(Json::Null);

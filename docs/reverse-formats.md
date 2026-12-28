@@ -73,7 +73,8 @@ Samples live in `corpus/formats/{slx,mlx,fig,p}/`, goldens in
 - `.mlx` → `code.m` (text runs from `matlab/document.xml`), `outputs.json`
   (code size + image list), `images/<name>` (other `matlab/` entries)
 - `.slx` → `model.json` (blocks + lines)
-- `.fig` → `figure.json` (children summary + line x/y arrays)
+- `.fig` → `figure.json` (children summary + line x/y arrays + recursive `tree`
+  with child object fields)
 - `.p` → `p-meta.json` (`header`, `magic`, `words`, byte size)
 - `.mlapp` / `.app` / `.sldd` → `entries.json` (manifest), plus `app-model.json`
   (the `appdesigner/appModel.json` text) for `.mlapp`/`.app` zips; `supported: identify`
