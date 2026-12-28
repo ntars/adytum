@@ -7,7 +7,55 @@ and versions follow Semantic Versioning without a `v` prefix.
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+
+- N-dimensional indexing: reads and writes with three or more subscripts
+  (`Z(:,:,k)`, `Z(1,2,2) = v`), column-major strides.
+- `format long` / `format short` display switch; `disp` follows the current
+  format. `who`, `close`, `more`, `echo`, `diary`, `pause`, `beep`, `clc`.
+- `adytum pkg install|list|remove|info` package manager (`+ns` packages),
+  example packages under `packages/`, `docs/packages.md`.
+- `adytum lsp` (JSON-RPC over stdio: diagnostics, completion) and a VS Code
+  client template in `editors/vscode/`.
+- `loadlibrary` / `calllib` / `libisloaded` / `unloadlibrary` via the new
+  `adytum-ffi` crate (host builds); `--trace-errors` CLI flag.
+- `oracle run --suite syntax` (25 clean + 7 error files) and `--suite
+  syntax-errors`; `oracle run --suite plot`/`formats` help hint fixed.
+- Graphics: PDF export (`saveas('x.pdf')`), `drawnow`, plot aliases
+  (contour3/quiver/scatter3/slice/surf3/histogram/histogram2/boxplot/surfc/
+  meshc/waterfall/ribbon/trisurf/bar3/hist3/stem3/compass/feather/polarplot/
+  pie/pie3).
+- Stdlib additions: categorical (==, ~=, iscategorical, addcats, renamecats,
+  removecats, reordercats, mergecats), datetime numeric serial + addtodate +
+  datevec + Format/datestr, duration constructors, filesystem helpers
+  (fileread/filewrite/fileparts/dir/mkdir/rmdir/delete/copyfile/movefile/
+  pathsep/tempdir, isfile/isfolder/isabsolute), numerics (cummax/cummin/
+  movmean/movsum/histc, bounds/rescale/isdiag/istriu/istril/discretize,
+  normalize/accumarray, iscellstr, deg2rad/rad2deg/degree trig/sec/csc/cot,
+  dot/cross/rref, gamma/beta/erf/erfc, nthroot/idivide, rms/range/normrnd/
+  smooth/medfilt1, entropy/randsample/datasample, filter2/fspecial/imfilter/
+  medfilt2, vander/hilb/pascal/hankel/compan/detrend, conv2, pagemtimes,
+  ifftn, 3-D fftn, table2array/array2table).
+- `bench --suite scale` (6 larger workloads with `rss_mb`), `--suite syntax`
+  oracle coverage; JIT scalar ops extended (`~`, `&`/`|`, unary `+`, math
+  builtins `abs sqrt floor ceil min max sin cos ... round fix sign mod rem
+  length numel isnan isinf isfinite`, `jit.math_builtins` smoke case).
+
+### Fixed
+
+- Complex indexed assignment via 2-D/N-D subscripts keeps the imaginary part.
+- `reshape(A, n)` single size argument computes `n x (numel/n)`.
+- `index_write` N-D branch uses source dimension strides for linear offsets.
+- `docs/README` link to ADR 0011 points to the actual file.
+
+### Tooling / Docs
+
+- `scripts/jit_consistency.sh`, `scripts/coverage.sh` (`COVERAGE_CRATE`),
+  `scripts/gen_coverage_matrix.py`, `scripts/compat_scan.py`,
+  `scripts/gen_builtins_doc.py`, `scripts/sign`/`verify_sums.sh`,
+  `scripts/test_counts.py`; SBOM attached to release 1.0.0.
+- New docs: embedding.md, packages.md, formats-matrix.md, coverage-matrix.md,
+  faq.md, manual chapters, and regenerated api-reference/builtins tables.
 
 ## [1.0.0] - 2026-12-28
 
