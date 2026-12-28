@@ -290,6 +290,7 @@ Coverage: **500/500** implemented (100.0%).
 | `maxNumCompThreads` | 有 | self-authored | `adytum eval "help maxNumCompThreads"` / docs/api-reference.md |
 | `mean` | 有 | self-authored | `adytum eval "help mean"` / docs/api-reference.md |
 | `median` | 有 | self-authored | `adytum eval "help median"` / docs/api-reference.md |
+| `mergecats` | 有 | self-authored | `adytum eval "help mergecats"` / docs/api-reference.md |
 | `mesh` | 有 | self-authored | `adytum eval "help mesh"` / docs/api-reference.md |
 | `meshgrid` | 有 | self-authored | `adytum eval "help meshgrid"` / docs/api-reference.md |
 | `methods` | 有 | self-authored | `adytum eval "help methods"` / docs/api-reference.md |
@@ -384,9 +385,11 @@ Coverage: **500/500** implemented (100.0%).
 | `regexpi` | 有 | self-authored | `adytum eval "help regexpi"` / docs/api-reference.md |
 | `regexprep` | 有 | self-authored | `adytum eval "help regexprep"` / docs/api-reference.md |
 | `rem` | 有 | self-authored | `adytum eval "help rem"` / docs/api-reference.md |
+| `removecats` | 有 | self-authored | `adytum eval "help removecats"` / docs/api-reference.md |
 | `removevars` | 有 | self-authored | `adytum eval "help removevars"` / docs/api-reference.md |
 | `renamecats` | 有 | self-authored | `adytum eval "help renamecats"` / docs/api-reference.md |
 | `renamevars` | 有 | self-authored | `adytum eval "help renamevars"` / docs/api-reference.md |
+| `reordercats` | 有 | self-authored | `adytum eval "help reordercats"` / docs/api-reference.md |
 | `replace` | 有 | self-authored | `adytum eval "help replace"` / docs/api-reference.md |
 | `replaceBetween` | 有 | self-authored | `adytum eval "help replaceBetween"` / docs/api-reference.md |
 | `repmat` | 有 | self-authored | `adytum eval "help repmat"` / docs/api-reference.md |
@@ -505,6 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `writematrix` | 有 | self-authored | `adytum eval "help writematrix"` / docs/api-reference.md |
 | `writetable` | 有 | self-authored | `adytum eval "help writetable"` / docs/api-reference.md |
 | `xlabel` | 有 | self-authored | `adytum eval "help xlabel"` / docs/api-reference.md |
-| `xlim` | 有 | self-authored | `adytum eval "help xlim"` / docs/api-reference.md |
-| `xlsxread` | 有 | self-authored | `adytum eval "help xlsxread"` / docs/api-reference.md |
-| `xlsxwrite` | 有 | self-authored | `adytum eval "help xlsxwrite"` / docs/api-reference.md |

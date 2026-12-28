@@ -4610,6 +4610,15 @@
       "sha256": "590d90c6093432f99f465c823101c7367b324dbd93e2af8871592d31269369a3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/118_categorical_ops.m",
+      "suite": "builtins",
+      "topic": "categorical_ops",
+      "expect": "ok",
+      "sha256": "c902d1addc579260311c8516728002fa753af46324d1dc32cc24de05c35d625a",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
