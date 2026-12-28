@@ -4772,6 +4772,15 @@
       "sha256": "6e88c399925241c64087e67cf8db5f184c09f4b91146e40b66f3580ef01a8a84",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/136_matrix_builders.m",
+      "suite": "builtins",
+      "topic": "matrix_builders",
+      "expect": "ok",
+      "sha256": "dd472d5087dc12e1dccdb8a5a72ec08c722424b3cb6be287c6bd5d6fbfc62879",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
