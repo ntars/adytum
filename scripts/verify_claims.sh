@@ -102,6 +102,12 @@ if grep -qi 'octave' CHANGELOG.md; then
     fail "CHANGELOG.md mentions Octave (use neutral wording)"
 fi
 
+if [ -f scripts/gen_api_docs.py ]; then
+    if ! python3 scripts/gen_api_docs.py --check >/dev/null 2>&1; then
+        fail "docs/api-reference.md is stale; run python3 scripts/gen_api_docs.py"
+    fi
+fi
+
 if [ "$status" -eq 0 ]; then
     echo "verify_claims: consistent (version $version, $members crates, $goldens goldens)"
 fi

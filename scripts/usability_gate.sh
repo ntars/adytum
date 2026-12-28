@@ -70,6 +70,30 @@ check_contains "table construction" "2" "$bin" eval "T = table('A', [1;2], 'B', 
 printf '1,2\n3,4\n' > "$tmp/data.csv"
 check_contains "readmatrix CSV" "1  2" "$bin" eval "disp(readmatrix('$tmp/data.csv'))"
 
+# U3: examples — every examples/ex*.m must match examples/expected/<name>.txt.
+ex_total=0
+ex_bad=0
+for f in examples/ex*.m; do
+    name="$(basename "${f%.m}")"
+    exp="examples/expected/$name.txt"
+    ex_total=$((ex_total + 1))
+    if [ ! -f "$exp" ]; then
+        fail "example $name missing expected"
+        ex_bad=$((ex_bad + 1))
+        continue
+    fi
+    out=$("$bin" eval "$(printf '%s\ndisp(result)' "$(cat "$f")")" 2>&1)
+    if [ "$out" != "$(cat "$exp")" ]; then
+        fail "example $name mismatch (got: $(printf '%s' "$out" | head -1))"
+        ex_bad=$((ex_bad + 1))
+    fi
+done
+if [ "$ex_total" -ge 40 ] && [ "$ex_bad" -eq 0 ]; then
+    pass "examples ($ex_total/$ex_total)"
+else
+    fail "examples ($((ex_total - ex_bad))/$ex_total)"
+fi
+
 # U4: help, diagnostics and the plot suite (>=20 frozen SVG goldens).
 check_contains "help plot" "plot" "$bin" eval "help plot"
 plot_report=$("$bin" oracle run --suite plot --json 2>/dev/null)
