@@ -113,6 +113,14 @@ else
     fail "docs/errors.md missing"
 fi
 
+# Coverage matrix (MB-01): >= 500 rows and >= 400 implemented.
+if [ -f docs/coverage-matrix.md ]; then
+    cm_rows=$(grep -c '^| `' docs/coverage-matrix.md || true)
+    [ "$cm_rows" -ge 500 ] || fail "docs/coverage-matrix.md has $cm_rows rows (<500)"
+    cm_have=$(grep -c '| 有 |' docs/coverage-matrix.md || true)
+    [ "$cm_have" -ge 400 ] || fail "docs/coverage-matrix.md has $cm_have implemented rows (<400)"
+fi
+
 if [ -f scripts/gen_api_docs.py ]; then
     if ! python3 scripts/gen_api_docs.py --check >/dev/null 2>&1; then
         fail "docs/api-reference.md is stale; run python3 scripts/gen_api_docs.py"
