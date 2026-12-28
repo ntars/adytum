@@ -94,8 +94,9 @@ The Track T golden suite adds 516 corpus cases across 12 suites (above).
 
 `adytum oracle run --suite syntax` checks `corpus/syntax` (25 files, must
 parse with zero diagnostics) and `corpus/syntax-errors` (7 files, must produce
-at least one diagnostic) — 32 cases, all passing; this suite is counted
-separately from the 12 golden suites.
+at least one diagnostic) — 32 cases, all passing; `--suite syntax-errors`
+checks only the 7 error files. This suite is counted separately from the 12
+golden suites.
 
 
 ## Formats suite (2026-12-27)

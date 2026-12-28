@@ -423,9 +423,14 @@ pub fn compare_case(name: &str, source: &str, golden: &serde_json::Value) -> Cas
 
 /// Runs the syntax suites: `corpus/syntax` must parse without diagnostics and
 /// `corpus/syntax-errors` must produce at least one diagnostic.
-pub fn run_syntax_suite(corpus_dir: &Path) -> Result<Vec<CaseOutcome>, AdytumError> {
+pub fn run_syntax_suite(corpus_dir: &Path, suite: &str) -> Result<Vec<CaseOutcome>, AdytumError> {
     let mut outcomes = Vec::new();
-    for (dir_name, expect_clean) in [("syntax", true), ("syntax-errors", false)] {
+    let dirs: &[(&str, bool)] = if suite == "syntax" {
+        &[("syntax", true), ("syntax-errors", false)]
+    } else {
+        &[("syntax-errors", false)]
+    };
+    for &(dir_name, expect_clean) in dirs {
         let cases_dir = corpus_dir.join(dir_name);
         if !cases_dir.is_dir() {
             continue;

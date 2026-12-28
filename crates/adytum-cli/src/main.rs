@@ -531,6 +531,7 @@ fn oracle_command(args: &[String]) -> u8 {
     if suite != "formats"
         && suite != "plot"
         && suite != "syntax"
+        && suite != "syntax-errors"
         && !cases_root.join(suite).is_dir()
     {
         let mut known: Vec<String> = std::fs::read_dir(&cases_root)
@@ -550,6 +551,9 @@ fn oracle_command(args: &[String]) -> u8 {
         }
         if corpus_dir.join("syntax").is_dir() {
             known.push("syntax".to_string());
+        }
+        if corpus_dir.join("syntax-errors").is_dir() {
+            known.push("syntax-errors".to_string());
         }
         known.sort();
         known.dedup();
@@ -575,8 +579,8 @@ fn oracle_command(args: &[String]) -> u8 {
                 return 1;
             }
         }
-    } else if suite == "syntax" {
-        match adytum_bench::oracle::run_syntax_suite(&corpus_dir) {
+    } else if suite == "syntax" || suite == "syntax-errors" {
+        match adytum_bench::oracle::run_syntax_suite(&corpus_dir, suite) {
             Ok(outcomes) => outcomes,
             Err(error) => {
                 eprintln!("adytum oracle: {error}");
