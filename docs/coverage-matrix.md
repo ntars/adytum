@@ -170,6 +170,7 @@ Coverage: **500/500** implemented (100.0%).
 | `exist` | 有 | self-authored | `adytum eval "help exist"` / docs/api-reference.md |
 | `exp` | 有 | self-authored | `adytum eval "help exp"` / docs/api-reference.md |
 | `expcdf` | 有 | self-authored | `adytum eval "help expcdf"` / docs/api-reference.md |
+| `expinv` | 有 | self-authored | `adytum eval "help expinv"` / docs/api-reference.md |
 | `expm1` | 有 | self-authored | `adytum eval "help expm1"` / docs/api-reference.md |
 | `exppdf` | 有 | self-authored | `adytum eval "help exppdf"` / docs/api-reference.md |
 | `extractAfter` | 有 | self-authored | `adytum eval "help extractAfter"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `qr` | 有 | self-authored | `adytum eval "help qr"` / docs/api-reference.md |
 | `quantile` | 有 | self-authored | `adytum eval "help quantile"` / docs/api-reference.md |
 | `quiver` | 有 | self-authored | `adytum eval "help quiver"` / docs/api-reference.md |
-| `rad2deg` | 有 | self-authored | `adytum eval "help rad2deg"` / docs/api-reference.md |

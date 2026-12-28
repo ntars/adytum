@@ -5186,6 +5186,15 @@
       "sha256": "4a2ab6954fc0b837c3463cb144d95a8fde917669bcfd92afb6cf48dd248afcbe",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/182_unif_expinv.m",
+      "suite": "builtins",
+      "topic": "unif_expinv",
+      "expect": "ok",
+      "sha256": "5d5637dc44b04eb8ead319db71e7b8965e2183fe9fa05a233821c73995146a34",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
