@@ -49,7 +49,7 @@ cache, `CARGO_NET_OFFLINE=true`; no external oracle or foreign corpus).
 | Clone | `git clone --branch 1.0.0 <repo> /tmp/adytum_100` | ok |
 | Release build | `cargo build --release --locked -p adytum-cli` | ok, 1m10s |
 | Version | `target/release/adytum --version` | `adytum 1.0.0` |
-| Examples | `adytum run examples/ex0*.m` (+ `disp(result)`) against self-authored expected outputs | 6/6 passed |
+| Examples | `adytum run examples/ex*.m` (+ `disp(result)`) against self-authored expected outputs | 41/41 passed |
 | MAT listing | `adytum mat ls <file.mat>` | lists size/class/bytes/name |
 | C ABI | `make capi-smoke` | all checks passed |
 | WASM glue | `scripts/build_wasm.sh` (wasm32 + wasm-bindgen 0.2.130) | ok |
