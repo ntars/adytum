@@ -4637,6 +4637,15 @@
       "sha256": "54092dcc0603fb3003bc2a6c288087d3b1d72fd3c8578b46d362a4c4c461ee1a",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/121_iscellstr.m",
+      "suite": "builtins",
+      "topic": "iscellstr",
+      "expect": "ok",
+      "sha256": "7cf7a08b5ba13b7ebdcaebb240881d4cea95f095929dd1f1c4d71702feaffee6",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

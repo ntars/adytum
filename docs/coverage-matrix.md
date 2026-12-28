@@ -229,6 +229,7 @@ Coverage: **500/500** implemented (100.0%).
 | `isa` | 有 | self-authored | `adytum eval "help isa"` / docs/api-reference.md |
 | `iscategorical` | 有 | self-authored | `adytum eval "help iscategorical"` / docs/api-reference.md |
 | `iscell` | 有 | self-authored | `adytum eval "help iscell"` / docs/api-reference.md |
+| `iscellstr` | 有 | self-authored | `adytum eval "help iscellstr"` / docs/api-reference.md |
 | `ischar` | 有 | self-authored | `adytum eval "help ischar"` / docs/api-reference.md |
 | `iscolumn` | 有 | self-authored | `adytum eval "help iscolumn"` / docs/api-reference.md |
 | `isdiag` | 有 | self-authored | `adytum eval "help isdiag"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `varfun` | 有 | self-authored | `adytum eval "help varfun"` / docs/api-reference.md |
 | `ver` | 有 | self-authored | `adytum eval "help ver"` / docs/api-reference.md |
 | `version` | 有 | self-authored | `adytum eval "help version"` / docs/api-reference.md |
-| `vertcat` | 有 | self-authored | `adytum eval "help vertcat"` / docs/api-reference.md |
