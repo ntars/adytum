@@ -103,6 +103,7 @@ Coverage: **500/500** implemented (100.0%).
 | `dateshift` | 有 | self-authored | `adytum eval "help dateshift"` / docs/api-reference.md |
 | `datestr` | 有 | self-authored | `adytum eval "help datestr"` / docs/api-reference.md |
 | `datetime` | 有 | self-authored | `adytum eval "help datetime"` / docs/api-reference.md |
+| `datevec` | 有 | self-authored | `adytum eval "help datevec"` / docs/api-reference.md |
 | `day` | 有 | self-authored | `adytum eval "help day"` / docs/api-reference.md |
 | `days` | 有 | self-authored | `adytum eval "help days"` / docs/api-reference.md |
 | `dbstack` | 有 | self-authored | `adytum eval "help dbstack"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `superclass` | 有 | self-authored | `adytum eval "help superclass"` / docs/api-reference.md |
 | `surf` | 有 | self-authored | `adytum eval "help surf"` / docs/api-reference.md |
 | `surf3` | 有 | self-authored | `adytum eval "help surf3"` / docs/api-reference.md |
-| `svd` | 有 | self-authored | `adytum eval "help svd"` / docs/api-reference.md |

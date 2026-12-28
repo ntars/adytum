@@ -4727,6 +4727,15 @@
       "sha256": "64185f3a1b51ed4c3d33d43114ad0cbbf1685aef9aabae5e4aff7788713b231b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/131_datevec.m",
+      "suite": "builtins",
+      "topic": "datevec",
+      "expect": "ok",
+      "sha256": "6b4ba11eed22a80b134f3ebc46bf334da54ae88a000dc8668331d75a9a678bde",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
