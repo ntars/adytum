@@ -51,7 +51,13 @@ Exit codes: 0 parsed cleanly, 1 diagnostics reported, 2 usage error.
 const STUBS: &[(&str, &str)] = &[];
 
 fn main() -> ExitCode {
-    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let args = preprocess_args(std::env::args().skip(1).collect());
+    ExitCode::from(run(&args))
+}
+
+/// Strips global flags (`--trace-errors`, `--jit off|on`) from the argument
+/// list and applies their in-process switches.
+fn preprocess_args(mut args: Vec<String>) -> Vec<String> {
     if let Some(pos) = args.iter().position(|a| a == "--trace-errors") {
         adytum_vm::set_trace_errors(true);
         args.remove(pos);
@@ -68,7 +74,7 @@ fn main() -> ExitCode {
             args.remove(pos);
         }
     }
-    ExitCode::from(run(&args))
+    args
 }
 
 fn run(args: &[String]) -> u8 {
@@ -1308,6 +1314,28 @@ mod tests {
     fn cli_help_subcommand_and_name() {
         assert_eq!(run(&["help".to_string()]), 0);
         assert_eq!(run(&["help".to_string(), "disp".to_string()]), 0);
+    }
+
+    #[test]
+    fn global_flags_are_stripped_and_switch_jit() {
+        let out = preprocess_args(vec![
+            "--jit".into(),
+            "off".into(),
+            "eval".into(),
+            "disp(1)".into(),
+        ]);
+        assert_eq!(out, vec!["eval".to_string(), "disp(1)".to_string()]);
+        assert!(!adytum_vm::jit_enabled());
+        let out = preprocess_args(vec![
+            "--jit".into(),
+            "on".into(),
+            "eval".into(),
+            "disp(1)".into(),
+        ]);
+        assert_eq!(out, vec!["eval".to_string(), "disp(1)".to_string()]);
+        assert!(adytum_vm::jit_enabled());
+        let out = preprocess_args(vec!["--trace-errors".into(), "version".into()]);
+        assert_eq!(out, vec!["version".to_string()]);
     }
 
     #[test]
