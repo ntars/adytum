@@ -277,6 +277,9 @@ a deliberate difference).
   `dbstack` returns a minimal struct for the current frame.
 - `eval` runs in the current workspace with no re-entrancy guard beyond the
   VM call stack; `evalc` captures console output and returns it as char.
+- Workspace helpers: `who`/`whos` list variables, `format short|long` sets
+  display precision (`disp` follows), and `clc`/`more`/`echo`/`diary`/`pause`/
+  `beep` are accepted (mostly no-ops in a headless runtime).
 
 ## Data I/O scope (2026-12-26)
 
