@@ -5177,6 +5177,15 @@
       "sha256": "c1a74da1b3564e01a182db0eb9a19f755dc412aaca3ccb81bcaee61cbe4aa4de",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/181_poissinv.m",
+      "suite": "builtins",
+      "topic": "poissinv",
+      "expect": "ok",
+      "sha256": "4a2ab6954fc0b837c3463cb144d95a8fde917669bcfd92afb6cf48dd248afcbe",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

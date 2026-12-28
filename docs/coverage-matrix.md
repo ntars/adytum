@@ -485,6 +485,7 @@ Coverage: **500/500** implemented (100.0%).
 | `plot3` | 有 | self-authored | `adytum eval "help plot3"` / docs/api-reference.md |
 | `plus` | 有 | self-authored | `adytum eval "help plus"` / docs/api-reference.md |
 | `poisscdf` | 有 | self-authored | `adytum eval "help poisscdf"` / docs/api-reference.md |
+| `poissinv` | 有 | self-authored | `adytum eval "help poissinv"` / docs/api-reference.md |
 | `poisspdf` | 有 | self-authored | `adytum eval "help poisspdf"` / docs/api-reference.md |
 | `polarplot` | 有 | self-authored | `adytum eval "help polarplot"` / docs/api-reference.md |
 | `poly` | 有 | self-authored | `adytum eval "help poly"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `quantile` | 有 | self-authored | `adytum eval "help quantile"` / docs/api-reference.md |
 | `quiver` | 有 | self-authored | `adytum eval "help quiver"` / docs/api-reference.md |
 | `rad2deg` | 有 | self-authored | `adytum eval "help rad2deg"` / docs/api-reference.md |
-| `rand` | 有 | self-authored | `adytum eval "help rand"` / docs/api-reference.md |
