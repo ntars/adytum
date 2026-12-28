@@ -61,27 +61,32 @@ commit; pass `--allow-diff` only for local inspection.
   "not enforced" wording is rejected. It skips the CLI-dependent checks
   when no binary is built, so it also runs before `cargo build`.
 
-## Test count snapshot (2026-12-27)
+## Test count snapshot (2026-12-28)
 
 `grep -rc '#\[test\]' crates/<crate> --include=*.rs | awk -F: '{s+=$2} END{print s}'`
-per crate:
+per crate (checked by `python3 scripts/test_counts.py`):
 
 | Crate | `#[test]` count |
 |---|---|
+| `adytum-bench` | 10 |
+| `adytum-builtins` | 28 |
+| `adytum-capi` | 3 |
+| `adytum-cli` | 34 |
 | `adytum-core` | 21 |
-| `adytum-syntax` | 35 |
+| `adytum-ffi` | 1 |
+| `adytum-formats` | 3 |
 | `adytum-ir` | 10 |
-| `adytum-vm` | 60 |
-| `adytum-builtins` | 25 |
+| `adytum-jit` | 12 |
 | `adytum-linalg` | 11 |
-| `adytum-jit` | 7 |
+| `adytum-lsp` | 1 |
 | `adytum-mat` | 8 |
 | `adytum-mat73` | 7 |
 | `adytum-mlx` | 3 |
+| `adytum-syntax` | 36 |
+| `adytum-vm` | 60 |
 | `adytum-wasm` | 2 |
-| `adytum-capi` | 3 |
-| `adytum-bench` | 10 |
-| `adytum-cli` | 34 |
+
+Total `#[test]`: **250** across 17 crates.
 
 The Track T golden suite adds 511 corpus cases across 12 suites (above).
 

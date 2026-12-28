@@ -121,6 +121,12 @@ if [ -f docs/coverage-matrix.md ]; then
     [ "$cm_have" -ge 400 ] || fail "docs/coverage-matrix.md has $cm_have implemented rows (<400)"
 fi
 
+if [ -f scripts/test_counts.py ]; then
+    if ! python3 scripts/test_counts.py >/dev/null 2>&1; then
+        fail "docs/testing.md test count snapshot is out of sync; run the count"
+    fi
+fi
+
 if [ -f scripts/gen_api_docs.py ]; then
     if ! python3 scripts/gen_api_docs.py --check >/dev/null 2>&1; then
         fail "docs/api-reference.md is stale; run python3 scripts/gen_api_docs.py"
