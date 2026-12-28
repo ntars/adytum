@@ -1966,6 +1966,20 @@ impl Vm {
                         }
                     }
                 }
+                // Fast brace path: single in-bounds index into a cell array
+                // (in place when the Arc buffer is unique).
+                if *brace && args.len() == 1 {
+                    if let Some(pos) = scalar_index(&args[0]) {
+                        if let Some(Value::Cell(cell)) = frame.locals.get_mut(name) {
+                            let n = cell.numel();
+                            if pos >= 1 && pos <= n {
+                                cell.data_mut()[pos - 1] = value;
+                                *pc += 1;
+                                return Ok(false);
+                            }
+                        }
+                    }
+                }
                 let target = frame.load(name, self).unwrap_or_else(Value::empty_double);
                 let updated = index_write(target, &args, value, *brace)?;
                 frame.store(name, updated, self);
