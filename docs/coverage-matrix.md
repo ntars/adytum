@@ -314,6 +314,7 @@ Coverage: **500/500** implemented (100.0%).
 | `isspace` | 有 | self-authored | `adytum eval "help isspace"` / docs/api-reference.md |
 | `issparse` | 有 | self-authored | `adytum eval "help issparse"` / docs/api-reference.md |
 | `isstring` | 有 | self-authored | `adytum eval "help isstring"` / docs/api-reference.md |
+| `isstrprop` | 有 | self-authored | `adytum eval "help isstrprop"` / docs/api-reference.md |
 | `isstruct` | 有 | self-authored | `adytum eval "help isstruct"` / docs/api-reference.md |
 | `istable` | 有 | self-authored | `adytum eval "help istable"` / docs/api-reference.md |
 | `istril` | 有 | self-authored | `adytum eval "help istril"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `semilogy` | 有 | self-authored | `adytum eval "help semilogy"` / docs/api-reference.md |
 | `setdiff` | 有 | self-authored | `adytum eval "help setdiff"` / docs/api-reference.md |
 | `setfield` | 有 | self-authored | `adytum eval "help setfield"` / docs/api-reference.md |
-| `sgtitle` | 有 | self-authored | `adytum eval "help sgtitle"` / docs/api-reference.md |
