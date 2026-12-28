@@ -339,6 +339,7 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "colon",
     "format",
     "who",
+    "whos",
     "ctranspose",
     "dbstack",
     "disp",
@@ -4189,6 +4190,35 @@ impl Vm {
                     ));
                     return Ok(Some(vec![st]));
                 }
+                Ok(Some(Vec::new()))
+            }
+            "whos" => {
+                let mut names: Vec<String> = frame.locals.keys().cloned().collect();
+                names.sort();
+                let mut out = format!(
+                    "{:<12} {:<12} {:>8}  {}\n",
+                    "Name", "Size", "Bytes", "Class"
+                );
+                for n in &names {
+                    if let Some(v) = frame.locals.get(n) {
+                        let d = v.dims();
+                        let size = d
+                            .as_slice()
+                            .iter()
+                            .map(|x| x.to_string())
+                            .collect::<Vec<_>>()
+                            .join("x");
+                        let bytes = v.numel() * 8;
+                        out.push_str(&format!(
+                            "{:<12} {:<12} {:>8}  {}\n",
+                            n,
+                            size,
+                            bytes,
+                            v.class_name()
+                        ));
+                    }
+                }
+                self.output.push_str(&out);
                 Ok(Some(Vec::new()))
             }
             "who" => {
