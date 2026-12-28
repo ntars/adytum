@@ -229,7 +229,17 @@ fn scalar_builtin_eligible(name: &str, nargs: usize, nout: usize) -> bool {
         1 => {
             matches!(
                 name,
-                "abs" | "sqrt" | "floor" | "ceil" | "length" | "numel" | "sum" | "prod" | "mean"
+                "abs"
+                    | "sqrt"
+                    | "floor"
+                    | "ceil"
+                    | "length"
+                    | "numel"
+                    | "sum"
+                    | "prod"
+                    | "mean"
+                    | "any"
+                    | "all"
             ) || MATH_ONE_ARG.iter().any(|(n, _)| *n == name)
         }
         2 => matches!(name, "min" | "max") || MATH_TWO_ARG.iter().any(|(n, _)| *n == name),
@@ -538,6 +548,15 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                             bcx.ins().f64const(1.0)
                         }
                         "sum" | "prod" | "mean" => pop_scalar(&mut stack)?,
+                        "any" | "all" => {
+                            let a = pop_scalar(&mut stack)?;
+                            let zero = bcx.ins().f64const(0.0);
+                            let nz = bcx
+                                .ins()
+                                .fcmp(cranelift::prelude::FloatCC::NotEqual, a, zero);
+                            let w = bcx.ins().uextend(types::I32, nz);
+                            bcx.ins().fcvt_from_uint(types::F64, w)
+                        }
                         "atan2" | "hypot" | "power" | "mod" | "rem" => {
                             let b = pop_scalar(&mut stack)?;
                             let a = pop_scalar(&mut stack)?;
@@ -1190,6 +1209,48 @@ mod tests {
             JitResult::Compiled(jf) => {
                 let r = jf.run();
                 assert!((r - 3.0).abs() < 1e-9, "got {r}");
+            }
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn compiles_any_all_on_scalars() {
+        // any(0)=0, any(3)=1, all(0)=0, all(5)=1 -> 0+1+0+1 = 2
+        let call = |name: &str| Insn::Call {
+            name: name.to_string(),
+            nargs: 1,
+            nout: 1,
+        };
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(0.0)),
+                call("any"),
+                Insn::Store("acc".into()),
+                Insn::Const(d(3.0)),
+                call("any"),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(0.0)),
+                call("all"),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(5.0)),
+                call("all"),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Halt,
+            ],
+            vec!["acc"],
+        );
+        match compile(&f, "acc").unwrap() {
+            JitResult::Compiled(jf) => {
+                let r = jf.run();
+                assert!((r - 2.0).abs() < 1e-9, "got {r}");
             }
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
         }
