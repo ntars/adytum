@@ -23,6 +23,7 @@ Coverage: **500/500** implemented (100.0%).
 | `all` | 有 | self-authored | `adytum eval "help all"` / docs/api-reference.md |
 | `and` | 有 | self-authored | `adytum eval "help and"` / docs/api-reference.md |
 | `angle` | 有 | self-authored | `adytum eval "help angle"` / docs/api-reference.md |
+| `anova1` | 有 | self-authored | `adytum eval "help anova1"` / docs/api-reference.md |
 | `any` | 有 | self-authored | `adytum eval "help any"` / docs/api-reference.md |
 | `area` | 有 | self-authored | `adytum eval "help area"` / docs/api-reference.md |
 | `array2table` | 有 | self-authored | `adytum eval "help array2table"` / docs/api-reference.md |
@@ -173,6 +174,7 @@ Coverage: **500/500** implemented (100.0%).
 | `factor` | 有 | self-authored | `adytum eval "help factor"` / docs/api-reference.md |
 | `factorial` | 有 | self-authored | `adytum eval "help factorial"` / docs/api-reference.md |
 | `false` | 有 | self-authored | `adytum eval "help false"` / docs/api-reference.md |
+| `fcdf` | 有 | self-authored | `adytum eval "help fcdf"` / docs/api-reference.md |
 | `fclose` | 有 | self-authored | `adytum eval "help fclose"` / docs/api-reference.md |
 | `feather` | 有 | self-authored | `adytum eval "help feather"` / docs/api-reference.md |
 | `feof` | 有 | self-authored | `adytum eval "help feof"` / docs/api-reference.md |
@@ -506,5 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `rats` | 有 | self-authored | `adytum eval "help rats"` / docs/api-reference.md |
 | `rdivide` | 有 | self-authored | `adytum eval "help rdivide"` / docs/api-reference.md |
 | `readmatrix` | 有 | self-authored | `adytum eval "help readmatrix"` / docs/api-reference.md |
-| `readtable` | 有 | self-authored | `adytum eval "help readtable"` / docs/api-reference.md |
-| `real` | 有 | self-authored | `adytum eval "help real"` / docs/api-reference.md |
