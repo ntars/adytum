@@ -483,7 +483,21 @@ pub fn extract_to(path: &std::path::Path, out_dir: &std::path::Path) -> Result<J
                               "format": fmt});
             let text = serde_json::to_string_pretty(&body).unwrap();
             write("entries.json", text.as_bytes())?;
-            json!({"format": fmt, "entries": "entries.json"})
+            let mut wrote_model = false;
+            if (fmt == "mlapp" || fmt == "app")
+                && data.starts_with(b"PK\x03\x04")
+                && let Ok(mut archive) = zip::ZipArchive::new(std::io::Cursor::new(data.as_slice()))
+            {
+                if let Ok(model) = zip_text(&mut archive, "appdesigner/appModel.json") {
+                    write("app-model.json", model.as_bytes())?;
+                    wrote_model = true;
+                }
+            }
+            if wrote_model {
+                json!({"format": fmt, "entries": "entries.json", "model": "app-model.json"})
+            } else {
+                json!({"format": fmt, "entries": "entries.json"})
+            }
         }
         other => {
             return Err(format_err(

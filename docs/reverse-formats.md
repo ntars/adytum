@@ -75,7 +75,8 @@ Samples live in `corpus/formats/{slx,mlx,fig,p}/`, goldens in
 - `.slx` → `model.json` (blocks + lines)
 - `.fig` → `figure.json` (children summary + line x/y arrays)
 - `.p` → `p-meta.json` (`header`, `magic`, `words`, byte size)
-- `.mlapp` / `.app` / `.sldd` → `entries.json` (manifest), `supported: identify`
+- `.mlapp` / `.app` / `.sldd` → `entries.json` (manifest), plus `app-model.json`
+  (the `appdesigner/appModel.json` text) for `.mlapp`/`.app` zips; `supported: identify`
 
 `adytum formats inspect` for `.p` now includes a `p_meta` object
 (`header`, `magic`, `words`). Formats suite: 15 self-authored samples
