@@ -5150,6 +5150,15 @@
       "sha256": "761f85548d1bcf80837b891773e49a0fb7473c1dce8d259c394849cd22f951a8",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/178_tinv.m",
+      "suite": "builtins",
+      "topic": "tinv",
+      "expect": "ok",
+      "sha256": "0257590aa2749d242b4d05f3db2579db9ef9ba103e13a8a34ba67b9d12eb26da",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
