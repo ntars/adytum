@@ -4592,6 +4592,15 @@
       "sha256": "a06ad219536ce4bb59e194e6248bb824e2d913c758394be608206ff98d53ffff",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/116_addcats.m",
+      "suite": "builtins",
+      "topic": "addcats",
+      "expect": "ok",
+      "sha256": "2a3139fa5526667b5e92adc20bc2e690dbafa689beda8314772ecb4c34437b8c",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

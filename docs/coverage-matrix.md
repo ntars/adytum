@@ -13,6 +13,7 @@ Coverage: **500/500** implemented (100.0%).
 | `NaN` | 有 | self-authored | `adytum eval "help NaN"` / docs/api-reference.md |
 | `abs` | 有 | self-authored | `adytum eval "help abs"` / docs/api-reference.md |
 | `acos` | 有 | self-authored | `adytum eval "help acos"` / docs/api-reference.md |
+| `addcats` | 有 | self-authored | `adytum eval "help addcats"` / docs/api-reference.md |
 | `addlistener` | 有 | self-authored | `adytum eval "help addlistener"` / docs/api-reference.md |
 | `addpath` | 有 | self-authored | `adytum eval "help addpath"` / docs/api-reference.md |
 | `addvars` | 有 | self-authored | `adytum eval "help addvars"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `xlsxread` | 有 | self-authored | `adytum eval "help xlsxread"` / docs/api-reference.md |
 | `xlsxwrite` | 有 | self-authored | `adytum eval "help xlsxwrite"` / docs/api-reference.md |
 | `xor` | 有 | self-authored | `adytum eval "help xor"` / docs/api-reference.md |
-| `year` | 有 | self-authored | `adytum eval "help year"` / docs/api-reference.md |
