@@ -4880,6 +4880,15 @@
       "sha256": "147d07e5193650e8700846136ae37d83733dfe1795396a640a747fcc8fc37ac2",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/148_rats.m",
+      "suite": "builtins",
+      "topic": "rats",
+      "expect": "ok",
+      "sha256": "e1041a809781f7c81d11e0c02ff72f7b0bef34cd0ec498b1b6e0f2fb12a96969",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

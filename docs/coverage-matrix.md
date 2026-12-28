@@ -458,6 +458,7 @@ Coverage: **500/500** implemented (100.0%).
 | `range` | 有 | self-authored | `adytum eval "help range"` / docs/api-reference.md |
 | `rank` | 有 | self-authored | `adytum eval "help rank"` / docs/api-reference.md |
 | `rat` | 有 | self-authored | `adytum eval "help rat"` / docs/api-reference.md |
+| `rats` | 有 | self-authored | `adytum eval "help rats"` / docs/api-reference.md |
 | `rdivide` | 有 | self-authored | `adytum eval "help rdivide"` / docs/api-reference.md |
 | `readmatrix` | 有 | self-authored | `adytum eval "help readmatrix"` / docs/api-reference.md |
 | `readtable` | 有 | self-authored | `adytum eval "help readtable"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `shiftdim` | 有 | self-authored | `adytum eval "help shiftdim"` / docs/api-reference.md |
 | `sign` | 有 | self-authored | `adytum eval "help sign"` / docs/api-reference.md |
 | `sin` | 有 | self-authored | `adytum eval "help sin"` / docs/api-reference.md |
-| `sinc` | 有 | self-authored | `adytum eval "help sinc"` / docs/api-reference.md |
