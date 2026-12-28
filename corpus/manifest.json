@@ -4799,6 +4799,15 @@
       "sha256": "248367ead054882326064edeedafaa414f0838b52fdd14203bafbec3d6d00c22",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/139_conv2.m",
+      "suite": "builtins",
+      "topic": "conv2",
+      "expect": "ok",
+      "sha256": "50786e4b7a5645124e569462c2a60497adc9c326361e15cfc9fd8f2d7e7bdd61",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -84,6 +84,7 @@ Coverage: **500/500** implemented (100.0%).
 | `contour3` | 有 | self-authored | `adytum eval "help contour3"` / docs/api-reference.md |
 | `contourf` | 有 | self-authored | `adytum eval "help contourf"` / docs/api-reference.md |
 | `conv` | 有 | self-authored | `adytum eval "help conv"` / docs/api-reference.md |
+| `conv2` | 有 | self-authored | `adytum eval "help conv2"` / docs/api-reference.md |
 | `copyfile` | 有 | self-authored | `adytum eval "help copyfile"` / docs/api-reference.md |
 | `corr` | 有 | self-authored | `adytum eval "help corr"` / docs/api-reference.md |
 | `corrcoef` | 有 | self-authored | `adytum eval "help corrcoef"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `strcmp` | 有 | self-authored | `adytum eval "help strcmp"` / docs/api-reference.md |
 | `strcmpi` | 有 | self-authored | `adytum eval "help strcmpi"` / docs/api-reference.md |
 | `strfind` | 有 | self-authored | `adytum eval "help strfind"` / docs/api-reference.md |
-| `string` | 有 | self-authored | `adytum eval "help string"` / docs/api-reference.md |
