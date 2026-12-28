@@ -23,7 +23,7 @@ Run against a fresh `git clone --branch 1.0.0` of the repository
 | Workspace tests | `cargo test --workspace` | all pass, 0 failed |
 | Golden gate | `python3 scripts/golden_gate.py` | 511 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 15 crates, 511 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 511 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed |
 
 CI and release: `CI 52233987961` (commit `588d070`) **success** (all 15 jobs);
@@ -72,7 +72,7 @@ Notes:
 | Workspace tests | `cargo test --workspace` | 224 tests passed, 0 failed |
 | Latest golden gate | `python3 scripts/golden_gate.py` | 511 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 15 crates, 511 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 511 goldens) |
 | Release check | `bash scripts/release_check.sh 1.0.0` | ok |
 | Smoke suite | `adytum bench --suite smoke --json` | 10 / 10 |
 | Track T suites | `adytum oracle run --suite <name> --json` | 12 suites, 511/511 (including plot and gpu) |
