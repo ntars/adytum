@@ -65,3 +65,19 @@ a JSON description:
 Unrecognised input fails with `Adytum:FormatError` and a non-zero exit code.
 Samples live in `corpus/formats/{slx,mlx,fig,p}/`, goldens in
 `corpus/golden/formats/`, and `adytum oracle run --suite formats` checks 4/4.
+
+## Rich extraction (2026-12-28, A-72)
+
+`adytum formats extract <file> -o <dir>` writes rich content per format:
+
+- `.mlx` → `code.m` (text runs from `matlab/document.xml`), `outputs.json`
+  (code size + image list), `images/<name>` (other `matlab/` entries)
+- `.slx` → `model.json` (blocks + lines)
+- `.fig` → `figure.json` (children summary + line x/y arrays)
+- `.p` → `p-meta.json` (`header`, `magic`, `words`, byte size)
+- `.mlapp` / `.app` / `.sldd` → `entries.json` (manifest), `supported: identify`
+
+`adytum formats inspect` for `.p` now includes a `p_meta` object
+(`header`, `magic`, `words`). Formats suite: 15 self-authored samples
+(`slx`/`mlx`/`fig`/`p` 3 each, `mlapp` 2, `sldd` 1), `oracle run --suite
+formats` 15/15.

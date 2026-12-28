@@ -1,0 +1,20 @@
+{
+  "schema": "adytum.formats/v1",
+  "case": "corpus/formats/p/magic_only.p",
+  "oracle": {
+    "name": "adytum",
+    "version": "1.0.0"
+  },
+  "inspect": {
+    "format": "p",
+    "container": "opaque",
+    "bytes": 37,
+    "header_printable": false,
+    "p_meta": {
+      "header": "MATLAB P-code...",
+      "magic": true,
+      "words": 9
+    },
+    "supported": "identify"
+  }
+}

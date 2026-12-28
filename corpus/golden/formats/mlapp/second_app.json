@@ -1,0 +1,18 @@
+{
+  "schema": "adytum.formats/v1",
+  "case": "corpus/formats/mlapp/second_app.mlapp",
+  "oracle": {
+    "name": "adytum",
+    "version": "1.0.0"
+  },
+  "inspect": {
+    "format": "mlapp",
+    "container": "zip",
+    "entries": [
+      "[Content_Types].xml",
+      "appdesigner/appModel.json"
+    ],
+    "entry_count": 2,
+    "supported": "identify"
+  }
+}

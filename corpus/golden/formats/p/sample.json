@@ -10,6 +10,11 @@
     "container": "opaque",
     "bytes": 31,
     "header_printable": false,
+    "p_meta": {
+      "header": "MATLAB P-code...",
+      "magic": true,
+      "words": 7
+    },
     "supported": "identify"
   }
 }

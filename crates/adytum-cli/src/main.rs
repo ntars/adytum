@@ -586,7 +586,7 @@ fn oracle_command(args: &[String]) -> u8 {
 /// `adytum formats inspect <file>` / `adytum formats extract <file>`:
 /// prints a JSON description of a recognised format container.
 fn formats_command(args: &[String]) -> u8 {
-    let usage = "Usage: adytum formats inspect <file>\n       adytum formats extract <file>\n       adytum formats render <file.fig> <out.png|out.svg>";
+    let usage = "Usage: adytum formats inspect <file>\n       adytum formats extract <file> [-o <dir>]\n       adytum formats render <file.fig> <out.png|out.svg>";
     let Some(sub) = args.first() else {
         eprintln!("adytum formats: missing subcommand\n\n{usage}");
         return 2;
@@ -597,6 +597,33 @@ fn formats_command(args: &[String]) -> u8 {
                 eprintln!("adytum formats {sub}: missing file\n\n{usage}");
                 return 2;
             };
+            let out_dir: Option<String> = if sub == "extract" {
+                match (args.get(2), args.get(3)) {
+                    (Some(a), Some(b)) if a == "-o" || a == "--out" => Some(b.clone()),
+                    (Some(a), _) if !a.starts_with('-') => Some(a.clone()),
+                    _ => None,
+                }
+            } else {
+                None
+            };
+            if let Some(dir) = out_dir {
+                return match adytum_formats::extract_to(
+                    std::path::Path::new(file),
+                    std::path::Path::new(&dir),
+                ) {
+                    Ok(summary) => {
+                        println!(
+                            "{}",
+                            serde_json::to_string_pretty(&summary).unwrap_or_default()
+                        );
+                        0
+                    }
+                    Err(error) => {
+                        eprintln!("adytum formats extract: {error}");
+                        1
+                    }
+                };
+            }
             match adytum_formats::inspect(std::path::Path::new(file)) {
                 Ok(info) => {
                     println!(

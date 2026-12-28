@@ -1,0 +1,20 @@
+{
+  "schema": "adytum.formats/v1",
+  "case": "corpus/formats/p/empty_header.p",
+  "oracle": {
+    "name": "adytum",
+    "version": "1.0.0"
+  },
+  "inspect": {
+    "format": "p",
+    "container": "opaque",
+    "bytes": 32,
+    "header_printable": false,
+    "p_meta": {
+      "header": "................",
+      "magic": false,
+      "words": 8
+    },
+    "supported": "identify"
+  }
+}

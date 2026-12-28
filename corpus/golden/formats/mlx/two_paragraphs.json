@@ -1,0 +1,17 @@
+{
+  "schema": "adytum.formats/v1",
+  "case": "corpus/formats/mlx/two_paragraphs.mlx",
+  "oracle": {
+    "name": "adytum",
+    "version": "1.0.0"
+  },
+  "inspect": {
+    "format": "mlx",
+    "entries": [
+      "[Content_Types].xml",
+      "matlab/document.xml"
+    ],
+    "document_bytes": 102,
+    "embedded_images": 0
+  }
+}

@@ -190,11 +190,27 @@ fn inspect_pcode(data: &[u8]) -> Result<Json, AdytumError> {
         .iter()
         .take(16)
         .all(|&b| b.is_ascii_graphic() || b.is_ascii_whitespace());
+    let header: String = data
+        .iter()
+        .take(16)
+        .map(|&b| {
+            if b.is_ascii_graphic() || b == b' ' {
+                b as char
+            } else {
+                '.'
+            }
+        })
+        .collect();
     Ok(json!({
         "format": "p",
         "container": "opaque",
         "bytes": data.len(),
         "header_printable": printable,
+        "p_meta": {
+            "header": header,
+            "magic": data.starts_with(b"MATLAB P-code"),
+            "words": data.len() / 4,
+        },
         "supported": "identify",
     }))
 }
@@ -330,6 +346,153 @@ fn element_value(chunk: &str, name: &str) -> Option<String> {
     let rest = &chunk[start..];
     let end = rest.find("</P>")?;
     Some(rest[..end].trim().to_string())
+}
+
+/// Extracts `<w:t>` text runs from a Live Script `document.xml`.
+fn mlx_text(xml: &str) -> String {
+    let mut out = String::new();
+    let mut rest = xml;
+    while let Some(pos) = rest.find("<w:t") {
+        let after = &rest[pos..];
+        let Some(gt) = after.find('>') else { break };
+        let content = &after[gt + 1..];
+        let Some(end) = content.find("</w:t>") else {
+            break;
+        };
+        out.push_str(&content[..end]);
+        if let Some(p) = after[gt + 1 + end..].find("</w:p>") {
+            out.push('\n');
+            rest = &after[gt + 1 + end + p + 6..];
+        } else {
+            rest = &after[gt + 1 + end + 6..];
+        }
+    }
+    out
+}
+
+/// Extracts rich content from `path` into `out_dir` (A-72).
+///
+/// Writes per-format files and returns a JSON summary of what was exported:
+/// `.mlx` → `code.m`, `outputs.json`, `images/`; `.slx` → `model.json`;
+/// `.fig` → `figure.json`; `.p` → `p-meta.json`; `.mlapp`/`.app`/`.sldd` →
+/// `entries.json`.
+pub fn extract_to(path: &std::path::Path, out_dir: &std::path::Path) -> Result<Json, AdytumError> {
+    let data = std::fs::read(path).map_err(|e| {
+        rt_error(
+            "Adytum:FileRead",
+            format!("formats: cannot read '{}': {e}", path.display()),
+        )
+    })?;
+    let info = inspect_bytes(path, &data)?;
+    let fmt = info
+        .get("format")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    std::fs::create_dir_all(out_dir).map_err(|e| {
+        rt_error(
+            "Adytum:FileWrite",
+            format!("formats: cannot create {}: {e}", out_dir.display()),
+        )
+    })?;
+    let write = |name: &str, body: &[u8]| -> Result<(), AdytumError> {
+        std::fs::write(out_dir.join(name), body).map_err(|e| {
+            rt_error(
+                "Adytum:FileWrite",
+                format!("formats: cannot write {name}: {e}"),
+            )
+        })
+    };
+    let summary = match fmt.as_str() {
+        "mlx" => {
+            let mut archive = zip::ZipArchive::new(std::io::Cursor::new(data.as_slice()))
+                .map_err(|e| format_err("mlx", format!("cannot open zip: {e}")))?;
+            let xml = zip_text(&mut archive, "matlab/document.xml")?;
+            let code = mlx_text(&xml);
+            if code.is_empty() {
+                return Err(format_err("mlx", "no text runs in matlab/document.xml"));
+            }
+            write("code.m", code.as_bytes())?;
+            let mut images = Vec::new();
+            let mut names: Vec<String> = Vec::new();
+            for i in 0..archive.len() {
+                if let Ok(entry) = archive.by_index(i) {
+                    if let Ok(n) = entry.name() {
+                        names.push(n.to_string());
+                    }
+                }
+            }
+            names.sort();
+            for name in names {
+                if name.starts_with("matlab/") && name != "matlab/document.xml" {
+                    let mut file = archive
+                        .by_name(&name)
+                        .map_err(|e| format_err("mlx", format!("cannot read '{name}': {e}")))?;
+                    let mut bytes = Vec::new();
+                    std::io::Read::read_to_end(&mut file, &mut bytes)
+                        .map_err(|e| format_err("mlx", format!("cannot read '{name}': {e}")))?;
+                    let base = name.rsplit('/').next().unwrap_or("image");
+                    let img_dir = out_dir.join("images");
+                    std::fs::create_dir_all(&img_dir).map_err(|e| {
+                        rt_error("Adytum:FileWrite", format!("cannot create images/: {e}"))
+                    })?;
+                    std::fs::write(img_dir.join(base), &bytes).map_err(|e| {
+                        rt_error(
+                            "Adytum:FileWrite",
+                            format!("cannot write image {base}: {e}"),
+                        )
+                    })?;
+                    images.push(format!("images/{base}"));
+                }
+            }
+            let outputs = json!({"outputs": [], "code_bytes": code.len(), "images": images});
+            write(
+                "outputs.json",
+                serde_json::to_string_pretty(&outputs).unwrap().as_bytes(),
+            )?;
+            json!({"format": "mlx", "code": "code.m", "outputs": "outputs.json", "images": images})
+        }
+        "slx" => {
+            let body = json!({
+                "blocks": info.get("blocks").cloned().unwrap_or(Json::Null),
+                "lines": info.get("lines").cloned().unwrap_or(Json::Null),
+            });
+            let text = serde_json::to_string_pretty(&body).unwrap();
+            write("model.json", text.as_bytes())?;
+            json!({"format": "slx", "model": "model.json",
+                   "block_count": info.get("block_count"), "line_count": info.get("line_count")})
+        }
+        "fig" => {
+            let lines = fig_lines(path)?;
+            let body = json!({
+                "children": info.get("children").cloned().unwrap_or(Json::Null),
+                "lines": lines.iter().map(|(xs, ys)| json!({"x": xs, "y": ys})).collect::<Vec<_>>(),
+            });
+            let text = serde_json::to_string_pretty(&body).unwrap();
+            write("figure.json", text.as_bytes())?;
+            json!({"format": "fig", "figure": "figure.json", "line_count": lines.len()})
+        }
+        "p" => {
+            let body = info.get("p_meta").cloned().unwrap_or(Json::Null);
+            let text = serde_json::to_string_pretty(&body).unwrap();
+            write("p-meta.json", text.as_bytes())?;
+            json!({"format": "p", "meta": "p-meta.json"})
+        }
+        "mlapp" | "app" | "sldd" => {
+            let body = json!({"entries": info.get("entries").cloned().unwrap_or(Json::Null),
+                              "format": fmt});
+            let text = serde_json::to_string_pretty(&body).unwrap();
+            write("entries.json", text.as_bytes())?;
+            json!({"format": fmt, "entries": "entries.json"})
+        }
+        other => {
+            return Err(format_err(
+                other,
+                "no rich extractor for this format (identify only)",
+            ));
+        }
+    };
+    Ok(summary)
 }
 
 #[cfg(test)]

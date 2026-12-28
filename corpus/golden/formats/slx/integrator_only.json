@@ -1,0 +1,24 @@
+{
+  "schema": "adytum.formats/v1",
+  "case": "corpus/formats/slx/integrator_only.slx",
+  "oracle": {
+    "name": "adytum",
+    "version": "1.0.0"
+  },
+  "inspect": {
+    "format": "slx",
+    "entries": [
+      "[Content_Types].xml",
+      "simulink/blockdiagram.xml"
+    ],
+    "block_count": 1,
+    "line_count": 0,
+    "blocks": [
+      {
+        "name": "Int1",
+        "type": "Integrator"
+      }
+    ],
+    "lines": []
+  }
+}
