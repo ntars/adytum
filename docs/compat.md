@@ -426,3 +426,10 @@ comparisons, subtraction,
 `format long` / `format short` toggle the VM display precision (15
 significant digits vs the default 4 decimal digits). `disp` and auto-display
 (`ans = ...`) both follow the current format.
+
+## N-D indexing and complex assignment (2026-12-28)
+
+Reads and writes with three or more subscripts (`Z(:,:,k)`, `Z(1,2,2) = v`)
+work with column-major strides (N-D reads/writes in `index_read`/`index_write`).
+Complex elements assigned through 2-D or N-D subscripts keep their imaginary
+part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
