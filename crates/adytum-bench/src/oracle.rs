@@ -531,6 +531,103 @@ pub fn run_formats_suite(corpus_dir: &Path) -> Result<Vec<CaseOutcome>, AdytumEr
     Ok(outcomes)
 }
 
+/// Runs the `plot` suite: each `corpus/plot/<name>.m` draws a figure and saves
+/// `/tmp/adytum_plot_<name>.svg`; its sha256 is compared to
+/// `corpus/golden/plot/<name>.json` (`sha256` field).
+pub fn run_plot_suite(corpus_dir: &Path) -> Result<Vec<CaseOutcome>, AdytumError> {
+    let cases_dir = corpus_dir.join("plot");
+    let golden_dir = corpus_dir.join("golden").join("plot");
+    let entries = std::fs::read_dir(&cases_dir).map_err(|e| {
+        rt_error(
+            "Adytum:OracleIo",
+            format!("cannot read {}: {e}", cases_dir.display()),
+        )
+    })?;
+    let mut files: Vec<std::path::PathBuf> = entries
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("m"))
+        .collect();
+    files.sort();
+    let mut outcomes = Vec::with_capacity(files.len());
+    for file in files {
+        let name = file
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("case")
+            .to_string();
+        let source = std::fs::read_to_string(&file).map_err(|e| {
+            rt_error(
+                "Adytum:OracleIo",
+                format!("cannot read {}: {e}", file.display()),
+            )
+        })?;
+        let out_path = format!("/tmp/adytum_plot_{name}.svg");
+        let _ = std::fs::remove_file(&out_path);
+        if let Err(error) = adytum_vm::eval_capture(&source, &name, "result") {
+            outcomes.push(CaseOutcome {
+                name: name.clone(),
+                passed: false,
+                diff_kind: "error".into(),
+                detail: format!("plot case failed: {error}"),
+            });
+            continue;
+        }
+        let bytes = match std::fs::read(&out_path) {
+            Ok(b) => b,
+            Err(e) => {
+                outcomes.push(CaseOutcome {
+                    name: name.clone(),
+                    passed: false,
+                    diff_kind: "missing".into(),
+                    detail: format!("no output {out_path}: {e}"),
+                });
+                continue;
+            }
+        };
+        let actual = crate::sha256_hex(&bytes);
+        let golden_path = golden_dir.join(format!("{name}.json"));
+        let Ok(golden_text) = std::fs::read_to_string(&golden_path) else {
+            outcomes.push(CaseOutcome {
+                name: name.clone(),
+                passed: false,
+                diff_kind: "missing".into(),
+                detail: format!("missing golden {}", golden_path.display()),
+            });
+            continue;
+        };
+        let golden: serde_json::Value = match serde_json::from_str(&golden_text) {
+            Ok(v) => v,
+            Err(e) => {
+                outcomes.push(CaseOutcome {
+                    name: name.clone(),
+                    passed: false,
+                    diff_kind: "error".into(),
+                    detail: format!("bad golden JSON: {e}"),
+                });
+                continue;
+            }
+        };
+        let expected = golden.get("sha256").and_then(|v| v.as_str()).unwrap_or("");
+        if expected == actual {
+            outcomes.push(CaseOutcome {
+                name: name.clone(),
+                passed: true,
+                diff_kind: String::new(),
+                detail: String::new(),
+            });
+        } else {
+            outcomes.push(CaseOutcome {
+                name: name.clone(),
+                passed: false,
+                diff_kind: "value".into(),
+                detail: format!("svg sha256 {actual} != golden {expected}"),
+            });
+        }
+    }
+    Ok(outcomes)
+}
+
 /// Runs every case of `suite` under `corpus_dir` against its golden file.
 pub fn run_oracle_suite(corpus_dir: &Path, suite: &str) -> Result<Vec<CaseOutcome>, AdytumError> {
     let cases_dir = corpus_dir.join("cases").join(suite);

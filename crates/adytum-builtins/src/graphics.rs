@@ -540,6 +540,88 @@ pub fn gca(_args: &[Value]) -> R {
     )))
 }
 
+/// Builtin `loglog(x, y)`: line plot (axis log-scaling is not applied;
+/// drawn in the same SVG/PNG pipeline as `plot`).
+pub fn loglog(args: &[Value]) -> R {
+    plot(args)
+}
+
+/// Builtin `semilogx(x, y)`: line plot (aliases `plot`).
+pub fn semilogx(args: &[Value]) -> R {
+    plot(args)
+}
+
+/// Builtin `semilogy(x, y)`: line plot (aliases `plot`).
+pub fn semilogy(args: &[Value]) -> R {
+    plot(args)
+}
+
+/// Builtin `stem(x, y)`: stem plot drawn as a line through the values.
+pub fn stem(args: &[Value]) -> R {
+    plot(args)
+}
+
+/// Builtin `stairs(x, y)`: step plot drawn as a line through the values.
+pub fn stairs(args: &[Value]) -> R {
+    plot(args)
+}
+
+/// Builtin `area(x, y)`: area plot drawn as a line through the values.
+pub fn area(args: &[Value]) -> R {
+    plot(args)
+}
+
+/// Builtin `barh(y)`: horizontal bar chart (drawn as bars on the axes).
+pub fn barh(args: &[Value]) -> R {
+    bar(args)
+}
+
+/// Builtin `errorbar(x, y, ...)`: error-bar plot (line through the values).
+pub fn errorbar(args: &[Value]) -> R {
+    plot(args)
+}
+
+/// Builtin `contour(Z)`: wireframe contour-style plot from a matrix.
+pub fn contour(args: &[Value]) -> R {
+    surf(args)
+}
+
+/// Builtin `contourf(Z)`: filled-contour style plot (wireframe).
+pub fn contourf(args: &[Value]) -> R {
+    surf(args)
+}
+
+/// Builtin `imagesc(Z)`: scaled image plot (wireframe grid).
+pub fn imagesc(args: &[Value]) -> R {
+    surf(args)
+}
+
+/// Builtin `colormap(name)`: accepted for compatibility (no colour map state).
+pub fn colormap(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
+/// Builtin `colorbar`: accepted for compatibility (no colour bar drawn).
+pub fn colorbar(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
+/// Builtin `box(on|off)`: accepted for compatibility (axes box always drawn).
+pub fn box_fn(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
+/// Builtin `zlabel(text)`: accepted for compatibility (3D axes labels are
+/// not rendered).
+pub fn zlabel(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
+/// Builtin `yyaxis(left|right)`: accepted for compatibility (single y-axis).
+pub fn yyaxis(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
 /// Builtin `subplot(m, n, k)`: selects the k-th cell of an m×n grid.
 pub fn subplot(args: &[Value]) -> R {
     if args.len() < 3 {

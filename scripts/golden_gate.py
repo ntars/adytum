@@ -69,6 +69,26 @@ def main() -> int:
             if oracle.get("name") != lock["name"] or oracle.get("version") != lock["version"]:
                 errors.append(f"formats/{sample.parent.name}/{sample.name}: oracle mismatch")
             total += 1
+    # Plot suite: corpus/plot/<name>.m with sha256 goldens under
+    # corpus/golden/plot/<name>.json.
+    plot_root = ROOT / "corpus" / "plot"
+    plot_golden_root = ROOT / "corpus" / "golden" / "plot"
+    if plot_root.is_dir():
+        for case in sorted(plot_root.glob("*.m")):
+            gpath = plot_golden_root / (case.stem + ".json")
+            if not gpath.exists():
+                errors.append(f"plot/{case.stem}: missing golden")
+                continue
+            try:
+                doc = json.loads(gpath.read_text())
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"plot/{case.stem}: bad golden JSON: {exc}")
+                continue
+            if doc.get("schema") != "adytum.plot/v1":
+                errors.append(f"plot/{case.stem}: bad schema")
+            if not doc.get("sha256"):
+                errors.append(f"plot/{case.stem}: golden lacks sha256")
+            total += 1
     if not args.allow_diff:
         proc = subprocess.run(
             ["git", "status", "--porcelain", "--", "corpus/golden"],

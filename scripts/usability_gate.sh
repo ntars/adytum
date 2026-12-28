@@ -70,8 +70,16 @@ check_contains "table construction" "2" "$bin" eval "T = table('A', [1;2], 'B', 
 printf '1,2\n3,4\n' > "$tmp/data.csv"
 check_contains "readmatrix CSV" "1  2" "$bin" eval "disp(readmatrix('$tmp/data.csv'))"
 
-# U4: help and diagnostics.
+# U4: help, diagnostics and the plot suite (>=20 frozen SVG goldens).
 check_contains "help plot" "plot" "$bin" eval "help plot"
+plot_report=$("$bin" oracle run --suite plot --json 2>/dev/null)
+if printf '%s' "$plot_report" | python3 -c 'import json,sys
+d=json.load(sys.stdin)
+sys.exit(0 if d["cases_total"] >= 20 and d["cases_passed"] == d["cases_total"] else 1)' 2>/dev/null; then
+    pass "oracle suite plot (>=20 frozen goldens)"
+else
+    fail "oracle suite plot"
+fi
 
 # U5: performance harness (smoke must pass 7/7).
 smoke=$("$bin" bench --suite smoke --json 2>/dev/null)
