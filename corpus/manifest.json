@@ -5204,6 +5204,15 @@
       "sha256": "83e6126148314370e4f74da050a16ac7c82a54bf44118bfb7fa14f7487c68417",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/184_binomial.m",
+      "suite": "builtins",
+      "topic": "binomial",
+      "expect": "ok",
+      "sha256": "65ee950b3e374034df2eb620e7dc8351f0b409100ea110690fafadeb2fdea034",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
