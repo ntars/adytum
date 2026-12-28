@@ -85,9 +85,9 @@ every case recorded from a self-authored golden value.
   `stdlib/`.
 - `fft`/`ifft` are deliberately naive (see the A-16 item for a radix-2
   iterative rewrite).
-- `fftn` handles matrices (`ndims <= 2`); arrays with more than two
-  dimensions raise `Adytum:Unsupported` because N-D indexed reads are still
-  pending.
+- `fftn` handles up to 3 dimensions (sequential 1-D FFTs per dimension);
+  N-D indexing (read/write) is supported since the `index_read`/`index_write`
+  N-D branches, so `Z(:,:,k)` works.
 - `fminunc` and `fminbnd` are local optimisers meant for small problems;
   `fzero`/`fsolve` are root finders.
 - License: all files are original MIT code (`Copyright © 2026 Adytum

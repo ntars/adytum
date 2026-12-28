@@ -4844,6 +4844,15 @@
       "sha256": "b57d1148ac58ec0825fe76f665cb1856cd73e5788583e6e6b3f6730d954fde57",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/144_complex_assign_fftn3.m",
+      "suite": "builtins",
+      "topic": "complex_assign_fftn3",
+      "expect": "ok",
+      "sha256": "10a111b5de3bc198f656c5a3f92718a9d3d5e31106a462671a357b22d37dded5",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

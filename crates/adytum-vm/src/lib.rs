@@ -6945,6 +6945,12 @@ fn index_write(
     let delete = value.numel() == 0;
     let rows = dims.rows();
     let cols = dims.cols();
+    // Imaginary parts of the target carried alongside `data` (complex
+    // indexed assignment on 2-D and N-D paths).
+    let mut outer_imag: Vec<f64> = match &target {
+        Value::Complex(a) => a.data().iter().map(|z| z.im).collect(),
+        _ => vec![0.0; data.len()],
+    };
 
     match args.len() {
         1 => {
@@ -7088,26 +7094,40 @@ fn index_write(
             let (new_rows, new_cols) = (rows.max(max_i), cols.max(max_j));
             if new_rows != rows || new_cols != cols {
                 let mut grown = vec![0.0; new_rows * new_cols];
+                let mut grown_im = vec![0.0; new_rows * new_cols];
                 for c in 0..cols {
                     for r in 0..rows {
                         grown[r + c * new_rows] = data[r + c * rows];
+                        if let Some(&im) = outer_imag.get(r + c * rows) {
+                            grown_im[r + c * new_rows] = im;
+                        }
                     }
                 }
                 data = grown;
+                outer_imag = grown_im;
             }
             let rhs = rhs_values(&value);
+            let rhs_im = rhs_imag_values(&value);
             let count = ii.len() * jj.len();
             if value.is_scalar() {
                 for &j in &jj {
                     for &i in &ii {
-                        data[(i - 1) + (j - 1) * new_rows] = rhs[0];
+                        let pos = (i - 1) + (j - 1) * new_rows;
+                        data[pos] = rhs[0];
+                        if pos < outer_imag.len() {
+                            outer_imag[pos] = rhs_im.first().copied().unwrap_or(0.0);
+                        }
                     }
                 }
             } else if rhs.len() == count {
                 let mut k = 0;
                 for &j in &jj {
                     for &i in &ii {
-                        data[(i - 1) + (j - 1) * new_rows] = rhs[k];
+                        let pos = (i - 1) + (j - 1) * new_rows;
+                        data[pos] = rhs[k];
+                        if pos < outer_imag.len() {
+                            outer_imag[pos] = rhs_im.get(k).copied().unwrap_or(0.0);
+                        }
                         k += 1;
                     }
                 }
@@ -7122,7 +7142,8 @@ fn index_write(
                 ));
             }
             let new_dims = Dims::matrix(new_rows, new_cols);
-            return Ok(wrap_like(&original_class(&target, &dims), new_dims, data));
+            let out = wrap_like(&original_class(&target, &dims), new_dims, data);
+            return Ok(merge_imag(out, outer_imag));
         }
         nargs => {
             // N-D indexed assignment: parse each index against its dimension.
@@ -7159,10 +7180,14 @@ fn index_write(
             }
             let new_numel: usize = new_dims.iter().product();
             let mut grown = vec![0.0; new_numel];
+            let mut grown_im = vec![0.0; new_numel];
             // Copy existing data into grown buffer (column-major linear).
             let copy_len = data.len().min(grown.len());
             grown[..copy_len].copy_from_slice(&data[..copy_len]);
+            let im_len = outer_imag.len().min(copy_len);
+            grown_im[..im_len].copy_from_slice(&outer_imag[..im_len]);
             data = grown;
+            outer_imag = grown_im;
             // Selection strides (output order) and source strides (linear
             // position in the destination array).
             let mut sel_strides = Vec::with_capacity(nargs);
@@ -7179,6 +7204,7 @@ fn index_write(
                 acc2 *= *dim;
             }
             let n_out: usize = plans.iter().map(|p| p.len()).product();
+            let rhs_im = rhs_imag_values(&value);
             if value.is_scalar() {
                 let v = rhs[0];
 
@@ -7191,6 +7217,9 @@ fn index_write(
                         lin += (plans[si][sel] - 1) * src_strides[si];
                     }
                     data[lin] = v;
+                    if lin < outer_imag.len() {
+                        outer_imag[lin] = rhs_im.first().copied().unwrap_or(0.0);
+                    }
                 }
             } else if rhs.len() == count {
                 for (k, flat) in (0..n_out).enumerate() {
@@ -7202,6 +7231,9 @@ fn index_write(
                         lin += (plans[si][sel] - 1) * src_strides[si];
                     }
                     data[lin] = rhs[k];
+                    if lin < outer_imag.len() {
+                        outer_imag[lin] = rhs_im.get(k).copied().unwrap_or(0.0);
+                    }
                 }
             } else {
                 return Err(rt_error(
@@ -7215,7 +7247,8 @@ fn index_write(
             }
 
             let nd = Dims::new(new_dims);
-            return Ok(wrap_like(&original_class(&target, &dims), nd, data));
+            let out = wrap_like(&original_class(&target, &dims), nd, data);
+            return Ok(merge_imag(out, outer_imag));
         }
     }
 }
