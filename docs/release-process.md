@@ -23,3 +23,15 @@
 - `main` is always releasable; feature branches are squashed.
 - Emergency fixes: patch on `main`, tag `X.Y.(Z+1)`, or backport to an LTS
   line per `docs/lts.md`.
+
+## Checksum verification
+
+```sh
+bash scripts/verify_sums.sh <dist-dir>   # shasum/sha256sum -c SHA256SUMS
+```
+
+`scripts/verify_sums.sh` exits non-zero when any file does not match
+`SHA256SUMS` (tamper probe verified). Cryptographic signing (`gpg`/
+`minisign`/`cosign`) is not available in the local environment, so release
+signing is deferred until a signing tool/key store is provided; the release
+pipeline publishes `SHA256SUMS` and this script verifies it.
