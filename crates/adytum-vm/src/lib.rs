@@ -3933,6 +3933,12 @@ impl Vm {
                     ),
                     "integer" => matches!(value, Value::Int(_)),
                     other => match &value {
+                        Value::Struct(st) if other == "datetime" => {
+                            adytum_core::is_datetime_struct(st)
+                        }
+                        Value::Struct(st) if other == "categorical" => {
+                            adytum_core::is_categorical_struct(st)
+                        }
                         Value::ClassObject(obj) => {
                             // isa(obj, 'Child') is true for the class and ancestors.
                             let mut current = Some(obj.class.clone());

@@ -404,3 +404,11 @@ feature in 1.x). `figure('Visible','off')` is accepted (the figure is an
 in-memory object), `drawnow` is a no-op, and figures are exported with
 `saveas`/`print` to SVG, PNG or PDF. A GUI window is a documented non-goal
 for 1.x (see `docs/compat.md` "Unsupported by design" and `docs/manual/03-plotting.md`).
+
+## datetime/categorical class reporting (MB-01, 2026-12-28)
+
+`datetime` and `categorical` are still struct-backed values, but `class()`
+reports `'datetime'` / `'categorical'` (and `isa(x,'datetime')` /
+`isa(x,'categorical')` are true) when the struct carries the corresponding
+fields (`Year..Second`; `Categories`+`Values`). Comparisons, subtraction,
+`sort`, `TimeZone` and `tzoffset` work on datetime structs.

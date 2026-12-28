@@ -44,3 +44,15 @@ pub fn lang_zh() -> bool {
     }
     false
 }
+
+/// True when `st` has the datetime fields (Year/Month/Day/Hour/Minute/Second).
+pub fn is_datetime_struct(st: &StructArray) -> bool {
+    ["Year", "Month", "Day", "Hour", "Minute", "Second"]
+        .iter()
+        .all(|f| st.slot_of(f).is_some())
+}
+
+/// True when `st` has the categorical fields (Categories + Values).
+pub fn is_categorical_struct(st: &StructArray) -> bool {
+    st.slot_of("Categories").is_some() && st.slot_of("Values").is_some()
+}

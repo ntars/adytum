@@ -4520,6 +4520,15 @@
       "sha256": "b3604d2b221b64d68aa80abb4d2e9c1ac7a1c9e9c8aaba59ff10e0e375fbc763",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/109_class_datetime.m",
+      "suite": "builtins",
+      "topic": "class_datetime",
+      "expect": "ok",
+      "sha256": "abdafd26ee11d81a6068b2502a5c00234660e2aa6ab667a5af6bedfe039b2701",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
