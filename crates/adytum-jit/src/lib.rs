@@ -180,7 +180,17 @@ extern "C" fn adytum_math_rem(x: f64, y: f64) -> f64 {
     x - (x / y).trunc() * y
 }
 
-const MATH_ONE_ARG: [(&str, extern "C" fn(f64) -> f64); 16] = [
+extern "C" fn adytum_math_isnan(x: f64) -> f64 {
+    if x.is_nan() { 1.0 } else { 0.0 }
+}
+extern "C" fn adytum_math_isinf(x: f64) -> f64 {
+    if x.is_infinite() { 1.0 } else { 0.0 }
+}
+extern "C" fn adytum_math_isfinite(x: f64) -> f64 {
+    if x.is_finite() { 1.0 } else { 0.0 }
+}
+
+const MATH_ONE_ARG: [(&str, extern "C" fn(f64) -> f64); 19] = [
     ("sin", adytum_math_sin),
     ("cos", adytum_math_cos),
     ("tan", adytum_math_tan),
@@ -197,6 +207,9 @@ const MATH_ONE_ARG: [(&str, extern "C" fn(f64) -> f64); 16] = [
     ("round", adytum_math_round),
     ("fix", adytum_math_fix),
     ("sign", adytum_math_sign),
+    ("isnan", adytum_math_isnan),
+    ("isinf", adytum_math_isinf),
+    ("isfinite", adytum_math_isfinite),
 ];
 
 const MATH_TWO_ARG: [(&str, extern "C" fn(f64, f64) -> f64); 5] = [
@@ -1129,6 +1142,47 @@ mod tests {
             JitResult::Compiled(jf) => {
                 let r = jf.run();
                 assert!((r - (-2.0)).abs() < 1e-9, "got {r}");
+            }
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+        }
+    }
+
+    #[test]
+    fn compiles_isfinite_isnan_isinf() {
+        // isnan(0/0) + isinf(1/0) + isfinite(5) = 1 + 1 + 1 = 3
+        let call = |name: &str| Insn::Call {
+            name: name.to_string(),
+            nargs: 1,
+            nout: 1,
+        };
+        let f = func(
+            vec![],
+            vec![
+                Insn::Const(d(0.0)),
+                Insn::Const(d(0.0)),
+                Insn::Bin(BinOp::Div),
+                call("isnan"),
+                Insn::Store("acc".into()),
+                Insn::Const(d(1.0)),
+                Insn::Const(d(0.0)),
+                Insn::Bin(BinOp::Div),
+                call("isinf"),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Const(d(5.0)),
+                call("isfinite"),
+                Insn::Load("acc".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("acc".into()),
+                Insn::Halt,
+            ],
+            vec!["acc"],
+        );
+        match compile(&f, "acc").unwrap() {
+            JitResult::Compiled(jf) => {
+                let r = jf.run();
+                assert!((r - 3.0).abs() < 1e-9, "got {r}");
             }
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
         }
