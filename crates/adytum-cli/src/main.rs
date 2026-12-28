@@ -999,27 +999,43 @@ fn formats_command(args: &[String]) -> u8 {
                 eprintln!("adytum formats render: missing arguments\n\n{usage}");
                 return 2;
             };
-            match adytum_formats::fig_lines(std::path::Path::new(input)) {
-                Ok(lines) => {
+            match adytum_formats::fig_items(std::path::Path::new(input)) {
+                Ok(items) => {
                     let _ = adytum_builtins::graphics::figure(&[]);
                     let _ = adytum_builtins::graphics::clf(&[]);
                     let _ = adytum_builtins::graphics::hold(&[adytum_core::Value::Char(
                         adytum_core::CharArray::row("on"),
                     )]);
-                    for (xs, ys) in &lines {
-                        let x = adytum_core::Value::Double(
-                            adytum_core::NumericArray::from_column_major(
-                                adytum_core::Dims::matrix(1, xs.len()),
-                                xs.clone(),
-                            ),
-                        );
-                        let y = adytum_core::Value::Double(
-                            adytum_core::NumericArray::from_column_major(
-                                adytum_core::Dims::matrix(1, ys.len()),
-                                ys.clone(),
-                            ),
-                        );
-                        if let Err(error) = adytum_builtins::graphics::plot(&[x, y]) {
+                    let row_value = |v: &serde_json::Value| -> adytum_core::Value {
+                        let data: Vec<f64> = v
+                            .as_array()
+                            .map(|a| a.iter().filter_map(|x| x.as_f64()).collect())
+                            .unwrap_or_default();
+                        adytum_core::Value::Double(adytum_core::NumericArray::from_column_major(
+                            adytum_core::Dims::matrix(1, data.len()),
+                            data,
+                        ))
+                    };
+                    for item in &items {
+                        let ty = item.get("type").and_then(|t| t.as_str()).unwrap_or("");
+                        let result = match ty {
+                            "line" => adytum_builtins::graphics::plot(&[
+                                row_value(&item["x"]),
+                                row_value(&item["y"]),
+                            ]),
+                            "bar" => adytum_builtins::graphics::bar(&[
+                                row_value(&item["x"]),
+                                row_value(&item["y"]),
+                            ]),
+                            "text" => {
+                                let t = item.get("string").and_then(|s| s.as_str()).unwrap_or("");
+                                adytum_builtins::graphics::title(&[adytum_core::Value::Char(
+                                    adytum_core::CharArray::row(t),
+                                )])
+                            }
+                            _ => Ok(adytum_core::Value::empty_double()),
+                        };
+                        if let Err(error) = result {
                             eprintln!("adytum formats render: {error}");
                             return 1;
                         }

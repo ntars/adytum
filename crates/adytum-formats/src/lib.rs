@@ -467,6 +467,51 @@ pub fn pcode_disasm(path: &std::path::Path) -> Result<Json, AdytumError> {
     }))
 }
 
+/// Extracts renderable `.fig` children: `line`/`bar` (xdata/ydata) and `text`
+/// (`string`) items.
+pub fn fig_items(path: &std::path::Path) -> Result<Vec<Json>, AdytumError> {
+    let data = std::fs::read(path).map_err(|e| {
+        rt_error(
+            "Adytum:FileRead",
+            format!("formats: cannot read '{}': {e}", path.display()),
+        )
+    })?;
+    let vars = adytum_mat::read_bytes(&data)
+        .map_err(|e| format_err("fig", format!("cannot parse MAT container: {e}")))?;
+    let Some((_, adytum_core::Value::Struct(st))) = vars.iter().find(|(n, _)| n == "hgS_070000")
+    else {
+        return Err(format_err("fig", "no hgS_070000 figure variable"));
+    };
+    let mut items = Vec::new();
+    if let Some(slot) = st.slot_of("children") {
+        if let Some(adytum_core::Value::Struct(cs)) = st.data().get(slot) {
+            for i in 0..cs.numel() {
+                let ty = struct_char_field(cs, i, "type").unwrap_or_default();
+                match ty.as_str() {
+                    "line" | "bar" => {
+                        if let (Some(xs), Some(ys)) = (
+                            struct_num_field(cs, i, "xdata"),
+                            struct_num_field(cs, i, "ydata"),
+                        ) {
+                            items.push(json!({"type": ty, "x": xs, "y": ys}));
+                        }
+                    }
+                    "text" => {
+                        let text = struct_char_field(cs, i, "string")
+                            .or_else(|| struct_char_field(cs, i, "String"))
+                            .unwrap_or_default();
+                        if !text.is_empty() {
+                            items.push(json!({"type": "text", "string": text}));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    Ok(items)
+}
+
 /// Extracts rich content from `path` into `out_dir` (A-72).
 ///
 /// Writes per-format files and returns a JSON summary of what was exported:

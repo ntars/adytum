@@ -52,8 +52,8 @@ a JSON description:
   embedded image count.
 - `.fig`: MAT v5 container → variable list; `hgS_070000` figure object
   detected with `figure_type` and a `children` summary (type + points);
-  `adytum formats render <file.fig> <out.png|out.svg>` re-draws line
-  children through the A-61 graphics stack.
+  `adytum formats render <file.fig> <out.png|out.svg>` re-draws line and bar
+  children (plus text children as the axes title) through the A-61 graphics stack.
 - `.p`: identified as opaque p-code container (header metadata only;
   `supported: "identify"`).
 - `.mlapp` / `.app`: zip containers with `appdesigner/` entries → entry list
