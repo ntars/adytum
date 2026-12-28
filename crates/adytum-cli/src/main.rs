@@ -437,6 +437,10 @@ fn oracle_command(args: &[String]) -> u8 {
         println!("{usage}");
         return 0;
     }
+    if args.iter().skip(1).any(|a| a == "-h" || a == "--help") {
+        println!("{usage}");
+        return 0;
+    }
     if args[0] == "record" {
         let mut suite: Option<&str> = None;
         let mut corpus = "corpus".to_string();
