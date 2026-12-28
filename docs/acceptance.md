@@ -1,28 +1,28 @@
-# Clean-Clone Acceptance — Adytum 1.1.0 (2026-12-28)
+# Clean-Clone Acceptance — Adytum 1.0.0 (2026-12-28)
 
-Run against a fresh `git clone --branch 1.1.0` of the repository
-(annotated tag `1.1.0`, commit `6a1a84f`) on macOS aarch64.
+Run against a fresh `git clone --branch 1.0.0` of the repository
+(annotated tag `1.0.0`, commit `588d070`) on macOS aarch64.
 
 | Step | Command | Result |
 |---|---|---|
-| Clone | `git clone --branch 1.1.0 <repo> /tmp/adytum_110` | ok (`6a1a84f`) |
+| Clone | `git clone --branch 1.0.0 <repo> /tmp/adytum_100b` | ok (`588d070`) |
 | Release build | `cargo build --release -p adytum-cli` | ok |
-| Version | `target/release/adytum --version` | `adytum 1.1.0` |
+| Version | `target/release/adytum --version` | `adytum 1.0.0` |
 | Workspace tests | `cargo test --workspace` | all pass, 0 failed |
 | Golden gate | `python3 scripts/golden_gate.py` | 464 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.1.0, 15 crates, 464 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 15 crates, 464 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed |
 
-CI and release: `CI 52150405100` (commit `32ebc93`) status **success** (all 15
-jobs); Release workflow `52150012788` (tag `1.1.0` = `6a1a84f`) **success**,
+CI and release: `CI 52233987961` (commit `588d070`) **success** (all 15 jobs);
+Release workflow `52234024968` (tag `1.0.0` = `588d070`) **success**,
 publishing `adytum-{Linux-X64,macOS-ARM64,Windows-X64}.tar.gz` and
-`SHA256SUMS` on https://github.com/ntars/adytum/releases/tag/1.1.0.
+`SHA256SUMS` on https://github.com/ntars/adytum/releases/tag/1.0.0.
 
 U5 baseline measurements from the clean clone (limit = 2.0x baseline):
-`scalar_loop_1e7` 6.583 ms / 15.0, `matmul_1000x1000` 27.831 ms / 51.1,
-`fft_1024` 89.605 ms / 129.7, `csv_read_10mb` 20.751 ms / 38.1,
-`str_concat_1e5` 1.195 ms / 2.3.
+`scalar_loop_1e7` 7.337 ms / 15.0, `matmul_1000x1000` 25.994 ms / 51.1,
+`fft_1024` 78.887 ms / 129.7, `csv_read_10mb` 20.749 ms / 38.1,
+`str_concat_1e5` 1.237 ms / 2.3.
 
 ---
 
@@ -60,7 +60,7 @@ Notes:
 | Workspace tests | `cargo test --workspace` | 224 tests passed, 0 failed |
 | Latest golden gate | `python3 scripts/golden_gate.py` | 464 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.1.0, 15 crates, 464 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 15 crates, 464 goldens) |
 | Release check | `bash scripts/release_check.sh 1.0.0` | ok |
 | Smoke suite | `adytum bench --suite smoke --json` | 8 / 8 |
 | Track T suites | `adytum oracle run --suite <name> --json` | 10 suites, 464/464 |
