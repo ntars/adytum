@@ -5348,6 +5348,24 @@
       "sha256": "6a8e50a36509fdc3d33d23579e1a56a7bb156f2374c75c409b954a376c952b38",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/08_control_dsp.m",
+      "suite": "toolbox2",
+      "topic": "control_dsp",
+      "expect": "ok",
+      "sha256": "25ba39e5d7e512509f7b66eece7f44636782e015f2f40b1b389eaffab086e146",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/09_dsp_kmeans.m",
+      "suite": "toolbox2",
+      "topic": "dsp_kmeans",
+      "expect": "ok",
+      "sha256": "2cab8113c00ef07c7b37adbaffd463d552f86648e07c8a58d55c4a055c45ed8e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
