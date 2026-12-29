@@ -5456,6 +5456,15 @@
       "sha256": "422ecb819e8e1719ef33ad7984d8929990cc16188335b3d379da9526cd707817",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/20_stft_wavedec_anova.m",
+      "suite": "toolbox2",
+      "topic": "stft_wavedec_anova",
+      "expect": "ok",
+      "sha256": "610a01e64eec2a8ba6ee9926f09c0ed23d39e493c9292057a93247b97e3add51",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
