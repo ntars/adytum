@@ -1,0 +1,38 @@
+[package]
+name = "adytum-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+adytum-syntax = { path = "../crates/adytum-syntax" }
+adytum-ir = { path = "../crates/adytum-ir" }
+adytum-vm = { path = "../crates/adytum-vm" }
+adytum-formats = { path = "../crates/adytum-formats" }
+
+[[bin]]
+name = "parser"
+path = "fuzz_targets/parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vm"
+path = "fuzz_targets/vm.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "formats"
+path = "fuzz_targets/formats.rs"
+test = false
+doc = false
+bench = false

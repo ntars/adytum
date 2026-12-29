@@ -14,3 +14,7 @@ examples/wasm/pkg
 
 editors/vscode/*.vsix
 editors/vscode/*.tgz
+
+fuzz/corpus
+fuzz/artifacts
+fuzz/target

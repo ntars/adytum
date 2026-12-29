@@ -241,3 +241,16 @@ self-recursive JIT (was ~122–164 ms).
 - `pkg publish --dry-run` prints the index entry JSON.
 - `packages/` has 6 packages (`csvx plotx statsx linalgx timex sigx`);
   `docs/rfc/0001-package-registry.md` accepted; `docs/packages.md` updated.
+
+## MB2-09 partial progress (2026-12-29)
+
+- `fuzz/` (cargo-fuzz): targets `parser`, `vm`, `formats` — `cargo fuzz list`
+  prints all three; built with nightly and short runs:
+  parser 353017 runs / 11 s, vm 37087 runs / 9 s, formats 361727 runs / 9 s,
+  0 crashes. `.github/workflows/fuzz-nightly.yml` runs each target for 30 min.
+- `docs/threat-model.md` written (script / format / parser / WASM / C ABI /
+  supply-chain surfaces with mitigations).
+- `scripts/coverage.sh`: workspace-wide mode by default (`COVERAGE_CRATE` to
+  select one crate), `--fail-under-lines` alias; measured workspace line
+  coverage 57.77% (crates: syntax 94–98%, core 76–97%, jit 87%, vm 53.8%,
+  formats 19.6%) — the ≥70% gate is **not yet met**.
