@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SUITES = ["core", "builtins", "linalg", "program", "sparse", "lang", "toolbox", "io", "table", "gpu"]
+SUITES = ["core", "builtins", "linalg", "program", "sparse", "lang", "toolbox", "toolbox2", "io", "table", "gpu"]
 
 def main() -> int:
     ap = argparse.ArgumentParser()
