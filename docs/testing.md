@@ -71,7 +71,7 @@ per crate (checked by `python3 scripts/test_counts.py`):
 | `adytum-bench` | 10 |
 | `adytum-builtins` | 28 |
 | `adytum-capi` | 3 |
-| `adytum-cli` | 36 |
+| `adytum-cli` | 44 |
 | `adytum-core` | 21 |
 | `adytum-ffi` | 1 |
 | `adytum-formats` | 9 |
@@ -83,10 +83,10 @@ per crate (checked by `python3 scripts/test_counts.py`):
 | `adytum-mat73` | 7 |
 | `adytum-mlx` | 3 |
 | `adytum-syntax` | 36 |
-| `adytum-vm` | 65 |
+| `adytum-vm` | 66 |
 | `adytum-wasm` | 2 |
 
-Total `#[test]`: **277** across 17 crates.
+Total `#[test]`: **286** across 17 crates.
 
 The Track T golden suite adds 690 corpus cases across 12 suites (above).
 
@@ -154,3 +154,39 @@ macOS is covered locally by `make ci` and `scripts/usability_gate.sh`.
 - `make coverage` — line coverage baseline (`scripts/coverage.sh --floor 50`)
 - `make jit-consistency` — default vs `ADYTUM_JIT=0` verdicts (`scripts/jit_consistency.sh`)
 - `make release-check` — `scripts/release_check.sh --all`
+
+
+## Coverage (MB2-09, 2026-12-29)
+
+`cargo llvm-cov --workspace --summary-only` → TOTAL regions **69.72%**,
+functions **71.75%**, lines **70.49%** (line gate `--fail-under-lines 70`).
+
+| File | Lines |
+|---|---|
+| `adytum-syntax/src/lexer.rs` | 98.00% |
+| `adytum-syntax/src/parser.rs` | 94.86% |
+| `adytum-ir/src/lower.rs` | 92.72% |
+| `adytum-jit/src/lib.rs` | 89.80% |
+| `adytum-jit/src/arrays.rs` | 70.25% |
+| `adytum-formats/src/lib.rs` | 74.92% |
+| `adytum-vm/src/lib.rs` | 61.42% |
+| `adytum-builtins/src/lib.rs` | 71.54% |
+| `adytum-builtins/src/extra.rs` | 47.07% |
+| `adytum-builtins/src/graphics.rs` | 82.38% |
+| `adytum-builtins/src/strings.rs` | 48.33% |
+| `adytum-builtins/src/xlsx.rs` | 59.34% |
+| `adytum-cli/src/main.rs` | 68.85% |
+| `adytum-bench/src/lib.rs` | 59.51% |
+| `adytum-bench/src/oracle.rs` | 49.05% |
+| `adytum-linalg/src/decomp.rs` | 82.05% |
+| `adytum-mat/src/lib.rs` | 81.08% |
+| `adytum-lsp/src/lib.rs` | 84.74% |
+
+## Fuzzing (MB2-09)
+
+- `cargo fuzz list` → `parser`, `vm`, `formats` (in `fuzz/`).
+- Local short runs (nightly toolchain): parser **353017 runs / 11 s**,
+  vm **37087 runs / 9 s**, formats **361727 runs / 9 s** — **0 crashes**.
+- `.github/workflows/fuzz-nightly.yml` runs each target 30 min (cargo-fuzz
+  matrix job).
+- Corpus artifacts are gitignored (`fuzz/corpus`, `fuzz/artifacts`).

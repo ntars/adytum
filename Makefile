@@ -37,7 +37,7 @@ bench-gate:
 	python3 scripts/bench_gate.py --suite big --baseline bench/big_baseline.json --binary target/release/adytum --threshold 1.0 --noise-floor 0.1
 
 coverage:
-	bash scripts/coverage.sh --floor 50
+	bash scripts/coverage.sh --fail-under-lines 70
 
 jit-consistency:
 	bash scripts/jit_consistency.sh target/release/adytum

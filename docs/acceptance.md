@@ -446,3 +446,14 @@ self-recursive JIT (was ~122–164 ms).
   **63.63%** lines (was 57.77%); adytum-formats 19.6% -> 74.4% (lines 74.9%),
   adytum-vm lines 56.7%. Target 70% not yet met.
 - Tests 269 -> 277 (docs/testing.md synced: formats 9, vm 65).
+
+## MB2-09 evidence (2026-12-29)
+
+- `cargo fuzz list` → parser, vm, formats; local runs 0 crashes; nightly
+  workflow matrix (30 min each).
+- `bash scripts/coverage.sh --fail-under-lines 70` → exit 0, workspace line
+  coverage **70.49%** (regions 69.72%, functions 71.75%); coverage job added
+  to `.github/workflows/ci.yml`; `make coverage` uses the 70% floor.
+- `docs/threat-model.md` (6 surfaces with mitigations);
+  `docs/testing.md` got per-file coverage table + fuzz numbers.
+- `scripts/verify_claims.sh` asserts source `Adytum:*` ⊆ `docs/errors.md`.

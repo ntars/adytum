@@ -185,3 +185,16 @@ jobs:
           target/release/adytum bench --suite scale --json > scale.json
           python3 -c "import json; d=json.load(open('scale.json')); assert d['metrics'][2]['value']==1.0, d; print('scale pass_rate', d['metrics'][2]['value'])"
           cat scale.json
+
+  coverage:
+    name: coverage (workspace >= 70% lines)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-llvm-cov --locked || true
+      - name: Workspace line coverage gate (>= 70%)
+        run: bash scripts/coverage.sh --fail-under-lines 70

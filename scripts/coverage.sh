@@ -15,6 +15,17 @@ while [ $# -gt 0 ]; do
 done
 bin="$(dirname "$(rustc --print target-libdir)")/bin"
 [ -x "$bin/llvm-cov" ] && [ -x "$bin/llvm-profdata" ] || { echo "coverage: llvm tools missing" >&2; exit 2; }
+# Preferred path: cargo-llvm-cov (workspace-wide line coverage, comparable).
+if cargo llvm-cov --version >/dev/null 2>&1; then
+    report=$(cargo llvm-cov --workspace --summary-only 2>/dev/null | tail -1)
+    echo "$report"
+    pct=$(printf '%s\n' "$report" | awk 'BEGIN{FS=" "} {n=0; for(i=1;i<=NF;i++) if ($i ~ /%$/) {n++; pct[i]=$i} } END{print ""}' >/dev/null; printf '%s\n' "$report" | grep -oE '[0-9.]+%' | sed -n '3p' | tr -d '%')
+    [ -n "$pct" ] || { echo "coverage: cannot parse TOTAL lines percentage" >&2; exit 1; }
+    echo "coverage: workspace line coverage ${pct}% (floor ${floor}%)"
+    python3 -c "import sys; sys.exit(0 if float('${pct}') >= float('${floor}') else 1)"
+    exit $?
+fi
+
 covdir="$root/target/coverage"
 rm -rf "$covdir" && mkdir -p "$covdir"
 export RUSTFLAGS="-C instrument-coverage"

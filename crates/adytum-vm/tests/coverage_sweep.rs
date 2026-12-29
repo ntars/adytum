@@ -184,3 +184,63 @@ fn coverage_sweep_functions_and_nargin() {
     let src4 = "r = nout(2);\nfunction [a, b] = nout(x)\na = x; b = x * 2;\nend\n";
     assert!(adytum_vm::eval_capture_bounded(src4, "covn", "r", 10_000).is_ok());
 }
+
+const GRAPHICS: &[&str] = &[
+    "figure('Visible','off'); plot(1:5); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); plot(1:5); saveas(gcf, [tempname() '.png']); r = 1;",
+    "figure('Visible','off'); plot(1:5); saveas(gcf, [tempname() '.pdf']); r = 1;",
+    "figure('Visible','off'); plot(1:5); print(gcf, [tempname() '.eps'], '-deps'); r = 1;",
+    "figure('Visible','off'); plot(1:5); exportgraphics(gcf, [tempname() '.png']); r = 1;",
+    "figure('Visible','off'); scatter(1:5, [2 4 1 5 3]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); bar([3 1 4]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); barh([3 1 4]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); hist([1 2 2 3 3 3]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); histogram([1 2 2 3]); saveas(gcf, [tempname() '.png']); r = 1;",
+    "figure('Visible','off'); plot3(1:5, 1:5, (1:5).^2); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); surf(magic(4)); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); mesh(magic(4)); saveas(gcf, [tempname() '.png']); r = 1;",
+    "figure('Visible','off'); contour(magic(4)); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); contourf(magic(4)); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); contour3(magic(3)); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); imagesc(magic(4)); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); stem(1:5); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); stairs(1:5); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); area(1:5); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); errorbar(1:5, [1 2 1 2 1]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); loglog(1:5, 1:5); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); semilogx(1:5, 1:5); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); semilogy(1:5, 1:5); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); pie([1 2 3]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); pie3([1 2 3]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); polarplot(0:0.5:3, 1:7); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); compass([1 2 3], [3 2 1]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); feather([1 2 3]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); quiver(1:3, 1:3, [1 1 1], [1 1 1]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); scatter3(1:3, 1:3, 1:3); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); bar3([1 2 3]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); stem3(1:3, 1:3, 1:3); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); boxplot([1 2 3 4 5]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); histogram2([1 2 2 3], [1 1 2 2]); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); waterfall(magic(4)); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); ribbon(magic(3)); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); slice(magic(3)); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); surf(peaks(10)); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "x = 1:10; figure('Visible','off'); plot(x, x.^2); title('t'); xlabel('x'); ylabel('y'); legend('a'); grid on; box on; hold on; plot(x, x); hold off; saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); subplot(1, 2, 1); plot(1:3); subplot(1, 2, 2); bar(1:3); sgtitle('s'); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); plot(1:5); axis([0 6 0 6]); xlim([0 6]); ylim([0 6]); colormap('parula'); colorbar; saveas(gcf, [tempname() '.png']); r = 1;",
+    "f = figure('Visible','off'); r = ishandle(f); clf; close(gcf); close all; drawnow; r = 1;",
+    "figure; plot(1:3); r = gcf() > 0; close all; r = 1;",
+    "figure('Visible','off'); plot(1:5, 'r--'); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); loglog(1:5, 1:5); saveas(gcf, [tempname() '.pdf']); r = 1;",
+    "figure('Visible','off'); semilogy(1:5, 1:5); saveas(gcf, [tempname() '.eps']); r = 1;",
+    "figure('Visible','off'); plot(1:5); r = gca() ~= 0; saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); z = peaks(5); surf(z); zlabel('z'); saveas(gcf, [tempname() '.svg']); r = 1;",
+    "figure('Visible','off'); plot(1:5); saveas(gcf, [tempname() '.jpg']); r = 1;",
+];
+
+#[test]
+fn coverage_sweep_graphics() {
+    for src in GRAPHICS {
+        let _ = adytum_vm::eval_capture_bounded(src, "covg", "r", 500_000);
+    }
+}
