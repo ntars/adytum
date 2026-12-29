@@ -339,3 +339,11 @@ self-recursive JIT (was ~122–164 ms).
 - Static docs site: `scripts/gen_docs_site.py` → `docs/site/`
   (index.html with client-side search, `pages/*.html` 61 pages,
   `search.json` index).
+
+## MB2-03 partial progress 5 (2026-12-29)
+
+- `docs/manual/00-install.md` expanded from 11 to **331 lines** (install,
+  adytumup, source build, offline bundle, pkg, packaging, LSP, embed, verify,
+  troubleshooting, env vars, exit codes, FAQ, uninstall, upgrade).
+- Manual total now ~383 lines (target >= 2100 across 7 chapters; chapters
+  01–06 still to expand; Chinese manual pending).
