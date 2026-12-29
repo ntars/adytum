@@ -160,13 +160,17 @@ self-recursive JIT (was ~122–164 ms).
 | MB-11 | done | release_check tags on origin; only 1.0.0 remains |
 | MB-12 | done | ADYTUM_LANG zh help/diagnostics, CJK width, `help -zh` |
 
-## Handoff snapshot (2026-12-29)
+## Handoff snapshot (2026-12-29, later)
 
-- HEAD at snapshot: `ec6a6ac` (main, pushed; snapshot commit `2777f1e`);
-  version stays `1.0.0`, tag `1.0.0` = `588d070`.
+- HEAD at snapshot: `ac4b814` (main, pushed); version stays `1.0.0`,
+  tag `1.0.0` = `588d070`.
 - Gates: `verify_claims` consistent (1.0.0, 17 crates, 583 goldens),
   `golden_gate` 583 / 0, `cleanroom` 0 problems, `make ci` exit 0,
   `usability_gate` all checks passed.
-- Latest CI for this HEAD: run `52337929831` **success** (13/13 jobs).
-- Open items unchanged: A-15 array/Index JIT (scalar JIT + consistency
-  checks done), MB-09 cryptographic signing (SBOM/SHA256SUMS present).
+- Latest CI for this HEAD: run `52465482624` **success** (13/13 jobs).
+- A-15 closed (array tier `compile_arrays`/`JitSlot` + self-recursive JIT;
+  `jit_cases_passed = 7`, `perf.fibonacci_recursive` ~0.59 ms).
+- Open item: MB-09 real signature — tooling (`scripts/sign_release.sh`,
+  `scripts/verify_signature.sh`, release workflow hook, `docs/signing.md`)
+  is in place; locally generating/reading a key is blocked by the sandbox
+  sensitive-path rule.
