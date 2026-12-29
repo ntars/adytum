@@ -422,3 +422,8 @@ self-recursive JIT (was ~122–164 ms).
 
 - Chinese manual: `docs/zh/manual/04-data-tables.md` written (300+ lines);
   zh total ~1520 lines (target >= 2100; chapters 05–06 remaining).
+
+## MB2-03 partial progress 17 (2026-12-29)
+
+- Chinese manual: `docs/zh/manual/05-toolbox-io-dates.md` written (300+ lines);
+  zh total ~1830 lines (target >= 2100; chapter 06 remaining).
