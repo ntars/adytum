@@ -181,3 +181,12 @@ self-recursive JIT (was ~122–164 ms).
   `corpus/cases/builtins` (builtins suite 185 → 191, total 583 → 589).
 - `docs/api-reference.md` and `docs/builtins.md` regenerated
   (`gen_api_docs.py` / `gen_builtins_doc.py` checks pass).
+
+## MB2-08 evidence (2026-12-29)
+
+- Decision recorded in `docs/adr/0015-gpu-backend-1x-decision.md` (Plan B:
+  1.x is CPU simulation only, no `adytum-gpu` crate/feature).
+- `adytum eval "disp(gpuDeviceCount())"` → 0; `class(gpuArray(1))` → double;
+  `isgpuarray(gpuArray(1))` → 0 (documented in `docs/compat.md` GPU section).
+- README / README.zh-CN / compat / architecture state "no GPU hardware
+  acceleration"; `oracle run --suite gpu` → 6/6.

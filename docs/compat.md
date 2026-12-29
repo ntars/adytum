@@ -339,7 +339,7 @@ a deliberate difference).
 ## GPU fallback (A-73, 2026-12-27; decision 2026-12-28)
 
 There is no GPU backend in 1.x: GPU is **CPU simulation only** (results
-identical, no acceleration). `gpuArray(x)`/`gather(x)` return the input
+identical, no acceleration) — a permanent 1.x decision (ADR 0015). `gpuArray(x)`/`gather(x)` return the input
 unchanged, `isgpuarray(x)` is false, `gpuDeviceCount()` returns 0,
 `gpuDevice()` returns a simulated device struct
 (`Name='Adytum CPU fallback'`, `AvailableMemory=0`, `TotalMemory=0`,

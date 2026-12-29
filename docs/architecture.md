@@ -51,7 +51,7 @@ No MATLAB license, no GPL code, no cloud, no Python.
 
 `adytum-classes` (classdef lives in `adytum-ir`/`adytum-vm`/`adytum-core`),
 `adytum-toolbox` (the `.m` toolbox lives in `stdlib/`), `adytum-gpu`
-(evaluated in ADR 0011, no backend yet).
+(evaluated in ADR 0011; 1.x is CPU simulation only — ADR 0015).
 
 ## 4. CLI contract
 

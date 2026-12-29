@@ -26,7 +26,7 @@ MATLAB 语言在工程与科研中广泛使用，但运行时闭源且绑定许�
 
 **适用场景**：运行 `.m` 脚本、在 Rust 或 C 宿主中嵌入 `.m` 求值、自研语料黄金值回归验证。**不适用场景**：Simulink 模型执行、专有工具箱、图形界面应用。
 
-**优势**：全仓库 MIT；单一二进制；语料与黄金值 100% 自研。**局限**：MATLAB 兼容面见 `docs/compat.md`；无 GUI、无 Simulink、暂无 GPU 后端。可用 `adytum oracle run --suite core --json` 对照已提交的自研 golden 检查语义。
+**优势**：全仓库 MIT；单一二进制；语料与黄金值 100% 自研。**局限**：MATLAB 兼容面见 `docs/compat.md`；无 GUI、无 Simulink、无 GPU 硬件加速（仅 CPU 模拟，见 ADR 0015）。可用 `adytum oracle run --suite core --json` 对照已提交的自研 golden 检查语义。
 
 ## 3. 核心功能
 
