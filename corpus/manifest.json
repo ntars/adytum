@@ -5465,6 +5465,15 @@
       "sha256": "610a01e64eec2a8ba6ee9926f09c0ed23d39e493c9292057a93247b97e3add51",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/21_lsq_fitgmdist.m",
+      "suite": "toolbox2",
+      "topic": "lsq_fitgmdist",
+      "expect": "ok",
+      "sha256": "350d402d3619b75deb7ead0c33b9756a1cc8ea1696d40113ed1fdb125d6e268b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
