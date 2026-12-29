@@ -312,7 +312,10 @@ a deliberate difference).
   `adytum-builtins::graphics` (PNG via `flate2`, no external graphics
   library).
 - Interactive GUI windows, interactive zoom/pan, and rich figure objects
-  (`Line`, `Axes` handles) are not implemented.
+  (`Line`, `Axes` handles) are not implemented (ADR 0016).
+- Export devices: `.png`, `.svg`, `.pdf`, `.eps` (`print(...,'-deps')`),
+  alias `exportgraphics`. EPS is a minimal PostScript text export whose
+  first line is `%!PS-Adobe-3.0 EPSF-3.0`.
 - Track T cases: `io/29-31`.
 
 ## Sparse arithmetic (2026-12-26)
@@ -420,11 +423,12 @@ for 1.x (see `docs/compat.md` GPU section for the GPU analogue).
 
 ## Interactive graphics window (MB-03 decision, 2026-12-28)
 
-Adytum 1.x is headless: there is no interactive figure window (no `winit`
-feature in 1.x). `figure('Visible','off')` is accepted (the figure is an
-in-memory object), `drawnow` is a no-op, and figures are exported with
-`saveas`/`print` to SVG, PNG or PDF. A GUI window is a documented non-goal
-for 1.x (see `docs/compat.md` "Unsupported by design" and `docs/manual/03-plotting.md`).
+Adytum 1.x is headless: there is no interactive figure window (no `gui`
+feature or `adytum-gui` crate; ADR 0016). `figure('Visible','off')` is
+accepted (the figure is an in-memory object), `drawnow` is a no-op, and
+figures are exported with `saveas`/`print` to SVG, PNG, PDF or EPS
+(`-deps`), plus the `exportgraphics` alias. A GUI window is a documented
+non-goal for 1.x (ADR 0016; `docs/manual/03-plotting.md`).
 
 ## datetime/categorical class reporting (MB-01, 2026-12-28)
 

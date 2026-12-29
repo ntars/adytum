@@ -256,6 +256,7 @@ pub fn builtin_names() -> &'static [&'static str] {
         "gca",
         "saveas",
         "print",
+        "exportgraphics",
         "strjoin",
         "strtrim",
         "strtok",
@@ -919,7 +920,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "libisloaded" => single(extra::libisloaded(args)?),
         "unloadlibrary" => single(extra::unloadlibrary(args)?),
         "gca" => single(graphics::gca(args)?),
-        "saveas" | "print" => single(graphics::saveas(args)?),
+        "saveas" | "print" | "exportgraphics" => single(graphics::saveas(args)?),
         "strjoin" => single(extra::strjoin(args)?),
         "strtrim" => single(extra::strtrim(args)?),
         "strtok" => {

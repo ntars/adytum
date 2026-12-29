@@ -1432,7 +1432,7 @@ fn pdf_rgb(color: &str) -> String {
 }
 
 /// Minimal self-authored PDF 1.4 writer (one 640x480 page, Helvetica text).
-fn render_pdf(fig: &Figure) -> Vec<u8> {
+fn pdf_content(fig: &Figure) -> String {
     let h = HEIGHT as f64;
     let mut c = String::new();
     c.push_str("1 1 1 rg 0 0 640 480 re f\n");
@@ -1596,6 +1596,11 @@ fn render_pdf(fig: &Figure) -> Vec<u8> {
         }
     }
 
+    c
+}
+
+fn render_pdf(fig: &Figure) -> Vec<u8> {
+    let c = pdf_content(fig);
     let objects: Vec<String> = vec![
         "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
@@ -1624,11 +1629,24 @@ fn render_pdf(fig: &Figure) -> Vec<u8> {
     pdf.into_bytes()
 }
 
+fn render_eps(fig: &Figure) -> Vec<u8> {
+    let content = pdf_content(fig);
+    let mut out = String::new();
+    out.push_str("%!PS-Adobe-3.0 EPSF-3.0\n");
+    out.push_str(&format!("%%BoundingBox: 0 0 {} {}\n", WIDTH, HEIGHT));
+    out.push_str("%%Creator: Adytum\n");
+    out.push_str("%%EndComments\n");
+    out.push_str(&content);
+    out.push_str("showpage\n%%EOF\n");
+    out.into_bytes()
+}
+
 #[derive(Clone, Copy)]
 enum Format {
     Png,
     Svg,
     Pdf,
+    Eps,
 }
 
 fn format_of(path: &str) -> Result<Format, AdytumError> {
@@ -1639,20 +1657,35 @@ fn format_of(path: &str) -> Result<Format, AdytumError> {
         Ok(Format::Svg)
     } else if lower.ends_with(".pdf") {
         Ok(Format::Pdf)
+    } else if lower.ends_with(".eps") {
+        Ok(Format::Eps)
     } else {
         Err(rt_error(
             "Adytum:Unsupported",
-            "saveas: expected a .png, .svg or .pdf filename",
+            "saveas: expected a .png, .svg, .pdf or .eps filename",
         ))
     }
 }
 
 /// Builtin `saveas` / `print`: saves the figure to `.svg` or `.png`.
 pub fn saveas(args: &[Value]) -> R {
-    let path_arg = args.iter().rev().find_map(|v| match v {
-        Value::Char(a) => Some(a.as_string()),
-        Value::String(a) => Some(a.data().first().cloned().unwrap_or_default()),
-        _ => None,
+    let mut device: Option<String> = None;
+    let path_arg = args.iter().rev().find_map(|v| {
+        let text = match v {
+            Value::Char(a) => Some(a.as_string()),
+            Value::String(a) => Some(a.data().first().cloned().unwrap_or_default()),
+            _ => None,
+        }?;
+        if let Some(dev) = text.strip_prefix("-d") {
+            if device.is_none() {
+                device = Some(dev.to_ascii_lowercase());
+            }
+            None
+        } else if text.starts_with('-') {
+            None
+        } else {
+            Some(text)
+        }
     });
     let path = path_arg.ok_or_else(|| {
         rt_error(
@@ -1660,7 +1693,13 @@ pub fn saveas(args: &[Value]) -> R {
             "saveas: expected a filename ending in .png or .svg",
         )
     })?;
-    let fmt = format_of(&path)?;
+    let fmt = match device.as_deref() {
+        Some("eps") | Some("epsc") | Some("eps2") => Format::Eps,
+        Some("png") => Format::Png,
+        Some("svg") => Format::Svg,
+        Some("pdf") => Format::Pdf,
+        _ => format_of(&path)?,
+    };
     let snapshot = {
         let st = state().lock().unwrap();
         st.figures
@@ -1673,6 +1712,7 @@ pub fn saveas(args: &[Value]) -> R {
         Format::Png => render_png(&snapshot),
         Format::Svg => render_svg(&snapshot).into_bytes(),
         Format::Pdf => render_pdf(&snapshot),
+        Format::Eps => render_eps(&snapshot),
     };
     std::fs::write(&path, &bytes).map_err(|e| {
         rt_error(

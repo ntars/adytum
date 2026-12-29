@@ -5276,6 +5276,15 @@
       "sha256": "1b4a20a60628e10ebcc9176aa64d40b79e1aca915529a6a9e21bef1c469ef440",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/50_eps_export.m",
+      "suite": "io",
+      "topic": "eps_export",
+      "expect": "ok",
+      "sha256": "8a843cd2f07f53225d90e5d83d7554adda37718ab32df539e0929c80830cd39c",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

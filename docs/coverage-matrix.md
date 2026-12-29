@@ -180,6 +180,7 @@ Coverage: **500/500** implemented (100.0%).
 | `expcdf` | 有 | self-authored | `adytum eval "help expcdf"` / docs/api-reference.md |
 | `expinv` | 有 | self-authored | `adytum eval "help expinv"` / docs/api-reference.md |
 | `expm1` | 有 | self-authored | `adytum eval "help expm1"` / docs/api-reference.md |
+| `exportgraphics` | 有 | self-authored | `adytum eval "help exportgraphics"` / docs/api-reference.md |
 | `exppdf` | 有 | self-authored | `adytum eval "help exppdf"` / docs/api-reference.md |
 | `extractAfter` | 有 | self-authored | `adytum eval "help extractAfter"` / docs/api-reference.md |
 | `extractBefore` | 有 | self-authored | `adytum eval "help extractBefore"` / docs/api-reference.md |
@@ -507,4 +508,3 @@ Coverage: **500/500** implemented (100.0%).
 | `plus` | 有 | self-authored | `adytum eval "help plus"` / docs/api-reference.md |
 | `poisscdf` | 有 | self-authored | `adytum eval "help poisscdf"` / docs/api-reference.md |
 | `poissinv` | 有 | self-authored | `adytum eval "help poissinv"` / docs/api-reference.md |
-| `poisspdf` | 有 | self-authored | `adytum eval "help poisspdf"` / docs/api-reference.md |
