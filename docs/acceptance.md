@@ -49,7 +49,7 @@ cache, `CARGO_NET_OFFLINE=true`; no external oracle or foreign corpus).
 | Clone | `git clone --branch 1.0.0 <repo> /tmp/adytum_100` | ok |
 | Release build | `cargo build --release --locked -p adytum-cli` | ok, 1m10s |
 | Version | `target/release/adytum --version` | `adytum 1.0.0` |
-| Examples | `adytum run examples/ex*.m` (+ `disp(result)`) against self-authored expected outputs | 41/41 passed |
+| Examples | `adytum run examples/ex*.m` (+ `disp(result)`) against self-authored expected outputs | 100/100 passed |
 | MAT listing | `adytum mat ls <file.mat>` | lists size/class/bytes/name |
 | C ABI | `make capi-smoke` | all checks passed |
 | WASM glue | `scripts/build_wasm.sh` (wasm32 + wasm-bindgen 0.2.130) | ok |
@@ -150,7 +150,7 @@ self-recursive JIT (was ~122–164 ms).
 | MB-03 | done | PDF export, `drawnow`, GUI non-goal documented |
 | MB-04 | done | `docs/errors.md`, fmt/lint, `--trace-errors`, `adytum-lsp` + VS Code template |
 | MB-05 | done | install.sh `--from-release`, offline bundle, packaging recipes 6 files, Dockerfile |
-| MB-06 | done | manual 00–06, quickstart, FAQ, migration, api-reference, 41 examples |
+| MB-06 | done | manual 00–06, quickstart, FAQ, migration, api-reference, 100 examples |
 | MB-07 | done | `adytum pkg install/list/remove/info` + 3 example packages |
 | MB-08 | done | embedding docs, C/Python/Rust examples, `calllib/loadlibrary` (adytum-ffi) |
 | MB-09 | done | SBOM + verify_sums + reproducible build + fuzz smoke/nightly + coverage baseline + `scripts/sign_release.sh`/`verify_signature.sh` + release workflow hook (`ADYTUM_SIGNING_KEY` secret) + Ed25519 `SHA256SUMS.sig` attached to the 1.0.0 release (asset 963436816, public key `docs/release-signing-key.pub`, fingerprint `653db7c1…1900d7`) |
@@ -317,3 +317,11 @@ self-recursive JIT (was ~122–164 ms).
 - Remaining sample gaps (10): logm, watershed, butter, cheby1, linprog,
   quadprog, intlinprog, fmincon, svmtrain, (one more) — allowed as documented
   reductions.
+
+## MB2-03 partial progress 2 (2026-12-29)
+
+- `examples/ex42..ex100` added (58 new examples + expected outputs) →
+  `ls examples/ex*.m` = **100**; `usability_gate` examples 100/100 pass.
+- Still open for MB2-03: manual chapters ≥300 lines ×7 (EN+ZH), per-function
+  api-reference ≥6 lines/function (`grep -c '^### ' docs/api-reference.md`),
+  docs site.
