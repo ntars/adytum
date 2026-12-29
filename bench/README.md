@@ -181,3 +181,26 @@ the third call (the existing trigger).
 
 Measured (`adytum bench --suite perf --json`, release): 
 `perf.fibonacci_recursive` **~0.59 ms** (previously ~122–164 ms).
+
+## Big suite and gate (MB2-06, 2026-12-29)
+
+`adytum bench --suite big --json` runs six heavier workloads and reports
+cases + `rss_mb`:
+
+| Case | Adytum (release) |
+|---|---|
+| `big.matmul_3000` | ~0.65 s |
+| `big.solve_1500` | ~2.0 s |
+| `big.csv_read_100mb` | ~0.2 s |
+| `big.json_1e6` | ~0.04 s |
+| `big.sort_1e7` | ~0.87 s |
+| `big.str_loop_1e6` | ~1.5 ms |
+
+Baseline: `bench/big_baseline.json`; gate: `scripts/bench_gate.py --suite big
+--baseline bench/big_baseline.json --threshold 1.0` (fails when a case is
+>2× its baseline). The scale suite's `rss_mb` is measured via `ps -o rss=`
+(real peak RSS in MB, ~1.5 GB for the 100 MB CSV case; `usability_gate` U5b
+prints and checks it against `bench/scale_baseline.json` cap 2048 MB).
+
+`make bench-gate` (also part of `make ci`) runs the perf gate
+(`bench_gate.py --threshold 1.0`) and the big gate.

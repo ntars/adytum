@@ -214,3 +214,16 @@ self-recursive JIT (was ~122–164 ms).
 - VS Code extension: full LSP client + `adytum.runFile` command, 13 snippets,
   grammar keywords; `scripts/package_vsix.py` builds `adytum-m-1.0.0.vsix`
   (`npm run package`), `scripts/vscode_smoke.py` checks it.
+
+## MB2-06 evidence (2026-12-29)
+
+- RSS is real: `adytum bench --suite scale --json` reports `rss_mb` ~1534 MB
+  (via `ps -o rss=`) and `usability_gate` U5b prints/checks it against the
+  2048 MB cap.
+- `adytum bench --suite big --json` → 6 cases: `big.matmul_3000`,
+  `big.solve_1500`, `big.csv_read_100mb`, `big.json_1e6`, `big.sort_1e7`,
+  `big.str_loop_1e6` (all passed, ~4 s total); baseline
+  `bench/big_baseline.json`; gate `scripts/bench_gate.py --suite big
+  --threshold 1.0` (>2× fails).
+- `make ci` now includes `bench-gate` (perf + big gates) via the Makefile.
+- `parfor` single-thread decision recorded in `docs/adr/0017-parfor-single-thread-decision.md`.

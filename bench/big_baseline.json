@@ -1,0 +1,12 @@
+{
+  "schema": "adytum.bench.baseline/v1",
+  "machine_note": "regenerate on a quiet machine with scripts/bench_gate.py --update",
+  "cases": {
+    "big.matmul_3000": 647.933,
+    "big.solve_1500": 1964.709,
+    "big.csv_read_100mb": 200.368,
+    "big.json_1e6": 42.233,
+    "big.sort_1e7": 868.115,
+    "big.str_loop_1e6": 1.713
+  }
+}

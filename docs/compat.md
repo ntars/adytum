@@ -419,7 +419,7 @@ English. All Chinese texts are written for this project.
 Adytum 1.x is single-threaded: `parfor` parses and executes sequentially
 (identical results to `for`), `maxNumCompThreads()` returns 1, and there is
 no parallel thread pool or GPU compute backend. This is a documented decision
-for 1.x (see `docs/compat.md` GPU section for the GPU analogue).
+for 1.x (ADR 0017; see `docs/compat.md` GPU section for the GPU analogue).
 
 ## Interactive graphics window (MB-03 decision, 2026-12-28)
 

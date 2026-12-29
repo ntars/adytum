@@ -39,13 +39,16 @@ def main() -> int:
     parser.add_argument("--update", action="store_true", help="write the baseline instead of checking")
     parser.add_argument("--threshold", type=float, default=THRESHOLD)
     parser.add_argument("--noise-floor", type=float, default=5.0, help="skip cases faster than this (ms)")
+    parser.add_argument("--suite", default="perf", help="bench suite name (perf, big)")
+    parser.add_argument("--runs", type=int, default=0, help="repeat runs (0 = auto: 3 for perf, 1 otherwise)")
     args = parser.parse_args()
+    runs_n = args.runs if args.runs > 0 else (3 if args.suite == "perf" else 1)
 
     # Micro-benchmarks are noisy: run three times and take the per-case median.
     runs: list[dict[str, float]] = []
-    for _ in range(3):
+    for _ in range(runs_n):
         proc = subprocess.run(
-            [args.binary, "bench", "--suite", "perf", "--json"],
+            [args.binary, "bench", "--suite", args.suite, "--json"],
             capture_output=True,
             text=True,
         )
