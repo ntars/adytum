@@ -436,3 +436,13 @@ self-recursive JIT (was ~122–164 ms).
 - `docs/api-reference.md`: 684 `###` per-function sections; `gen_api_docs --check` ok.
 - `docs/faq.md` 55 Q&A; `docs/migration.md` 34 mapping rows; `scripts/migrate_m.py` prints stats.
 - `docs/site/` static site (61 pages + search.json) via `scripts/gen_docs_site.py`.
+
+## MB2-09 progress (2026-12-29, resumed)
+
+- Added `crates/adytum-formats/tests/samples_sweep.rs` (6 tests: inspect /
+  extract / disasm / fig / corrupt inputs over corpus/formats) and
+  `crates/adytum-vm/tests/coverage_sweep.rs` (2 tests, ~160 snippets).
+- `cargo llvm-cov --workspace --summary-only`: TOTAL **63.35%** regions /
+  **63.63%** lines (was 57.77%); adytum-formats 19.6% -> 74.4% (lines 74.9%),
+  adytum-vm lines 56.7%. Target 70% not yet met.
+- Tests 269 -> 277 (docs/testing.md synced: formats 9, vm 65).
