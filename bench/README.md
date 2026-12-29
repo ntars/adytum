@@ -33,12 +33,12 @@ cargo run -q -p adytum-cli -- bench --suite smoke --json
 | `cases_total` | 11 |
 | `cases_passed` | 8 |
 | `pass_rate` | 1.000 |
-| `jit_cases_passed` | 6 (`jit.scalar_chain`, `jit.for_range`, `jit.while_loop`, `jit.branch`, `jit.math_builtins`, `jit.array_sum`) |
+| `jit_cases_passed` | 7 (`jit.scalar_chain`, `jit.for_range`, `jit.while_loop`, `jit.branch`, `jit.math_builtins`, `jit.array_sum`, `jit.recursion`) |
 | `duration_ms` | varies run to run |
 
 Cases: `core.scalar_dims`, `core.zeros_numel`, `core.column_major`,
 `syntax.parse_function`, `vm.eval_sum`, `linalg.solve_stub_m4`,
-`jit.scalar_chain`, `jit.for_range`, `jit.while_loop`, `jit.branch`, `jit.math_builtins`, `jit.array_sum` (JIT vs VM consistency).
+`jit.scalar_chain`, `jit.for_range`, `jit.while_loop`, `jit.branch`, `jit.math_builtins`, `jit.array_sum`, `jit.recursion` (JIT vs VM consistency).
 
 Record 2 (2026-12-19, after M1 syntax landing): `syntax.parse_stub_m1` was
 replaced by `syntax.parse_function` verifying `adytum-syntax::parse` on a
@@ -171,3 +171,13 @@ Measured on Apple M5 Max (release, 3 runs): `perf.vec_index_inc`
 Measured (Apple M5 Max, release, 3 runs):
 `perf.vec_index_inc` **73.7–76.6 ms** (historic baseline 75–82 ms),
 `perf.cell_struct` **20.2–24.4 ms** (historic baseline ~78 ms).
+
+## Self-recursive JIT (2026-12-29)
+
+The scalar JIT now compiles direct self-calls (`Call` to the enclosing
+function name with `nout = 1`): the `Call` becomes a Cranelift `call` to the
+function's own `FuncRef`, so recursion runs entirely in compiled code after
+the third call (the existing trigger).
+
+Measured (`adytum bench --suite perf --json`, release): 
+`perf.fibonacci_recursive` **~0.59 ms** (previously ~122–164 ms).

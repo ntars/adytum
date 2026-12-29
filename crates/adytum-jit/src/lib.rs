@@ -324,9 +324,19 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
         .cloned()
         .collect();
     let mut available: Vec<String> = vars.clone();
+    let self_call_ok = |name: &str, nargs: usize, nout: usize| -> bool {
+        name == func.name
+            && nargs == func.params.len()
+            && nout == 1
+            && func.outputs.len() == 1
+            && !func.params.is_empty()
+    };
     for insn in &func.code {
         if let Some(reason) = eligible_insn(insn) {
-            return Ok(JitResult::NotEligible(format!("{reason}: {insn:?}")));
+            let self_call = matches!(insn, Insn::Call { name, nargs, nout } if self_call_ok(name, *nargs, *nout));
+            if !self_call {
+                return Ok(JitResult::NotEligible(format!("{reason}: {insn:?}")));
+            }
         }
         match insn {
             Insn::Load(name) => {
@@ -408,6 +418,7 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
     let mut ctx = module.make_context();
     ctx.func.name = UserFuncName::user(0, func_id.as_u32());
     ctx.func.signature = sig;
+    let self_ref = module.declare_func_in_func(func_id, &mut ctx.func);
     let mut math_refs: std::collections::HashMap<&'static str, cranelift::codegen::ir::FuncRef> =
         std::collections::HashMap::new();
     for (name, _) in MATH_ONE_ARG {
@@ -580,6 +591,22 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                             bcx.inst_results(call)[0]
                         }
                     };
+                    stack.push(StackVal::Scalar(r));
+                }
+                Insn::Call { name, nargs, nout }
+                    if name == &func.name
+                        && *nargs == func.params.len()
+                        && *nout == 1
+                        && func.outputs.len() == 1
+                        && !func.params.is_empty() =>
+                {
+                    let mut call_args: Vec<CValue> = Vec::with_capacity(*nargs);
+                    for _ in 0..*nargs {
+                        call_args.push(pop_scalar(&mut stack)?);
+                    }
+                    call_args.reverse();
+                    let call = bcx.ins().call(self_ref, &call_args);
+                    let r = bcx.inst_results(call)[0];
                     stack.push(StackVal::Scalar(r));
                 }
                 Insn::Store(name) => {
@@ -1623,5 +1650,50 @@ mod tests {
             compile(&f, "x").unwrap(),
             JitResult::NotEligible(_)
         ));
+    }
+
+    #[test]
+    fn compiles_self_recursive_fib() {
+        let mut f = func(
+            vec!["n"],
+            vec![
+                Insn::Load("n".into()),
+                Insn::Const(d(2.0)),
+                Insn::Bin(BinOp::Lt),
+                Insn::JumpIfFalse(7),
+                Insn::Load("n".into()),
+                Insn::Store("r".into()),
+                Insn::Jump(17),
+                Insn::Load("n".into()),
+                Insn::Const(d(1.0)),
+                Insn::Bin(BinOp::Sub),
+                Insn::Call {
+                    name: "fib".into(),
+                    nargs: 1,
+                    nout: 1,
+                },
+                Insn::Load("n".into()),
+                Insn::Const(d(2.0)),
+                Insn::Bin(BinOp::Sub),
+                Insn::Call {
+                    name: "fib".into(),
+                    nargs: 1,
+                    nout: 1,
+                },
+                Insn::Bin(BinOp::Add),
+                Insn::Store("r".into()),
+                Insn::Halt,
+            ],
+            vec!["r"],
+        );
+        f.name = "fib".into();
+        match compile(&f, "r").unwrap() {
+            JitResult::Compiled(jf) => {
+                assert_eq!(jf.run_with(&[10.0]).unwrap(), 55.0);
+                assert_eq!(jf.run_with(&[20.0]).unwrap(), 6765.0);
+            }
+            JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
+        }
     }
 }

@@ -390,9 +390,9 @@ disables the Cranelift JIT and runs everything on the VM.
 `scripts/jit_consistency.sh` verifies that both paths agree (`bench perf`
 verdict flags, oracle core/builtins/linalg/toolbox verdicts, `jit_cases_passed=0`). Results are
 bit-identical either way; `bench --suite smoke --json` reports
-`jit_cases_passed = 0` when disabled and `6` by default
+`jit_cases_passed = 0` when disabled and `7` by default
 (`jit.scalar_chain`, `jit.for_range`, `jit.while_loop`, `jit.branch`,
-`jit.math_builtins`, `jit.array_sum`).
+`jit.math_builtins`, `jit.array_sum`, `jit.recursion`).
 
 The array tier (`adytum_jit::compile_arrays`) compiles functions whose
 parameters are real double arrays (1-D/2-D): `CallOrIndex` reads a linear

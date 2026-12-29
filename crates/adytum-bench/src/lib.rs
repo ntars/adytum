@@ -740,6 +740,8 @@ pub fn run_suite(suite: &str) -> Result<String, AdytumError> {
     cases.push(run_case("jit.math_builtins", check_jit_math_builtins));
     #[cfg(not(target_arch = "wasm32"))]
     cases.push(run_case("jit.array_sum", check_jit_array_sum));
+    #[cfg(not(target_arch = "wasm32"))]
+    cases.push(run_case("jit.recursion", check_jit_recursion));
     let total_ms = round_ms(start.elapsed().as_secs_f64() * 1000.0);
 
     let total = cases.len() as f64;
@@ -940,6 +942,48 @@ fn check_jit_array_sum() -> Result<(), AdytumError> {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn check_jit_recursion() -> Result<(), AdytumError> {
+    let source = "r = fib16();\nfunction r = fib16()\nr = fib(16);\nend\nfunction r = fib(n)\nif n < 2\nr = n;\nelse\nr = fib(n-1) + fib(n-2);\nend\nend\n";
+    let parsed = adytum_syntax::parse(source);
+    if !parsed.ast_ok() {
+        return Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: "jit recursion source did not parse".into(),
+        });
+    }
+    let vm_value = adytum_vm::eval_capture(source, "jit", "r")?;
+    let unit = adytum_ir::lower(&parsed.program, "jit");
+    let Some(function) = unit.functions.iter().find(|f| f.name == "fib") else {
+        return Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: "fib function not lowered".into(),
+        });
+    };
+    let jit_value = match adytum_jit::compile(function, "r")? {
+        adytum_jit::JitResult::Compiled(compiled) => compiled.run_with(&[16.0]).unwrap_or(f64::NAN),
+        adytum_jit::JitResult::CompiledArrays(_) => {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: "array tier compiled a scalar recursive body".into(),
+            });
+        }
+        adytum_jit::JitResult::NotEligible(reason) => {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: format!("jit rejected recursive body: {reason}"),
+            });
+        }
+    };
+    match vm_value.as_f64() {
+        Some(v) if v == jit_value && v == 987.0 => Ok(()),
+        other => Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: format!("vm {other:?} vs jit recursion {jit_value}"),
+        }),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -951,7 +995,7 @@ mod tests {
         assert_eq!(parsed["schema"], "adytum.bench/v1");
         assert_eq!(parsed["suite"], "smoke");
         assert_eq!(parsed["metrics"][2]["value"], 1.0);
-        assert_eq!(parsed["cases"].as_array().unwrap().len(), 12);
+        assert_eq!(parsed["cases"].as_array().unwrap().len(), 13);
         assert!(!json.contains('\n'));
     }
 

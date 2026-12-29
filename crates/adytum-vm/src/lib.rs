@@ -8342,6 +8342,22 @@ mod tests {
     }
 
     #[test]
+    fn function_level_jit_handles_self_recursion() {
+        let mut session = Session::new();
+        session
+            .eval("function r = jit_fib(n)\nif n < 2\nr = n;\nelse\nr = jit_fib(n-1) + jit_fib(n-2);\nend\nend\n")
+            .unwrap();
+        for (arg, want) in [(1.0, 1.0), (2.0, 1.0), (10.0, 55.0), (20.0, 6765.0)] {
+            session.eval(&format!("r = jit_fib({arg});")).unwrap();
+            assert_eq!(
+                session.workspace().get("r").and_then(|v| v.as_f64()),
+                Some(want)
+            );
+        }
+        assert_eq!(session.jit_compiled_count(), 1);
+    }
+
+    #[test]
     fn func2str_and_str2func_roundtrip() {
         let v = eval_capture("f = @(x) x.^2 + 1; s = func2str(f);", "t", "s").unwrap();
         match &v {
