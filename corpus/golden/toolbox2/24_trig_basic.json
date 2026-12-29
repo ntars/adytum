@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox2/24_trig_basic.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,5],"value":{"kind":"numeric","re":[1.0,1.0,0.0,0.7854,0.7854],"im":[0.0,0.0,0.0,0.0,0.0]}}

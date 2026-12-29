@@ -5474,6 +5474,366 @@
       "sha256": "350d402d3619b75deb7ead0c33b9756a1cc8ea1696d40113ed1fdb125d6e268b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/22_math_round.m",
+      "suite": "toolbox2",
+      "topic": "math_round",
+      "expect": "ok",
+      "sha256": "85749a239d78d83f76ebc1c35219e665d17b07135085eefaec937b9aa1510699",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/23_math_mods.m",
+      "suite": "toolbox2",
+      "topic": "math_mods",
+      "expect": "ok",
+      "sha256": "f5c63fb06496e9773920bfeaf9933fab84d3848180c97b20d7bc3890e919e729",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/24_trig_basic.m",
+      "suite": "toolbox2",
+      "topic": "trig_basic",
+      "expect": "ok",
+      "sha256": "7a28dc2fc7b0bcd4f08918788453d9b955afaf6d309ab12515a32511debf788e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/25_trig_hyp.m",
+      "suite": "toolbox2",
+      "topic": "trig_hyp",
+      "expect": "ok",
+      "sha256": "387a8b7a6bcc0a6aaa935cf93101c61e23361e4801941d0373cee05ac2177019",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/26_exp_log.m",
+      "suite": "toolbox2",
+      "topic": "exp_log",
+      "expect": "ok",
+      "sha256": "b627fd23095f76288f6ff94d23ca53e8abb29b154e6485c29e2ef20b8953e401",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/27_rounding.m",
+      "suite": "toolbox2",
+      "topic": "rounding",
+      "expect": "ok",
+      "sha256": "1f910488b0e123e39e372ea51fe09d877dd7ca150e8a2893d4fbdc9ba906aa04",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/28_minmax.m",
+      "suite": "toolbox2",
+      "topic": "minmax",
+      "expect": "ok",
+      "sha256": "75c45cb5d4e2b0d08c8bfa47a982e57c56ba866a83467a68eef11cc6312603cc",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/29_sumprod.m",
+      "suite": "toolbox2",
+      "topic": "sumprod",
+      "expect": "ok",
+      "sha256": "4f019ec33b179beb6a34b3d034c31dcff2cd3ca40415107100c9c6672d1fa634",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/30_stdvar.m",
+      "suite": "toolbox2",
+      "topic": "stdvar",
+      "expect": "ok",
+      "sha256": "98e1341478c1fb9d68046c63f46a311748eec77ca55a702eb07aa53b15fff505",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/31_cumsum.m",
+      "suite": "toolbox2",
+      "topic": "cumsum",
+      "expect": "ok",
+      "sha256": "308d137107a7e713babde1f1c9f3e27c47c184a6d92c1d4dac1d75450e1edcc0",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/32_sorting.m",
+      "suite": "toolbox2",
+      "topic": "sorting",
+      "expect": "ok",
+      "sha256": "4c1d907ffd5558f9fa5cbbdff04d13c5e0994b423ddb494e8b62e25d28175b1e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/33_unique.m",
+      "suite": "toolbox2",
+      "topic": "unique",
+      "expect": "ok",
+      "sha256": "6bcd739774cc1dc33d482086db25e1374c67ee4e64390c9d5999804340496bb4",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/34_sizes.m",
+      "suite": "toolbox2",
+      "topic": "sizes",
+      "expect": "ok",
+      "sha256": "17c88c569386a7334cebbe4427a330e4569c74eb84003e9b4a302840724c5353",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/35_reshape.m",
+      "suite": "toolbox2",
+      "topic": "reshape",
+      "expect": "ok",
+      "sha256": "064f9f0e9152ad52e25ba430762b04d40fa01c26208c115541de21517c1708bb",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/36_repmat.m",
+      "suite": "toolbox2",
+      "topic": "repmat",
+      "expect": "ok",
+      "sha256": "6fbb770b4afe9d596f33ca78fea3b3ad0fa28b951ec7669897ac72053286c602",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/37_find.m",
+      "suite": "toolbox2",
+      "topic": "find",
+      "expect": "ok",
+      "sha256": "9b877057b21b4475111a7b6b863573f6514f99312195dd31ac271c44bafafcc8",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/38_linspace.m",
+      "suite": "toolbox2",
+      "topic": "linspace",
+      "expect": "ok",
+      "sha256": "01709efff3771498013bb8d502ca6b9ce46e41af252e566919afe79d19fe3a97",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/39_diag.m",
+      "suite": "toolbox2",
+      "topic": "diag",
+      "expect": "ok",
+      "sha256": "a9c6d65d04f70a563d4a9b9fd56e8c29ea42a87b0fad3fb9cfbddb1f395a7c93",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/40_tril_triu.m",
+      "suite": "toolbox2",
+      "topic": "tril_triu",
+      "expect": "ok",
+      "sha256": "978612d787431fab35ce5b694be6cb8421520875758a13353b81dd7d0550b1ce",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/41_magic_det.m",
+      "suite": "toolbox2",
+      "topic": "magic_det",
+      "expect": "ok",
+      "sha256": "61f95f47863a6893ccfda76f448e5ed2fe15928f56f6a8ef6335d8373b9a3a4d",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/42_inv_cond.m",
+      "suite": "toolbox2",
+      "topic": "inv_cond",
+      "expect": "ok",
+      "sha256": "334bcfc8f95cb84c183089e7b71e0cf2687f4a6ab46a83afccd19c84f03bd265",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/43_norm.m",
+      "suite": "toolbox2",
+      "topic": "norm",
+      "expect": "ok",
+      "sha256": "4d0cabb389f12cad6dfd4c8b85f54ae67d8f247cc86520d7307c9b1c99a0aa23",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/44_conv.m",
+      "suite": "toolbox2",
+      "topic": "conv",
+      "expect": "ok",
+      "sha256": "fd2a4bb9edc7cce0616bd6163663993ab382c83b3427c8056595eac170fb90ba",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/45_poly.m",
+      "suite": "toolbox2",
+      "topic": "poly",
+      "expect": "ok",
+      "sha256": "f4b9f6da74ace9a9f1fb4775dd9543f30552786ea9f627c484bafd57cf5c9c7a",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/46_interp_lin.m",
+      "suite": "toolbox2",
+      "topic": "interp_lin",
+      "expect": "ok",
+      "sha256": "829619c041ffb61ca473becdde73dd801ce97c4af555d6b8bddf56b5fb4d5c46",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/47_is_funcs.m",
+      "suite": "toolbox2",
+      "topic": "is_funcs",
+      "expect": "ok",
+      "sha256": "de3513be26417ed91f06e14dcccdc186b45801b17ab811c0cc0c6ea108fa5f00",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/48_str_upper.m",
+      "suite": "toolbox2",
+      "topic": "str_upper",
+      "expect": "ok",
+      "sha256": "d302671620ed683ba39984b139e3e0088280722d35a525556142680f92475433",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/49_str_replace.m",
+      "suite": "toolbox2",
+      "topic": "str_replace",
+      "expect": "ok",
+      "sha256": "fb522510a65c2cd3b3a93a4e8684544327e058644b514572da36084dae9e4140",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/50_str_trim.m",
+      "suite": "toolbox2",
+      "topic": "str_trim",
+      "expect": "ok",
+      "sha256": "10c19443d4cb51b8194c04e8a96c5b0289122988bed33c2435ede4e7ce5942fc",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/51_datenum.m",
+      "suite": "toolbox2",
+      "topic": "datenum",
+      "expect": "ok",
+      "sha256": "3d2885aaa24056d7a8a579bb32c504624bd13e877118e84600065105e73c41ec",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/52_datevec.m",
+      "suite": "toolbox2",
+      "topic": "datevec",
+      "expect": "ok",
+      "sha256": "00063ea7e251356027f104087d6b12392e54517ceeeda6425a4e24b3f1fb3887",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/53_datestr.m",
+      "suite": "toolbox2",
+      "topic": "datestr",
+      "expect": "ok",
+      "sha256": "6ee6ac0d4c6ebe9eb8dedbbd1c540076129ec7893e5625544de6d65df40cadae",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/54_cat_horz.m",
+      "suite": "toolbox2",
+      "topic": "cat_horz",
+      "expect": "ok",
+      "sha256": "bcea9d3337a1b9e950eef8a865fcfa8c65a598ff63264bb611b060004394f285",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/55_colon.m",
+      "suite": "toolbox2",
+      "topic": "colon",
+      "expect": "ok",
+      "sha256": "e286c2b2b40f49466843ebaabff8ac6af358685632fa44b689b5e77391a8439e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/56_eye_zeros.m",
+      "suite": "toolbox2",
+      "topic": "eye_zeros",
+      "expect": "ok",
+      "sha256": "ad9053f8648234af1ae2b3c187bd941e7080aec60c30d13e0c528a4297ab1ab3",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/57_any_all.m",
+      "suite": "toolbox2",
+      "topic": "any_all",
+      "expect": "ok",
+      "sha256": "f5546c8b81816c9977103353283ca5823858e75b197f8e9335bf322008671fd0",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/58_abs_angle.m",
+      "suite": "toolbox2",
+      "topic": "abs_angle",
+      "expect": "ok",
+      "sha256": "30a61006d2c8727333b0b8a3e5336f972210edcb17e840998e91ba291b546155",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/59_complex.m",
+      "suite": "toolbox2",
+      "topic": "complex",
+      "expect": "ok",
+      "sha256": "ec9ae6bc274d45ce3162f764133f4d166fe27214843587638df1294fccc3a135",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/60_int_types.m",
+      "suite": "toolbox2",
+      "topic": "int_types",
+      "expect": "ok",
+      "sha256": "8e564296e5bf5dda9bed798581b2cfa48b9b8befdf713e3f9815a453f313fbc6",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/61_sqrt_rem.m",
+      "suite": "toolbox2",
+      "topic": "sqrt_rem",
+      "expect": "ok",
+      "sha256": "68f1995954fc5d873d3785d4fbf672647f6dd5c3b2bc028440c311eeb4823a93",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
