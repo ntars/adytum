@@ -35,9 +35,20 @@ secret `ADYTUM_SIGNING_KEY` (the private key text) is configured, and then
 attaches `SHA256SUMS.sig` to the GitHub release. Without the secret the job
 skips signing and publishes the unsigned release (as 1.0.0).
 
-## Current status (2026-12-29)
+## Release 1.0.0 signature (2026-12-29)
 
-`sign_release.sh` / `verify_signature.sh` and the workflow hook are in place.
-A local signing run is blocked in this workspace environment (key files hit
-the sandbox sensitive-path rule), so the 1.0.0 release assets remain
-checksum-only until `ADYTUM_SIGNING_KEY` is configured.
+- `SHA256SUMS.sig` (64 bytes, Ed25519) is attached to the 1.0.0 release.
+- Public key: `docs/release-signing-key.pub`
+  (SHA-256 of the DER-encoded public key:
+  `653db7c1a237b53ed51abe7f73a111b5c1ca678163a319bb334b0a2b521900d7`).
+- Verify locally:
+
+```sh
+curl -LO https://github.com/ntars/adytum/releases/download/1.0.0/SHA256SUMS
+curl -LO https://github.com/ntars/adytum/releases/download/1.0.0/SHA256SUMS.sig
+ADYTUM_RELEASE_PUBKEY=docs/release-signing-key.pub scripts/verify_signature.sh .
+```
+
+- The private key used for this signature is not stored in the repository.
+- `scripts/verify_sums.sh` still checks the per-tarball SHA-256 values; the
+  signature proves `SHA256SUMS` came from the release key.

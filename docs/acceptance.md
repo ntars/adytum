@@ -107,13 +107,11 @@ cleanroom, license and advisories, C ABI smoke). Hosted macOS test/release
 moved to `macos-ci.yml` (weekly/manual) because the hosted macOS runner queue
 stalled on 2026-12-28.
 
-## Remaining items (as of 2026-12-29)
+## Remaining items (as of 2026-12-29, later)
 
-| Card | Status | Why |
-|---|---|---|
-| MB-09 cryptographic release signing | blocked by environment | signing tooling (`scripts/sign_release.sh`, `scripts/verify_signature.sh`, release workflow hook via `ADYTUM_SIGNING_KEY`) is in place; generating or reading a real key locally is blocked by the sandbox sensitive-path rule (`secret.ext.pem`), so no signed asset was produced here |
-
-A-15 was closed on 2026-12-29 (array tier + self-recursive JIT; see evidence below).
+None. All 18 checklist cards are closed (A-15 on 2026-12-29 via the array
+tier + self-recursive JIT; MB-09 on 2026-12-29 via the signed 1.0.0 release:
+`SHA256SUMS.sig` asset + `docs/release-signing-key.pub` + `docs/signing.md`).
 
 ## A-15 evidence (2026-12-29)
 
@@ -155,7 +153,7 @@ self-recursive JIT (was ~122–164 ms).
 | MB-06 | done | manual 00–06, quickstart, FAQ, migration, api-reference, 41 examples |
 | MB-07 | done | `adytum pkg install/list/remove/info` + 3 example packages |
 | MB-08 | done | embedding docs, C/Python/Rust examples, `calllib/loadlibrary` (adytum-ffi) |
-| MB-09 | partial | SBOM + verify_sums + reproducible build + fuzz smoke/nightly + coverage baseline + `scripts/sign_release.sh`/`verify_signature.sh` + release workflow hook (`ADYTUM_SIGNING_KEY` secret); a real signature is blocked locally by the sandbox sensitive-path rule |
+| MB-09 | done | SBOM + verify_sums + reproducible build + fuzz smoke/nightly + coverage baseline + `scripts/sign_release.sh`/`verify_signature.sh` + release workflow hook (`ADYTUM_SIGNING_KEY` secret) + Ed25519 `SHA256SUMS.sig` attached to the 1.0.0 release (asset 963436816, public key `docs/release-signing-key.pub`, fingerprint `653db7c1…1900d7`) |
 | MB-10 | done | versioning/lts/governance/compatibility/release-process/telemetry + RFC template |
 | MB-11 | done | release_check tags on origin; only 1.0.0 remains |
 | MB-12 | done | ADYTUM_LANG zh help/diagnostics, CJK width, `help -zh` |
@@ -170,7 +168,6 @@ self-recursive JIT (was ~122–164 ms).
 - Latest CI for this HEAD: run `52465482624` **success** (13/13 jobs).
 - A-15 closed (array tier `compile_arrays`/`JitSlot` + self-recursive JIT;
   `jit_cases_passed = 7`, `perf.fibonacci_recursive` ~0.59 ms).
-- Open item: MB-09 real signature — tooling (`scripts/sign_release.sh`,
-  `scripts/verify_signature.sh`, release workflow hook, `docs/signing.md`)
-  is in place; locally generating/reading a key is blocked by the sandbox
-  sensitive-path rule.
+- Open item: none — MB-09 closed on 2026-12-29: `SHA256SUMS.sig` (Ed25519)
+  attached to the 1.0.0 release (asset 963436816), public key at
+  `docs/release-signing-key.pub`, procedure in `docs/signing.md`.
