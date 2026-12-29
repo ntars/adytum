@@ -217,6 +217,20 @@ d=json.load(sys.stdin); sys.exit(0 if d["cases_passed"] == d["cases_total"] else
     fi
 done
 
+# U7: offline bundle contents (MB2-07).
+if bash scripts/build_offline.sh --out "$tmp/offline" >/dev/null 2>&1; then
+    tgz=$(ls "$tmp"/offline/adytum-offline-*.tar.gz 2>/dev/null | head -1)
+    if [ -n "$tgz" ] && tar tzf "$tgz" | grep -q "bin/adytum" \
+        && tar tzf "$tgz" | grep -q "share/adytum/stdlib/" \
+        && tar tzf "$tgz" | grep -q "share/adytum/LICENSE"; then
+        pass "U7 offline bundle contents"
+    else
+        fail "U7 offline bundle contents"
+    fi
+else
+    fail "U7 offline bundle build"
+fi
+
 rm -rf "$tmp"
 if [ "$status" -eq 0 ]; then
     echo "usability_gate: all checks passed"

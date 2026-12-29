@@ -473,5 +473,8 @@ self-recursive JIT (was ~122–164 ms).
     release-path run (52539857956) built wasm + 5 platforms + publish
     successfully before the tag/Release were removed.
   - `scripts/check_packaging.py` → 6 files, 0 problems.
+  - `usability_gate` U7 verifies the offline bundle contents (`bin/adytum`,
+    `share/adytum/stdlib/`, `share/adytum/LICENSE`); `Dockerfile` builds from
+    source; `.github/workflows/ci.yml` has a `docker` build/run smoke job.
 - `scripts/adytumup.sh install 1.0.0` against the existing 1.0.0 release can
   be used for the version-manager flow.

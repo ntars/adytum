@@ -11,7 +11,7 @@ REQUIRED = {
     "packaging/scoop/adytum.json": ["version", "url", "hash", "license"],
     "packaging/debian/control": ["Package: adytum", "Version:", "License", "Description"],
     "packaging/rpm/adytum.spec": ["Name:", "Version:", "%files", "%{_bindir}/adytum"],
-    "Dockerfile": ["FROM scratch", "ENTRYPOINT"],
+    "Dockerfile": ["FROM ", "cargo build --release", "ENTRYPOINT"],
 }
 
 def main() -> int:

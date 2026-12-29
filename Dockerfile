@@ -1,14 +1,11 @@
-# Adytum container image: self-contained CLI + stdlib (scratch-like, static)
-FROM alpine:3.20 AS stage
-ARG ADYTUM_VERSION=1.0.0
-RUN apk add --no-cache curl tar
-WORKDIR /dist
-RUN curl -fsSL -o adytum.tar.gz \
-    "https://github.com/ntars/adytum/releases/download/${ADYTUM_VERSION}/adytum-Linux-X64.tar.gz" \
-    && tar xzf adytum.tar.gz
+# Adytum container image: builds from source (no GitHub release download).
+FROM rust:1.85-slim AS build
+WORKDIR /src
+COPY . .
+RUN cargo build --release --locked -p adytum-cli
 
-FROM scratch
-COPY --from=stage /dist/adytum-Linux-X64/adytum /usr/local/bin/adytum
-COPY --from=stage /dist/adytum-Linux-X64/stdlib /usr/local/share/adytum/stdlib
-COPY --from=stage /dist/adytum-Linux-X64/LICENSE /usr/local/share/adytum/LICENSE
+FROM debian:stable-slim
+COPY --from=build /src/target/release/adytum /usr/local/bin/adytum
+COPY --from=build /src/stdlib /usr/local/share/adytum/stdlib
+COPY --from=build /src/LICENSE /usr/local/share/adytum/LICENSE
 ENTRYPOINT ["/usr/local/bin/adytum"]
