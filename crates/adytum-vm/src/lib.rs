@@ -3784,6 +3784,9 @@ impl Vm {
                     }
                 }
                 text.push_str(&format!("{target_name}: {kind} (Adytum help index)\n"));
+                if let Some(detail) = builtin_help_detail(&target_name) {
+                    text.push_str(detail);
+                }
                 self.output.push_str(&text);
                 Ok(Some(Vec::new()))
             }
@@ -8191,6 +8194,25 @@ fn vertcat(rows: &[Value]) -> Result<Value, AdytumError> {
 }
 
 /// Self-authored Chinese one-line help for common builtins (MB-12).
+/// Longer help text for a few builtins (parameter lists).
+fn builtin_help_detail(name: &str) -> Option<&'static str> {
+    match name {
+        "calllib" => Some(
+            "calllib(libname, funcname, arg1, ...)\n  Calls the C function `funcname` from the shared library loaded with `loadlibrary`.\n  Returns the function result as a double scalar (0 when the function returns void).\n  Example: calllib('libm', 'cos', 0)\n",
+        ),
+        "loadlibrary" => Some(
+            "loadlibrary(libname, headerfile)\n  Loads a shared library and registers its C prototypes from a header file.\n  Later `calllib(libname, funcname, ...)` calls the loaded function.\n",
+        ),
+        "unloadlibrary" => Some(
+            "unloadlibrary(libname)\n  Unloads a shared library previously opened with `loadlibrary`.\n",
+        ),
+        "libisloaded" => Some(
+            "libisloaded(libname)\n  Returns true when the shared library `libname` is currently loaded.\n",
+        ),
+        _ => None,
+    }
+}
+
 fn help_zh(name: &str) -> Option<&'static str> {
     match name {
         "plot" => Some("plot：绘制二维曲线（plot(y) 或 plot(x,y)）"),

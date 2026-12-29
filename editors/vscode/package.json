@@ -1,12 +1,12 @@
 {
   "name": "adytum-m",
   "displayName": "Adytum .m language",
-  "description": "Syntax highlighting and LSP client for Adytum .m files",
+  "description": "Syntax highlighting, LSP client and run command for Adytum .m files",
   "version": "1.0.0",
   "publisher": "adytum",
   "engines": { "vscode": "^1.80.0" },
   "categories": ["Programming Languages"],
-  "activationEvents": ["onLanguage:adytum"],
+  "activationEvents": ["onLanguage:adytum", "onCommand:adytum.runFile"],
   "main": "./extension.js",
   "contributes": {
     "languages": [{
@@ -19,7 +19,28 @@
       "language": "adytum",
       "scopeName": "source.adytum",
       "path": "./syntaxes/adytum.tmLanguage.json"
-    }]
+    }],
+    "snippets": [{
+      "language": "adytum",
+      "path": "./snippets/adytum.json"
+    }],
+    "commands": [{
+      "command": "adytum.runFile",
+      "title": "Adytum: Run Current File"
+    }],
+    "configuration": {
+      "title": "Adytum",
+      "properties": {
+        "adytum.binary": {
+          "type": "string",
+          "default": "adytum",
+          "description": "Path to the adytum CLI binary"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "python3 ../../scripts/package_vsix.py"
   },
   "dependencies": { "vscode-languageclient": "^8.0.0" }
 }

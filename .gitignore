@@ -11,3 +11,6 @@ examples/wasm/pkg
 # Baidu Netdisk sync temp files
 *.baiduyun.uploading.cfg
 .baiduyun.*
+
+editors/vscode/*.vsix
+editors/vscode/*.tgz

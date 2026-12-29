@@ -109,6 +109,12 @@ if [ -f docs/errors.md ]; then
     for code in A101 A102 A103 A104 A201 A202 A203 A204 A205 A206 A207 A208 A209; do
         grep -q "$code" docs/errors.md || fail "docs/errors.md missing syntax code $code"
     done
+    ae_rows=$(grep -cE '^\| `?[AE][0-9]{3}`? ' docs/errors.md || true)
+    [ "$ae_rows" -ge 40 ] || fail "docs/errors.md has $ae_rows A/E code rows (<40)"
+    src_codes=$(grep -rhoE 'Adytum:[A-Za-z0-9_]+' crates stdlib 2>/dev/null | sort -u)
+    for c in $src_codes; do
+        grep -qF "$c" docs/errors.md || fail "docs/errors.md missing source code $c"
+    done
 else
     fail "docs/errors.md missing"
 fi

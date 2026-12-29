@@ -3,25 +3,74 @@
   "name": "Adytum",
   "scopeName": "source.adytum",
   "patterns": [
-    { "include": "#comments" },
-    { "include": "#strings" },
-    { "include": "#numbers" },
-    { "include": "#keywords" }
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#keywords"
+    }
   ],
   "repository": {
-    "comments": { "patterns": [
-      { "name": "comment.line.percentage.adytum", "match": "%.*$" },
-      { "name": "comment.block.adytum", "begin": "%\\{", "end": "%\\}" }
-    ] },
-    "strings": { "patterns": [
-      { "name": "string.quoted.single.adytum", "begin": "'", "end": "'" },
-      { "name": "string.quoted.double.adytum", "begin": "\"", "end": "\"" }
-    ] },
-    "numbers": { "patterns": [
-      { "name": "constant.numeric.adytum", "match": "\\b[0-9]+(\\.[0-9]*)?([eE][+-]?[0-9]+)?\\b" }
-    ] },
-    "keywords": { "patterns": [
-      { "name": "keyword.control.adytum", "match": "\\b(function|end|if|elseif|else|for|while|switch|case|otherwise|try|catch|return|break|continue|classdef|properties|methods|events|enumeration)\\b" }
-    ] }
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.percentage.adytum",
+          "match": "%.*$"
+        },
+        {
+          "name": "comment.block.adytum",
+          "begin": "%\\{",
+          "end": "%\\}"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.single.adytum",
+          "begin": "'",
+          "end": "'"
+        },
+        {
+          "name": "string.quoted.double.adytum",
+          "begin": "\"",
+          "end": "\""
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.adytum",
+          "match": "\\b[0-9]+(\\.[0-9]*)?([eE][+-]?[0-9]+)?\\b"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.adytum",
+          "match": "\\b(function|end|if|elseif|else|for|while|do|until|switch|case|otherwise|try|catch|return|break|continue|global|persistent|parfor|spmd|classdef|properties|methods|events|enumeration|arguments)\\b"
+        },
+        {
+          "name": "constant.language.adytum",
+          "match": "\\b(true|false|NaN|Inf|inf|nan|pi|eps)\\b"
+        },
+        {
+          "name": "support.function.adytum",
+          "match": "\\b(zeros|ones|eye|rand|randn|size|numel|length|sum|prod|mean|min|max|disp|fprintf|sprintf|plot|figure|saveas|print|size|reshape|repmat|linspace|find|sort|unique|struct|cell|table|string|char|double|logical|abs|sqrt|exp|log|sin|cos|tan)\\b"
+        },
+        {
+          "name": "variable.language.adytum",
+          "match": "[\\p{Han}][\\p{Han}A-Za-z0-9_]*"
+        }
+      ]
+    }
   }
 }

@@ -91,7 +91,48 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:X` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:Xlsx` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:stringConcat` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:Dictionary` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:Error` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:FfiError` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:ImageFormat` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:MapUnsupported` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:Mat73` | 运行时错误 | 读取错误消息中的 detail |
 
 CLI helpers: `adytum --trace-errors run file.m` appends `at <function>` call-stack lines to runtime errors; `adytum lint` / `adytum fmt --check` / `adytum parse` inspect files.
 
 Total codes: 13 syntax + 67 runtime = 80
+
+## Runtime error codes (E-codes)
+
+| Code | Identifier | 含义 | 修法提示 |
+|---|---|---|---|
+| `E101` | `Adytum:AccessViolation` | 访问权限违规 | 检查属性/方法的访问修饰符 |
+| `E102` | `Adytum:AssertionFailed` | 断言失败 | 检查 assert 条件 |
+| `E103` | `Adytum:AssignmentSize` | 赋值大小不匹配 | 检查左右两侧元素数 |
+| `E104` | `Adytum:BenchFailed` | 运行时错误 | 读取错误消息中的 detail |
+| `E105` | `Adytum:BenchSerialize` | 运行时错误 | 读取错误消息中的 detail |
+| `E106` | `Adytum:CellConstruction` | 运行时错误 | 读取错误消息中的 detail |
+| `E107` | `Adytum:CellIndex` | 运行时错误 | 读取错误消息中的 detail |
+| `E108` | `Adytum:CholeskyNotPD` | 矩阵非正定 | chol 需要正定矩阵 |
+| `E109` | `Adytum:ComplexOrdering` | 复数不可排序 | 对 abs 或 real 排序 |
+| `E110` | `Adytum:CorpusManifest` | 运行时错误 | 读取错误消息中的 detail |
+| `E111` | `Adytum:DimensionMismatch` | 数组维度不匹配 | 用 size 检查维度 |
+| `E112` | `Adytum:DimensionsMismatch` | 矩阵维度不匹配 | 用 size 检查维度 |
+| `E113` | `Adytum:EndOutsideIndex` | end 出现在索引之外 | 仅可在索引表达式中使用 end |
+| `E114` | `Adytum:Fatal` | 运行时错误 | 读取错误消息中的 detail |
+| `E115` | `Adytum:FileNotFound` | 文件不存在 | 检查路径 |
+| `E116` | `Adytum:FileOpen` | 文件打开失败 | 检查权限/路径 |
+| `E117` | `Adytum:FileRead` | 文件读取失败 | 检查路径与权限 |
+| `E118` | `Adytum:FileWrite` | 文件写入失败 | 检查路径与权限 |
+| `E119` | `Adytum:FormatError` | 文件格式错误 | 用 adytum formats inspect 检查文件 |
+| `E120` | `Adytum:IndexMask` | 索引掩码无效 | 逻辑掩码长度需匹配 |
+| `E121` | `Adytum:IndexOutOfBounds` | 索引越界 | 检查下标范围与 end |
+| `E122` | `Adytum:Internal` | 内部错误 | 提交 issue 并提供复现 |
+| `E123` | `Adytum:InvalidArgument` | 参数无效 | 检查参数类型/取值 |
+| `E124` | `Adytum:InvalidAssignment` | 赋值无效 | 检查左值 |
+| `E125` | `Adytum:InvalidCall` | 调用形式无效 | 检查参数个数与用法 |
+| `E126` | `Adytum:InvalidDate` | 日期字符串无效 | datetime 需要 YYYY-MM-DD 等格式 |
+| `E127` | `Adytum:InvalidField` | 字段名无效 | 检查字段名 |
+| `E128` | `Adytum:InvalidFileId` | 无效文件句柄 | fopen 是否成功、是否已 fclose |
+| `E129` | `Adytum:InvalidIndex` | 索引无效 | 检查索引表达式 |
+| `E130` | `Adytum:InvalidJSON` | JSON 解析失败 | 检查 JSON 文本 |

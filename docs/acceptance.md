@@ -201,3 +201,16 @@ self-recursive JIT (was ~122–164 ms).
 - `docs/compat.md` and `docs/manual/03-plotting.md` updated with the headless
   contract and the export devices (png/svg/pdf/eps).
 - Default `cargo tree` carries no windowing crate (no gui dependency).
+
+## MB2-04 evidence (2026-12-29)
+
+- `adytum-lsp`: `hoverProvider: true` + `definition`/`documentSymbol`/`rename`/
+  `signatureHelp`/`formatting`/`completion` (builtins + stdlib + file
+  identifiers); integration test `hover_definition_completion_and_symbols`.
+- `docs/errors.md`: A-codes + E-codes (43 `A###`/`E###` rows), source
+  `Adytum:*` identifiers ⊆ dictionary (asserted by `scripts/verify_claims.sh`).
+- `help calllib` prints a signature, description, return value and example
+  (5 lines); `help loadlibrary`/`unloadlibrary`/`libisloaded` likewise.
+- VS Code extension: full LSP client + `adytum.runFile` command, 13 snippets,
+  grammar keywords; `scripts/package_vsix.py` builds `adytum-m-1.0.0.vsix`
+  (`npm run package`), `scripts/vscode_smoke.py` checks it.

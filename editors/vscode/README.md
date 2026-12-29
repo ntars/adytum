@@ -1,11 +1,20 @@
-# Adytum VS Code extension (template)
+# Adytum `.m` VS Code extension
 
-Syntax highlighting for `.m` and a client that spawns `adytum lsp`
-(minimal LSP: initialize, didOpen/didChange diagnostics, completion).
+Syntax highlighting (full keyword set, Chinese identifiers), snippets,
+an LSP client that spawns `adytum lsp` (diagnostics, hover, definition,
+document symbols, rename, signature help, completion) and a
+**Adytum: Run Current File** command (`adytum run <file>`, output shown in
+the "Adytum" output channel).
+
+## Package
 
 ```sh
-cd editors/vscode && npm install && npx vsce package   # if npm is available
+# vsce, when installed:
+cd editors/vscode && npx vsce package
+# or the bundled packer (no network needed; writes adytum-m-1.0.0.vsix):
+cd editors/vscode && npm run package
+# tarball:
+cd editors/vscode && npm pack
 ```
 
-The language server is `adytum lsp` (JSON-RPC over stdio, tested by the
-`adytum-lsp` unit test).
+Requires the `adytum` binary on `PATH` (or set `adytum.binary`).

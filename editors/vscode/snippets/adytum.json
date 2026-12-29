@@ -1,0 +1,67 @@
+{
+  "Function": {
+    "prefix": "func",
+    "body": ["function ${1:y} = ${2:name}(${3:x})", "  $0", "end"],
+    "description": "Function definition"
+  },
+  "For loop": {
+    "prefix": "for",
+    "body": ["for ${1:i} = ${2:1}:${3:n}", "  $0", "end"],
+    "description": "for loop"
+  },
+  "While loop": {
+    "prefix": "while",
+    "body": ["while ${1:cond}", "  $0", "end"],
+    "description": "while loop"
+  },
+  "If": {
+    "prefix": "if",
+    "body": ["if ${1:cond}", "  $0", "end"],
+    "description": "if statement"
+  },
+  "If else": {
+    "prefix": "ife",
+    "body": ["if ${1:cond}", "  $0", "else", "  ", "end"],
+    "description": "if/else statement"
+  },
+  "Switch": {
+    "prefix": "switch",
+    "body": ["switch ${1:x}", "  case ${2:1}", "    $0", "  otherwise", "    ", "end"],
+    "description": "switch/case"
+  },
+  "Try catch": {
+    "prefix": "try",
+    "body": ["try", "  $0", "catch e", "  disp(e.message)", "end"],
+    "description": "try/catch block"
+  },
+  "Classdef": {
+    "prefix": "classdef",
+    "body": ["classdef ${1:Name}", "  properties", "    $0", "  end", "  methods", "    function obj = ${1:Name}()", "    end", "  end", "end"],
+    "description": "classdef skeleton"
+  },
+  "Script header": {
+    "prefix": "hdr",
+    "body": ["% ${1:Script title}", "% ${2:Description}", "$0"],
+    "description": "Script header comment"
+  },
+  "fprintf": {
+    "prefix": "fprintf",
+    "body": ["fprintf('${1:%s}\\n', ${2:x});", "$0"],
+    "description": "fprintf call"
+  },
+  "disp": {
+    "prefix": "disp",
+    "body": ["disp(${1:x})", "$0"],
+    "description": "disp call"
+  },
+  "Plot": {
+    "prefix": "plot",
+    "body": ["figure('Visible','off');", "plot(${1:x});", "saveas(gcf, '${2:out.png}');", "$0"],
+    "description": "Plot and export"
+  },
+  "main function": {
+    "prefix": "main",
+    "body": ["function ${1:y} = ${2:main}()", "  $0", "end"],
+    "description": "Zero-argument main function"
+  }
+}
