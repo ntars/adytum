@@ -303,3 +303,17 @@ self-recursive JIT (was ~122–164 ms).
   count 27 → 18.
 - toolbox2 golden 7 → 9 (`08_control_dsp`, `09_dsp_kmeans`); total 597 → 690;
   stdlib 286 → 295.
+
+## MB2-01 evidence (2026-12-29)
+
+- `oracle run --suite toolbox2` → 100/100; `docs/coverage-matrix.md` 800 rows
+  (771 implemented); missing sample functions 53 → 10.
+- New stdlib (~35): image `imcrop rgb2gray histeq imadjust imresize imrotate
+  graythresh edge bwlabel regionprops strel normxcorr2 imnoise`; signal
+  `dct2 idct2 hilbert xcorr fir1 freqz stft spectrogram wavedec pwelch
+  periodogram resample filtfilt`; linalg/stats `sqrtm expm pca anova2 fitlm
+  lsqcurvefit lsqnonlin fitgmdist gamrnd legendre besselj betainv exprnd
+  kmeans knnsearch`; data `dlmread xlsread`.
+- Remaining sample gaps (10): logm, watershed, butter, cheby1, linprog,
+  quadprog, intlinprog, fmincon, svmtrain, (one more) — allowed as documented
+  reductions.
