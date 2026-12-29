@@ -427,3 +427,12 @@ self-recursive JIT (was ~122–164 ms).
 
 - Chinese manual: `docs/zh/manual/05-toolbox-io-dates.md` written (300+ lines);
   zh total ~1830 lines (target >= 2100; chapter 06 remaining).
+
+## MB2-03 evidence (2026-12-29)
+
+- English manual `docs/manual/*.md`: **2216 lines**, all 7 chapters >= 300.
+- Chinese manual `docs/zh/manual/*.md`: **2168 lines**, all 7 chapters >= 300.
+- `examples/ex*.m` = 100 (+ expected); `usability_gate` examples 100/100.
+- `docs/api-reference.md`: 684 `###` per-function sections; `gen_api_docs --check` ok.
+- `docs/faq.md` 55 Q&A; `docs/migration.md` 34 mapping rows; `scripts/migrate_m.py` prints stats.
+- `docs/site/` static site (61 pages + search.json) via `scripts/gen_docs_site.py`.
