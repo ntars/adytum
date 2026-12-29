@@ -347,3 +347,11 @@ self-recursive JIT (was ~122–164 ms).
   troubleshooting, env vars, exit codes, FAQ, uninstall, upgrade).
 - Manual total now ~383 lines (target >= 2100 across 7 chapters; chapters
   01–06 still to expand; Chinese manual pending).
+
+## MB2-03 partial progress 6 (2026-12-29)
+
+- `docs/manual/01-language.md` expanded 10 → **302 lines** (syntax, types,
+  operators, arrays/indexing, control flow, functions, structs/cells/tables,
+  classdef, datetime/categorical/text, exceptions, differences vs MATLAB,
+  exercises, appendices A–I).
+- Manual total ~675 lines (target >= 2100; 02–06 still to expand, zh pending).
