@@ -2,8 +2,7 @@
 
 | Current version | Tag commit | Release | Status |
 |---|---|---|---|
-| **1.0.1** | annotated tag `1.0.1` | [1.0.1](https://github.com/ntars/adytum/releases/tag/1.0.1) | current, verified 2026-12-29 |
-| **1.0.0** | `588d070` (annotated tag `1.0.0`) | [1.0.0](https://github.com/ntars/adytum/releases/tag/1.0.0) | previous release, verified 2026-12-28 |
+| **1.0.0** | `588d070` (annotated tag `1.0.0`) | [1.0.0](https://github.com/ntars/adytum/releases/tag/1.0.0) | current, verified 2026-12-28 |
 
 > A `1.1.0` tag/Release was briefly created on 2026-12-28 and then reverted:
 > it is **historical only** (tag and Release removed; local tag deleted). The
