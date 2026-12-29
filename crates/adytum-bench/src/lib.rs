@@ -472,6 +472,12 @@ fn check_jit_scalar_chain() -> Result<(), AdytumError> {
     let vm_value = adytum_vm::eval_capture(source, "jit", "c")?;
     let jit_value = match adytum_jit::compile(&unit.main, "c")? {
         adytum_jit::JitResult::Compiled(compiled) => compiled.run(),
+        adytum_jit::JitResult::CompiledArrays(_) => {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: "array tier compiled a scalar bench body".into(),
+            });
+        }
         adytum_jit::JitResult::NotEligible(reason) => {
             return Err(AdytumError::Runtime {
                 id: "Adytum:BenchFailed".into(),
@@ -507,6 +513,12 @@ fn check_jit_for_range() -> Result<(), AdytumError> {
         let vm_value = adytum_vm::eval_capture(source, "jit", "x")?;
         let jit_value = match adytum_jit::compile(&unit.main, "x")? {
             adytum_jit::JitResult::Compiled(compiled) => compiled.run(),
+            adytum_jit::JitResult::CompiledArrays(_) => {
+                return Err(AdytumError::Runtime {
+                    id: "Adytum:BenchFailed".into(),
+                    message: "array tier compiled a scalar bench body".into(),
+                });
+            }
             adytum_jit::JitResult::NotEligible(reason) => {
                 return Err(AdytumError::Runtime {
                     id: "Adytum:BenchFailed".into(),
@@ -552,6 +564,12 @@ fn check_jit_while_loop() -> Result<(), AdytumError> {
     let vm_value = adytum_vm::eval_capture(source, "jit", "x")?;
     let jit_value = match adytum_jit::compile(&unit.main, "x")? {
         adytum_jit::JitResult::Compiled(compiled) => compiled.run(),
+        adytum_jit::JitResult::CompiledArrays(_) => {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: "array tier compiled a scalar bench body".into(),
+            });
+        }
         adytum_jit::JitResult::NotEligible(reason) => {
             return Err(AdytumError::Runtime {
                 id: "Adytum:BenchFailed".into(),
@@ -593,6 +611,12 @@ fn check_jit_branch() -> Result<(), AdytumError> {
     let vm_value = adytum_vm::eval_capture(source, "jit", "x")?;
     let jit_value = match adytum_jit::compile(&unit.main, "x")? {
         adytum_jit::JitResult::Compiled(compiled) => compiled.run(),
+        adytum_jit::JitResult::CompiledArrays(_) => {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: "array tier compiled a scalar bench body".into(),
+            });
+        }
         adytum_jit::JitResult::NotEligible(reason) => {
             return Err(AdytumError::Runtime {
                 id: "Adytum:BenchFailed".into(),
@@ -634,6 +658,12 @@ fn check_jit_math_builtins() -> Result<(), AdytumError> {
     let vm_value = adytum_vm::eval_capture(source, "jit", "x")?;
     let jit_value = match adytum_jit::compile(&unit.main, "x")? {
         adytum_jit::JitResult::Compiled(compiled) => compiled.run(),
+        adytum_jit::JitResult::CompiledArrays(_) => {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: "array tier compiled a scalar bench body".into(),
+            });
+        }
         adytum_jit::JitResult::NotEligible(reason) => {
             return Err(AdytumError::Runtime {
                 id: "Adytum:BenchFailed".into(),
@@ -708,6 +738,8 @@ pub fn run_suite(suite: &str) -> Result<String, AdytumError> {
     cases.push(run_case("jit.branch", check_jit_branch));
     #[cfg(not(target_arch = "wasm32"))]
     cases.push(run_case("jit.math_builtins", check_jit_math_builtins));
+    #[cfg(not(target_arch = "wasm32"))]
+    cases.push(run_case("jit.array_sum", check_jit_array_sum));
     let total_ms = round_ms(start.elapsed().as_secs_f64() * 1000.0);
 
     let total = cases.len() as f64;
@@ -855,6 +887,59 @@ fn run_scale_suite() -> Result<String, AdytumError> {
     })
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn check_jit_array_sum() -> Result<(), AdytumError> {
+    let source = "r = arrsum([1 2 3 4]);\nfunction s = arrsum(A)\ns = 0;\nfor i = 1:numel(A)\ns = s + A(i);\nend\nend\n";
+    let parsed = adytum_syntax::parse(source);
+    if !parsed.ast_ok() {
+        return Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: "jit array source did not parse".into(),
+        });
+    }
+    let vm_value = adytum_vm::eval_capture(source, "jit", "r")?;
+    let unit = adytum_ir::lower(&parsed.program, "jit");
+    let Some(function) = unit.functions.iter().find(|f| f.name == "arrsum") else {
+        return Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: "arrsum function not lowered".into(),
+        });
+    };
+    let mut data = vec![1.0, 2.0, 3.0, 4.0];
+    let mut slots = vec![adytum_jit::JitSlot::default(); 2];
+    slots[1] = adytum_jit::JitSlot::array(data.as_mut_ptr(), data.len() as i64);
+    let jit_value = match adytum_jit::compile_arrays(function, "s")? {
+        adytum_jit::JitResult::CompiledArrays(compiled) => {
+            if compiled.run_slots(&mut slots) != 0 {
+                return Err(AdytumError::Runtime {
+                    id: "Adytum:BenchFailed".into(),
+                    message: "array jit deopted".into(),
+                });
+            }
+            slots[0].scalar
+        }
+        adytum_jit::JitResult::Compiled(_) => {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: "scalar tier compiled an array body".into(),
+            });
+        }
+        adytum_jit::JitResult::NotEligible(reason) => {
+            return Err(AdytumError::Runtime {
+                id: "Adytum:BenchFailed".into(),
+                message: format!("array jit rejected body: {reason}"),
+            });
+        }
+    };
+    match vm_value.as_f64() {
+        Some(v) if v == jit_value && v == 10.0 => Ok(()),
+        other => Err(AdytumError::Runtime {
+            id: "Adytum:BenchFailed".into(),
+            message: format!("vm {other:?} vs array jit {jit_value}"),
+        }),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -866,7 +951,7 @@ mod tests {
         assert_eq!(parsed["schema"], "adytum.bench/v1");
         assert_eq!(parsed["suite"], "smoke");
         assert_eq!(parsed["metrics"][2]["value"], 1.0);
-        assert_eq!(parsed["cases"].as_array().unwrap().len(), 11);
+        assert_eq!(parsed["cases"].as_array().unwrap().len(), 12);
         assert!(!json.contains('\n'));
     }
 

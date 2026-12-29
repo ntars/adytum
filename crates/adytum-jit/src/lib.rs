@@ -24,6 +24,9 @@
 //! function); everything else in the workspace keeps
 //! `unsafe_code = "forbid"`.
 
+mod arrays;
+pub use arrays::{JitArrayFunction, JitSlot, compile_arrays};
+
 use adytum_core::{AdytumError, Value, rt_error};
 use adytum_ir::{BinOp, FunctionCode, Insn, UnOp};
 
@@ -105,6 +108,8 @@ impl JitFunction {
 pub enum JitResult {
     /// Compiled; run it for the value.
     Compiled(JitFunction),
+    /// Compiled array-capable tier; run it over [`JitSlot`]s.
+    CompiledArrays(JitArrayFunction),
     /// Not eligible (fall back to the VM); the reason is for diagnostics.
     NotEligible(String),
 }
@@ -869,6 +874,7 @@ mod tests {
         match compile(&f, "x").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 20.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -895,6 +901,7 @@ mod tests {
                 assert_eq!(jf.run_with(&[2.0]), None);
             }
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
         // Loading an unknown name must stay on the VM.
         let bad = func(
@@ -929,6 +936,7 @@ mod tests {
         match compile(&f, "x").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), f64::NEG_INFINITY),
             JitResult::NotEligible(_) => panic!("should compile"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -963,6 +971,7 @@ mod tests {
         match compile(&f, "x").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 15.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -992,6 +1001,7 @@ mod tests {
         match compile(&f, "c").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 2.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1018,6 +1028,7 @@ mod tests {
         match compile(&f, "z").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 1.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1059,6 +1070,7 @@ mod tests {
         match compile(&f, "y").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 17.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1120,6 +1132,7 @@ mod tests {
                 assert!((r - 1031.0).abs() < 1e-9, "got {r}");
             }
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1170,6 +1183,7 @@ mod tests {
                 assert!((r - (-2.0)).abs() < 1e-9, "got {r}");
             }
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1211,6 +1225,7 @@ mod tests {
                 assert!((r - 3.0).abs() < 1e-9, "got {r}");
             }
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1253,6 +1268,7 @@ mod tests {
                 assert!((r - 2.0).abs() < 1e-9, "got {r}");
             }
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1290,6 +1306,7 @@ mod tests {
                 assert!((r - 11.0).abs() < 1e-9, "got {r}");
             }
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1317,6 +1334,7 @@ mod tests {
         match compile(&f, "y").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 2.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1350,6 +1368,7 @@ mod tests {
         match compile(&f, "x").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 15.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1384,6 +1403,7 @@ mod tests {
         match compile(&f, "x").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 15.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1417,6 +1437,7 @@ mod tests {
         match compile(&f, "x").unwrap() {
             JitResult::Compiled(jf) => assert_eq!(jf.run(), 0.0),
             JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1437,6 +1458,7 @@ mod tests {
         match compile(&f, "x").unwrap() {
             JitResult::NotEligible(_) => {}
             JitResult::Compiled(_) => panic!("range assignment should not compile"),
+            JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
         }
     }
 
@@ -1498,6 +1520,7 @@ mod tests {
             match compile(&f, "x").unwrap() {
                 JitResult::Compiled(jf) => assert_eq!(jf.run(), expected[0]),
                 JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+                JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
             }
         }
     }

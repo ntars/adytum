@@ -74,7 +74,7 @@ Notes:
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
 | Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 583 goldens) |
 | Release check | `bash scripts/release_check.sh 1.0.0` | ok |
-| Smoke suite | `adytum bench --suite smoke --json` | 11 / 11 |
+| Smoke suite | `adytum bench --suite smoke --json` | 12 / 12 |
 | Track T suites | `adytum oracle run --suite <name> --json` | 12 suites, 583/583 (including plot and gpu) |
 | Syntax corpus | `cargo test -p adytum-syntax` | 25 valid + 7 error cases pass |
 | Direct script / shebang | `adytum script.m`, `#!/usr/bin/env adytum` | ok, no spurious `ans = []` |
@@ -111,14 +111,14 @@ stalled on 2026-12-28.
 
 | Card | Status | Why |
 |---|---|---|
-| A-15 JIT arrays / vector loops | not implemented | arrays/`Index`/`IndexSet` need a JIT value model beyond scalar `f64` (arrays still run on the VM; scalar JIT fast paths + consistency checks are in place: `scripts/jit_consistency.sh`, `jit.math_builtins`, smoke `jit_cases_passed = 5`) |
+| A-15 JIT arrays / vector loops | partial | array tier (`compile_arrays`, `JitSlot`) reads/writes 1-D/2-D parameter arrays (`A(i)` read, `A(i)=v` in place), supports `numel`/`length` and scalar-range loops, deopts to the VM on out-of-bounds; smoke `jit.array_sum`, `jit_cases_passed = 6`, `scripts/jit_consistency.sh`; 2-D/N-D array expressions and array-valued locals remain on the VM |
 | MB-09 cryptographic release signing | blocked by environment | no `gpg`/`minisign`/`cosign` available locally, and secret key file paths (`.pem`/`.key`) are blocked by the sandbox secret-path rule; `SHA256SUMS` + `scripts/verify_sums.sh` and the SBOM asset are in place |
 
 ## A-15 partial evidence (2026-12-28 later)
 
 `bench perf` hotspots now meet the A-15 wording "not slower than baseline":
 `perf.vec_index_inc` ~74–77 ms (baseline ~75–82), `perf.cell_struct`
-~22 ms (baseline ~78); smoke `jit_cases_passed` = 5 (≥ 4), and
+~22 ms (baseline ~78); smoke `jit_cases_passed` = 6 (≥ 4), and
 `scripts/jit_consistency.sh` confirms identical verdicts with `ADYTUM_JIT=0`.
 JIT array/Index support itself remains the open part.
 
@@ -126,7 +126,7 @@ JIT array/Index support itself remains the open part.
 
 | Card | Status | Evidence |
 |---|---|---|
-| A-15 | partial | scalar JIT ops + `jit_consistency.sh` + `jit_cases_passed=5`; array/Index JIT open |
+| A-15 | partial | scalar JIT ops + array tier (`compile_arrays`, `JitSlot`) + `jit_consistency.sh` + `jit_cases_passed=6`; N-D array expressions open |
 | A-34 | done | `grep -ci octave CHANGELOG.md` = 0 |
 | A-40 | done | per-case `case_id/verdict/metrics/tolerance/oracle`; `--suite syntax` 32/32, `syntax-errors` 7/7, formats/plot usable |
 | A-61 | done | 62 graphics functions, 20 plot goldens, `oracle run --suite plot` 20/20, PDF export |

@@ -434,6 +434,13 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "whos",
 ];
 
+/// Cached JIT code for one function: the scalar tier or the array tier.
+#[cfg(not(target_arch = "wasm32"))]
+enum JitCompiled {
+    Scalar(adytum_jit::JitFunction),
+    Arrays(adytum_jit::JitArrayFunction),
+}
+
 struct Vm {
     unit: Unit,
     globals: HashMap<String, Value>,
@@ -454,7 +461,7 @@ struct Vm {
     #[cfg(not(target_arch = "wasm32"))]
     jit_counts: HashMap<String, usize>,
     #[cfg(not(target_arch = "wasm32"))]
-    jit_cache: HashMap<String, Option<adytum_jit::JitFunction>>,
+    jit_cache: HashMap<String, Option<JitCompiled>>,
     output: String,
     last_value: Option<Value>,
     depth: usize,
@@ -556,7 +563,7 @@ impl Vm {
         args: &[Value],
         nout: usize,
         captured: &[(String, Value)],
-    ) -> Option<f64> {
+    ) -> Option<Value> {
         if !jit_enabled() {
             return None;
         }
@@ -571,7 +578,15 @@ impl Vm {
         if !self.jit_cache.contains_key(&func.name) {
             let compiled = match func.outputs.first() {
                 Some(out) => match adytum_jit::compile(func, out) {
-                    Ok(adytum_jit::JitResult::Compiled(j)) => Some(j),
+                    Ok(adytum_jit::JitResult::Compiled(j)) => Some(JitCompiled::Scalar(j)),
+                    Ok(adytum_jit::JitResult::NotEligible(_)) => {
+                        match adytum_jit::compile_arrays(func, out) {
+                            Ok(adytum_jit::JitResult::CompiledArrays(j)) => {
+                                Some(JitCompiled::Arrays(j))
+                            }
+                            _ => None,
+                        }
+                    }
                     _ => None,
                 },
                 None => None,
@@ -589,14 +604,64 @@ impl Vm {
         {
             return None;
         }
-        let mut values = Vec::with_capacity(args.len());
-        for arg in args {
-            if !arg.dims().is_scalar() {
-                return None;
+        match jit {
+            JitCompiled::Scalar(jit) => {
+                let mut values = Vec::with_capacity(args.len());
+                for arg in args {
+                    if !arg.dims().is_scalar() {
+                        return None;
+                    }
+                    values.push(arg.as_f64()?);
+                }
+                jit.run_with(&values).map(Value::scalar)
             }
-            values.push(arg.as_f64()?);
+            JitCompiled::Arrays(jit) => Self::run_array_jit(jit, args),
         }
-        jit.run_with(&values)
+    }
+
+    /// Runs the array-capable JIT tier over `args` (one `JitSlot` per
+    /// parameter plus a result slot); `None` on deopt.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn run_array_jit(jit: &adytum_jit::JitArrayFunction, args: &[Value]) -> Option<Value> {
+        let n = jit.params().len();
+        let mut slots = vec![adytum_jit::JitSlot::default(); n + 1];
+        let mut buffers: Vec<Option<Vec<f64>>> = (0..n).map(|_| None).collect();
+        let mut dims: Vec<Option<adytum_core::Dims>> = (0..n).map(|_| None).collect();
+        for i in 0..n {
+            let arg = args.get(i)?;
+            if jit.array_params().contains(&i) {
+                let Value::Double(a) = arg else {
+                    return None;
+                };
+                if a.dims().ndims() > 2 {
+                    return None;
+                }
+                buffers[i] = Some(a.data().to_vec());
+                dims[i] = Some(a.dims().clone());
+            } else {
+                if !arg.dims().is_scalar() {
+                    return None;
+                }
+                slots[i + 1] = adytum_jit::JitSlot::scalar(arg.as_f64()?);
+            }
+        }
+        for i in jit.array_params() {
+            let buf = buffers[*i].as_mut()?;
+            slots[i + 1] = adytum_jit::JitSlot::array(buf.as_mut_ptr(), buf.len() as i64);
+        }
+        if jit.run_slots(&mut slots) != 0 {
+            return None;
+        }
+        match jit.out_param() {
+            Some(p) => {
+                let d = dims[p].clone()?;
+                let data = buffers[p].take()?;
+                Some(Value::Double(adytum_core::NumericArray::from_column_major(
+                    d, data,
+                )))
+            }
+            None => Some(Value::scalar(slots[0].scalar)),
+        }
     }
 
     /// Calls a nested function with copy-in/copy-out of the parent frame's
@@ -1453,7 +1518,7 @@ impl Vm {
         // Function-level JIT fast path (host targets only; wasm runs the VM).
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(result) = self.jit_try_call(func, &args, nout, &captured) {
-            let mut outputs = vec![Value::scalar(result)];
+            let mut outputs = vec![result];
             if nout == 0 {
                 outputs.clear();
             }
@@ -8225,6 +8290,55 @@ mod tests {
         // Non-scalar argument falls back to the VM path (vector input).
         let out = session.eval("v = jit_sq_missing;").err();
         assert!(out.is_some());
+    }
+
+    #[test]
+    fn array_jit_tier_reads_parameters() {
+        let mut session = Session::new();
+        session
+            .eval("function s = arrsum(A)\ns = 0;\nfor i = 1:numel(A)\ns = s + A(i);\nend\nend\n")
+            .unwrap();
+        assert_eq!(session.jit_compiled_count(), 0);
+        for _ in 0..5 {
+            session.eval("r = arrsum([1 2 3 4]);").unwrap();
+            assert_eq!(
+                session.workspace().get("r").and_then(|v| v.as_f64()),
+                Some(10.0)
+            );
+        }
+        assert_eq!(session.jit_compiled_count(), 1);
+        // A 2-D input is read in column-major linear order.
+        session.eval("r = arrsum([1 2; 3 4]);").unwrap();
+        assert_eq!(
+            session.workspace().get("r").and_then(|v| v.as_f64()),
+            Some(10.0)
+        );
+    }
+
+    #[test]
+    fn array_jit_tier_writes_parameters_in_place() {
+        let mut session = Session::new();
+        session
+            .eval("function A = arrbump(A)\nfor i = 1:numel(A)\nA(i) = A(i) + 1;\nend\nend\n")
+            .unwrap();
+        for _ in 0..5 {
+            session.eval("B = arrbump([1 2 3]);").unwrap();
+            match session.workspace().get("B") {
+                Some(Value::Double(a)) => assert_eq!(a.data(), &[2.0, 3.0, 4.0]),
+                other => panic!("unexpected {other:?}"),
+            }
+        }
+        assert_eq!(session.jit_compiled_count(), 1);
+        // The caller's argument is unchanged (value semantics).
+        session.eval("src = [1 2 3]; out = arrbump(src);").unwrap();
+        match session.workspace().get("src") {
+            Some(Value::Double(a)) => assert_eq!(a.data(), &[1.0, 2.0, 3.0]),
+            other => panic!("unexpected {other:?}"),
+        }
+        match session.workspace().get("out") {
+            Some(Value::Double(a)) => assert_eq!(a.data(), &[2.0, 3.0, 4.0]),
+            other => panic!("unexpected {other:?}"),
+        }
     }
 
     #[test]

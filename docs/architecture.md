@@ -84,7 +84,11 @@ JumpIfFalse`, `Halt`, and `Call` to scalar builtins (`abs sqrt floor ceil
 min max round fix sign mod rem`, the trig/exp/log family via `libm`-wrapper
 imports, `isnan isinf isfinite`, `length numel`, `sum prod mean any all`).
 Arrays, indexing, general calls and non-scalar values fall back to the VM;
-`scripts/jit_consistency.sh` verifies identical verdicts.
+`scripts/jit_consistency.sh` verifies identical verdicts. A second tier
+(`compile_arrays`) takes array parameters through `JitSlot`s (kind, scalar,
+data pointer, length): `A(i)` reads via `CallOrIndex`, `A(i) = v` writes in
+place on a private copy of the argument, `numel`/`length` return the length,
+and out-of-bounds indices or wrong runtime kinds deopt back to the VM.
 
 Exit codes: `0` success; `1` runtime error (including registered but not yet
 implemented subcommands, which print `scheduled for Mx`); `2` usage error
