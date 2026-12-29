@@ -78,7 +78,16 @@ fn corrupt_inputs_do_not_panic() {
         b"\x89PNG\r\n\x1a\n",
         b"%!PS-Adobe-3.0",
     ];
-    let names = ["a.mat", "a.mlx", "a.fig", "a.slx", "a.p", "a.mlapp", "a.sldd", "a.unknown"];
+    let names = [
+        "a.mat",
+        "a.mlx",
+        "a.fig",
+        "a.slx",
+        "a.p",
+        "a.mlapp",
+        "a.sldd",
+        "a.unknown",
+    ];
     for n in names {
         for d in bad {
             let _ = adytum_formats::inspect_bytes(Path::new(n), d);
