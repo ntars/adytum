@@ -677,9 +677,85 @@ fn pkg_default_prefix() -> std::path::PathBuf {
     std::path::PathBuf::from(home).join(".local/share/adytum/packages")
 }
 
-/// `adytum pkg install|list|remove|info ...` (MB-07).
+/// SHA-256 hex digest of a file (None when unreadable).
+fn pkg_sha256_file(path: &std::path::Path) -> Option<String> {
+    std::fs::read(path)
+        .ok()
+        .map(|b| adytum_bench::sha256_hex(&b))
+}
+
+/// Packs a package directory into a `.tgz` (ustar + gzip, pure Rust).
+fn pkg_pack_tgz(dir: &std::path::Path, out: &std::path::Path) -> std::io::Result<()> {
+    let file = std::fs::File::create(out)?;
+    let enc = flate2::write::GzEncoder::new(file, flate2::Compression::default());
+    let mut builder = tar::Builder::new(enc);
+    builder.follow_symlinks(false);
+    builder.append_dir_all(".", dir)?;
+    builder.into_inner()?.finish()?;
+    Ok(())
+}
+
+/// Unpacks a `.tgz` into `dest`.
+fn pkg_unpack_tgz(tgz: &std::path::Path, dest: &std::path::Path) -> std::io::Result<()> {
+    let file = std::fs::File::open(tgz)?;
+    let dec = flate2::read::GzDecoder::new(file);
+    let mut ar = tar::Archive::new(dec);
+    ar.unpack(dest)?;
+    Ok(())
+}
+
+/// `major.minor.patch` parts (missing parts default to 0).
+fn pkg_version_parts(v: &str) -> (u64, u64, u64) {
+    let mut it = v.trim().trim_start_matches('v').split('.');
+    let a = it.next().unwrap_or("0").parse().unwrap_or(0);
+    let b = it.next().unwrap_or("0").parse().unwrap_or(0);
+    let c = it.next().unwrap_or("0").parse().unwrap_or(0);
+    (a, b, c)
+}
+
+/// Comma separated version constraints: `>=1.0`, `<=2`, `>1`, `<2`, `=1.0.0`,
+/// `^1.2` (same major).
+fn pkg_version_ok(version: &str, constraint: &str) -> bool {
+    let v = pkg_version_parts(version);
+    for part in constraint.split(',') {
+        let p = part.trim();
+        if p.is_empty() {
+            continue;
+        }
+        let (op, rest) = if let Some(r) = p.strip_prefix(">=") {
+            (">=", r)
+        } else if let Some(r) = p.strip_prefix("<=") {
+            ("<=", r)
+        } else if let Some(r) = p.strip_prefix('>') {
+            (">", r)
+        } else if let Some(r) = p.strip_prefix('<') {
+            ("<", r)
+        } else if let Some(r) = p.strip_prefix('=') {
+            ("=", r)
+        } else if let Some(r) = p.strip_prefix('^') {
+            ("^", r)
+        } else {
+            ("=", p)
+        };
+        let t = pkg_version_parts(rest);
+        let ok = match op {
+            ">=" => v >= t,
+            "<=" => v <= t,
+            ">" => v > t,
+            "<" => v < t,
+            "^" => v >= t && v.0 == t.0,
+            _ => v == t,
+        };
+        if !ok {
+            return false;
+        }
+    }
+    true
+}
+
+/// `adytum pkg install|pack|publish|list|remove|info ...` (MB-07 / MB2-10).
 fn pkg_command(args: &[String]) -> u8 {
-    let usage = "Usage: adytum pkg install <path> [--prefix <dir>]\n       adytum pkg list [--prefix <dir>]\n       adytum pkg remove <name> [--prefix <dir>]\n       adytum pkg info <name> [--prefix <dir>]";
+    let usage = "Usage: adytum pkg install <dir|file.tgz|name> [--prefix <dir>] [--from-index <index.json>]\n       adytum pkg pack <dir> [--out <file.tgz>]\n       adytum pkg publish --dry-run <dir>\n       adytum pkg list [--prefix <dir>]\n       adytum pkg remove <name> [--prefix <dir>]\n       adytum pkg info <name> [--prefix <dir>]";
     let Some(sub) = args.first().map(String::as_str) else {
         eprintln!("adytum pkg: missing subcommand\n\n{usage}");
         return 2;
@@ -690,12 +766,33 @@ fn pkg_command(args: &[String]) -> u8 {
     }
     let mut prefix = pkg_default_prefix();
     let mut positional: Vec<&String> = Vec::new();
+    let mut from_index: Option<String> = None;
+    let mut out_path: Option<String> = None;
+    let mut dry_run = false;
     let mut i = 1usize;
     while i < args.len() {
-        if (args[i] == "--prefix" || args[i] == "-o") && i + 1 < args.len() {
-            prefix = std::path::PathBuf::from(&args[i + 1]);
-            i += 2;
-            continue;
+        match args[i].as_str() {
+            "--prefix" | "-o" if i + 1 < args.len() && sub != "pack" && sub != "publish" => {
+                prefix = std::path::PathBuf::from(&args[i + 1]);
+                i += 2;
+                continue;
+            }
+            "--out" if i + 1 < args.len() => {
+                out_path = Some(args[i + 1].clone());
+                i += 2;
+                continue;
+            }
+            "--from-index" if i + 1 < args.len() => {
+                from_index = Some(args[i + 1].clone());
+                i += 2;
+                continue;
+            }
+            "--dry-run" => {
+                dry_run = true;
+                i += 1;
+                continue;
+            }
+            _ => {}
         }
         positional.push(&args[i]);
         i += 1;
@@ -709,19 +806,195 @@ fn pkg_command(args: &[String]) -> u8 {
             .unwrap_or_default()
     };
     match sub {
+        "pack" => {
+            let Some(dir) = positional.first() else {
+                eprintln!("adytum pkg pack: missing directory\n\n{usage}");
+                return 2;
+            };
+            let dir = std::path::Path::new(dir.as_str());
+            let meta_text = match std::fs::read_to_string(dir.join("adytum.json")) {
+                Ok(t) => t,
+                Err(e) => {
+                    eprintln!("adytum pkg pack: no adytum.json in {}: {e}", dir.display());
+                    return 1;
+                }
+            };
+            let meta: serde_json::Value = match serde_json::from_str(&meta_text) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("adytum pkg pack: bad adytum.json: {e}");
+                    return 1;
+                }
+            };
+            let (Some(name), Some(version)) = (
+                meta.get("name").and_then(|v| v.as_str()),
+                meta.get("version").and_then(|v| v.as_str()),
+            ) else {
+                eprintln!("adytum pkg pack: adytum.json needs 'name' and 'version'");
+                return 1;
+            };
+            let out = out_path
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| std::path::PathBuf::from(format!("{name}-{version}.tgz")));
+            match pkg_pack_tgz(dir, &out) {
+                Ok(()) => {
+                    let size = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
+                    println!(
+                        "packed {name} {version} -> {} ({size} bytes)",
+                        out.display()
+                    );
+                    0
+                }
+                Err(e) => {
+                    eprintln!("adytum pkg pack: {e}");
+                    1
+                }
+            }
+        }
+        "publish" => {
+            let Some(dir) = positional.first() else {
+                eprintln!("adytum pkg publish: missing directory\n\n{usage}");
+                return 2;
+            };
+            if !dry_run {
+                eprintln!("adytum pkg publish: only --dry-run is supported (offline, no network)");
+                return 1;
+            }
+            let dir = std::path::Path::new(dir.as_str());
+            let meta_text = match std::fs::read_to_string(dir.join("adytum.json")) {
+                Ok(t) => t,
+                Err(e) => {
+                    eprintln!(
+                        "adytum pkg publish: no adytum.json in {}: {e}",
+                        dir.display()
+                    );
+                    return 1;
+                }
+            };
+            let meta: serde_json::Value = match serde_json::from_str(&meta_text) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("adytum pkg publish: bad adytum.json: {e}");
+                    return 1;
+                }
+            };
+            let (Some(name), Some(version)) = (
+                meta.get("name").and_then(|v| v.as_str()),
+                meta.get("version").and_then(|v| v.as_str()),
+            ) else {
+                eprintln!("adytum pkg publish: adytum.json needs 'name' and 'version'");
+                return 1;
+            };
+            let tgz = std::path::PathBuf::from(format!("{name}-{version}.tgz"));
+            let sha = pkg_sha256_file(&tgz).unwrap_or_default();
+            let entry = serde_json::json!({
+                "name": name,
+                "version": version,
+                "tarball": tgz.display().to_string(),
+                "sha256": sha,
+                "description": meta.get("description").and_then(|v| v.as_str()).unwrap_or(""),
+            });
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&entry).unwrap_or_default()
+            );
+            0
+        }
         "install" => {
-            let Some(src) = positional.first() else {
+            let Some(target) = positional.first() else {
                 eprintln!("adytum pkg install: missing path\n\n{usage}");
                 return 2;
             };
-            let src = std::path::Path::new(src.as_str());
-            let meta_text = match std::fs::read_to_string(src.join("adytum.json")) {
+            let tmp_root = std::env::temp_dir().join(format!(
+                "adytum-pkg-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_nanos())
+                    .unwrap_or(0)
+            ));
+            let mut cleanup: Option<std::path::PathBuf> = None;
+            let mut tgz_sha: Option<String> = None;
+            // Resolve the source directory (and the package tgz hash).
+            let src_dir: std::path::PathBuf = if let Some(idx) = &from_index {
+                let idx_path = std::path::PathBuf::from(idx);
+                let Ok(idx_text) = std::fs::read_to_string(&idx_path) else {
+                    eprintln!("adytum pkg install: cannot read index {idx}");
+                    return 1;
+                };
+                let Ok(idx_doc) = serde_json::from_str::<serde_json::Value>(&idx_text) else {
+                    eprintln!("adytum pkg install: bad index JSON {idx}");
+                    return 1;
+                };
+                let pkg_name = target.as_str();
+                let Some(versions) = idx_doc
+                    .pointer(&format!("/packages/{pkg_name}/versions"))
+                    .and_then(|v| v.as_object())
+                else {
+                    eprintln!("adytum pkg install: package '{pkg_name}' not found in index");
+                    return 1;
+                };
+                let mut vers: Vec<(String, &serde_json::Value)> =
+                    versions.iter().map(|(k, v)| (k.clone(), v)).collect();
+                vers.sort_by_key(|a| pkg_version_parts(&a.0));
+                let Some((ver, entry)) = vers.last() else {
+                    eprintln!("adytum pkg install: no versions for '{pkg_name}' in index");
+                    return 1;
+                };
+                let Some(rel) = entry.get("tarball").and_then(|v| v.as_str()) else {
+                    eprintln!(
+                        "adytum pkg install: index entry for {pkg_name} {ver} has no tarball"
+                    );
+                    return 1;
+                };
+                let base = idx_path.parent().unwrap_or(std::path::Path::new("."));
+                let tgz_path = base.join(rel);
+                let sha = pkg_sha256_file(&tgz_path).unwrap_or_default();
+                if let Some(expected) = entry.get("sha256").and_then(|v| v.as_str()) {
+                    if !expected.is_empty() && expected != sha {
+                        eprintln!(
+                            "adytum pkg install: sha256 mismatch for {pkg_name} {ver} (index {expected}, file {sha})"
+                        );
+                        return 1;
+                    }
+                }
+                let d = tmp_root.join("pkg");
+                if let Err(e) = pkg_unpack_tgz(&tgz_path, &d) {
+                    eprintln!(
+                        "adytum pkg install: cannot unpack {}: {e}",
+                        tgz_path.display()
+                    );
+                    return 1;
+                }
+                cleanup = Some(tmp_root.clone());
+                tgz_sha = Some(sha);
+                d
+            } else {
+                let path = std::path::Path::new(target.as_str());
+                if path.is_file() {
+                    let sha = pkg_sha256_file(path).unwrap_or_default();
+                    let d = tmp_root.join("pkg");
+                    if let Err(e) = pkg_unpack_tgz(path, &d) {
+                        eprintln!("adytum pkg install: cannot unpack {}: {e}", path.display());
+                        return 1;
+                    }
+                    cleanup = Some(tmp_root.clone());
+                    tgz_sha = Some(sha);
+                    d
+                } else {
+                    path.to_path_buf()
+                }
+            };
+            let meta_text = match std::fs::read_to_string(src_dir.join("adytum.json")) {
                 Ok(t) => t,
                 Err(e) => {
                     eprintln!(
                         "adytum pkg install: missing adytum.json in {}: {e}",
-                        src.display()
+                        src_dir.display()
                     );
+                    if let Some(c) = &cleanup {
+                        let _ = std::fs::remove_dir_all(c);
+                    }
                     return 1;
                 }
             };
@@ -740,12 +1013,86 @@ fn pkg_command(args: &[String]) -> u8 {
                 .get("version")
                 .and_then(|v| v.as_str())
                 .unwrap_or("0.0.0");
+            // Dependency check against the index (when installing from one).
+            if let Some(idx) = &from_index {
+                if let Ok(idx_text) = std::fs::read_to_string(idx) {
+                    if let Ok(idx_doc) = serde_json::from_str::<serde_json::Value>(&idx_text) {
+                        if let Some(deps) = meta.get("deps").and_then(|d| d.as_object()) {
+                            for (dep, cons) in deps {
+                                let cons = cons.as_str().unwrap_or("*");
+                                let have: Vec<String> = idx_doc
+                                    .pointer(&format!("/packages/{dep}/versions"))
+                                    .and_then(|v| v.as_object())
+                                    .map(|o| o.keys().cloned().collect())
+                                    .unwrap_or_default();
+                                let ok = have.iter().any(|v| pkg_version_ok(v, cons));
+                                if !ok {
+                                    eprintln!(
+                                        "adytum pkg install: no matching version for {dep} ({cons})"
+                                    );
+                                    if let Some(c) = &cleanup {
+                                        let _ = std::fs::remove_dir_all(c);
+                                    }
+                                    return 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             let dst = prefix.join(name);
             if dst.exists() {
                 let _ = std::fs::remove_dir_all(&dst);
             }
-            if let Err(e) = copy_dir_all(src, &dst) {
+            if let Err(e) = copy_dir_all(&src_dir, &dst) {
                 eprintln!("adytum pkg install: copy failed: {e}");
+                return 1;
+            }
+            if let Some(c) = &cleanup {
+                let _ = std::fs::remove_dir_all(c);
+            }
+            let sha = tgz_sha.unwrap_or_else(|| {
+                // Directory install: pack to a temp tgz to hash the content.
+                let tmp = std::env::temp_dir().join(format!(
+                    "adytum-pkg-hash-{}-{}.tgz",
+                    std::process::id(),
+                    name
+                ));
+                let h = pkg_pack_tgz(&src_dir, &tmp)
+                    .ok()
+                    .and_then(|_| pkg_sha256_file(&tmp))
+                    .unwrap_or_default();
+                let _ = std::fs::remove_file(&tmp);
+                h
+            });
+            // Lock file (`adytum.lock` in the current directory).
+            let lock_path = std::path::Path::new("adytum.lock");
+            let mut lock_doc = std::fs::read_to_string(lock_path)
+                .ok()
+                .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+                .unwrap_or_else(|| serde_json::json!({"schema": "adytum.lock/v1", "packages": {}}));
+            if let Some(existing) = lock_doc
+                .pointer(&format!("/packages/{name}/sha256"))
+                .and_then(|v| v.as_str())
+            {
+                if !existing.is_empty() && !sha.is_empty() && existing != sha {
+                    eprintln!(
+                        "adytum pkg install: adytum.lock sha256 mismatch for {name} (lock {existing}, package {sha})"
+                    );
+                    return 1;
+                }
+            }
+            if let Some(pkgs) = lock_doc.get_mut("packages").and_then(|p| p.as_object_mut()) {
+                pkgs.insert(
+                    name.to_string(),
+                    serde_json::json!({"version": version, "sha256": sha}),
+                );
+            }
+            if let Err(e) = std::fs::write(
+                lock_path,
+                serde_json::to_string_pretty(&lock_doc).unwrap_or_default(),
+            ) {
+                eprintln!("adytum pkg install: cannot write adytum.lock: {e}");
                 return 1;
             }
             let mut pkgs = read_index();
@@ -754,6 +1101,7 @@ fn pkg_command(args: &[String]) -> u8 {
                 serde_json::json!({
                     "version": version,
                     "description": meta.get("description").and_then(|v| v.as_str()).unwrap_or(""),
+                    "sha256": sha,
                 }),
             );
             let doc = serde_json::json!({"schema": "adytum.packages/v1", "packages": pkgs});

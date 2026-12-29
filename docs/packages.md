@@ -41,3 +41,32 @@ adytum eval "import plotx.*; disp(twice(3))"   # 6
 adytum pkg list
 adytum pkg remove plotx
 ```
+
+## Packaging, lock file and index (MB2-10, 2026-12-29)
+
+```
+adytum pkg pack <dir> [--out <file.tgz>]      # dir -> <name>-<version>.tgz (ustar + gzip, pure Rust)
+adytum pkg publish --dry-run <dir>            # validate adytum.json -> index entry JSON (offline)
+adytum pkg install <dir|file.tgz|name> [--prefix <dir>] [--from-index <index.json>]
+adytum pkg list|remove|info ...
+```
+
+- `adytum.json` fields used: `name`, `version`, optional `description`,
+  optional `deps` (`{"plotx": ">=1.0,<2"}`).
+- **Version constraints** (comma separated): `>=1.0`, `<=2`, `>1`, `<2`,
+  `=1.0.0`, `^1.2` (same major). When installing from an index the declared
+  `deps` are checked against the index versions; no match is an error
+  (`no matching version for <dep> (<constraint>)`).
+- **`adytum.lock`** (in the current directory): `{"schema": "adytum.lock/v1",
+  "packages": {name: {"version": ..., "sha256": ...}}}`. `pkg install`
+  records the entry; a later install whose package sha256 differs from the
+  lock is refused (`adytum.lock sha256 mismatch for <name>`). Removing the
+  lock and re-installing gives the same result.
+- **Index** (`registry/index.json`, schema `adytum.pkgindex/v1`):
+  `{"packages": {name: {"versions": {ver: {"tarball": "...", "sha256": "..."}}}}}`.
+  Generate it from `packages/*` with `python3 scripts/pkg_index.py` (writes
+  `registry/index.json` + `registry/tarballs/*.tgz`).
+  `pkg install <name> --from-index registry/index.json` picks the highest
+  version, verifies the sha256 and unpacks it.
+- `packages/` ships six example packages: `csvx`, `plotx`, `statsx`,
+  `linalgx`, `timex`, `sigx` (each with `adytum.json` + `+<ns>/` functions).

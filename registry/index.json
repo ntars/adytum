@@ -1,0 +1,59 @@
+{
+  "schema": "adytum.pkgindex/v1",
+  "packages": {
+    "csvx": {
+      "versions": {
+        "1.0.0": {
+          "tarball": "tarballs/csvx-1.0.0.tgz",
+          "sha256": "b99c9378e6d69e213def995c9a303a6473841d36f3efdf9031884dd6fee5fcdb",
+          "description": "CSV helper package for Adytum (namespace +csvx)"
+        }
+      }
+    },
+    "linalgx": {
+      "versions": {
+        "1.0.0": {
+          "tarball": "tarballs/linalgx-1.0.0.tgz",
+          "sha256": "cafdd520a417b27dd3970d831832cfa81e5d96c1faec762f049abedf6a28b1e3",
+          "description": "Linear algebra helpers for Adytum (namespace +linalgx)"
+        }
+      }
+    },
+    "plotx": {
+      "versions": {
+        "1.0.0": {
+          "tarball": "tarballs/plotx-1.0.0.tgz",
+          "sha256": "781fb63425d29f3ad75d6cc445150b1e29fc10295ac8b3a0c02d1a03e1264165",
+          "description": "Plot helper package for Adytum (namespace +plotx)"
+        }
+      }
+    },
+    "sigx": {
+      "versions": {
+        "1.0.0": {
+          "tarball": "tarballs/sigx-1.0.0.tgz",
+          "sha256": "ec59f8e2728a23c4cb074c7c9db14948a7f1892565cee8655f3ab95837d436ed",
+          "description": "Signal helpers for Adytum (namespace +sigx)"
+        }
+      }
+    },
+    "statsx": {
+      "versions": {
+        "1.0.0": {
+          "tarball": "tarballs/statsx-1.0.0.tgz",
+          "sha256": "bf086e318e9930632111beb24952b1c82ac093ca2370075a6994dece780b2b61",
+          "description": "Statistics helper package for Adytum (namespace +statsx)"
+        }
+      }
+    },
+    "timex": {
+      "versions": {
+        "1.0.0": {
+          "tarball": "tarballs/timex-1.0.0.tgz",
+          "sha256": "e847b54d52ea8c2139f9e3d8cadab2c99c2bbb7b5df6b8846aac8b52a7ec0349",
+          "description": "Calendar helpers for Adytum (namespace +timex)"
+        }
+      }
+    }
+  }
+}

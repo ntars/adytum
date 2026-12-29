@@ -227,3 +227,17 @@ self-recursive JIT (was ~122–164 ms).
   --threshold 1.0` (>2× fails).
 - `make ci` now includes `bench-gate` (perf + big gates) via the Makefile.
 - `parfor` single-thread decision recorded in `docs/adr/0017-parfor-single-thread-decision.md`.
+
+## MB2-10 evidence (2026-12-29)
+
+- `adytum pkg pack packages/plotx` → `plotx-1.0.0.tgz` (408 B);
+  `pkg install plotx-1.0.0.tgz --prefix /tmp/p` writes `adytum.lock`
+  (`{"version":"1.0.0","sha256":"..."}`); tampering the lock sha256 makes the
+  next install fail (`adytum.lock sha256 mismatch`).
+- `python3 scripts/pkg_index.py` → `registry/index.json` (6 packages,
+  `adytum.pkgindex/v1`); `pkg install plotx --from-index registry/index.json`
+  works; a package with `deps: {"plotx": ">=2.0"}` fails with
+  `no matching version for plotx (>=2.0)`.
+- `pkg publish --dry-run` prints the index entry JSON.
+- `packages/` has 6 packages (`csvx plotx statsx linalgx timex sigx`);
+  `docs/rfc/0001-package-registry.md` accepted; `docs/packages.md` updated.

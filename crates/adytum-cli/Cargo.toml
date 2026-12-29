@@ -23,6 +23,8 @@ adytum-formats.workspace = true
 adytum-builtins.workspace = true
 adytum-lsp = { path = "../adytum-lsp", version = "1.0.0" }
 serde_json.workspace = true
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+tar = "0.4"
 
 [lints]
 workspace = true
