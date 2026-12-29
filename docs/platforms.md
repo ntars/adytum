@@ -42,3 +42,12 @@ Note: later pushes (`1debcf9`, `82af3a8`, `371b599`, `ceaca29`) had all 13 non-m
 `macos-latest` jobs were `cancelled` by GitHub after ~20 minutes in the runner queue
 (see [CI 52107498821](https://github.com/ntars/adytum/actions/runs/52107498821)). This is an external runner
 availability issue, not a test failure; the last full cross-platform green commit remains `504f8ee`.
+
+## Release matrix (2026-12-29, MB2-07)
+
+`.github/workflows/release.yml` builds five targets:
+`ubuntu-latest` → `adytum-Linux-X64`, `ubuntu-24.04-arm` →
+`adytum-Linux-ARM64`, `macos-latest` → `adytum-macOS-ARM64`, `macos-13` →
+`adytum-macOS-X64`, `windows-latest` → `adytum-Windows-X64`.
+`scripts/adytumup.sh` is the multi-version installer (list-remote / install /
+use / current, SHA256 + optional `.sig` verification).

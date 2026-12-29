@@ -254,3 +254,17 @@ self-recursive JIT (was ~122–164 ms).
   select one crate), `--fail-under-lines` alias; measured workspace line
   coverage 57.77% (crates: syntax 94–98%, core 76–97%, jit 87%, vm 53.8%,
   formats 19.6%) — the ≥70% gate is **not yet met**.
+
+## MB2-07 progress (2026-12-29)
+
+- `scripts/adytumup.sh` (list-remote / install / use / current): tested
+  against a local mirror — `adytumup.sh install 9.9.9 --prefix /tmp/adtup` →
+  `/tmp/adtup/current/bin/adytum --version` prints `adytum 1.0.0`; with
+  `ADYTUM_RELEASE_PUBKEY=docs/release-signing-key.pub` the signature check
+  passes (`verify_signature: ok`).
+- `.github/workflows/release.yml` matrix expanded to five targets (Linux X64
+  + ARM64, macOS ARM64 + X64, Windows X64); `docs/install.md` / `docs/platforms.md`
+  updated; packaging recipes unchanged (check_packaging 6 files, 0 problems).
+- Not yet done: cutting a new 1.0.x tag / release with ≥5 tarballs — the
+  version stays `1.0.0` per the earlier operator instruction ("不要升级版本，
+  只做 1.0.0"), so no new tag/release was pushed.
