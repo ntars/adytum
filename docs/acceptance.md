@@ -363,3 +363,12 @@ self-recursive JIT (was ~122–164 ms).
   precision, troubleshooting, exercises, appendices A–J).
 - Manual total ~972 lines (target >= 2100; chapters 03–06 still to expand,
   zh pending).
+
+## MB2-03 partial progress 8 (2026-12-29)
+
+- `docs/manual/03-plotting.md` expanded 8 → **311 lines** (object model, 2D/3D
+  plots, annotations, export PNG/SVG/PDF/EPS, headless contract, data
+  conventions, lifecycle, troubleshooting, MATLAB differences, exercises,
+  appendices A–L).
+- Manual total ~1275 lines (target >= 2100; chapters 04–06 still to expand,
+  zh pending).
