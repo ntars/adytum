@@ -1,0 +1,51 @@
+<!doctype html><meta charset='utf-8'><title>Installing Adytum</title>
+<h1>Installing Adytum</h1>
+<h2>From a release (recommended)</h2>
+<pre><code>
+scripts/install.sh --from-release --version 1.0.0 --prefix ~/.local
+</code></pre>
+<p>The script downloads `adytum-&lt;OS&gt;-&lt;ARCH&gt;.tar.gz` and `SHA256SUMS` from the</p>
+<p>GitHub release, verifies the SHA-256 checksum (mismatch aborts), extracts the</p>
+<p>binary and the `stdlib/` directory into</p>
+<p>`&lt;prefix&gt;/bin/adytum` and `&lt;prefix&gt;/share/adytum/stdlib/`.</p>
+<p>Platforms: Linux x86_64, macOS ARM64/x86_64, Windows x86_64.</p>
+<h2>From source</h2>
+<pre><code>
+scripts/install.sh --prefix ~/.local            # builds release first
+scripts/install.sh --no-build --prefix ~/.local # reuse target/release/adytum
+</code></pre>
+<h2>Offline bundle</h2>
+<pre><code>
+scripts/build_offline.sh --out dist
+tar xzf dist/adytum-offline-1.0.0.tar.gz -C /opt
+</code></pre>
+<p>The bundle layout is `bin/adytum`, `share/adytum/stdlib/...`,</p>
+<p>`share/adytum/LICENSE`, `README.md`, `CHANGELOG.md`.</p>
+<h2>Container</h2>
+<pre><code>
+docker build -t adytum:1.0.0 .
+docker run --rm adytum:1.0.0 eval &quot;disp(1+1)&quot;
+</code></pre>
+<h2>Package manager recipes</h2>
+<p>Templates live under `packaging/` (Homebrew, winget, Scoop, Debian, RPM).</p>
+<p>`python3 scripts/check_packaging.py` validates their required fields.</p>
+<h2>WASM</h2>
+<p>`scripts/build_wasm.sh` builds the browser package under `examples/wasm/pkg/`.</p>
+<h2>Version manager (`adytumup`)</h2>
+<pre><code>
+scripts/adytumup.sh list-remote
+scripts/adytumup.sh install 1.0.0 --prefix ~/.local/share/adytumup
+scripts/adytumup.sh use 1.0.0 --prefix ~/.local/share/adytumup
+scripts/adytumup.sh current --prefix ~/.local/share/adytumup
+</code></pre>
+<p>`adytumup` installs a release tarball into `&lt;prefix&gt;/versions/&lt;ver&gt;/` and</p>
+<p>points `&lt;prefix&gt;/current` at it (`&lt;prefix&gt;/current/bin/adytum` works). It</p>
+<p>verifies the tarball against `SHA256SUMS` and, when `ADYTUM_RELEASE_PUBKEY` is</p>
+<p>set, verifies `SHA256SUMS.sig` with `scripts/verify_signature.sh`.</p>
+<p>`--base &lt;dir|url&gt;` overrides the download base (a local mirror directory is</p>
+<p>accepted), e.g. for air-gapped installs.</p>
+<h2>Platform matrix (release.yml, 2026-12-29)</h2>
+<p>The release build matrix covers five targets: `ubuntu-latest` (Linux X64),</p>
+<p>`ubuntu-24.04-arm` (Linux ARM64), `macos-latest` (macOS ARM64), `macos-13`</p>
+<p>(macOS X64) and `windows-latest` (Windows X64); assets are named</p>
+<p>`adytum-&lt;OS&gt;-&lt;ARCH&gt;.tar.gz` plus `SHA256SUMS` (+ optional `SHA256SUMS.sig`).</p>

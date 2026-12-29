@@ -1,0 +1,30 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0017: `parfor` Execution in 1.x — Sequential, Single Thread</title>
+<h1>ADR 0017: `parfor` Execution in 1.x — Sequential, Single Thread</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-29</p>
+<p>- Related: MB2-06, `docs/compat.md` &quot;single-threaded&quot; note</p>
+<h2>Context</h2>
+<p>MB2-06 offers two routes: a minimal `std::thread` thread pool for `parfor`</p>
+<p>(independent iterations only, sequential fallback when independence cannot be</p>
+<p>proven), or a written decision that `parfor` stays sequential in 1.x with a</p>
+<p>performance bound documented.</p>
+<p>The 1.x constraints: single pure-Rust binary, deterministic results, no</p>
+<p>shared-write semantics surprises, and the VM is an interpreter sharing one</p>
+<p>mutable workspace (`Value` buffers are copy-on-write `Arc&lt;Vec&lt;f64&gt;&gt;`).</p>
+<p>Adding threads would need workspace partitioning plus a check for captured</p>
+<p>writes, and would make the interpreter path non-deterministic in error</p>
+<p>ordering.</p>
+<h2>Decision</h2>
+<p>1.x keeps `parfor` sequential (single thread):</p>
+<p>- `parfor` parses and executes exactly like `for` (same iteration order and</p>
+<p>  results);</p>
+<p>- `maxNumCompThreads()` returns 1;</p>
+<p>- `parfor` is a loop construct, not a parallelism promise.</p>
+<p>Performance bound (same machine, release): `for_loop_1e7` ~5–7 ms with the</p>
+<p>scalar JIT, `for k = 1:1e6` with `s = s + k` ~1.3–2 ms (big suite), so the</p>
+<p>single-thread ceiling is documented rather than hidden.</p>
+<h2>Consequences</h2>
+<p>- Deterministic results; no thread-pool dependency (`cargo tree` unchanged).</p>
+<p>- `docs/compat.md`, `docs/usability.md` and `bench/README.md` state the</p>
+<p>  single-thread contract; a future parallel backend needs a new ADR and a</p>
+<p>  benchmark gate.</p>

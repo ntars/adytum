@@ -1,0 +1,31 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0015: GPU Backend for 1.x — CPU Simulation Only (Permanent Decision)</title>
+<h1>ADR 0015: GPU Backend for 1.x — CPU Simulation Only (Permanent Decision)</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-29</p>
+<p>- Supersedes scope of: ADR 0011 (deferred evaluation, 2026-12-21)</p>
+<h2>Context</h2>
+<p>MB2-08 asks for a decision before any implementation: a real GPU backend</p>
+<p>(`adytum-gpu`, feature-gated, Metal/Vulkan behind it) or a written,</p>
+<p>permanent decision that 1.x is CPU-only. The 1.x constraints are:</p>
+<p>- single pure-Rust binary, MIT, no network at runtime;</p>
+<p>- offline/CI builds without a GPU (GitHub-hosted runners have no GPU);</p>
+<p>- the dependency budget is deliberately small (cranelift, flate2, zip, ...);</p>
+<p>  `wgpu` alone pulls an async runtime and dozens of crates, and no</p>
+<p>  pure-Rust GPU crate is vendored for offline builds here.</p>
+<h2>Decision (Plan B)</h2>
+<p>For 1.x, GPU is **CPU simulation only — permanently**; there will be no</p>
+<p>hardware GPU backend and no `adytum-gpu` crate or Cargo feature:</p>
+<p>- `gpuArray(x)` / `gather(x)` are the identity on CPU arrays;</p>
+<p>- `isgpuarray(x)` is `false`; `class(gpuArray(1))` is `double`;</p>
+<p>- `gpuDeviceCount()` returns `0`; `gpuDevice()` returns the simulated</p>
+<p>  device struct (`Name=&#x27;Adytum CPU fallback&#x27;`, `Simulated=true`);</p>
+<p>- no crate depends on a GPU stack (`cargo tree` carries no GPU crates);</p>
+<p>- documentation states &quot;no GPU hardware acceleration&quot; (README, README.zh-CN,</p>
+<p>  `docs/compat.md`, `docs/usability.md`).</p>
+<p>Any future GPU work needs a new ADR, a benchmark gate and its own goldens;</p>
+<p>the existing `gpu` suite (6 cases) guards the simulation semantics.</p>
+<h2>Consequences</h2>
+<p>- Users get consistent results with `gpuArray` calls but no speed-up; the</p>
+<p>  documentation says so plainly rather than implying acceleration.</p>
+<p>- `docs/compat.md` GPU section records the decision and the `gpuDeviceCount() = 0`</p>
+<p>  contract; ADR 0011 remains as the original evaluation record.</p>

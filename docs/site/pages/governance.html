@@ -1,0 +1,20 @@
+<!doctype html><meta charset='utf-8'><title>Governance</title>
+<h1>Governance</h1>
+<p>Adytum is a self-developed MIT project (see `LICENSE`, `CONTRIBUTING.md`).</p>
+<h2>Roles</h2>
+<p>- **Maintainer**: merges changes, cuts releases, signs off on compatibility</p>
+<p>  statements.</p>
+<p>- **Contributor**: opens issues and pull requests against `main`.</p>
+<p>- **Security reporter**: follows `SECURITY.md` for private disclosure.</p>
+<h2>Decision making</h2>
+<p>- Architecture decisions are recorded as ADRs in `docs/adr/`</p>
+<p>  (`0001-rust.md`, `0002-mit-license.md`, `0003-bytecode-vm-first.md`, ...).</p>
+<p>- Larger behaviour changes go through an RFC in `docs/rfc/` using</p>
+<p>  `docs/rfc/0001-template.md`; an RFC moves `draft → accepted → implemented`</p>
+<p>  (or `rejected`) and is linked from the PR.</p>
+<p>- Issue templates live in `.github/ISSUE_TEMPLATE/` (bug report, feature</p>
+<p>  request, config) and `.github/PULL_REQUEST_TEMPLATE.md`.</p>
+<h2>Release authority</h2>
+<p>Only maintainers push tags and publish GitHub releases; the release</p>
+<p>workflow runs `scripts/release_check.sh &lt;tag&gt;` before publishing</p>
+<p>(`docs/release-process.md`).</p>

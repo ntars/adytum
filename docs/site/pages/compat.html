@@ -1,0 +1,397 @@
+<!doctype html><meta charset='utf-8'><title>MATLAB Compatibility Decisions (自研语料)</title>
+<h1>MATLAB Compatibility Decisions (自研语料)</h1>
+<p>Every row records an observed or decided behaviour. Rows without a date are</p>
+<p>open questions; rows marked **match** have a Track T case; rows marked</p>
+<p>**diff** were tested and Adytum deliberately differs (reason required).</p>
+<p>Status tags: `match` — agrees with the self-developed golden corpus; `diff` — deliberate difference;</p>
+<p>`unsupported` — intentionally out of scope; `open` — not yet tested.</p>
+<h2>Naming and identifiers</h2>
+<p class='table'>| Topic | MATLAB | Adytum | Status | Date |</p>
+<p class='table'>|---|---|---|---|---|</p>
+<p class='table'>| Case sensitivity | Case-sensitive identifiers | Same | match | 2026-12-19 |</p>
+<p class='table'>| Identifier characters | Letters, digits, `_`; cannot start with a digit | Same planned | open | — |</p>
+<h2>Literals</h2>
+<p class='table'>| Topic | MATLAB | Adytum | Status | Date |</p>
+<p class='table'>|---|---|---|---|---|</p>
+<p class='table'>| Underscores in numeric literals | MATLAB rejects (`1_000` is an error) | Not accepted; `1_000` lexes as number `1` followed by identifier `_000` and fails with A103 (invalid numeric literal) | diff (lexer-enforced) | 2026-12-19 |</p>
+<p class='table'>| Double-quoted strings | MATLAB R2017a+ `string` | Lexer accepts `&quot;...&quot;` with `&quot;&quot;` escapes and the parser builds a char literal (M6 前按 char 处理) | diff (decided) | 2026-12-19 |</p>
+<p class='table'>| `#` line comments | MATLAB rejects | Not accepted: lexer emits diagnostic A101 and an error token | diff (decided) | 2026-12-19 |</p>
+<p class='table'>| `%{ ... %}` block comments | Must occupy their own lines | Only recognised when alone on the line; otherwise the `%` starts a line comment. Unterminated block reports A104 | match (implemented M1) | 2026-12-19 |</p>
+<p class='table'>| `1i` / `2.5j` imaginary literals | Accepted | Accepted in lexer (`0x1F` hexadecimal too) | match (lexer, M1) | 2026-12-19 |</p>
+<h2>Operators and matrix whitespace</h2>
+<p class='table'>| Topic | MATLAB | Adytum | Status | Date |</p>
+<p class='table'>|---|---|---|---|---|</p>
+<p class='table'>| `-2^2` | `-4` (`^` binds tighter than unary minus) | Same: parser gives `^` higher binding power than unary minus | match (parser, M1) | 2026-12-19 |</p>
+<p class='table'>| `[1 -2]` vs `[1 - 2]` | Matrix-literal whitespace is significant: first is two elements, second one | Same: parser breaks the element on a spaced `+`/`-` followed tightly by its operand (token `space_before` flags) | match (parser, M1) | 2026-12-19 |</p>
+<p class='table'>| `[a&#x27; b]` vs `[a &#x27; b&#x27;]` | Space before `&#x27;` changes meaning (transpose vs char start) | Same: adjacency to a value-ending token selects transpose, otherwise the `&#x27;` starts a char literal | match (lexer, M1) | 2026-12-19 |</p>
+<h2>Numeric semantics</h2>
+<p class='table'>| Topic | MATLAB | Adytum | Status | Date |</p>
+<p class='table'>|---|---|---|---|---|</p>
+<p class='table'>| `1/0`, `-1/0`, `0/0` | `Inf`, `-Inf`, `NaN` | Inf / -Inf / NaN | match (planned M2) | — |</p>
+<p class='table'>| `NaN ~= NaN` | true | Same | match (planned M2) | — |</p>
+<p class='table'>| `round` tie-breaking | Half away from zero | Same (`f64::round`): `round(2.5)=3`, `round(-2.5)=-3` | match (implemented M2, oracle pending) | 2026-12-19 |</p>
+<p class='table'>| `mod` vs `rem` sign | `mod(-1,3)=2`, `rem(-1,3)=-1` | Same (`mod` follows divisor, `rem` follows dividend) | match (implemented M2, oracle pending) | 2026-12-19 |</p>
+<p class='table'>| Integer arithmetic overflow | Saturates at type limits | Same | open | — |</p>
+<p class='table'>| `0:0.1:1` element count | 11 elements, end exactly 1 | Count `floor((stop-start)/step + 1e-10)+1`, last element snapped to stop | implemented (oracle pending) | 2026-12-19 |</p>
+<p class='table'>| `&#x27;` vs `.&#x27;` | Conjugate transpose vs transpose | Same (complex values conjugated on `&#x27;`) | implemented M2 | 2026-12-19 |</p>
+<p class='table'>| `end` inside index | Binds to the indexed array/dimension | Linear index: `numel`; 2-D: size of that argument position | implemented M2 (nested call targets documented as limitation) | 2026-12-19 |</p>
+<h2>Error identifiers</h2>
+<p class='table'>| Topic | MATLAB | Adytum | Status | Date |</p>
+<p class='table'>|---|---|---|---|---|</p>
+<p class='table'>| Error `identifier` namespace | `MATLAB:...` | `Adytum:...` (self-developed namespace) | match (implemented) | 2026-12-19 |</p>
+<h2>Unsupported by design</h2>
+<p class='table'>| Feature | Reason | Status |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `.slx` Simulink evaluation | `adytum formats inspect` parses the OPC/XML model graph (blocks/lines); Simulink semantics are not implemented (separate K1 project) | file-level inspection |</p>
+<p class='table'>| `.fig` / `.p` | `.fig` is inspected as a MAT v5 container (`hgS_070000` figure object, children summary) and line children can be rendered via `adytum formats render`; `.p` is identified (opaque format, metadata only) | file-level inspection |</p>
+<p class='table'>| GUI / IDE | Out of scope | unsupported |</p>
+<p class='table'>| `#` comment dialect | Avoids accepting code MATLAB rejects | diff |</p>
+<h2>How to add a row</h2>
+<p>1. Write a minimal self-authored `.m` case under `corpus/cases/&lt;suite&gt;/`.</p>
+<p>2. Record the expected result with `adytum oracle record --suite &lt;suite&gt;` and</p>
+<p>   commit the golden under `corpus/golden/&lt;suite&gt;/`.</p>
+<p>3. Record the conclusion above with a date and the case path; all cases,</p>
+<p>   goldens and notes are self-developed (MIT).</p>
+<h2>Verified against the self-developed Track T goldens (2026-12-23)</h2>
+<p>All rows below are enforced by golden JSON files in `corpus/golden/{core,builtins,linalg}/`</p>
+<p>and checked by `adytum oracle run --suite &lt;name&gt;`.</p>
+<p class='table'>| Topic | MATLAB | Adytum | Status | Case |</p>
+<p class='table'>|---|---|---|---|---|</p>
+<p class='table'>| `^` associativity | Left: `2^3^2 == 64` | Same (left-assoc parser) | match | core/02 |</p>
+<p class='table'>| `-2^2` | `-4` | Same | match | core/02 |</p>
+<p class='table'>| `1/0`, `-1/0`, `0/0` | `Inf`, `-Inf`, `NaN` (real) | Same (real arithmetic path keeps imaginary zero) | match | core/04 |</p>
+<p class='table'>| `NaN ~= NaN` | `true` | Same | match | core/05 |</p>
+<p class='table'>| `round(2.5)`, `round(-2.5)` | `3`, `-3` | Same | match | core/06 |</p>
+<p class='table'>| `mod`/`rem` signs | `mod(-1,3)=2`, `rem(-1,3)=-1` | Same | match | core/07 |</p>
+<p class='table'>| `int8(120)+20` | saturates `127` | Same | match | core/08 |</p>
+<p class='table'>| `int32(7)/2` | `4` (round half away) | Same | match | core/09 |</p>
+<p class='table'>| `0:0.1:1` | 11 elements, last exactly 1 | Same | match | core/10 |</p>
+<p class='table'>| `1:0:5`, `5:1` | empty | Same | match | core/12 |</p>
+<p class='table'>| Integer/double/single/logical mixing | int wins over double, single over double, logical→double | Same | match | core/13 |</p>
+<p class='table'>| `&#x27;` vs `.&#x27;` on complex | conjugate vs plain transpose | Same | match | core/15 |</p>
+<p class='table'>| `double(&#x27;ab&#x27;)` | `[97 98]` | Same | match | core/17 |</p>
+<p class='table'>| `&#x27;&#x27;` size | `0x0` char | Same | match | core/59 |</p>
+<p class='table'>| `sort` NaN placement | NaN last | Same | match | core/21 |</p>
+<p class='table'>| `unique` orientation | row input → row | Same | match | core/23 |</p>
+<p class='table'>| `find` orientation | row input → row | Same | match | core/24 |</p>
+<p class='table'>| `A(mask)` orientation | row source → row | Same | match | core/38 |</p>
+<p class='table'>| `min([])` | empty `0x0` | Same | match | core/25 |</p>
+<p class='table'>| `sum([])` / `prod([])` | `0` / `1` | Same | match | core/27 |</p>
+<p class='table'>| `A(3,4)=x` on 2x2 | grows to 3x4 zero-filled | Same | match | core/33 |</p>
+<p class='table'>| `A(:,2)=[]` | deletes column | Same | match | core/35 |</p>
+<p class='table'>| `[true]&amp;[true]` etc. | logical result | Same | match | core/50 |</p>
+<p class='table'>| Implicit expansion `[1;2]+[10 20]` | 2x2 | Same | match | core/53 |</p>
+<p class='table'>| `cumsum` on row | running along row | Same | match | builtins/12 |</p>
+<p class='table'>| `circshift([1 2 3 4],1)` | `[4 1 2 3]` | Same | match | builtins/25 |</p>
+<p class='table'>| `primes(20)` shape | `1x8` row | Same | match | builtins/37 |</p>
+<p class='table'>| `mat2str([1 2;3 4])` | `&quot;[1 2;3 4]&quot;` (no space after `;`) | Same | match | builtins/47 |</p>
+<p class='table'>| `[numeric, char]` concat | char wins (`char` result) | Same | match | builtins/48 |</p>
+<p class='table'>| `[int32, uint8, double]` concat | int32 result | Same (first integer kind wins) | match | builtins/61 |</p>
+<p class='table'>| `fieldnames` shape | column cell `n×1` | Same | match | builtins/54 |</p>
+<p class='table'>| `cellfun` uniform scalar output | typed array (double/logical/char) | Same | match | builtins/51, 60 |</p>
+<p class='table'>| `cellfun(...,&#x27;UniformOutput&#x27;,false)` | cell array | Same | match | builtins/52 |</p>
+<p class='table'>| `lu` two-output form | `L*U == A` (permuted L) | Same | match | linalg/20 |</p>
+<p class='table'>| `lu` three-output form | `L*U == P*A` | Same | match | linalg/20 (case 69 builtins) |</p>
+<p class='table'>| `magic(4)` | Dürer square | Same | match | linalg/08 |</p>
+<p class='table'>| `A\b` square / overdetermined / underdetermined | LU / QR least squares / min-norm via pinv | Same | match | linalg/01, 32, 34 |</p>
+<p class='table'>| `rank(magic(4))` | `3` | Same (SVD tolerance `eps·max(m,n)·σmax`) | match | linalg/08 |</p>
+<p class='table'>| `eig` Hermitian | real eigenvalues, orthonormal vectors | Same (Jacobi) | match | linalg/22, 24 |</p>
+<p class='table'>| `eig` general 2x2 rotation | `±i` | Same (Hessenberg + shifted QR) | match | linalg/25 |</p>
+<p class='table'>| `svd` values/reconstruction | descending singular values | Same (one-sided Jacobi) | match | linalg/27, 28 |</p>
+<h3>Documented differences (outside golden corpus)</h3>
+<p class='table'>| Topic | MATLAB | Adytum | Reason |</p>
+<p class='table'>|---|---|---|---|</p>
+<p class='table'>| `func2str(@(x) x .^ 2 + 1)` | normalises spacing (`@(x) x .^ 2 + 1`) | returns the anonymous function&#x27;s source text as written (`@(x) x.^2 + 1`) | whitespace-preserving text stored at parse time; differs only in source spacing |</p>
+<p class='table'>| `str2func(&#x27;@(x) ...&#x27;)` | compiles an anonymous function | same (VM compiles the expression) | match |</p>
+<p class='table'>| Topic | Other dialect | Adytum | Reason |</p>
+<p class='table'>|---|---|---|---|</p>
+<p class='table'>| `A\b` with exactly singular square `A` | warning, returns an arbitrary finite solution | runtime error `Adytum:SingularMatrix` | deterministic error semantics; case `linalg/38_singular_error` was removed from Track T |</p>
+<p class='table'>| `#` line comments | accepted | lexer error A101 | not valid MATLAB; dialect rejected by design |</p>
+<p class='table'>| `!=`, `**`, `endif`, `+=`, `for [a,b]=` | accepted by some dialects | syntax error | not MATLAB syntax; rejected by design |</p>
+<p class='table'>| Reserved words as identifiers (`properties`, `methods` as parameter/function names) | accepted | syntax error | keeps MATLAB keyword set |</p>
+<p class='table'>| `error(&#x27;msg&#x27;)` identifier | `MATLAB:...` | `Adytum:Error` | self-developed identifier namespace (`Adytum:*`) |</p>
+<h3>Error identifier namespace</h3>
+<p>Adytum uses `Adytum:*` runtime identifiers (`Adytum:UndefinedFunction`,</p>
+<p>`Adytum:UndefinedVariable`, `Adytum:InvalidArgument`, `Adytum:Error`, ...).</p>
+<p>User-defined identifiers (`error(&#x27;myid:x&#x27;, ...)`) are preserved verbatim.</p>
+<p>Error cases in the self-developed Track T corpus compare identifiers directly.</p>
+<h3>Corpus origin (自研语料)</h3>
+<p>All cases (`corpus/cases/`), goldens (`corpus/golden/`), manifests and</p>
+<p>generators are authored in this repository under MIT. No external runtime,</p>
+<p>third-party test suite or foreign corpus is used; see `corpus/sources.json`</p>
+<p>and `docs/corpus-sampling.md`.</p>
+<h2>`arguments` blocks (implemented scope, 2026-12-20)</h2>
+<p>- Positional parameter entries are parsed: `name`, optional size parentheses</p>
+<p>  (parsed and ignored), optional class name, optional `= default` expression.</p>
+<p>- At function entry, missing positional parameters take their default</p>
+<p>  expression (evaluated in the function scope) and declared class names are</p>
+<p>  checked at runtime (`double/single/logical/char/numeric/struct/cell/</p>
+<p>  function_handle/int*/uint*`; unknown class names are accepted).</p>
+<p>- Name-value struct entries (`opts.Scale`) are bound from `&#x27;Scale&#x27;, value`</p>
+<p>  call pairs, defaults are applied, unknown names error, and duplicates</p>
+<p>  are rejected (`Adytum:InvalidArguments`).</p>
+<p>- Size validators in parentheses (`x (1,1) double`) are enforced at runtime.</p>
+<p>- Errors: `Adytum:InvalidArgument` (&quot;Invalid argument &#x27;x&#x27;: expected double,</p>
+<p>  got char&quot;) and `Adytum:NotEnoughInputs` for parameters without defaults.</p>
+<h2>Nested functions</h2>
+<p>- Nested `function` definitions inside a function body are parsed, compiled</p>
+<p>  into the unit function table, and share the parent workspace: outer</p>
+<p>  variables are visible inside the nested function and assignments write</p>
+<p>  back to the parent (`FunctionHandle::Nested` with a shared workspace).</p>
+<h2>`.mat` I/O scope (M6 start, 2026-12-20)</h2>
+<p>- `adytum-mat` reads/writes MAT Level 5 (v5/v6) **uncompressed** files:</p>
+<p>  double (real/complex), single, int8/16/32/64, uint8/16/32/64, logical,</p>
+<p>  char (UTF-16; reads miUTF8/miUTF16/miUTF32/miUINT16/miUINT8), cell, struct;</p>
+<p>  little-endian only; both standard and small-data-element tags are read,</p>
+<p>  small format is written for payloads ≤ 4 bytes.</p>
+<p>- MAT Level 5 read/write is verified by self-developed round-trip cases in</p>
+<p>  `corpus/cases/io/` and `adytum-mat` unit tests (including a hand-built</p>
+<p>  big-endian fixture).</p>
+<p>- Reading and writing `miCOMPRESSED` elements (zlib, MATLAB `-v7` default)</p>
+<p>  is supported via `flate2` (pure-Rust backend); `save` defaults to v7.</p>
+<p>- `-v7.3` (HDF5) files are read and written through `adytum-mat73`</p>
+<p>  (hdf5-pure, pure Rust): `load` detects the HDF5 signature (offset 0 or 512)</p>
+<p>  and routes there; `save(file, ..., &#x27;-v7.3&#x27;)` writes v7.3, verified by</p>
+<p>  self-developed round-trip tests (including struct field order</p>
+<p>  preservation and nested structs/cells). Big-endian MAT files are read</p>
+<p>  (endian-aware Reader, tested with a hand-built big-endian fixture).</p>
+<p>- `save(file, names...)` writes selected variables (bare `save(file)` writes</p>
+<p>  all workspace variables); the default format is compressed MAT v7</p>
+<p>  (`miCOMPRESSED`, matching MATLAB R2020a+), `-v6`/`-v5` write the</p>
+<p>  uncompressed Level 5 layout, `-v7.3` writes HDF5, `-ascii` writes text; `load(file)` assigns into the workspace and, when</p>
+<p>  assigned (`s = load(file)`), also returns the struct of variables — unlike</p>
+<p>  MATLAB, Adytum assigns the variables in that form too.</p>
+<p>- VM: a dotted name whose root is a workspace variable (`s.b`, `s.b(2)`)</p>
+<p>  resolves as field access/indexing rather than a package call.</p>
+<h2>Final completions (2026-12-21, updated)</h2>
+<p>- Nested functions share their parent workspace via copy-in/copy-out of local</p>
+<p>  variables; a nested function that assigns `a = a + 1` updates the parent&#x27;s</p>
+<p>  `a`. A nested function handle that escapes keeps its captured workspace</p>
+<p>  alive (`FunctionHandle::Nested` with a shared `Arc&lt;Mutex&lt;...&gt;&gt;`), so</p>
+<p>  closures keep state across calls after the parent returns.</p>
+<p>- `classdef`: value **and handle** classes (handle objects share `Arc`-backed</p>
+<p>  fields; value objects copy on write), single inheritance (`classdef Child &lt;</p>
+<p>  Parent`, inherited properties/methods via the superclass chain),</p>
+<p>  `properties` with literal defaults evaluated at construction,</p>
+<p>  `subsref`/`subsasgn` overloads for `()`/`{}` indexing, static methods</p>
+<p>  (`methods (Static)`), `obj@Parent(args)` superclass constructor calls,</p>
+<p>  `class`/`isa`/`methods`/`properties`/`superclass` introspection, and</p>
+<p>  standalone class files (`pt.m` on the path) plus package classes</p>
+<p>  (`+pkg/Class.m`). `events` blocks support `addlistener`/`notify`; `enumeration` blocks</p>
+<p>  produce constant singleton instances (`Color.Red` with `Name` property,</p>
+<p>  `class`/`isa`/`isequal` support — see `lang/36-38`); `Access`/`GetAccess`/`SetAccess` = private/protected are enforced</p>
+<p>  with `Adytum:AccessViolation` (see below).</p>
+<p>- `arguments` blocks: positional defaults, class and size validators,</p>
+<p>  `{mustBe...}` validator lists, name-value structs with defaults,</p>
+<p>  case-insensitive names and unknown-name errors. `Dependent` properties</p>
+<p>  call `get.Name`/`set.Name` accessors on read/write; `Constant` blocks writes</p>
+<p>  outside the class; `Access`/`GetAccess`/`SetAccess` = private/protected are</p>
+<p>  enforced with `Adytum:AccessViolation`.</p>
+<p>- `sscanf`/`fscanf` parse `%d %f %g %s %c %%` with widths and literal</p>
+<p>  separators; multiple conversions are returned as multiple values</p>
+<p>  (`[a,b,c] = sscanf(...)`).</p>
+<p>- `.mat`: v5/v6 uncompressed read/write, `miCOMPRESSED` read/write (zlib),</p>
+<p>  big-endian read, `miSPARSE`, and v7.3 (HDF5) read/write via pure-Rust</p>
+<p>  `hdf5-pure`; `-ascii` text save/load. Struct fields keep file order on v7.3</p>
+<p>  read (`serde_json` preserve_order).</p>
+<p>- `string`: double-quoted literals, `+` concatenation, `==`/`~=`, element</p>
+<p>  indexing/assignment (`s(2)`, `s(2) = &quot;x&quot;`), `contains`, `startsWith`,</p>
+<p>  `endsWith`, `replace`, `split`, `join`, `strlength`, `extractBetween`,</p>
+<p>  `string`, `char`, `isstring`. In `.mat` files string arrays are stored as a</p>
+<p>  1x1 marker struct (`__adytum_class__=&#x27;string&#x27;`, `__adytum_dims__`,</p>
+<p>  `__adytum_data__`) so Adytum round-trips them; external tools see a struct</p>
+<p>  (MATLAB uses the MCOS format instead).</p>
+<p>- `table`: `table(name, value, ...)`, dot column access/assignment,</p>
+<p>  `t(rows, cols)` subset read/write, `istable`, `height`, `width`, display.</p>
+<p>- GUI, Simulink, GPU and `-v7.3` writing to older MATLAB are out of scope or</p>
+<p>  covered by ADRs 0011/0012.</p>
+<h2>Sparse matrices (implemented subset, 2026-12-21)</h2>
+<p>- `Value::Sparse` stores compressed sparse columns (CSC) with real and</p>
+<p>  imaginary parts (`adytum-core::SparseArray`): `nnz`, `numel`, `density`,</p>
+<p>  `get`, `to_dense`, `from_dense`, `transpose`, `scale`, triplet construction</p>
+<p>  with duplicate summing and zero dropping.</p>
+<p>- Builtins: `sparse` (dense conversion, `sparse(m,n)`, `sparse(i,j,v,m,n)`),</p>
+<p>  `speye`, `spdiags`, `full`, `issparse`, `nonzeros`; `nnz`, `size`, `numel`,</p>
+<p>  `length`, `find`, `nonzeros` work through the densifying helpers.</p>
+<p>- Arithmetic (`+ - * /` etc.) and indexing on sparse values currently</p>
+<p>  densify to the dense kernels (correct results; no sparse-specific</p>
+<p>  performance yet). `&#x27;`/`.&#x27;` transpose stays sparse.</p>
+<p>- `.mat` `miSPARSE` read/write implemented (ir/jc/pr + pi, nzmax written);</p>
+<p>  verified by self-developed round-trip cases in `corpus/cases/io/`.</p>
+<p>- Track T `sparse` suite: 12/12 matched.</p>
+<p>- Not yet: sparse indexing returning sparse slices, sparse `\` direct solver,</p>
+<p>  `nnz` fast path, sparse display of full matrix text.</p>
+<h2>`load` assignment semantics (2026-12-21)</h2>
+<p>`load(file)` assigns the file&#x27;s variables into the workspace. When the result</p>
+<p>is assigned (`s = load(file)`), MATLAB returns a struct and does *not*</p>
+<p>assign the variables; Adytum returns the struct **and** assigns the variables</p>
+<p>as well (architectural limitation of the shared call path, documented here as</p>
+<p>a deliberate difference).</p>
+<h2>Debugger and interaction (intentionally not supported)</h2>
+<p>- `keyboard`, `dbstop`, `dbstep`, `dbcont` are not implemented: the CLI is</p>
+<p>  non-interactive by design and the REPL (`adytum repl`) covers interactive use.</p>
+<p>  `dbstack` returns a minimal struct for the current frame.</p>
+<p>- `eval` runs in the current workspace with no re-entrancy guard beyond the</p>
+<p>  VM call stack; `evalc` captures console output and returns it as char.</p>
+<p>- Workspace helpers: `who`/`whos` list variables, `format short|long` sets</p>
+<p>  display precision (`disp` follows), and `clc`/`more`/`echo`/`diary`/`pause`/</p>
+<p>  `beep` are accepted (mostly no-ops in a headless runtime).</p>
+<h2>Data I/O scope (2026-12-26)</h2>
+<p>- Text CSV/TSV: `readmatrix`/`writematrix` and `readtable`/`writetable` in</p>
+<p>  `stdlib/` handle delimiters, optional header rows and numeric/char columns.</p>
+<p>  Non-numeric entries in a numeric column become `NaN`.</p>
+<p>- `.xlsx`: a self-authored single-sheet writer/reader (`xlsxwrite`/`xlsxread`</p>
+<p>  in `adytum-builtins`, zip + SpreadsheetML XML) is used by `readmatrix` and</p>
+<p>  `writematrix` when the path ends in `.xlsx`.</p>
+<p>- Legacy binary `.xls` files are explicitly **unsupported**.</p>
+<p>- JSON: `jsonencode`/`jsondecode` use serde_json; complex values and class</p>
+<p>  objects are rejected with `Adytum:Unsupported`.</p>
+<h2>Graphics (2026-12-26)</h2>
+<p>- `figure`, `gcf`, `clf`, `plot`, `scatter`, `bar`, `hist`, `subplot`,</p>
+<p>  `hold`, `grid`, `title`, `xlabel`, `ylabel`, `legend`, `axis`, `xlim`,</p>
+<p>  `ylim` maintain an in-process figure/axes state: multiple figures, each</p>
+<p>  with one or more axes (`subplot(m,n,k)`), multi-line/scatter/bar hist</p>
+<p>  series, six line colours, legends and axis-limit overrides.</p>
+<p>- `plot3(x,y,z)`, `surf(Z)` and `mesh(Z)` draw 3D data as wireframes using a</p>
+<p>  simple axonometric projection (u = x - 0.5z, v = y - 0.4z) in the same</p>
+<p>  SVG/PNG renderers.</p>
+<p>- `saveas(&#x27;file.pdf&#x27;)` / `print` writes a minimal self-authored PDF 1.4</p>
+<p>  (one 640x480 page, Helvetica text; non-ASCII glyphs become `?`). `sgtitle(t)` sets a figure-level title; `gca()` returns</p>
+<p>  a minimal axes handle struct (Type/Title/XLabel/YLabel/Children/XLim/YLim).</p>
+<p>- `saveas` / `print` render the current figure to `.svg` (with title and</p>
+<p>  axis labels) or `.png` (RGB, axes, grid and data polylines; text labels</p>
+<p>  are in the SVG output). Both renderers are self-authored in</p>
+<p>  `adytum-builtins::graphics` (PNG via `flate2`, no external graphics</p>
+<p>  library).</p>
+<p>- Interactive GUI windows, interactive zoom/pan, and rich figure objects</p>
+<p>  (`Line`, `Axes` handles) are not implemented (ADR 0016).</p>
+<p>- Export devices: `.png`, `.svg`, `.pdf`, `.eps` (`print(...,&#x27;-deps&#x27;)`),</p>
+<p>  alias `exportgraphics`. EPS is a minimal PostScript text export whose</p>
+<p>  first line is `%!PS-Adobe-3.0 EPSF-3.0`.</p>
+<p>- Track T cases: `io/29-31`.</p>
+<h2>Sparse arithmetic (2026-12-26)</h2>
+<p>- `+`, `-`, matrix `*` and scalar multiplication on sparse operands stay in</p>
+<p>  CSC form (self-authored kernels in `adytum-vm::sparse_binary_op`);</p>
+<p>  `issparse(S*S)` is true and zero entries are dropped after cancellation.</p>
+<p>- `nnz`, `nonzeros`, `full`, `sparse`, `speye`, `spdiags` and transpose work</p>
+<p>  through CSC kernels. Indexed assignment `S(i,j) = v` stays sparse (CSC</p>
+<p>  triplet rebuild), zero values delete entries, and out-of-range subscripts</p>
+<p>  grow the matrix. Sparse slicing reads and sparse `\` still densify</p>
+<p>  (documented limitation).</p>
+<p>- Track T cases: `sparse/13-27`.</p>
+<h2>Diagnostics (2026-12-27)</h2>
+<p>- Syntax errors and runtime errors carry a source location. The CLI prints</p>
+<p>  `file.m:&lt;line&gt;:&lt;col&gt;: &lt;message&gt;` (1-based line/column) for scripts and</p>
+<p>  `eval:&lt;line&gt;:&lt;col&gt;: &lt;message&gt;` for `adytum eval`.</p>
+<p>- Runtime locations come from a statement-start span map in each compiled</p>
+<p>  function (remapped by the constant-folding/dead-code pass); errors raised</p>
+<p>  inside a loaded function keep that function&#x27;s unit name and offset.</p>
+<h2>GPU fallback (A-73, 2026-12-27; decision 2026-12-28)</h2>
+<p>There is no GPU backend in 1.x: GPU is **CPU simulation only** (results</p>
+<p>identical, no acceleration) — a permanent 1.x decision (ADR 0015). `gpuArray(x)`/`gather(x)` return the input</p>
+<p>unchanged, `isgpuarray(x)` is false, `gpuDeviceCount()` returns 0,</p>
+<p>`gpuDevice()` returns a simulated device struct</p>
+<p>(`Name=&#x27;Adytum CPU fallback&#x27;`, `AvailableMemory=0`, `TotalMemory=0`,</p>
+<p>`Simulated=true`), and `arrayfun` over `gpuArray` values works as on plain</p>
+<p>arrays (`class(gpuArray(1))` is `double`, not `gpuArray` — a deliberate</p>
+<p>difference). Track T cases: `builtins/102-103`, `gpu/01-06`.</p>
+<h2>`datetime` comparison and subtraction (2026-12-27)</h2>
+<p>`datetime` structs (fields Year/Month/Day/Hour/Minute/Second) compare with</p>
+<p>`&lt; &lt;= &gt; &gt;= == ~=` by serial date value; `d2 - d1` yields a duration struct</p>
+<p>`Seconds`. `datetime(s, &#x27;TimeZone&#x27;, tz)` stores a `TimeZone` field (default `UTC`).</p>
+<p>`datetime(cellstr)` yields a struct array; `sort(d)` / `sort(d,&#x27;descend&#x27;)`</p>
+<p>orders datetime struct arrays by serial date. `tzoffset(d)` returns the fixed</p>
+<p>UTC offset (duration struct `Seconds`) for the stored `TimeZone` (UTC/GMT/</p>
+<p>London 0, Berlin 3600, Shanghai 28800, Tokyo 32400, Kolkata 19800,</p>
+<p>New York -18000, Los Angeles -28800; no DST). Track T cases: `builtins/100-101`.</p>
+<h2>Table aggregation (2026-12-27)</h2>
+<p>`groupsummary(T, groupvars, method)` groups table rows by one or more</p>
+<p>variables and aggregates the remaining numeric columns with `sum`, `mean`,</p>
+<p>`max`, `min`, `median`, `std` or `count`; the output keeps the group columns</p>
+<p>and adds `&lt;method&gt;_&lt;column&gt;` columns (first-occurrence group order).</p>
+<p>Track T cases: `table/07-08`, `io/41-42` (plot3/surf).</p>
+<h2>Table joins (2026-12-27)</h2>
+<p>`innerjoin(A, B)` / `outerjoin(A, B)` join two tables on all shared variable</p>
+<p>names (at least one key required). Inner join keeps matching keys; outer join</p>
+<p>keeps all keys from both tables (first-appearance order, A before B) filling</p>
+<p>missing numeric cells with `NaN` and text cells with `&#x27;&#x27;`. Colliding</p>
+<p>non-key column names from B are suffixed `_B`. Track T cases:</p>
+<p>`table/09-10`. `rowfun(fn, T)` applies `fn` to each table row</p>
+<p>(columns passed as separate arguments) and returns a column vector</p>
+<p>(`table/11`).</p>
+<h2>JIT switch (A-15, 2026-12-28)</h2>
+<p>JIT-eligible scalar ops include `+ - * /`, comparisons, `&amp;`/`|` (logical and/or),</p>
+<p>uplus (`+x`), `~` (logical not), `for` ranges and the scalar builtins</p>
+<p>`abs`/`sqrt`/`floor`/`ceil`/`min`/`max` plus math builtins `sin cos tan</p>
+<p>asin acos atan exp log log10 log2 sinh cosh tanh round fix sign mod rem atan2</p>
+<p>hypot power isnan isinf isfinite` (via libm-wrapper imports) plus</p>
+<p>`length`/`numel` on scalars (constant 1) and `sum`/`prod`/`mean` (identity)</p>
+<p>/ `any`/`all` (nonzero) on scalars. `ADYTUM_JIT=0` (or `off`/`false`/`no`) or the CLI flag `adytum --jit off ...`</p>
+<p>disables the Cranelift JIT and runs everything on the VM.</p>
+<p>`scripts/jit_consistency.sh` verifies that both paths agree (`bench perf`</p>
+<p>verdict flags, oracle core/builtins/linalg/toolbox verdicts, `jit_cases_passed=0`). Results are</p>
+<p>bit-identical either way; `bench --suite smoke --json` reports</p>
+<p>`jit_cases_passed = 0` when disabled and `7` by default</p>
+<p>(`jit.scalar_chain`, `jit.for_range`, `jit.while_loop`, `jit.branch`,</p>
+<p>`jit.math_builtins`, `jit.array_sum`, `jit.recursion`).</p>
+<p>The array tier (`adytum_jit::compile_arrays`) compiles functions whose</p>
+<p>parameters are real double arrays (1-D/2-D): `CallOrIndex` reads a linear</p>
+<p>index `A(i)`, `IndexWriteVar` writes `A(i) = v` in place on a private copy of</p>
+<p>the argument (value semantics preserved), `numel`/`length` return the slot</p>
+<p>length, and scalar loops/branches work as in the scalar tier. `JitSlot`s</p>
+<p>carry `kind` (scalar/array), scalar value, data pointer and length; an</p>
+<p>out-of-bounds index or a mismatched runtime kind deopts to the VM</p>
+<p>(`run_slots` returns non-zero).</p>
+<h2>Chinese localization (MB-12, 2026-12-28)</h2>
+<p>`ADYTUM_LANG=zh` (or a `zh*` `LANG`/`LC_ALL`) enables Chinese output:</p>
+<p>syntax diagnostics append a Chinese hint (`A203: unclosed &#x27;[&#x27;（未闭合的定界符）`),</p>
+<p>`help &lt;name&gt;` prints a self-authored Chinese one-line summary for common</p>
+<p>builtins, and `adytum --help` prints Chinese usage. Default output stays</p>
+<p>English. All Chinese texts are written for this project.</p>
+<h2>Parallel execution (MB-02 decision, 2026-12-28)</h2>
+<p>Adytum 1.x is single-threaded: `parfor` parses and executes sequentially</p>
+<p>(identical results to `for`), `maxNumCompThreads()` returns 1, and there is</p>
+<p>no parallel thread pool or GPU compute backend. This is a documented decision</p>
+<p>for 1.x (ADR 0017; see `docs/compat.md` GPU section for the GPU analogue).</p>
+<h2>Interactive graphics window (MB-03 decision, 2026-12-28)</h2>
+<p>Adytum 1.x is headless: there is no interactive figure window (no `gui`</p>
+<p>feature or `adytum-gui` crate; ADR 0016). `figure(&#x27;Visible&#x27;,&#x27;off&#x27;)` is</p>
+<p>accepted (the figure is an in-memory object), `drawnow` is a no-op, and</p>
+<p>figures are exported with `saveas`/`print` to SVG, PNG, PDF or EPS</p>
+<p>(`-deps`), plus the `exportgraphics` alias. A GUI window is a documented</p>
+<p>non-goal for 1.x (ADR 0016; `docs/manual/03-plotting.md`).</p>
+<h2>datetime/categorical class reporting (MB-01, 2026-12-28)</h2>
+<p>`datetime` and `categorical` are still struct-backed values, but `class()`</p>
+<p>reports `&#x27;datetime&#x27;` / `&#x27;categorical&#x27;` (and `isa(x,&#x27;datetime&#x27;)` /</p>
+<p>`isa(x,&#x27;categorical&#x27;)` are true) when the struct carries the corresponding</p>
+<p>fields (`Year..Second`; `Categories`+`Values`). Categorical `==`/`~=` compare elementwise with a string; datetime</p>
+<p>comparisons, subtraction,</p>
+<p>`sort`, `TimeZone` and `tzoffset` work on datetime structs.</p>
+<h2>Display format switch (2026-12-28)</h2>
+<p>`format long` / `format short` toggle the VM display precision (15</p>
+<p>significant digits vs the default 4 decimal digits). `disp` and auto-display</p>
+<p>(`ans = ...`) both follow the current format.</p>
+<h2>N-D indexing and complex assignment (2026-12-28)</h2>
+<p>Reads and writes with three or more subscripts (`Z(:,:,k)`, `Z(1,2,2) = v`)</p>
+<p>work with column-major strides (N-D reads/writes in `index_read`/`index_write`).</p>
+<p>Complex elements assigned through 2-D or N-D subscripts keep their imaginary</p>
+<p>part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.</p>
+<h2>Language builtins round 2 (MB2-02, 2026-12-29)</h2>
+<p>- `nargout` returns the number of outputs requested at the call site inside a</p>
+<p>  function body (VM frame local, like `nargin`); `nargout(fh)` reports the</p>
+<p>  declared parameter count of a function handle.</p>
+<p>- `isobject` is true for classdef instances; `ishandle` is true for open</p>
+<p>  figure handles and function handles; `isgraphics` only for figure handles.</p>
+<p>- `dictionary`: classdef with `ks`/`vals` cell properties; `d(k) = v`, `d(k)`</p>
+<p>  lookup, plus `keys`, `values`, `isKey`, `lookup`, `remove`, `numEntries`.</p>
+<p>  Keys may be char/string or numeric (text-like keys compare by text).</p>
+<p>- `timetable` minimal: struct with `Time` and `Data`; helpers `ttsort`,</p>
+<p>  `retime` (nearest-neighbour resampling) and `synchronize` (common times).</p>
+<p>- `readcell` (`xlsxread` → `num2cell`) and `sheetnames` (reads</p>
+<p>  `xl/workbook.xml`, falling back to worksheet part names).</p>
+<p>- `inputParser` (handle class): `addRequired` / `addOptional` /</p>
+<p>  `addParameter` / `parse`, `Results` and `UsingDefaults`.</p>
+<p>- `caldays` / `calmonths` / `calyears` return calendar-duration structs</p>
+<p>  (`CalendarDuration`, `Months`, `Days`); `datetime ± cal…` shifts the date —</p>
+<p>  month arithmetic clamps the day to the end of the month, then days are</p>
+<p>  added.</p>

@@ -1,0 +1,58 @@
+<!doctype html><meta charset='utf-8'><title>Provenance and Cleanroom Statement</title>
+<h1>Provenance and Cleanroom Statement</h1>
+<p>Adytum is an independently authored, MIT-licensed `.m` runtime. This file records</p>
+<p>where every class of asset in the repository comes from and the boundary that</p>
+<p>keeps the project clean with respect to MATLAB® (a registered trademark of</p>
+<p>MathWorks) and other third-party projects.</p>
+<p>The executable specification of this statement is `scripts/cleanroom_check.sh`</p>
+<p>(run in CI). A failure of that script is a merge blocker.</p>
+<h2>1. What is in the repository</h2>
+<p class='table'>| Asset class | Origin | License / boundary |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| Rust source (`crates/`, `src/`) | Written by Adytum contributors | MIT (`LICENSE`) |</p>
+<p class='table'>| `.m` standard library (`stdlib/`) | Written by Adytum contributors from public mathematical definitions | MIT |</p>
+<p class='table'>| Corpus (`corpus/cases/**`) and golden values (`corpus/golden/**`) | Authored and recorded inside this repository with `adytum oracle record` | MIT; no external runtime, test suite or corpus is used as an oracle |</p>
+<p class='table'>| Corpus generators (`scripts/generate_golden.py`, `scripts/oracle*.m`) | Written for Adytum | MIT |</p>
+<p class='table'>| Documentation (`docs/`, `README*.md`, `CHANGELOG.md`) | Written by contributors | MIT; no MathWorks help text, examples or screenshots are copied |</p>
+<p class='table'>| Third-party Rust crates | Upstream crates.io releases | Only permissive licenses listed in `deny.toml` and `THIRD-PARTY.md` (no GPL/LGPL/AGPL/BSL/SSPL) |</p>
+<p class='table'>| `.mat` / `.mat` v7.3 / `.mlx` readers and writers | Self-developed pure-Rust parsers (`adytum-mat`, `adytum-mat73`, `adytum-mlx`) based on publicly observable file-format behaviour | MIT; no MathWorks code, data or binaries are linked, vendored or redistributed |</p>
+<p>There is no vendored third-party source and no third-party corpus in the</p>
+<p>tree.</p>
+<h2>2. Compatibility target: semantics, not source</h2>
+<p>Adytum targets the observable behaviour of the MATLAB language. &quot;MATLAB&quot; is</p>
+<p>used in documentation and comments as a descriptive compatibility reference</p>
+<p>only; MathWorks does not sponsor, endorse or support this project and has no</p>
+<p>affiliation with it. Compatibility claims are backed only by this</p>
+<p>repository&#x27;s own corpus and recorded golden values — never by an external</p>
+<p>runtime&#x27;s output.</p>
+<h2>3. Reverse-engineering boundary</h2>
+<p>Black-box format observation is allowed where the file format is needed for</p>
+<p>interoperability (`.mat`, `.mlx`, `.fig`, `.slx`, `.p`): inspect the bytes of</p>
+<p>files you have, document the observed layout in your own words, and implement</p>
+<p>a parser or extractor from that description. The implementation must be 100%</p>
+<p>self-authored. Do not copy, decompile, link, or redistribute MathWorks</p>
+<p>binaries, toolboxes, help text, fonts, examples or data, and do not include</p>
+<p>license-circumvention code. See `docs/reverse-formats.md` for the format-by-</p>
+<p>format notes.</p>
+<h2>4. Third-party dependencies</h2>
+<p>Every direct and transitive crate must be on the allowlist in `deny.toml`.</p>
+<p>The same change that adds a crate must update `THIRD-PARTY.md`. The</p>
+<p>authoritative check is `cargo deny check` (`cargo deny --offline check` works</p>
+<p>from a warm cache); `scripts/cleanroom_check.sh` verifies the allowlist file</p>
+<p>itself rejects copyleft licenses.</p>
+<h2>5. Rules for contributors</h2>
+<p>1. If you are not sure whether a piece of code, corpus case, sample file or</p>
+<p>   text is self-authored, keep it in an isolated scratch directory outside</p>
+<p>   the repository until you can record its source here. Uncertain provenance</p>
+<p>   does not enter the tree.</p>
+<p>2. Corpus cases and golden values are recorded only from Adytum itself</p>
+<p>   (`adytum oracle record`); do not import expected values from another</p>
+<p>   runtime, book, or test suite.</p>
+<p>3. Do not add a fixture or sample containing MathWorks-shipped content.</p>
+<p>   Generate small samples with Adytum&#x27;s own writers or a script you author.</p>
+<p>4. Keep the trademark notice in `README.md` and `README.zh-CN.md`.</p>
+<h2>6. Verification</h2>
+<pre><code>
+bash scripts/cleanroom_check.sh     # exits 0 when clean
+cargo deny check                    # license/advisory gate
+</code></pre>

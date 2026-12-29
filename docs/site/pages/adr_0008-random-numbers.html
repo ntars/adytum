@@ -1,0 +1,25 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0008: Random Numbers — MT19937 with Documented Sequence Difference</title>
+<h1>ADR 0008: Random Numbers — MT19937 with Documented Sequence Difference</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-20</p>
+<h2>Context</h2>
+<p>MATLAB/Octave `rand`/`randn`/`randi`/`rng` need a reproducible generator per</p>
+<p>session. MATLAB&#x27;s default &quot;twister&quot; is MT19937 seeded through an algorithm</p>
+<p>that MATLAB does not fully specify, so bit-identical streams across</p>
+<p>implementations cannot be guaranteed from the public contract.</p>
+<h2>Decision</h2>
+<p>- Use standard MT19937 (`init_genrand`, as in `mt19937ar`): seed 0 by</p>
+<p>  `rng(&#x27;default&#x27;)`, any numeric seed via `rng(s)`, and a time-derived seed</p>
+<p>  for `rng(&#x27;shuffle&#x27;)`.</p>
+<p>- `rand` consumes two 32-bit draws per double for 53 random bits in `[0,1)`.</p>
+<p>- `randn` uses Box-Muller with a cached second sample (per VM instance).</p>
+<p>- `randi([lo hi], ...)` maps 32-bit draws modulo the interval.</p>
+<p>- The generator state lives in the VM (`Vm::rng`), so sessions are</p>
+<p>  independent and REPL state persists across lines.</p>
+<p>- The sequence is **not** claimed to match MATLAB bit-for-bit; that</p>
+<p>  difference is documented in `docs/compat.md`, and Track T tests only</p>
+<p>  properties (determinism after `rng(seed)`, bounds, shapes, moments).</p>
+<h2>Consequences</h2>
+<p>- Reproducibility within Adytum is guaranteed across platforms.</p>
+<p>- Switching to a MATLAB-compatible seeding/stream later is an additive</p>
+<p>  change behind `rng(...)` options (e.g. `&#x27;twister&#x27;`).</p>

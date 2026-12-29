@@ -1,0 +1,24 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0002: License — MIT with a Permissive Dependency Allowlist</title>
+<h1>ADR 0002: License — MIT with a Permissive Dependency Allowlist</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-19</p>
+<h2>Context</h2>
+<p>The closest free `.m` runtime, GNU Octave, is GPLv3; Scilab is CeCILL-2.1;</p>
+<p>RunMat is BSL 1.1. A host that wants to embed a MATLAB-compatible runtime in a</p>
+<p>closed-source product has no permissive option. That gap is the reason Adytum</p>
+<p>exists.</p>
+<h2>Decision</h2>
+<p>- Project license: MIT (`Copyright © 2026 Adytum contributors`).</p>
+<p>- Dependency allowlist: MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception,</p>
+<p>  BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Unicode-DFS-2016, Zlib.</p>
+<p>- Copyleft (GPL/LGPL/AGPL), BSL and SSPL are rejected by `deny.toml`.</p>
+<p>- All corpus cases and goldens are self-authored in this repository (MIT);</p>
+<p>  no external runtime, third-party test suite or foreign corpus is used or</p>
+<p>  vendored.</p>
+<p>- Every direct dependency is listed in `THIRD-PARTY.md`.</p>
+<h2>Consequences</h2>
+<p>- `cargo deny check` is a merge gate.</p>
+<p>- A dependency that is dual-licensed (for example `MIT OR Apache-2.0`) is</p>
+<p>  acceptable because at least one allowed option is available.</p>
+<p>- Contributions are accepted under MIT; provenance of corpus cases must be</p>
+<p>  self-written.</p>

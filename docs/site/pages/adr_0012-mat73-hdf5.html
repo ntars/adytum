@@ -1,0 +1,26 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0012: MAT `-v7.3` (HDF5) Support</title>
+<h1>ADR 0012: MAT `-v7.3` (HDF5) Support</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-21</p>
+<h2>Context</h2>
+<p>MAT Level 5 `miCOMPRESSED` (zlib) is implemented. `-v7.3` is a different</p>
+<p>container: an HDF5 file with a 512-byte MATLAB userblock, datasets carrying</p>
+<p>`MATLAB_class` attributes, and object references for cell/struct.</p>
+<p>The C-binding crate `hdf5` 0.8.1 could not be built here: the system HDF5 is</p>
+<p>2.3.0 while `hdf5-sys` supports only the 1.8/1.10/1.12 header formats</p>
+<p>(`Invalid H5_VERSION`). A pure-Rust alternative exists: `hdf5-pure` 0.48</p>
+<p>(MIT OR Apache-2.0), which implements the HDF5 container in pure Rust and</p>
+<p>ships a `mat` module for MATLAB v7.3 conventions with a serde layer.</p>
+<h2>Decision</h2>
+<p>- Use `hdf5-pure` (no C library, wasm-friendly) in the new optional crate</p>
+<p>  `adytum-mat73`; exchange values as `serde_json::Value` and convert to/from</p>
+<p>  Adytum values (numeric/complex matrices, char, struct, cell, table columns).</p>
+<p>- `load(file)` detects v7.3 by the HDF5 signature (at offset 0 or 512) and</p>
+<p>  routes to `adytum-mat73`; `save(file, ...,&#x27;-v7.3&#x27;)` writes v7.3 while the</p>
+<p>  default stays v5/v6.</p>
+<p>- Gate: round-trip tests in the crate and VM (`save -v7.3` → `load` →</p>
+<p>  class/size/value). Self-authored round-trip tests verify this path; the Track T oracle</p>
+<p>  does not cover this path (documented in `docs/compat.md`).</p>
+<h2>Consequences</h2>
+<p>- No system HDF5 dependency; the build works everywhere `hdf5-pure` does.</p>
+<p>- Struct field order on read follows serde_json&#x27;s map order (alphabetical).</p>

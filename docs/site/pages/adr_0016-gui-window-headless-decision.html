@@ -1,0 +1,28 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0016: Interactive Figure Window — Headless-Only in 1.x</title>
+<h1>ADR 0016: Interactive Figure Window — Headless-Only in 1.x</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-29</p>
+<p>- Related: MB2-05, `docs/compat.md` &quot;Interactive graphics window&quot;</p>
+<h2>Context</h2>
+<p>MB2-05 offers two routes: an optional `--features gui` window crate</p>
+<p>(`winit` + `softbuffer`) or an explicit written decision that 1.x stays</p>
+<p>headless. The 1.x constraints:</p>
+<p>- single pure-Rust binary, MIT, no network at runtime;</p>
+<p>- offline builds: no GUI stack is vendored in this tree and CI is headless;</p>
+<p>- `winit`/`softbuffer` would add a windowing/event-loop dependency and</p>
+<p>  platform backends to the default dependency graph, and a window cannot be</p>
+<p>  exercised in the headless CI runners.</p>
+<h2>Decision</h2>
+<p>1.x ships **headless-only**: no interactive window, no `gui` Cargo feature,</p>
+<p>no `adytum-gui` crate. The M3 criterion is &quot;headless export is the</p>
+<p>contract&quot;:</p>
+<p>- figures are in-memory `Figure` objects; `figure(&#x27;Visible&#x27;,&#x27;off&#x27;)` is</p>
+<p>  accepted, `drawnow` is a no-op;</p>
+<p>- export: `saveas`/`print` to `.png`, `.svg`, `.pdf` and now **`.eps`**</p>
+<p>  (`-deps`), plus the `exportgraphics` alias;</p>
+<p>- interactive zoom/pan/data cursors are not provided.</p>
+<h2>Consequences</h2>
+<p>- No GUI symbols in the default binary (`cargo tree` has no windowing crate).</p>
+<p>- `docs/compat.md` / `docs/manual/03-plotting.md` state the headless</p>
+<p>  contract and the EPS export.</p>
+<p>- Revisiting the window needs a new ADR and a `gui`-gated crate.</p>

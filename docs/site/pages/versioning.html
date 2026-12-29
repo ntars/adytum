@@ -1,0 +1,28 @@
+<!doctype html><meta charset='utf-8'><title>Versioning and compatibility policy</title>
+<h1>Versioning and compatibility policy</h1>
+<p>Adytum follows Semantic Versioning (`MAJOR.MINOR.PATCH`) without a `v`</p>
+<p>prefix. The single source of truth is `Cargo.toml` →</p>
+<p>`workspace.package.version`; README, CHANGELOG, git tags and release assets</p>
+<p>must agree with it.</p>
+<h2>Rules</h2>
+<p>- **Tags**: numeric only (`1.0.0`, never `v1.0.0`), annotated tags, annotated</p>
+<p>  commit must be contained in `origin/main`.</p>
+<p>- **Pre-releases**: `1.0.0-rc.1`, `1.0.0-beta.N`, `1.0.0-alpha.N`; validated</p>
+<p>  pre-releases are followed by the same number as a final release.</p>
+<p>- **Breaking changes**: require a new `MAJOR` version. Any `BREAKING` marker</p>
+<p>  in `CHANGELOG.md` is rejected by `scripts/verify_claims.sh` unless the</p>
+<p>  version is a major release (`X.0.0`).</p>
+<p>- **Deprecation**: a feature marked deprecated stays available for at least</p>
+<p>  one minor release before removal.</p>
+<p>- **1.x stability promise**: the `.m` language surface, the CLI</p>
+<p>  (`eval`/`run`/`parse`/`oracle`/`bench`/`mat`/`mlx`/`formats` subcommands),</p>
+<p>  the C ABI (`ADYTUM_ABI_VERSION = 2`) and the WASM bindings are stable</p>
+<p>  across 1.x; additions are allowed, removals require a major version.</p>
+<h2>Checks</h2>
+<pre><code>
+bash scripts/release_check.sh --all   # version + tag + CHANGELOG consistency
+bash scripts/verify_claims.sh         # README/doc numbers vs repository
+</code></pre>
+<p>`scripts/verify_claims.sh` asserts the version is `X.Y.Z` semver without a</p>
+<p>leading `v`, that `CHANGELOG.md` has an `[Unreleased]` section and that</p>
+<p>`BREAKING` only appears on a major version.</p>

@@ -1,0 +1,124 @@
+<!doctype html><meta charset='utf-8'><title>Builtins Coverage</title>
+<h1>Builtins Coverage</h1>
+<p>Status legend: `done` = implemented and covered by tests; `oracle` = also</p>
+<p>matched against self-developed Track T goldens; `later` = scheduled</p>
+<p>after M4.</p>
+<h2>Constructors and shape</h2>
+<p class='table'>| Function | Status |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `zeros` `ones` `eye` `linspace` `logspace` `diag` `reshape` `repmat` | done (builtins suite + tests) |</p>
+<p class='table'>| `magic` | self-developed golden (builtins/08 rank via magic(4); odd/doubly-even/singly-even cases) |</p>
+<p class='table'>| `cat` `horzcat` `vertcat` | done |</p>
+<p class='table'>| `flip` `fliplr` `flipud` `rot90` `circshift` `permute` `ipermute` `squeeze` `tril` `triu` | done (circshift oracle) |</p>
+<p class='table'>| `meshgrid` `ndgrid` | done (2-output) |</p>
+<p class='table'>| `rand` `randn` `randi` `rng` | done (MT19937, ADR 0008) |</p>
+<h2>Strings and regex</h2>
+<p class='table'>| Function | Status |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `regexp` `regexpi` `regexprep` | done (match/split/tokens/start/end/once) |</p>
+<h2>Time and platform</h2>
+<p class='table'>| Function | Status |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `tic` `toc` `clock` `now` `date` `etime` | done |</p>
+<p class='table'>| `isunix` `ispc` `ismac` `computer` | done |</p>
+<p class='table'>| `ind2sub` `sub2ind` | done |</p>
+<h2>Queries</h2>
+<p class='table'>| Function | Status |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `size` (multi-output) `numel` `length` `ndims` | done |</p>
+<p class='table'>| `isempty` `isscalar` `isvector` `isrow` `iscolumn` | done |</p>
+<p class='table'>| `class` `isnumeric` `isreal` `islogical` `ischar` `iscell` `isstruct` `isequal` | done |</p>
+<p class='table'>| `isnan` `isinf` `isfinite` | done |</p>
+<p class='table'>| `isa` | done |</p>
+<h2>Arithmetic and math</h2>
+<p class='table'>| Function | Status |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `abs sqrt exp log log2 log10 floor ceil round fix sign` | done |</p>
+<p class='table'>| `sin cos tan asin acos atan atan2 sinh cosh tanh` | done |</p>
+<p class='table'>| `mod rem hypot power gcd lcm factorial nchoosek primes isprime` | done |</p>
+<p class='table'>| `erf` `erfc` `gammaln` `nthroot` `idivide` `factor` | done |</p>
+<p class='table'>| `bsxfun` | done (singleton expansion; function handles to VM builtins supported) |</p>
+<p class='table'>| `real imag conj angle complex` | done |</p>
+<p class='table'>| `pi Inf inf NaN nan eps` | done (0-arg scalars) |</p>
+<p class='table'>| `nextpow2 eps(x) bitand bitxor bitor bitshift` | done |</p>
+<h2>Reductions, sorting and sets</h2>
+<p class='table'>| Function | Status |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `sum prod cumsum` `min max mean` | oracle |</p>
+<p class='table'>| `sort sortrows unique find` | oracle |</p>
+<p class='table'>| `ismember setdiff union intersect any all nnz` | oracle |</p>
+<p class='table'>| `mode std var median` | later |</p>
+<h2>Strings</h2>
+<p class='table'>| Function | Status |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `char double` `upper lower strrep strcat strtrim strsplit strjoin strfind` | oracle |</p>
+<p class='table'>| `strcmp strcmpi strncmp strncmpi` | done |</p>
+<p class='table'>| `mat2str num2str int2str sprintf fprintf disp` | oracle |</p>
+<p class='table'>| `str2double str2num dec2bin bin2dec dec2hex hex2dec blanks deblank isspace isletter isdigit` | done |</p>
+<p class='table'>| `strcat` with multiple args, `strvcat` | later |</p>
+<h2>Cells, structs, functionals</h2>
+<p class='table'>| Function | Status |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `cell num2cell cell2mat cell2struct struct2cell` | oracle |</p>
+<p class='table'>| `struct fieldnames isfield getfield setfield rmfield orderfields` | oracle |</p>
+<p class='table'>| `cellfun arrayfun structfun` (uniform output + `&#x27;UniformOutput&#x27;, false`) | oracle |</p>
+<p class='table'>| `deal` | done |</p>
+<p class='table'>| `cellfun` with multiple inputs | later |</p>
+<h2>Errors and control</h2>
+<p class='table'>| Function | Status |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `error` (message, `id:part` via identifier + format args) | oracle |</p>
+<p class='table'>| `warning assert` | done |</p>
+<p class='table'>| `nargin nargout` (frame variables) `varargin` `varargout` | done |</p>
+<p class='table'>| `feval` `eval evalin(&#x27;base&#x27;|&#x27;caller&#x27;) assignin` | done |</p>
+<p class='table'>| `mfilename` | done (frame variable) |</p>
+<p class='table'>| `rethrow lasterr throwAsCaller` | later |</p>
+<h2>Linear algebra (M4, `adytum-linalg`)</h2>
+<p class='table'>| Function | Status |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `inv det rank trace norm cond` | oracle |</p>
+<p class='table'>| `pinv null orth kron` | oracle |</p>
+<p class='table'>| `lu qr chol eig svd` (multi-output) | oracle |</p>
+<p class='table'>| `\` `/` `^` (matrix forms) | oracle |</p>
+<p class='table'>| `schur rref` | later |</p>
+<h2>Environment and IO</h2>
+<p class='table'>| Function | Status |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `pwd cd filesep fullfile exist which path addpath rmpath` | done (addpath/rmpath are no-ops until the path search lands) |</p>
+<p class='table'>| `fopen fclose fgetl fgets fread fwrite fprintf(fid,...)` | done (VM file table) |</p>
+<p class='table'>| `input` | done (reads stdin) |</p>
+<p class='table'>| `keyboard` `evalc` `dbstack` | later |</p>
+<h2>Current builtin table (381 names, generated by `scripts/gen_builtins_doc.py`)</h2>
+<pre><code>
+Inf, NaN, abs, acos, addpath, all, and, angle, any, area, array2table, asin, atan, atan2, axis, bar, bar3, barh, beep, bin2dec, bitand, bitcmp, bitor, bitshift, bitxor, blanks, blkdiag, box, boxplot, calllib, cat, cd, ceil, cell, cell2mat, cell2struct, cellstr, char, chol, circshift, class, clc, clf, close, colon, colorbar, colormap, compass, complex, cond, conj, contains, contour, contour3, contourf, copyfile, cos, cosh, cummax, cummin, cumprod, cumsum, dbstack, deal, deblank, dec2bin, dec2hex, delete, det, diag, diary, diff, dir, disp, double, drawnow, echo, eig, endsWith, eps, erase, erf, erfc, error, errorbar, evalc, exist, exp, exportgraphics, extractBetween, eye, factor, factorial, false, feather, fieldnames, figure, filesep, find, fix, flip, fliplr, flipud, floor, fprintf, fscanf, full, fullfile, func2str, gammaln, gather, gca, gcd, gcf, getfield, gpuArray, gpuDevice, gpuDeviceCount, grid, groupsummary, height, hex2dec, hist, hist3, histc, histogram, histogram2, hold, horzcat, hypot, i, idivide, imag, imagesc, imread, imshow, imwrite, inf, innerjoin, inputname, int16, int2str, int32, int64, int8, intersect, intmax, intmin, inv, ipermute, isabsolute, iscell, ischar, iscolumn, isdigit, isempty, isequal, isequaln, isfield, isfile, isfinite, isfolder, isgpuarray, isgraphics, ishandle, isinf, isletter, islogical, ismatrix, ismember, isnan, isnumeric, isobject, isprime, isreal, isrow, isscalar, issorted, isspace, issparse, isstring, isstruct, istable, isvarname, isvector, j, join, jsondecode, jsonencode, kron, lcm, legend, length, libisloaded, linspace, loadlibrary, log, log10, log2, logical, loglog, logspace, lower, lu, magic, mat2cell, mat2str, max, maxNumCompThreads, mean, median, mesh, meshc, meshgrid, min, mkdir, mod, mode, more, movefile, movmean, movsum, mustBeFinite, mustBeInteger, mustBeMember, mustBeNonnegative, mustBeNumeric, mustBePositive, mustBeReal, mustBeScalarOrEmpty, nan, nargin, nargout, nchoosek, ndgrid, ndims, nextpow2, nnz, nonzeros, norm, not, nthroot, null, num2cell, num2str, numel, ones, or, orderfields, orth, outerjoin, pad, path, pause, perms, permute, pi, pie, pie3, pinv, plot, plot3, polarplot, power, primes, print, prod, pwd, qr, quiver, rank, real, realmax, realmin, regexp, regexpi, regexprep, rem, replace, replaceBetween, repmat, reshape, ribbon, rmdir, rmfield, rmpath, rot90, round, saveas, scatter, scatter3, semilogx, semilogy, setdiff, setfield, sgtitle, sheetnames, sign, sin, single, sinh, size, slice, sort, sortrows, sparse, spdiags, speye, split, sprintf, sqrt, squeeze, sscanf, stairs, startsWith, std, stem, stem3, str2double, str2func, str2num, strcat, strcmp, strcmpi, strfind, string, strings, strjoin, strjust, strlength, strncmp, strncmpi, strrep, strsplit, strtok, strtrim, struct, struct2cell, strvcat, subplot, sum, surf, surf3, surfc, svd, table, table2array, tan, tanh, tempname, title, toeplitz, trace, tril, trisurf, triu, true, uint16, uint32, uint64, uint8, union, unique, unloadlibrary, upper, validateattributes, var, vertcat, waterfall, which, width, xlabel, xlim, xlsxread, xlsxwrite, xor, ylabel, ylim, yyaxis, zeros, zlabel
+</code></pre>
+<h2>Date/time and categorical (stdlib, 2026-12-26)</h2>
+<p class='table'>| Function | Status | Case |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `datetime` | parse `yyyy-mm-dd`, `yyyy-mm-dd HH:MM:SS`, `dd-Mon-yyyy`, `now`/`today` (struct with Year/Month/Day/Hour/Minute/Second) | builtins/78-81 |</p>
+<p class='table'>| `year` `month` `day` `hour` `minute` `second` | component accessors (struct or date string) | builtins/81 |</p>
+<p class='table'>| `eomday` | last day of month (leap-aware) | builtins/82 |</p>
+<p class='table'>| `weekday` | 1 = Sunday ... 7 = Saturday | builtins/83 |</p>
+<p class='table'>| `datenum` | MATLAB-compatible serial date number (days since 0000-01-01) | builtins/84-85 |</p>
+<p class='table'>| `dateshift` | start/end of year/month/day | builtins/86-87 |</p>
+<p class='table'>| `duration` | struct with `Seconds` | builtins/89 |</p>
+<p class='table'>| `between` | duration between two datetimes (seconds) | builtins/88 |</p>
+<p class='table'>| `categorical` `categories` `countcats` | categorical struct with Categories/Values and counts | builtins/90-92 |</p>
+<p>Notes: these are plain structs (fields readable directly), not MATLAB objects;</p>
+<p>`datetime` comparisons and arithmetic go through `datenum`/`between`.</p>
+<h2>JSON and XLSX (Rust builtins + stdlib, 2026-12-26)</h2>
+<p class='table'>| Function | Status | Case |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `jsonencode` `jsondecode` | serde_json codec: double/logical/char/string/cell/struct/table/sparse &lt;-&gt; JSON; complex/objects unsupported | io/23-24 |</p>
+<p class='table'>| `writematrix` `readmatrix` | CSV/TSV text plus `.xlsx` (single-sheet SpreadsheetML via `xlsxwrite`/`xlsxread`) | io/18, 21, 25 |</p>
+<p class='table'>| `writetable` `readtable` | CSV/TSV with header detection, numeric/cell columns | io/19-20, 22, 27-28 |</p>
+<p class='table'>| `xlsxwrite` `xlsxread` | internal `.xlsx` writer/reader (zip + XML, self-authored) | io/25-26 |</p>
+<p>Legacy binary `.xls` is not supported; use `.xlsx` or CSV.</p>
+<h2>Stdlib functions (generated by `scripts/gen_builtins_doc.py`)</h2>
+<pre><code>
+accumarray, acosd, addcats, addtodate, anova1, anova2, asind, atand, base2dec, besselj, beta, betacf, betainc, betainv, between, binocdf, binoinv, binopdf, bitget, bitset, bounds, bwlabel, caldays, calmonths, calyears, categorical, categories, cell2table, chi2cdf, chi2inv, chi2pdf, compan, compose, conv, conv2, corr, corrcoef, cosd, cot, count, countcats, cov, cross, csc, cumtrapz, datasample, datenum, dateshift, datestr, datetime, datevec, day, days, dct2, dctbasis, dec2base, deconv, deg2rad, del2, detrend, dicteq, dictionary, discretize, dlmread, dot, duration, edge, entropy, eomday, eraseBetween, erf, erfc, exceltime, expcdf, expinv, expm, expm1, exppdf, exprnd, extractAfter, extractBefore, fcdf, fft, fft2, fftn, fftshift, fileparts, fileread, filewrite, fillmissing, filter, filter2, filtfilt, finv, fir1, fitgmdist, fitlm, flintmax, flipdim, fminbnd, fminsearch, fminunc, fpdf, freqz, fsolve, fspecial, fzero, gamma, gammainc, gammaln, gamrnd, genvarname, geocdf, geoinv, geomean, geopdf, gradient, graythresh, hadamard, hamming, hankel, hann, harmmean, hilb, hilbert, histcounts, histcounts2, histeq, hour, hours, idct2, idivide, ifft, ifft2, ifftn, ifftshift, imadjust, imcrop, imfilter, imnoise, imresize, imrotate, inputParser, insertAfter, insertBefore, integral, interp1, interp2, iqr, isKey, iscategorical, iscellstr, isdeployed, isdiag, ismcc, ismembertol, ismissing, isoutlier, isstrprop, istril, istriu, keys, kmeans, knnsearch, kurtosis, legendre, log1p, lookup, lsqcurvefit, lsqnonlin, lsqnonneg, mad, medfilt1, medfilt2, mergecats, milliseconds, minute, minutes, mkpp, month, movmax, movmedian, movmin, movprod, movstd, movvar, nanmax, nanmean, nanmedian, nanmin, nanstd, nansum, nanvar, nargchk, normalize, normcdf, norminv, normpdf, normrnd, normxcorr2, nthroot, numEntries, ode23, ode45, padarray, pagemtimes, pascal, pathsep, pca, pchip, periodogram, poisscdf, poissinv, poisspdf, poly, polyder, polyfit, polyint, polyval, posixtime, pow2, ppval, prctile, pwelch, quantile, rad2deg, randsample, range, rat, rats, readcell, readmatrix, readtable, regionprops, remove, removecats, renamecats, reordercats, repelem, resample, rescale, retime, rgb2gray, rmmissing, rmoutliers, rms, roots, rowfun, rref, sawtooth, sec, second, seconds, setxor, shiftdim, signbit, sinc, sind, skewness, smooth, smoothdata, spectrogram, spline, splitlines, sqrtm, square, stft, strel, strip, struct2table, substr, synchronize, table2cell, table2struct, tand, tcdf, tempdir, timeofday, timetable, tinv, tpdf, trapz, trimmean, ttest, ttest2, ttsort, tzoffset, unifcdf, unifinv, unifpdf, uniquetol, values, vander, wavedec, weekday, weeks, writematrix, writetable, xcorr, xlsread, year, years, zscore
+</code></pre>
+<h2>VM-level builtins (generated by `scripts/gen_builtins_doc.py`)</h2>
+<pre><code>
+MException, addlistener, addpath, addvars, all, arrayfun, assert, assignin, bsxfun, cellfun, clear, clock, colon, computer, ctranspose, date, dbstack, disp, display, eq, etime, eval, evalc, evalin, exist, fclose, feof, ferror, feval, fgetl, fgets, fopen, format, fprintf, fread, frewind, fscanf, fseek, ftell, functions, fwrite, ge, genpath, getReport, getenv, global, gt, import, ind2sub, input, inputname, isa, ismac, ispc, isunix, lasterr, ldivide, le, load, lt, methods, minus, mldivide, mpower, mrdivide, mtimes, narginchk, nargoutchk, ne, notify, now, path, persistent, plus, power, printf, properties, rand, randi, randn, randperm, rdivide, removevars, renamevars, rethrow, rmpath, rng, save, str2func, structfun, sub2ind, superclass, throw, throwAsCaller, tic, times, toc, transpose, uminus, uplus, varfun, ver, version, warning, which, who, whos
+</code></pre>

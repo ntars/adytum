@@ -1,0 +1,59 @@
+<!doctype html><meta charset='utf-8'><title>Packages (MB-07)</title>
+<h1>Packages (MB-07)</h1>
+<h2>Format</h2>
+<p>An Adytum package is a directory with `adytum.json`:</p>
+<pre><code>
+{ &quot;name&quot;: &quot;plotx&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;description&quot;: &quot;...&quot; }
+</code></pre>
+<p>Functions live in a `+&lt;namespace&gt;/` folder (`+plotx/twice.m`), so they are</p>
+<p>called as `plotx.twice(...)` or after `import plotx.*` as `twice(...)`.</p>
+<h2>CLI</h2>
+<pre><code>
+adytum pkg install &lt;path&gt; [--prefix &lt;dir&gt;]
+adytum pkg list [--prefix &lt;dir&gt;]
+adytum pkg remove &lt;name&gt; [--prefix &lt;dir&gt;]
+adytum pkg info &lt;name&gt; [--prefix &lt;dir&gt;]
+</code></pre>
+<p>The default prefix is `$ADYTUM_PKG_DIR`, else `$XDG_DATA_HOME/adytum/packages`,</p>
+<p>else `~/.local/share/adytum/packages`. `install` copies the package directory</p>
+<p>and updates `&lt;prefix&gt;/index.json`; `remove` deletes the directory and the index</p>
+<p>entry (removal makes calls fail with `Adytum:UndefinedFunction`).</p>
+<p>Installed package roots are added to the search path automatically at</p>
+<p>startup, and each package can also be used with `addpath` or `ADYTUM_PATH`.</p>
+<h2>Example packages</h2>
+<p>- `packages/plotx` (`+plotx/twice.m`, `+plotx/scale.m`)</p>
+<p>- `packages/statsx` (`+statsx/meanabs.m`, `+statsx/rms.m`)</p>
+<p>- `packages/csvx` (`+csvx/rowsum.m`, `+csvx/splitcols.m`)</p>
+<pre><code>
+export ADYTUM_PKG_DIR=/tmp/adtpkg
+adytum pkg install packages/plotx
+adytum eval &quot;import plotx.*; disp(twice(3))&quot;   # 6
+adytum pkg list
+adytum pkg remove plotx
+</code></pre>
+<h2>Packaging, lock file and index (MB2-10, 2026-12-29)</h2>
+<pre><code>
+adytum pkg pack &lt;dir&gt; [--out &lt;file.tgz&gt;]      # dir -&gt; &lt;name&gt;-&lt;version&gt;.tgz (ustar + gzip, pure Rust)
+adytum pkg publish --dry-run &lt;dir&gt;            # validate adytum.json -&gt; index entry JSON (offline)
+adytum pkg install &lt;dir|file.tgz|name&gt; [--prefix &lt;dir&gt;] [--from-index &lt;index.json&gt;]
+adytum pkg list|remove|info ...
+</code></pre>
+<p>- `adytum.json` fields used: `name`, `version`, optional `description`,</p>
+<p>  optional `deps` (`{&quot;plotx&quot;: &quot;&gt;=1.0,&lt;2&quot;}`).</p>
+<p>- **Version constraints** (comma separated): `&gt;=1.0`, `&lt;=2`, `&gt;1`, `&lt;2`,</p>
+<p>  `=1.0.0`, `^1.2` (same major). When installing from an index the declared</p>
+<p>  `deps` are checked against the index versions; no match is an error</p>
+<p>  (`no matching version for &lt;dep&gt; (&lt;constraint&gt;)`).</p>
+<p>- **`adytum.lock`** (in the current directory): `{&quot;schema&quot;: &quot;adytum.lock/v1&quot;,</p>
+<p>  &quot;packages&quot;: {name: {&quot;version&quot;: ..., &quot;sha256&quot;: ...}}}`. `pkg install`</p>
+<p>  records the entry; a later install whose package sha256 differs from the</p>
+<p>  lock is refused (`adytum.lock sha256 mismatch for &lt;name&gt;`). Removing the</p>
+<p>  lock and re-installing gives the same result.</p>
+<p>- **Index** (`registry/index.json`, schema `adytum.pkgindex/v1`):</p>
+<p>  `{&quot;packages&quot;: {name: {&quot;versions&quot;: {ver: {&quot;tarball&quot;: &quot;...&quot;, &quot;sha256&quot;: &quot;...&quot;}}}}}`.</p>
+<p>  Generate it from `packages/*` with `python3 scripts/pkg_index.py` (writes</p>
+<p>  `registry/index.json` + `registry/tarballs/*.tgz`).</p>
+<p>  `pkg install &lt;name&gt; --from-index registry/index.json` picks the highest</p>
+<p>  version, verifies the sha256 and unpacks it.</p>
+<p>- `packages/` ships six example packages: `csvx`, `plotx`, `statsx`,</p>
+<p>  `linalgx`, `timex`, `sigx` (each with `adytum.json` + `+&lt;ns&gt;/` functions).</p>

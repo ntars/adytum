@@ -1,0 +1,8 @@
+<!doctype html><meta charset='utf-8'><title>03 绘图</title>
+<h1>03 绘图</h1>
+<p>- 图形状态：`figure/gcf/clf`、`subplot(m,n,k)`、`hold`、`grid`、`gca`、`sgtitle`。</p>
+<p>- 2D：`plot/scatter/bar/barh/hist/area/stem/stairs/errorbar/loglog/semilogx/semilogy/contour/contourf/imagesc`。</p>
+<p>- 3D：`plot3/surf/mesh`（轴测投影）。</p>
+<p>- 标注：`title/xlabel/ylabel/legend/axis/xlim/ylim/colormap/colorbar/box/zlabel/yyaxis`。</p>
+<p>- 导出：`saveas(&#x27;x.svg&#x27;|&#x27;x.png&#x27;|&#x27;x.pdf&#x27;|&#x27;x.eps&#x27;)`、`print(gcf,&#x27;x.eps&#x27;,&#x27;-deps&#x27;)`、`exportgraphics(gcf,&#x27;x.png&#x27;)`（自研渲染，无外部图形库）；1.x 为纯无头（无交互窗口，ADR 0016）。</p>
+<p>- 冻结黄金图：`corpus/plot/`（20 例）+ `oracle run --suite plot`。</p>

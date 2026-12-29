@@ -1,0 +1,32 @@
+<!doctype html><meta charset='utf-8'><title>Release process</title>
+<h1>Release process</h1>
+<p>1. **Prepare** on `main`: update `Cargo.toml` version, README/README.zh-CN</p>
+<p>   version lines, `CHANGELOG.md` section `## [&lt;version&gt;] - &lt;date&gt;` and</p>
+<p>   `corpus/oracle.json` + golden `oracle.version` when needed.</p>
+<p>2. **Gate**: `make ci`, `python3 scripts/golden_gate.py`,</p>
+<p>   `bash scripts/verify_claims.sh`, `bash scripts/cleanroom_check.sh`,</p>
+<p>   `bash scripts/usability_gate.sh`.</p>
+<p>3. **Tag**: `git tag -fa &lt;version&gt; -m &quot;Adytum &lt;version&gt;&quot; &lt;commit&gt;` (annotated,</p>
+<p>   numeric, no `v`), push `main` and the tag.</p>
+<p>4. **Release workflow**: `.github/workflows/release.yml` builds</p>
+<p>   Linux/macOS/Windows tarballs + WASM package, runs</p>
+<p>   `bash scripts/release_check.sh &quot;$GITHUB_REF_NAME&quot;` on the tag, and</p>
+<p>   publishes the GitHub release with `CHANGELOG.md` section text.</p>
+<p>5. **Verify**: confirm release assets (`SHA256SUMS` + tarballs) and run the</p>
+<p>   clean-clone acceptance (`docs/acceptance.md`).</p>
+<p>6. **Rollback**: move the tag with</p>
+<p>   `git push --force-with-lease=refs/tags/&lt;version&gt;:&lt;old&gt; origin refs/tags/&lt;version&gt;`</p>
+<p>   only before announcement; never rewrite a published tag.</p>
+<h2>Branches</h2>
+<p>- `main` is always releasable; feature branches are squashed.</p>
+<p>- Emergency fixes: patch on `main`, tag `X.Y.(Z+1)`, or backport to an LTS</p>
+<p>  line per `docs/lts.md`.</p>
+<h2>Checksum verification</h2>
+<pre><code>
+bash scripts/verify_sums.sh &lt;dist-dir&gt;   # shasum/sha256sum -c SHA256SUMS
+</code></pre>
+<p>`scripts/verify_sums.sh` exits non-zero when any file does not match</p>
+<p>`SHA256SUMS` (tamper probe verified). Cryptographic signing (`gpg`/</p>
+<p>`minisign`/`cosign`) is not available in the local environment, so release</p>
+<p>signing is deferred until a signing tool/key store is provided; the release</p>
+<p>pipeline publishes `SHA256SUMS` and this script verifies it.</p>

@@ -1,0 +1,17 @@
+<!doctype html><meta charset='utf-8'><title>Long-term support (LTS) policy</title>
+<h1>Long-term support (LTS) policy</h1>
+<p>- An **LTS** line is cut once every 12 months from `main` (version `X.0.0`).</p>
+<p>- Each LTS line receives maintenance and security patches for **18 months**</p>
+<p>  after its release; non-LTS minor releases receive fixes for the next minor</p>
+<p>  release only.</p>
+<p>- Security reports follow `SECURITY.md`; fixes are backported to all</p>
+<p>  supported LTS lines.</p>
+<p>- Patch releases never change the `.m` language semantics, CLI flags or C ABI</p>
+<p>  (see `docs/versioning.md`).</p>
+<h2>Supported lines</h2>
+<p class='table'>| Line | Status | Support window |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| 1.0.x | current LTS (initial public line) | 18 months from 2026-12-23 |</p>
+<p>Check: `bash scripts/release_check.sh --all` and</p>
+<p>`bash scripts/verify_claims.sh` must pass on every supported line before a</p>
+<p>patch release is published.</p>

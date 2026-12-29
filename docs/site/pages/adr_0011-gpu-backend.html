@@ -1,0 +1,21 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0011: GPU Backend — Deferred with Evaluation Record</title>
+<h1>ADR 0011: GPU Backend — Deferred with Evaluation Record</h1>
+<p>- Status: evaluated, deferred</p>
+<p>- Date: 2026-12-21</p>
+<h2>Context</h2>
+<p>The checklist lists GPU as M6+ 后置 (&quot;评估 wgpu/CubeCL；先 gpuArray 最小语义&quot;).</p>
+<p>Evaluation was performed on 2026-12-21:</p>
+<p class='table'>| Candidate | License | Fit |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `wgpu` 31.0 (Rust, WebGPU abstraction) | MIT OR Apache-2.0 (allowed) | portable CPU/NV/AMD/Apple backend; requires async runtime and shader pipeline |</p>
+<p class='table'>| `cubecl` | MIT/Apache (to verify) | compute-focused, WGSL/CUDA; early API, less stable |</p>
+<h2>Decision</h2>
+<p>- Do not add a GPU backend to the M6 core. The Rust dependency graph stays</p>
+<p>  on `cranelift` (JIT) and `flate2` (.mat); adding `wgpu` pulls in an async</p>
+<p>  runtime and ~40 transitive crates and would double CI build time.</p>
+<p>- Record the evaluation here; GPU remains a separately scoped project with</p>
+<p>  its own ADR, benchmark gate and `gpuArray` semantics (逐元素 + 矩阵乘) as</p>
+<p>  the checklist requires (&quot;逐项另立 ADR 与判据&quot;).</p>
+<h2>Consequences</h2>
+<p>- `adytum` stays a single CPU binary with optional JIT; GPU work is a future</p>
+<p>  crate `adytum-gpu` behind a Cargo feature.</p>

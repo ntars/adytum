@@ -1,0 +1,17 @@
+<!doctype html><meta charset='utf-8'><title>Compatibility promise (1.x)</title>
+<h1>Compatibility promise (1.x)</h1>
+<p>Adytum 1.x promises stability for the following surfaces. Behaviour is</p>
+<p>checked by the self-developed Track T corpus (`docs/testing.md`) and</p>
+<p>`docs/compat.md` is the single source of truth for tested semantics.</p>
+<p class='table'>| Surface | Stability | Verification |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `.m` language core | stable in 1.x | `oracle run --suite core/lang/program` |</p>
+<p class='table'>| Builtin functions | additive only | `oracle run --suite builtins/toolbox` |</p>
+<p class='table'>| CLI subcommands &amp; JSON schemas (`adytum.*/v1`) | stable | `adytum oracle run --json`, `bench --json` |</p>
+<p class='table'>| C ABI | stable (`ADYTUM_ABI_VERSION = 2`) | `make capi-smoke` |</p>
+<p class='table'>| WASM bindings (`WasmRepl`) | stable | `scripts/wasm_smoke.sh` |</p>
+<p class='table'>| Data formats | `.mat` v5/v6/v7.3, `.mlx`, `.fig`, `.slx`, `.p` (identify) | `oracle run --suite formats` |</p>
+<p class='table'>| File format writing | `.mat` v5/v6/v7.3, `.mlx`, `.xlsx` (single sheet) | `oracle run --suite io` |</p>
+<p>Breaking changes are listed in `CHANGELOG.md` with a `BREAKING` marker and</p>
+<p>require a major version bump (`docs/versioning.md`). Known deliberate</p>
+<p>differences are tracked in `docs/compat.md`.</p>

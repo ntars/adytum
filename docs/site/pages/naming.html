@@ -1,0 +1,41 @@
+<!doctype html><meta charset='utf-8'><title>Adytum Naming Specification</title>
+<h1>Adytum Naming Specification</h1>
+<p>&gt; What this file solves: records the project name, its rationale, the collision checks performed before adoption, and the naming and metadata conventions applied across the repository.</p>
+<h2>1. Project Name</h2>
+<p class='table'>| Field | Value |</p>
+<p class='table'>| --- | --- |</p>
+<p class='table'>| Name | `adytum` |</p>
+<p class='table'>| Chinese display name | 洞渊 |</p>
+<p class='table'>| Repository | `https://github.com/ntars/adytum` |</p>
+<p class='table'>| Type | Latin noun (adytum: the innermost chamber of a temple; &quot;the deepest place&quot;) |</p>
+<p class='table'>| Characters | Lowercase ASCII letters only, 6 characters |</p>
+<p class='table'>| Rationale | The runtime keeps all evaluation inside one engine; &quot;innermost depth&quot; names the core callers never touch directly |</p>
+<p class='table'>| CLI name | `adytum` |</p>
+<p class='table'>| Crate prefix | `adytum-` |</p>
+<p>The name was adopted on 2026-12-18 after collision checks. Registration status (2026-12-21): `adytum.dev` is taken by a third party (whois ACTIVE); GitHub org `adytum`, crates.io/npm/PyPI `adytum` are free at last check; no registrations have been completed yet. Alternatives retained if a rename is ever needed: `penetrale`, `virgula`.</p>
+<h2>2. Uniqueness Checks (2026-12-18)</h2>
+<p class='table'>| Namespace | Result |</p>
+<p class='table'>| --- | --- |</p>
+<p class='table'>| GitHub user `adytum` | Free (404; a few unrelated small repositories use the name) |</p>
+<p class='table'>| npm `adytum` | Free |</p>
+<p class='table'>| PyPI `adytum` | Free |</p>
+<p class='table'>| crates.io `adytum` | Free |</p>
+<h2>3. Repository Metadata Rules</h2>
+<p>- **Description (bilingual merged format)**: English first (primary audience), then Simplified Chinese, separated by ` | `.</p>
+<p>  `A self-developed MATLAB-compatible .m runtime in Rust for engineers: MIT, single binary, self-authored golden corpus | 自主研制的 Rust MATLAB 兼容运行时：运行 .m 文件、MIT 许可、单一二进制、全自研语料与黄金值`</p>
+<p>- **Topics** (lowercase English, hyphenated, maximum 20): `cli`, `golden-corpus`, `interpreter`, `linear-algebra`, `matlab`, `matlab-compatible`, `mit-license`, `numerical-computing`, `runtime`, `rust`, `scientific-computing`.</p>
+<p>- The README header block, the README.zh-CN.md header block, the GitHub About description and this file must state the same description and topics.</p>
+<h2>4. File and Document Conventions</h2>
+<p class='table'>| Item | Convention |</p>
+<p class='table'>| --- | --- |</p>
+<p class='table'>| Primary README | `README.md` (English, primary audience) |</p>
+<p class='table'>| Secondary README | `README.zh-CN.md` (Simplified Chinese) |</p>
+<p class='table'>| Root community files | `LICENSE`, `THIRD-PARTY.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md` |</p>
+<p class='table'>| Architecture and process docs | `docs/architecture.md`, `docs/api.md`, `docs/compat.md`, `docs/naming.md`, `docs/release.md`, `docs/adr/` |</p>
+<p class='table'>| Issue/PR templates | `.github/ISSUE_TEMPLATE/*.yml`, `.github/PULL_REQUEST_TEMPLATE.md` |</p>
+<p class='table'>| Crates | `adytum-&lt;layer&gt;` under `crates/adytum-&lt;layer&gt;/` |</p>
+<p class='table'>| Version strings | Pure `major.minor.patch` for releases; `-alpha.N`, `-beta.N`, `-rc.N` for pre-releases; tags carry no `v` prefix |</p>
+<h2>Related Files</h2>
+<p>- Repository description and topic rules: [sopbook 项目命名规范](https://github.com/ntars/sopbook/blob/main/locales/zh-CN/项目命名规范.md)</p>
+<p>- Version and tag rules: [docs/release.md](./release.md)</p>
+<p>- License obligations: [THIRD-PARTY.md](../THIRD-PARTY.md)</p>

@@ -1,0 +1,29 @@
+<!doctype html><meta charset='utf-8'><title>Self-Developed Corpus (自研语料)</title>
+<h1>Self-Developed Corpus (自研语料)</h1>
+<p>All corpus cases, golden values, manifests and sampling documentation in this</p>
+<p>repository are self-authored (MIT). No external runtime is used as an oracle,</p>
+<p>and no third-party test suite or code corpus is copied, sampled or vendored.</p>
+<h2>Track T</h2>
+<p>- 11 suites: `core` (89), `builtins` (72), `linalg` (41), `program` (6),</p>
+<p>  `sparse` (12), `lang` (29), `toolbox` (24), `io` (17), `table` (6)</p>
+<p>  — 690 cases and 690 goldens.</p>
+<p>- Cases live in `corpus/cases/&lt;suite&gt;/*.m`; expected values live in</p>
+<p>  `corpus/golden/&lt;suite&gt;/*.json`.</p>
+<p>- Goldens are recorded by `adytum oracle record --suite &lt;suite&gt;` (optional</p>
+<p>  `python3 scripts/generate_golden.py`) — the self-developed engine itself is</p>
+<p>  the reference implementation. `corpus/oracle.json` locks the self-developed</p>
+<p>  identity (`adytum 1.0.0`, `&quot;platform&quot;: &quot;self-authored&quot;`).</p>
+<p>- `scripts/golden_gate.py` enforces case↔golden parity, relative `case` paths</p>
+<p>  and golden freshness against git HEAD.</p>
+<h2>Syntax corpus</h2>
+<p>- `corpus/syntax/` and `corpus/syntax-errors/` are hand-written parse cases</p>
+<p>  (valid and invalid) matched by `adytum-syntax` tests (`tests/corpus.rs`),</p>
+<p>  with AST snapshot goldens in `corpus/syntax/golden/`. They live outside</p>
+<p>  `corpus/cases/` because they are parse-only: `adytum oracle run` covers</p>
+<p>  the executed Track T suites only.</p>
+<p>- `corpus/manifest.json` records SHA-256, license (`MIT`) and origin</p>
+<p>  (`self-authored`) for every case file.</p>
+<h2>Sampling and benchmarking</h2>
+<p>- No foreign corpus sampling is performed. Compatibility and performance</p>
+<p>  evidence comes from the self-developed corpus, the `adytum bench` suites</p>
+<p>  (smoke/perf) and the clean-clone acceptance in `docs/acceptance.md`.</p>

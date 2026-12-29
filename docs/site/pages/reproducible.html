@@ -1,0 +1,8 @@
+<!doctype html><meta charset='utf-8'><title>Reproducible build check</title>
+<h1>Reproducible build check</h1>
+<p>- rustc: rustc 1.100.1 (20ddd0171 2026-11-25)</p>
+<p>- first build sha256:  `d7fd57d2b0b211f3927e794d5507dede425ba7e6c80f3d52bc2ae53881f76e2a`</p>
+<p>- second build sha256: `d7fd57d2b0b211f3927e794d5507dede425ba7e6c80f3d52bc2ae53881f76e2a`</p>
+<p>- result: **identical**</p>
+<p>Check: `bash scripts/reproducible.sh` rebuilds `adytum` twice from the same</p>
+<p>`--locked` inputs and compares the binary hashes.</p>

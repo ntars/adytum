@@ -1,0 +1,307 @@
+[
+  {
+    "title": "Adytum Acceptance \u2014 Current Version",
+    "path": "pages/acceptance.html",
+    "source": "acceptance.md"
+  },
+  {
+    "title": "ADR 0001: Implementation Language \u2014 Rust",
+    "path": "pages/adr_0001-rust.html",
+    "source": "adr/0001-rust.md"
+  },
+  {
+    "title": "ADR 0002: License \u2014 MIT with a Permissive Dependency Allowlist",
+    "path": "pages/adr_0002-mit-license.html",
+    "source": "adr/0002-mit-license.md"
+  },
+  {
+    "title": "ADR 0003: Bytecode VM First, JIT Later",
+    "path": "pages/adr_0003-bytecode-vm-first.html",
+    "source": "adr/0003-bytecode-vm-first.md"
+  },
+  {
+    "title": "ADR 0004: Column-Major Values with Two-Dimensional Minimum",
+    "path": "pages/adr_0004-column-major-values.html",
+    "source": "adr/0004-column-major-values.md"
+  },
+  {
+    "title": "ADR 0005: Value Storage \u2014 Specialized Arrays per Class",
+    "path": "pages/adr_0005-value-storage.html",
+    "source": "adr/0005-value-storage.md"
+  },
+  {
+    "title": "ADR 0006: Bytecode Shape \u2014 Stack Machine with Embedded Constants",
+    "path": "pages/adr_0006-stack-bytecode.html",
+    "source": "adr/0006-stack-bytecode.md"
+  },
+  {
+    "title": "ADR 0007: Optional JIT \u2014 Cranelift for Straight-Line Scalar Bytecode",
+    "path": "pages/adr_0007-cranelift-jit.html",
+    "source": "adr/0007-cranelift-jit.md"
+  },
+  {
+    "title": "ADR 0008: Random Numbers \u2014 MT19937 with Documented Sequence Difference",
+    "path": "pages/adr_0008-random-numbers.html",
+    "source": "adr/0008-random-numbers.md"
+  },
+  {
+    "title": "ADR 0009: Rust Builtins vs Repository `.m` Library",
+    "path": "pages/adr_0009-stdlib-layering.html",
+    "source": "adr/0009-stdlib-layering.md"
+  },
+  {
+    "title": "ADR 0010: C ABI (`libadytum`) as the Embedding Boundary",
+    "path": "pages/adr_0010-c-abi.html",
+    "source": "adr/0010-c-abi.md"
+  },
+  {
+    "title": "ADR 0011: GPU Backend \u2014 Deferred with Evaluation Record",
+    "path": "pages/adr_0011-gpu-backend.html",
+    "source": "adr/0011-gpu-backend.md"
+  },
+  {
+    "title": "ADR 0012: MAT `-v7.3` (HDF5) Support",
+    "path": "pages/adr_0012-mat73-hdf5.html",
+    "source": "adr/0012-mat73-hdf5.md"
+  },
+  {
+    "title": "ADR 0013: WASM Browser REPL",
+    "path": "pages/adr_0013-wasm-browser-repl.html",
+    "source": "adr/0013-wasm-browser-repl.md"
+  },
+  {
+    "title": "ADR 0014: `.mlx` Read/Write \u2014 Deferred",
+    "path": "pages/adr_0014-mlx-format.html",
+    "source": "adr/0014-mlx-format.md"
+  },
+  {
+    "title": "ADR 0015: GPU Backend for 1.x \u2014 CPU Simulation Only (Permanent Decision)",
+    "path": "pages/adr_0015-gpu-backend-1x-decision.html",
+    "source": "adr/0015-gpu-backend-1x-decision.md"
+  },
+  {
+    "title": "ADR 0016: Interactive Figure Window \u2014 Headless-Only in 1.x",
+    "path": "pages/adr_0016-gui-window-headless-decision.html",
+    "source": "adr/0016-gui-window-headless-decision.md"
+  },
+  {
+    "title": "ADR 0017: `parfor` Execution in 1.x \u2014 Sequential, Single Thread",
+    "path": "pages/adr_0017-parfor-single-thread-decision.html",
+    "source": "adr/0017-parfor-single-thread-decision.md"
+  },
+  {
+    "title": "API reference (generated)",
+    "path": "pages/api-reference.html",
+    "source": "api-reference.md"
+  },
+  {
+    "title": "Public API",
+    "path": "pages/api.html",
+    "source": "api.md"
+  },
+  {
+    "title": "Adytum Architecture",
+    "path": "pages/architecture.html",
+    "source": "architecture.md"
+  },
+  {
+    "title": "Builtins Coverage",
+    "path": "pages/builtins.html",
+    "source": "builtins.md"
+  },
+  {
+    "title": "MATLAB Compatibility Decisions (\u81ea\u7814\u8bed\u6599)",
+    "path": "pages/compat.html",
+    "source": "compat.md"
+  },
+  {
+    "title": "Compatibility promise (1.x)",
+    "path": "pages/compatibility.html",
+    "source": "compatibility.md"
+  },
+  {
+    "title": "Competitive Monitoring (refresh every 4 weeks)",
+    "path": "pages/competitive.html",
+    "source": "competitive.md"
+  },
+  {
+    "title": "Self-Developed Corpus (\u81ea\u7814\u8bed\u6599)",
+    "path": "pages/corpus-sampling.html",
+    "source": "corpus-sampling.md"
+  },
+  {
+    "title": "Function coverage matrix (MB-01)",
+    "path": "pages/coverage-matrix.html",
+    "source": "coverage-matrix.md"
+  },
+  {
+    "title": "Embedding Adytum",
+    "path": "pages/embedding.html",
+    "source": "embedding.md"
+  },
+  {
+    "title": "Error code dictionary",
+    "path": "pages/errors.html",
+    "source": "errors.md"
+  },
+  {
+    "title": "FAQ",
+    "path": "pages/faq.html",
+    "source": "faq.md"
+  },
+  {
+    "title": "File format capability matrix",
+    "path": "pages/formats-matrix.html",
+    "source": "formats-matrix.md"
+  },
+  {
+    "title": "Governance",
+    "path": "pages/governance.html",
+    "source": "governance.md"
+  },
+  {
+    "title": "Installing Adytum",
+    "path": "pages/install.html",
+    "source": "install.md"
+  },
+  {
+    "title": "Long-term support (LTS) policy",
+    "path": "pages/lts.html",
+    "source": "lts.md"
+  },
+  {
+    "title": "00 \u5b89\u88c5\u4e0e\u9996\u6b21\u8fd0\u884c",
+    "path": "pages/manual_00-install.html",
+    "source": "manual/00-install.md"
+  },
+  {
+    "title": "01 \u8bed\u6cd5\u4e0e\u7c7b\u578b",
+    "path": "pages/manual_01-language.html",
+    "source": "manual/01-language.md"
+  },
+  {
+    "title": "02 \u77e9\u9635\u4e0e\u7ebf\u6027\u4ee3\u6570",
+    "path": "pages/manual_02-linalg.html",
+    "source": "manual/02-linalg.md"
+  },
+  {
+    "title": "03 \u7ed8\u56fe",
+    "path": "pages/manual_03-plotting.html",
+    "source": "manual/03-plotting.md"
+  },
+  {
+    "title": "04 \u6570\u636e\u4e0e\u8868\u683c",
+    "path": "pages/manual_04-data-tables.html",
+    "source": "manual/04-data-tables.md"
+  },
+  {
+    "title": "05 \u5de5\u5177\u7bb1\u3001I/O \u4e0e\u65e5\u671f",
+    "path": "pages/manual_05-toolbox-io-dates.html",
+    "source": "manual/05-toolbox-io-dates.md"
+  },
+  {
+    "title": "06 \u9519\u8bef\u7801\u4e0e\u6392\u9519",
+    "path": "pages/manual_06-errors.html",
+    "source": "manual/06-errors.md"
+  },
+  {
+    "title": "Migrating from MATLAB / Octave",
+    "path": "pages/migration.html",
+    "source": "migration.md"
+  },
+  {
+    "title": "Adytum Naming Specification",
+    "path": "pages/naming.html",
+    "source": "naming.md"
+  },
+  {
+    "title": "Packages (MB-07)",
+    "path": "pages/packages.html",
+    "source": "packages.md"
+  },
+  {
+    "title": "Supported Platforms",
+    "path": "pages/platforms.html",
+    "source": "platforms.md"
+  },
+  {
+    "title": "Provenance and Cleanroom Statement",
+    "path": "pages/provenance.html",
+    "source": "provenance.md"
+  },
+  {
+    "title": "Quick start (10 minutes)",
+    "path": "pages/quickstart.html",
+    "source": "quickstart.md"
+  },
+  {
+    "title": "Release process",
+    "path": "pages/release-process.html",
+    "source": "release-process.md"
+  },
+  {
+    "title": "Adytum Release Process",
+    "path": "pages/release.html",
+    "source": "release.md"
+  },
+  {
+    "title": "Reproducible build check",
+    "path": "pages/reproducible.html",
+    "source": "reproducible.md"
+  },
+  {
+    "title": "Format Parsing and Reverse-Engineering Boundary",
+    "path": "pages/reverse-formats.html",
+    "source": "reverse-formats.md"
+  },
+  {
+    "title": "RFC 0001: Package format, lock file and static registry",
+    "path": "pages/rfc_0001-package-registry.html",
+    "source": "rfc/0001-package-registry.md"
+  },
+  {
+    "title": "RFC 0001 \u2014 Template",
+    "path": "pages/rfc_0001-template.html",
+    "source": "rfc/0001-template.md"
+  },
+  {
+    "title": "Release signing (MB-09)",
+    "path": "pages/signing.html",
+    "source": "signing.md"
+  },
+  {
+    "title": "Telemetry and networking",
+    "path": "pages/telemetry.html",
+    "source": "telemetry.md"
+  },
+  {
+    "title": "Testing Overview",
+    "path": "pages/testing.html",
+    "source": "testing.md"
+  },
+  {
+    "title": "Threat model (MB2-09)",
+    "path": "pages/threat-model.html",
+    "source": "threat-model.md"
+  },
+  {
+    "title": "stdlib Toolbox Coverage",
+    "path": "pages/toolbox.html",
+    "source": "toolbox.md"
+  },
+  {
+    "title": "Usability Ledger",
+    "path": "pages/usability.html",
+    "source": "usability.md"
+  },
+  {
+    "title": "Versioning and compatibility policy",
+    "path": "pages/versioning.html",
+    "source": "versioning.md"
+  },
+  {
+    "title": "WASM Build (M6)",
+    "path": "pages/wasm.html",
+    "source": "wasm.md"
+  }
+]

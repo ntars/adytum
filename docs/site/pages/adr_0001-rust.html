@@ -1,0 +1,17 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0001: Implementation Language — Rust</title>
+<h1>ADR 0001: Implementation Language — Rust</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-19</p>
+<h2>Context</h2>
+<p>Adytum must be shipped as one binary and one embeddable library, build on</p>
+<p>macOS/Linux/Windows via GitHub Actions, and remain memory-safe against</p>
+<p>untrusted `.m` input.</p>
+<h2>Decision</h2>
+<p>Implement the runtime in Rust (edition 2024, MSRV 1.85), with the workspace</p>
+<p>managed by Cargo and `unsafe_code = &quot;forbid&quot;` at the workspace level.</p>
+<h2>Consequences</h2>
+<p>- One toolchain builds library, CLI and (later) WASM target.</p>
+<p>- `cargo-deny`, clippy and rustfmt integrate directly with CI.</p>
+<p>- Performance-critical kernels remain safe Rust; a JIT backend (Cranelift) can</p>
+<p>  be added as a crate without changing the language of the front end.</p>
+<p>- Contributors need a recent stable Rust toolchain.</p>

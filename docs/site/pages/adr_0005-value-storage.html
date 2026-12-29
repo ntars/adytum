@@ -1,0 +1,29 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0005: Value Storage — Specialized Arrays per Class</title>
+<h1>ADR 0005: Value Storage — Specialized Arrays per Class</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-19</p>
+<h2>Context</h2>
+<p>The M2 value model must hold double, complex, single, signed/unsigned integer,</p>
+<p>logical and char arrays plus cell, struct and function handles. A tagged union</p>
+<p>per element would complicate class rules and memory layout; MATLAB keeps one</p>
+<p>typed buffer per array.</p>
+<h2>Decision</h2>
+<p>- One storage type per numeric class, each holding a `Dims` and a</p>
+<p>  column-major `Vec` of its element type: `NumericArray` (`f64`),</p>
+<p>  `ComplexArray` (`Vec&lt;Complex&gt;` with separate `re`/`im`), `SingleArray`</p>
+<p>  (`f32`), `IntArray` (`i64` values saturated to the `IntKind` bounds on</p>
+<p>  construction and arithmetic), `LogicalArray` (`bool`), `CharArray` (`u16`</p>
+<p>  UTF-16 code units).</p>
+<p>- `Value` is an enum over these storage types plus `CellArray` (elements are</p>
+<p>  `Value`), `StructArray` (ordered fields, slot layout</p>
+<p>  `data[element * nfields + field]`), `FunctionHandle` and the internal</p>
+<p>  `Colon` marker.</p>
+<p>- No NaN-boxing or per-element tagging at M2; small-value optimizations are</p>
+<p>  deferred until after the value-model freeze.</p>
+<p>- Arithmetic promotes to a common computation type (complex `f64`), then</p>
+<p>  converts back to the promoted storage class; integer results round half</p>
+<p>  away from zero and saturate (MATLAB rules).</p>
+<h2>Consequences</h2>
+<p>- Class and size queries are O(1) and independent of element values.</p>
+<p>- Copy-on-write (`Arc`) is an implementation detail added later without</p>
+<p>  changing this public shape.</p>

@@ -333,3 +333,9 @@ self-recursive JIT (was ~122–164 ms).
   = **684** (target >= 500); `gen_api_docs.py --check` passes.
 - Still open for MB2-03: manual chapters >=300 lines x7 in EN and ZH,
   docs/site.
+
+## MB2-03 partial progress 4 (2026-12-29)
+
+- Static docs site: `scripts/gen_docs_site.py` → `docs/site/`
+  (index.html with client-side search, `pages/*.html` 61 pages,
+  `search.json` index).

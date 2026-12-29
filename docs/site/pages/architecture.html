@@ -1,0 +1,94 @@
+<!doctype html><meta charset='utf-8'><title>Adytum Architecture</title>
+<h1>Adytum Architecture</h1>
+<p>Status: living document, first version at M0 (2026-12-19).</p>
+<h2>1. Goal</h2>
+<p>One repository, one binary, one MIT-licensed runtime that reads `.m`, evaluates</p>
+<p>it with MATLAB-compatible semantics, and reports machine-checkable results.</p>
+<p>Pipeline:</p>
+<pre><code>
+.m source ──lex/parse──▶ AST/CST ──lower──▶ bytecode ──VM──▶ Value ──display──▶ text
+                                                         │
+                                                         └─ (M5) JIT fast path
+</code></pre>
+<p>No MATLAB license, no GPL code, no cloud, no Python.</p>
+<h2>2. Forms</h2>
+<p class='table'>| Form | What it is | Consumer |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| Library | `adytum-*` Rust crates, later a C ABI | hosts embedding `.m` evaluation |</p>
+<p class='table'>| CLI | single binary `adytum`, multiple subcommands | developers, CI, scripts |</p>
+<p class='table'>| REPL | `adytum repl` | exploration, teaching |</p>
+<h2>3. Workspace crates (17 as of 2026-12-28)</h2>
+<p class='table'>| Crate | Responsibility | Delivery |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `adytum-core` | Value model: `Dims`, numeric/logical/char/cell/struct/string/table/sparse/class objects, function handles; `AdytumError`; class precedence | M0 start, frozen in M2 (additive since) |</p>
+<p class='table'>| `adytum-syntax` | Lexer + parser + AST + spans + diagnostic recovery | M1 |</p>
+<p class='table'>| `adytum-ir` | Scope analysis, lowering, bytecode, constant-folding pass | M2 |</p>
+<p class='table'>| `adytum-vm` | Frames, indexing/assignment, cs-lists, try/catch, global/persistent, path and package resolution, class runtime, `Session` REPL state, MAT/MLX save-load | M2 onward |</p>
+<p class='table'>| `adytum-builtins` | Builtin function table, string class functions, display formatting | M3 onward |</p>
+<p class='table'>| `adytum-linalg` | Dense LU/QR/Cholesky/SVD/eig and operator kernels | M4 |</p>
+<p class='table'>| `adytum-jit` | Cranelift JIT fast path for scalar bodies: straight-line, branches, while, for-range loops (host targets). Disable with `ADYTUM_JIT=0` or CLI `--jit off`; `jit_enabled()` gates both eval_capture and function-call JIT | M5 |</p>
+<p class='table'>| `adytum-mat` | MAT Level 5 v5/v6 read/write, `miCOMPRESSED` read/write | M6 |</p>
+<p class='table'>| `adytum-mat73` | MAT v7.3 (HDF5) read/write via pure-Rust `hdf5-pure` | M6+ |</p>
+<p class='table'>| `adytum-mlx` | Minimal `.mlx` OPC zip code extraction/packing | M6+ |</p>
+<p class='table'>| `adytum-ffi` | Dynamic library loading and C calls (`loadlibrary`/`calllib`/`libisloaded`/`unloadlibrary`, host-only) | M6+ |</p>
+<p class='table'>| `adytum-lsp` | Minimal Language Server Protocol (JSON-RPC over stdio: diagnostics/completion) | M6+ |</p>
+<p class='table'>| `adytum-formats` | File-format inspection: `.slx`/`.mlx`/`.fig`/`.p`/MAT container identify + structure JSON | M6+ |</p>
+<p class='table'>| `adytum-wasm` | Browser REPL bindings (`WasmRepl`) for `wasm32-unknown-unknown` | M6+ |</p>
+<p class='table'>| `adytum-capi` | `libadytum` cdylib + `include/adytum.h` C ABI | M6+ |</p>
+<p class='table'>| `adytum-bench` | `adytum.bench/v1` harness, `adytum.oracle/v1` Track T runner, corpus manifest | M0 onward |</p>
+<p class='table'>| `adytum-cli` | The `adytum` binary (`run eval repl parse check oracle bench mat mlx formats pkg lsp fmt lint version`) | M0 onward |</p>
+<h3>Not built as crates</h3>
+<p>`adytum-classes` (classdef lives in `adytum-ir`/`adytum-vm`/`adytum-core`),</p>
+<p>`adytum-toolbox` (the `.m` toolbox lives in `stdlib/`), `adytum-gpu`</p>
+<p>(evaluated in ADR 0011; 1.x is CPU simulation only — ADR 0015).</p>
+<h2>4. CLI contract</h2>
+<pre><code>
+adytum run     script.m [-- args...]
+adytum eval    &quot;expr&quot;
+adytum repl
+adytum parse   file.m [--json]
+adytum check   file.m
+adytum oracle  run --suite &lt;name&gt; --json
+adytum bench   --suite &lt;name&gt; --json
+adytum mat     ls &lt;file.mat&gt;
+adytum mlx     extract &lt;file.mlx&gt; [out.m] | pack &lt;in.m&gt; &lt;out.mlx&gt;
+adytum formats inspect|extract|render|disasm &lt;file&gt;
+adytum pkg     install|list|remove|info ...
+adytum lsp
+adytum fmt     [--check] &lt;file.m&gt;
+adytum lint    &lt;file.m&gt;
+adytum version
+</code></pre>
+<h3>JIT fast path (adytum-jit)</h3>
+<p>Eligible scalar bodies (straight-line, branches, `while`, `for` over scalar</p>
+<p>ranges `a:b`/`a:step:b`) are compiled with Cranelift and run only when</p>
+<p>`jit_enabled()` is true (`ADYTUM_JIT=0` / `--jit off` disables). Eligible</p>
+<p>ops: `Const(f64 scalar)`, `Load/Store/Pop`, `Bin(+ - * / .* ./ comparisons</p>
+<p>&amp; | Colon)`, `Un(Neg Not Plus)`, `Colon3`, `LoopInit/LoopNext`, `Jump/</p>
+<p>JumpIfFalse`, `Halt`, and `Call` to scalar builtins (`abs sqrt floor ceil</p>
+<p>min max round fix sign mod rem`, the trig/exp/log family via `libm`-wrapper</p>
+<p>imports, `isnan isinf isfinite`, `length numel`, `sum prod mean any all`).</p>
+<p>Arrays, indexing, general calls and non-scalar values fall back to the VM;</p>
+<p>`scripts/jit_consistency.sh` verifies identical verdicts. A second tier</p>
+<p>(`compile_arrays`) takes array parameters through `JitSlot`s (kind, scalar,</p>
+<p>data pointer, length): `A(i)` reads via `CallOrIndex`, `A(i) = v` writes in</p>
+<p>place on a private copy of the argument, `numel`/`length` return the length,</p>
+<p>and out-of-bounds indices or wrong runtime kinds deopt back to the VM.</p>
+<p>Exit codes: `0` success; `1` runtime error (including registered but not yet</p>
+<p>implemented subcommands, which print `scheduled for Mx`); `2` usage error</p>
+<p>(unknown command, missing argument); `3` validation gate failure.</p>
+<h2>5. Invariants</h2>
+<p>1. One binary / one library runs end-to-end: no Python runtime, no MATLAB</p>
+<p>   install, no server.</p>
+<p>2. License: outputs are MIT; dependencies are permissive only, enforced by</p>
+<p>   `cargo-deny` allowlist plus bans on copyleft and BSL.</p>
+<p>3. Benchmarks first: every layer has Track T cases and a bench score.</p>
+<p>4. Cadence: one runnable artifact every ≤ 4 weeks; gates fail → no release.</p>
+<p>5. Run before abstracting: the `Value` model is frozen in M2 and only extended</p>
+<p>   additively afterwards.</p>
+<p>6. Distribution: GitHub is the only entry point; English README first.</p>
+<h2>6. Track T</h2>
+<p>Each semantic point is a self-contained `.m` case executed twice: on a local</p>
+<p>the self-developed golden corpus (`corpus/golden/`). Five</p>
+<p>comparison dimensions: value, class, size, error behaviour, displayed text.</p>
+<p>See `docs/compat.md` for decisions and `corpus/` for the case layout.</p>

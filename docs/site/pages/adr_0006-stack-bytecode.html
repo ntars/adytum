@@ -1,0 +1,33 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0006: Bytecode Shape — Stack Machine with Embedded Constants</title>
+<h1>ADR 0006: Bytecode Shape — Stack Machine with Embedded Constants</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-19</p>
+<h2>Context</h2>
+<p>ADR 0003 chose a bytecode VM first. The M2 instruction set needs to express</p>
+<p>MATLAB&#x27;s dynamic semantics: variable-first name resolution, `end` inside</p>
+<p>index expressions, call-or-index dispatch, cs-list expansion, try/catch and</p>
+<p>multi-output calls.</p>
+<h2>Decision</h2>
+<p>- Stack machine: one operand stack per frame; instructions pop operands and</p>
+<p>  push results. Constants live inline as `Insn::Const(Value)` (a constant</p>
+<p>  pool can replace them later without changing semantics).</p>
+<p>- Control flow: absolute `Jump`/`JumpIfFalse` targets plus backpatched fixups</p>
+<p>  for `break`/`continue` and short-circuit `&amp;&amp;`/`||`.</p>
+<p>- Indexing: `EndPush` snapshots the target dimensions before arguments are</p>
+<p>  evaluated; `EndVal(dim)` reads them. `CallOrIndex` decides at runtime</p>
+<p>  whether a loaded value is a function handle (call) or an array (index).</p>
+<p>- cs-list: `CellExpand` pushes a cell&#x27;s elements and records an expansion</p>
+<p>  span on the frame; `pop_slots` flattens expansions for call arguments,</p>
+<p>  matrix construction and indexing.</p>
+<p>- Assignment: chained lvalues re-evaluate container prefixes and use</p>
+<p>  per-statement temp slots (`StoreTemp`/`LoadTemp`) for write-back.</p>
+<p>- Exceptions: `TryPush(handler)` records the stack depth and handler pc;</p>
+<p>  runtime errors unwind to the nearest handler and push an `MException`</p>
+<p>  struct value.</p>
+<p>- Function table: a `Unit` owns `main` plus local/anonymous functions; a</p>
+<p>  handle stores an index into that table, and `shift_anonymous` rebases</p>
+<p>  indices when a unit is merged into a session.</p>
+<h2>Consequences</h2>
+<p>- The instruction set is small and testable; new operators add instructions</p>
+<p>  without changing existing ones.</p>
+<p>- A future JIT consumes the same bytecode as its type-specialization input.</p>

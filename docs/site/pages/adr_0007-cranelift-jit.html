@@ -1,0 +1,28 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0007: Optional JIT — Cranelift for Straight-Line Scalar Bytecode</title>
+<h1>ADR 0007: Optional JIT — Cranelift for Straight-Line Scalar Bytecode</h1>
+<p>- Status: accepted (M5)</p>
+<p>- Date: 2026-12-20</p>
+<h2>Context</h2>
+<p>The M2 bytecode VM is the semantic reference. Performance-sensitive scalar</p>
+<p>code benefits from machine code, but a JIT must never change observable</p>
+<p>results and must not compromise the workspace&#x27;s `unsafe_code = &quot;forbid&quot;`.</p>
+<h2>Decision</h2>
+<p>- Use Cranelift (`cranelift`, `cranelift-jit`, `cranelift-module`,</p>
+<p>  `cranelift-native` 0.138.x), licensed Apache-2.0 WITH LLVM-exception —</p>
+<p>  allowed by `deny.toml`.</p>
+<p>- New crate `adytum-jit` is the only crate allowed to opt out of the</p>
+<p>  workspace `unsafe_code = &quot;forbid&quot;`; its `unsafe` surface is limited to the</p>
+<p>  single `extern &quot;C&quot; fn() -&gt; f64` call boundary of a finalised JIT module.</p>
+<p>- Eligibility is narrow at M5: a straight-line body of scalar doubles using</p>
+<p>  `Const(Double)`, `Load`, `Store`, `Bin(+ - * /)`, `Un(Neg)`, `Pop`, `Halt`,</p>
+<p>  at most 64 variables. Everything else returns `JitResult::NotEligible` and</p>
+<p>  the VM runs as before, so the VM remains the reference path.</p>
+<p>- Arithmetic maps directly to IEEE `fadd/fsub/fmul/fdiv/fneg`, matching the</p>
+<p>  VM&#x27;s real-arithmetic path (`1/0 = Inf`, `0/0 = NaN`, no complex promotion).</p>
+<p>- Tests and the bench smoke case compile the same `FunctionCode` on both</p>
+<p>  paths and require bit-equal results.</p>
+<h2>Consequences</h2>
+<p>- The semantics contract is unchanged: JIT is an optimisation over the same</p>
+<p>  bytecode, never a second language definition.</p>
+<p>- Loops, calls, arrays and complex values stay on the VM until a later</p>
+<p>  milestone extends eligibility together with VM/JIT differential tests.</p>

@@ -1,0 +1,22 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0014: `.mlx` Read/Write — Deferred</title>
+<h1>ADR 0014: `.mlx` Read/Write — Deferred</h1>
+<p>- Status: accepted (minimal implementation)</p>
+<p>- Date: 2026-12-21</p>
+<h2>Context</h2>
+<p>`.mlx` is a MATLAB Live Script: an OPC package (ZIP) containing XML parts</p>
+<p>(`document.xml`, `section1.xml`, embedded `.m` code, outputs, images) with</p>
+<p>a MATLAB-specific schema. Implementing it needs a ZIP/zip64 crate and an</p>
+<p>XML parser plus a rendering model for outputs; none of these are in the</p>
+<p>current dependency graph.</p>
+<h2>Decision</h2>
+<p>- Implement the minimal round trip in `adytum-mlx` with the `zip` crate</p>
+<p>  (MIT): read `matlab/document.xml` and extract `&lt;w:t&gt;` code runs, write a</p>
+<p>  minimal OPC package with the embedded `.m` code.</p>
+<p>- CLI: `adytum mlx extract &lt;file.mlx&gt; [out.m]` and</p>
+<p>  `adytum mlx pack &lt;in.m&gt; &lt;out.mlx&gt;`.</p>
+<p>- Gate: round-trip extract(pack(code)) == code (covered by crate tests);</p>
+<p>  a real MATLAB-generated fixture is still needed for full verification.</p>
+<h2>Consequences</h2>
+<p>- `.m` scripts remain the canonical source format; `.mlx` is a packaging</p>
+<p>  wrapper, not a semantic extension. Images, rich outputs and interactive</p>
+<p>  controls are not handled.</p>

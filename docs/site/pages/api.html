@@ -1,0 +1,178 @@
+<!doctype html><meta charset='utf-8'><title>Public API</title>
+<h1>Public API</h1>
+<p>This file tracks the stable public surface of each crate. APIs marked</p>
+<p>**frozen** may only be extended additively.</p>
+<h2>`adytum-core` (M0 — provisional, frozen at M2)</h2>
+<h3>`Dims`</h3>
+<p>- `Dims::new(Vec&lt;usize&gt;) -&gt; Dims` — at least two dimensions; trailing `1`s</p>
+<p>  trimmed; empty input becomes `1x1`.</p>
+<p>- `Dims::matrix(rows, cols)`, `Dims::scalar()`, `Dims::empty()`</p>
+<p>- `as_slice() -&gt; &amp;[usize]`, `ndims()`, `rows()`, `cols()`, `numel()`,</p>
+<p>  `is_scalar()`, `matches(&amp;Dims) -&gt; bool`</p>
+<h3>`NumericArray`</h3>
+<p>- `NumericArray::zeros(Dims)`, `from_column_major(Dims, Vec&lt;f64&gt;)`</p>
+<p>- `dims()`, `numel()`, `all_finite()`, `data()`, `get_linear(usize)`,</p>
+<p>  `get(row, col)`</p>
+<h3>`Value`</h3>
+<p>- `Value::Double(NumericArray)`</p>
+<p>- `class_name() -&gt; &amp;&#x27;static str`</p>
+<p>- `dims() -&gt; &amp;Dims`</p>
+<h3>`AdytumError`</h3>
+<p>- `Unimplemented { feature, milestone }`, `Syntax { offset, message }`,</p>
+<p>  `Runtime { id, message }`, `Io { message }`</p>
+<p>- `kind() -&gt; &amp;&#x27;static str` — `&quot;unimplemented&quot; | &quot;syntax&quot; | &quot;runtime&quot; | &quot;io&quot;`</p>
+<h2>`adytum-syntax` (M1)</h2>
+<p>- `lex(source) -&gt; LexResult { tokens, diagnostics }`</p>
+<p>- `parse(source) -&gt; ParseResult { program, diagnostics }`; `ast_ok()`</p>
+<p>- `token`: `Span`, `Keyword`, `Op`, `NumberLit`, `TokenKind`, `Token`</p>
+<p>- `ast`: `Program`, `Stmt`, `StmtKind`, `FunctionDef`, `Expr`, `ExprKind`</p>
+<p>- `Diagnostic { offset, length, code, message }`; codes `A1xx` lexical,</p>
+<p>  `A2xx` syntax</p>
+<p>- CLI: `adytum parse &lt;file.m&gt; [--json]` emits `adytum.parse/v1`:</p>
+<p>  `{schema, file, ast_ok, diagnostics:[{offset,length,code,message}]}`</p>
+<h2>`adytum-bench` (M0)</h2>
+<p>- `SCHEMA = &quot;adytum.bench/v1&quot;`</p>
+<p>- `SUITES`, `run_suite(&amp;str) -&gt; Result&lt;String, AdytumError&gt;`</p>
+<p>- `ORACLE_SCHEMA = &quot;adytum.oracle/v1&quot;`, `oracle_report(suite, oracle, cases)`</p>
+<p>- `CORPUS_SCHEMA = &quot;adytum.corpus/v1&quot;`, `validate_manifest`, `verify_manifest`,</p>
+<p>  `sha256_hex`</p>
+<h2>`adytum-cli`</h2>
+<p>- Binary `adytum`; exit codes `0` / `1` / `2` / `3`; see README.</p>
+<h2>`adytum-ir` (M2)</h2>
+<p>- `lower(&amp;Program, unit_name) -&gt; Unit`</p>
+<p>- `Unit { name, kind: FileKind, main: FunctionCode, functions: Vec&lt;FunctionCode&gt; }`</p>
+<p>- `FunctionCode { name, outputs, params, code: Vec&lt;Insn&gt;, is_function, globals, persistents }`</p>
+<p>- `Insn` (stack machine): constants, load/store, `LoadOrEmpty`, `StoreTemp`/`LoadTemp`,</p>
+<p>  `Bin(BinOp)`, `Colon3`, `Un(UnOp)`, short-circuit ops, `EndPush`/`EndVal`,</p>
+<p>  `IndexRead`/`IndexWrite`, field ops, `Call`/`CallOrIndex`, handles,</p>
+<p>  `BuildMatrix`, `CellExpand`, jumps, `LoopInit`/`LoopNext`, `TryPush`/`TryPop`,</p>
+<p>  `Display`/`DisplayVar`, `Halt`</p>
+<p>- `shift_anonymous(&amp;mut Unit, offset)` for merging units into a session</p>
+<h2>`adytum-vm` (M2)</h2>
+<p>- `run(source, unit_name) -&gt; Result&lt;RunResult { value, output }&gt;`</p>
+<p>- `eval(source) -&gt; Result&lt;Value, AdytumError&gt;`</p>
+<p>- `Session::new()`, `Session::eval(&amp;mut self, source) -&gt; Result&lt;RunResult, _&gt;`</p>
+<p>  (persistent base workspace + function table for the REPL)</p>
+<p>- Semantics: column-major indexing, linear/2-D indexing with `end`, logical</p>
+<p>  masks, growth (`A(5)=x`, `A(3,4)=x`), deletion (`A(idx)=[]`), scalar</p>
+<p>  broadcast, implicit expansion for elementwise ops, matrix `*`, transpose,</p>
+<p>  `for` over columns, `while`, `if/elseif/else`, `switch/case/otherwise`,</p>
+<p>  `try/catch` (MException struct), global/persistent declarations,</p>
+<p>  anonymous handles with captured values, recursion limit 500</p>
+<h2>`adytum-builtins` (M3 seed)</h2>
+<p>- `call(name, args, nout) -&gt; Result&lt;BuiltinResult { values, text }&gt;`</p>
+<p>- `is_builtin(name)`, `builtin_names()`</p>
+<p>- `display::{Format, format_value, format_scalar}`</p>
+<p>- Covered this round: constructors (`zeros ones eye linspace diag reshape</p>
+<p>  repmat`), queries (`size numel length ndims isempty isscalar isvector isrow</p>
+<p>  iscolumn class isnumeric isreal islogical ischar iscell isstruct isequal`),</p>
+<p>  math (`abs sqrt exp log log2 log10 floor ceil round fix sign real imag conj</p>
+<p>  angle complex sin cos tan mod rem`), reductions (`sum prod cumsum min max</p>
+<p>  mean find`), strings (`disp fprintf sprintf num2str int2str`), casts</p>
+<p>  (`double single logical char int8..uint64`), misc (`error deal pi true false</p>
+<p>  Inf NaN eps`); full table in `docs/builtins.md`</p>
+<h2>`adytum-linalg` (M4)</h2>
+<p>Stub entry point only; matrix division and decompositions land in M4.</p>
+<h2>`adytum-linalg` (M4)</h2>
+<p>Value-level entry points (`adytum_core::Value` in, `Value` out; complex</p>
+<p>results stay `Complex`, real results collapse to `Double`):</p>
+<p>- `mldivide`, `mrdivide` (`\`, `/`): square LU solve, tall QR least</p>
+<p>  squares, underdetermined minimum-norm via `pinv`; `solve(&amp;NumericArray,</p>
+<p>  &amp;NumericArray)` wrapper kept for the bench.</p>
+<p>- `inv`, `det`, `rank`, `trace`, `norm` (`2`, `1`, `inf`, `&#x27;fro&#x27;`), `cond`,</p>
+<p>  `pinv`, `null_space`, `orth`, `kron`, `matrix_power`.</p>
+<p>- Multi-output: `lu(a, nout)` (1: packed, 2: `L*U==A` form, 3: `L,U,P`),</p>
+<p>  `qr(a, nout)` (`Q,R`), `chol(a)` (upper `R`), `eig(a, nout)`</p>
+<p>  (Hermitian Jacobi / Hessenberg + shifted QR + inverse iteration),</p>
+<p>  `svd(a, nout)` (one-sided Jacobi; `U,S,V`).</p>
+<p>- Internal `Mat` is dense complex column-major; algorithms operate on</p>
+<p>  `Complex` with `f64` tolerances (`eps * max(m,n) * scale`).</p>
+<h2>Track T oracle runner (`adytum-bench::oracle`, CLI `adytum oracle run`)</h2>
+<p>- `run_oracle_suite(corpus_dir, suite) -&gt; Vec&lt;CaseOutcome&gt;` compares each</p>
+<p>  `corpus/cases/&lt;suite&gt;/*.m` (script assigning `result`) against</p>
+<p>  `corpus/golden/&lt;suite&gt;/*.json` on class, size, value (rel/abs 1e-12, NaN</p>
+<p>  equal), and error identifier (`Adytum:*`).</p>
+<p>- `dump_value(&amp;Value)` emits the canonical Track T JSON dump</p>
+<p>  (`numeric`/`complex`/`logical`/`char`/`cell`/`struct`).</p>
+<p>- `adytum oracle run --suite &lt;core|builtins|linalg&gt; [--json] [--corpus DIR]`</p>
+<p>  emits `adytum.oracle/v1`; exit 0 only when every case matches.</p>
+<p>- Goldens are produced locally by `scripts/generate_golden.py` driving</p>
+<p>  `adytum oracle record --suite &lt;suite&gt;` (self-developed corpus,</p>
+<p>  `corpus/oracle.json`); no external oracle or third-party corpus is used.</p>
+<h2>`adytum-ir` optimisation pass (M5)</h2>
+<p>- `opt::fold_code(&amp;mut Vec&lt;Insn&gt;)`, `opt::fold_unit(&amp;mut Unit)`: peephole</p>
+<p>  constant folding over straight-line real-double constants</p>
+<p>  (`Const a Const b Bin(op)` for `+ - * /` and element-wise aliases,</p>
+<p>  `Const a Un(Neg)`, and `Const Pop` removal), iterated to a fixpoint with</p>
+<p>  full branch-target remapping. `lower()` runs it on every compiled unit;</p>
+<p>  semantics stay identical to the unfolded VM reference (tests compare).</p>
+<h2>`adytum-jit` (M5)</h2>
+<p>- `compile(&amp;FunctionCode, out_var) -&gt; Result&lt;JitResult, AdytumError&gt;`:</p>
+<p>  `JitResult::Compiled(JitFunction)` for straight-line scalar bodies</p>
+<p>  (≤4 `f64` parameters, ≤64 variables, `Const/Load/Store/Bin + - * / /</p>
+<p>  Un Neg / Pop / Halt`, no globals/persistents, loads must refer to</p>
+<p>  parameters or earlier stores), else `NotEligible(reason)`.</p>
+<p>- `JitFunction::run_with(&amp;[f64]) -&gt; Option&lt;f64&gt;`, `nparams()`; `run()` for</p>
+<p>  zero-argument functions.</p>
+<p>- VM integration: `call_user` counts calls per function name; from the 3rd</p>
+<p>  call an eligible single-output function with scalar `f64` arguments runs</p>
+<p>  the compiled code directly (VM remains the fallback and reference).</p>
+<p>  `Session::jit_compiled_count()` reports compiled functions for tests.</p>
+<h2>Copy-on-write buffers (`adytum-core`, M5)</h2>
+<p>- Every array type (`NumericArray`, `ComplexArray`, `SingleArray`,</p>
+<p>  `IntArray`, `LogicalArray`, `CharArray`, `CellArray`, `StructArray`)</p>
+<p>  stores its column-major buffer as `Arc&lt;Vec&lt;T&gt;&gt;`.</p>
+<p>- Cloning a `Value` (assignment, argument passing, anonymous-function</p>
+<p>  capture, REPL workspace snapshots) now shares the buffer; any mutation</p>
+<p>  (`data_mut`, `set`, struct field growth) goes through `Arc::make_mut`,</p>
+<p>  giving value semantics with copy-on-write.</p>
+<p>- `crates/adytum-core` test `copy_on_write_isolates_clones` covers array,</p>
+<p>  `Value` and struct-field cases.</p>
+<h2>`adytum-mat` (M6)</h2>
+<p>- `write_bytes(&amp;[(String, Value)]) -&gt; Vec&lt;u8&gt;`, `read_bytes(&amp;[u8]) -&gt; Result&lt;Vec&lt;(String, Value)&gt;, _&gt;`,</p>
+<p>  `write_mat(path, &amp;vars)`, `read_mat(path)`: MAT Level 5 v5/v6 uncompressed.</p>
+<p>- CLI: `adytum mat ls &lt;file.mat&gt;` lists variables (size, class, bytes, name).</p>
+<p>- VM builtins: `save`, `load`, `clear`, `whos` (via `call_vm_builtin`).</p>
+<h2>C ABI (`adytum-capi` → `libadytum`)</h2>
+<p>Header: `include/adytum.h`; smoke: `examples/capi/smoke.c` (`make capi-smoke`).</p>
+<p>- `AdytumSession *adytum_session_new(void)` / `void adytum_session_free(AdytumSession *)`</p>
+<p>- `int adytum_session_eval(AdytumSession *, const char *code, char **out_text)`</p>
+<p>  → 0 ok (console output in `*out_text`), 1 runtime/syntax error (message in</p>
+<p>  `*out_text`), 2 null argument; release `*out_text` with `adytum_string_free`.</p>
+<p>- `size_t adytum_session_workspace_len(const AdytumSession *)`</p>
+<p>- `int adytum_session_set(AdytumSession *, const char *name, const char *code)`</p>
+<p>  → 0 ok (defines `name` by evaluating `code`, e.g. `&quot;y = x + 1&quot;`),</p>
+<p>  1 code error or `name` not defined, 2 null argument.</p>
+<p>- `int adytum_session_delete(AdytumSession *, const char *name)` → 0 variable</p>
+<p>  existed and was removed, 1 it did not exist, 2 null argument.</p>
+<p>- `char *adytum_session_list(AdytumSession *)` → newline-separated sorted</p>
+<p>  workspace variable names (release with `adytum_string_free`); null on null</p>
+<p>  arguments.</p>
+<p>- `void adytum_session_clear(AdytumSession *)` → remove all workspace variables.</p>
+<p>- `const char *adytum_version(void)`</p>
+<p>- `void adytum_string_free(char *)`</p>
+<p>- Crate types: `cdylib` (`libadytum.so`/`.dylib`/`.dll`), `staticlib`</p>
+<p>  (`libadytum.a`) and `rlib`; `ADYTUM_ABI_VERSION` in the header mirrors</p>
+<p>  `adytum_abi_version()`.</p>
+<p>- ADR 0010 documents the FFI/`unsafe` boundary; `adytum-capi` and</p>
+<p>  `adytum-jit` are the only crates not under `unsafe_code = &quot;forbid&quot;`.</p>
+<h2>`adytum-mat73` (M6+, HDF5)</h2>
+<p>- `read_mat73(path) -&gt; Result&lt;Vec&lt;(String, Value)&gt;, AdytumError&gt;` and</p>
+<p>  `write_mat73(path, vars)`: MAT v7.3 read/write built on pure-Rust</p>
+<p>  `hdf5-pure` (no C library).</p>
+<p>- Bridges values through `serde_json::Value`; supports numeric/complex</p>
+<p>  matrices, char, struct, cell and table columns. Struct field order is</p>
+<p>  preserved (`serde_json` `preserve_order`).</p>
+<p>- `load(file)` auto-detects v7.3 by the HDF5 signature (offset 0 or 512 in</p>
+<p>  the MATLAB userblock); `save(file, ..., &#x27;-v7.3&#x27;)` writes it.</p>
+<h2>`adytum-mlx` (M6+)</h2>
+<p>- `read_mlx(path) -&gt; Result&lt;String, AdytumError&gt;` extracts embedded `.m`</p>
+<p>  code from `matlab/document.xml`.</p>
+<p>- `write_mlx(path, code)` writes a minimal OPC package.</p>
+<p>- `extract_code(xml)` is the pure text extractor (runs → paragraph lines).</p>
+<p>- CLI: `adytum mlx extract &lt;file.mlx&gt; [out.m]`,</p>
+<p>  `adytum mlx pack &lt;in.m&gt; &lt;out.mlx&gt;`; `adytum run file.mlx` runs the code.</p>
+<h2>`adytum-wasm` (M6+)</h2>
+<p>- `Repl::new()`, `Repl::eval(code) -&gt; String` (console output or error text),</p>
+<p>  `Repl::workspace_size()`; on wasm32 exported to JS as `WasmRepl` via</p>
+<p>  `wasm-bindgen` (checked in `examples/wasm/index.html` usage).</p>

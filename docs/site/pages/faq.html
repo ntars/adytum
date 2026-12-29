@@ -1,0 +1,107 @@
+<!doctype html><meta charset='utf-8'><title>FAQ</title>
+<h1>FAQ</h1>
+<p>1. **Is Adytum MATLAB?** No. It is an independent MIT project with a compatible</p>
+<p>   `.m` language subset; MATLAB is a MathWorks trademark.</p>
+<p>2. **Which version is current?** 1.0.0 (`Cargo.toml` is the single source of truth).</p>
+<p>3. **How do I install?** `scripts/install.sh --from-release --version 1.0.0`.</p>
+<p>4. **Does it need network at runtime?** No (`docs/telemetry.md`).</p>
+<p>5. **Where is the standard library?** `stdlib/*.m`, resolved relative to the binary.</p>
+<p>6. **How do I get help?** `adytum eval &quot;help &lt;name&gt;&quot;` or `docs/api-reference.md`.</p>
+<p>7. **Can it run MATLAB&#x27;s `.mat` files?** Yes: v5/v6/v7/v7.3 self-developed reader/writer.</p>
+<p>8. **Can it read `.slx` / `.mlx` / `.fig`?** File-level inspection via `adytum formats`.</p>
+<p>9. **Is there a GUI?** No; headless SVG/PNG rendering (`saveas`).</p>
+<p>10. **What about GPU?** CPU simulation only in 1.x (`docs/compat.md`).</p>
+<p>11. **How do I check performance?** `adytum bench --suite perf --json`.</p>
+<p>12. **How do I run the test gates?** `make ci`, `scripts/usability_gate.sh`.</p>
+<p>13. **How do I disable the JIT?** `ADYTUM_JIT=0` or `adytum --jit off`.</p>
+<p>14. **Is Chinese supported?** Yes: `ADYTUM_LANG=zh` (`docs/compat.md`).</p>
+<p>15. **How do I report a bug or security issue?** GitHub issue templates /</p>
+<p>    `SECURITY.md`.</p>
+<p>16. **Where is the release history?** `CHANGELOG.md`.</p>
+<p>17. **What platforms are supported?** Linux x86_64, macOS ARM64/x86_64, Windows x86_64.</p>
+<p>18. **Is there a package manager?** Recipes in `packaging/`; built-in packages not yet.</p>
+<p>19. **Is there a language server?** Yes: `adytum lsp` (LSP over stdio:</p>
+<p>    diagnostics + completion); a VS Code client template is in</p>
+<p>    `editors/vscode/`.</p>
+<p>20. **Can I install packages?** Yes: `adytum pkg install &lt;path&gt;` (see</p>
+<p>    `docs/packages.md`, example packages under `packages/`).</p>
+<p>21. **Can I call C libraries?** Yes on host builds: `loadlibrary` / `calllib`</p>
+<p>    (up to 4 f64 args, f64 result); not available on wasm</p>
+<p>    (`docs/embedding.md`).</p>
+<p>22. **How is code coverage measured?** `bash scripts/coverage.sh` runs</p>
+<p>    `-C instrument-coverage` for adytum-syntax (measured 65.79%, floor 50).</p>
+<p>23. **How do I check the JIT vs VM consistency?** `ADYTUM_JIT=0` or</p>
+<p>    `adytum --jit off`; `bash scripts/jit_consistency.sh` compares verdicts.</p>
+<p>24. **Does Adytum need MATLAB or Octave installed?** No. Everything (lexer,</p>
+<p>    parser, VM, JIT, linalg, graphics) is self-authored Rust.</p>
+<p>25. **What does `adytum --version` print?** `adytum 1.0.0` (the workspace</p>
+<p>    version); the tag `1.0.0` is the single release tag.</p>
+<p>26. **How do I run a script?** `adytum run file.m`, `adytum file.m`, or a</p>
+<p>    shebang `#!/usr/bin/env adytum`.</p>
+<p>27. **How do I evaluate an expression?** `adytum eval &quot;disp(2+3)&quot;`.</p>
+<p>28. **Where is the standard library?** `stdlib/*.m` (loaded automatically);</p>
+<p>    `help` lists builtins and stdlib functions.</p>
+<p>29. **Which linear algebra is built in?** `\`, `inv`, `lu`, `qr`, `chol`,</p>
+<p>    `svd`, `eig`, `det`, `rank`, `pinv`, `cond` (self-authored kernels).</p>
+<p>30. **Is there a JIT?** Yes: Cranelift-based scalar + array tier, self-recursive</p>
+<p>    calls; `--jit off` / `ADYTUM_JIT=0` falls back to the VM with identical</p>
+<p>    results (`scripts/jit_consistency.sh`).</p>
+<p>31. **Is there a GPU backend?** No — 1.x is CPU simulation only (ADR 0015):</p>
+<p>    `gpuDeviceCount()` is 0 and `gpuArray` is the identity.</p>
+<p>32. **Is `parfor` parallel?** No — sequential in 1.x (ADR 0017);</p>
+<p>    `maxNumCompThreads()` returns 1.</p>
+<p>33. **Can I show a figure window?** No — 1.x is headless (ADR 0016); export</p>
+<p>    with `saveas`/`print` to `.png`, `.svg`, `.pdf` or `.eps`</p>
+<p>    (`print(...,&#x27;-deps&#x27;)`), or `exportgraphics`.</p>
+<p>34. **How do I export a plot?** `figure(&#x27;Visible&#x27;,&#x27;off&#x27;); plot(1:9);</p>
+<p>    saveas(gcf,&#x27;out.svg&#x27;)` (also `.png`, `.pdf`, `.eps`).</p>
+<p>35. **What data files can I read?** CSV/TSV (`readmatrix`/`readtable`),</p>
+<p>    `.xlsx` (`xlsxread`/`readcell`/`sheetnames`), `.mat` v5/v6/v7.3</p>
+<p>    (`load`/`save`), JSON (`jsonencode`/`jsondecode`).</p>
+<p>36. **Does Adytum write `.mat` v7.3?** No — reading v7.3 is supported; v7.3</p>
+<p>    writing is out of scope (`docs/compat.md`).</p>
+<p>37. **Are `.mlx`/`.fig`/`.slx`/`.p` understood?** File-level: `adytum formats</p>
+<p>    inspect|extract|render|disasm`.</p>
+<p>38. **How do I embed Adytum in another program?** C ABI (`include/adytum.h`,</p>
+<p>    `make capi-smoke`), or the WASM REPL (`examples/wasm`), or FFI via</p>
+<p>    `loadlibrary`/`calllib` (host builds).</p>
+<p>39. **How do I install a package?** `adytum pkg install &lt;dir|file.tgz|name&gt;</p>
+<p>    --from-index registry/index.json`; `pkg pack` builds a `.tgz`;</p>
+<p>    `adytum.lock` pins version+sha256.</p>
+<p>40. **How do I manage multiple versions?** `scripts/adytumup.sh</p>
+<p>    list-remote|install|use|current` (verifies `SHA256SUMS` and `.sig`).</p>
+<p>41. **How are releases signed?** `SHA256SUMS.sig` (Ed25519) verified with</p>
+<p>    `docs/release-signing-key.pub` (`docs/signing.md`).</p>
+<p>42. **How do I report a security issue?** Privately per `SECURITY.md`</p>
+<p>    (acknowledge within 7 days); see `docs/threat-model.md` for the surfaces.</p>
+<p>43. **What is the error-code dictionary?** `docs/errors.md` (A-codes syntax,</p>
+<p>    E-codes runtime, `Adytum:*` identifiers).</p>
+<p>44. **How do I see more details for an error?** `adytum --trace-errors run</p>
+<p>    file.m` appends the function call stack; `adytum lint file.m` checks</p>
+<p>    common issues.</p>
+<p>45. **Is there an LSP?** Yes: `adytum lsp` (hover, definition, document</p>
+<p>    symbols, rename, signature help, completion, formatting); VS Code client</p>
+<p>    in `editors/vscode` (`npm run package` builds a `.vsix`).</p>
+<p>46. **What is `adytum fmt`?** A canonical whitespace formatter</p>
+<p>    (`adytum fmt [--check] file.m`).</p>
+<p>47. **Can I use Chinese identifiers / output?** Identifiers in Chinese are</p>
+<p>    allowed; `ADYTUM_LANG=zh` switches help/diagnostics to Chinese.</p>
+<p>48. **What are the test suites?** Track T oracle: `adytum oracle run --suite</p>
+<p>    &lt;core|builtins|linalg|program|sparse|lang|toolbox|io|table|gpu|formats|plot|syntax|syntax-errors&gt;`;</p>
+<p>    `make ci` runs fmt/clippy/tests/deny/cleanroom/bench/bench-gate/capi.</p>
+<p>49. **How do I add a golden case?** Add `corpus/cases/&lt;suite&gt;/*.m` and run</p>
+<p>    `adytum oracle record --suite &lt;suite&gt;`, then update the counts in docs</p>
+<p>    (`scripts/verify_claims.sh` checks them).</p>
+<p>50. **Where are the docs?** `docs/` (manual 00–06, api-reference, builtins,</p>
+<p>    compat, errors, signing, threat-model, packages, adr, rfc).</p>
+<p>51. **What are the performance baselines?** `bench/baseline.json` (perf),</p>
+<p>    `bench/big_baseline.json` (big), `bench/scale_baseline.json` (scale rss),</p>
+<p>    `bench/usability_baseline.json`; `scripts/bench_gate.py` gates them.</p>
+<p>52. **Can I run without network?** Yes: no telemetry, no network calls;</p>
+<p>    `pkg` installs from local paths/indexes only.</p>
+<p>53. **What is the license?** MIT (`LICENSE`); the corpus and goldens are</p>
+<p>    self-authored (`docs/provenance.md`).</p>
+<p>54. **How do I build from source?** `cargo build --release --locked -p</p>
+<p>    adytum-cli` or `scripts/install.sh --prefix ~/.local`.</p>
+<p>55. **Where do I report bugs?** GitHub issues using the templates in</p>
+<p>    `.github/ISSUE_TEMPLATE`; see `CONTRIBUTING.md`.</p>

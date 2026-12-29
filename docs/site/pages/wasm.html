@@ -1,0 +1,55 @@
+<!doctype html><meta charset='utf-8'><title>WASM Build (M6)</title>
+<h1>WASM Build (M6)</h1>
+<p>- Target: `wasm32-unknown-unknown`.</p>
+<p>- `adytum-jit` (Cranelift) is host-only: `adytum-vm` and `adytum-bench` gate the</p>
+<p>  JIT dependency behind `cfg(not(target_arch = &quot;wasm32&quot;))`, so on wasm the</p>
+<p>  bytecode VM is the only execution backend (`Session::jit_compiled_count()`</p>
+<p>  returns 0).</p>
+<p>- Check command (CI): `cargo check --workspace --exclude adytum-jit --target wasm32-unknown-unknown`.</p>
+<p>- Release build:</p>
+<p>  ```sh</p>
+<p>  cargo build --release -p adytum-cli --target wasm32-unknown-unknown</p>
+<p>  ```</p>
+<h2>Size report (2026-12-25)</h2>
+<p class='table'>| Artifact | Size | Gate |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `examples/wasm/pkg/adytum_wasm_bg.wasm` (`--release`, wasm-bindgen output) | 1,742,500 bytes raw / 605,108 gzip | raw &lt;= 3,000,000 and gzip &lt;= 1,000,000 |</p>
+<p>`scripts/build_wasm.sh` builds the release profile, runs wasm-bindgen and</p>
+<p>enforces the size gate (a debug build fails the gate). CI&#x27;s `wasm32 check`</p>
+<p>job runs the same release size gate. Pass `--debug` to `build_wasm.sh` for a</p>
+<p>local unoptimised build (gate skipped).</p>
+<p>The browser REPL bindings live in `adytum-wasm` (see below); the CLI&#x27;s</p>
+<p>stdio/file paths compile for wasm but have no browser shim.</p>
+<h2>Browser REPL (`adytum-wasm`, 2026-12-21)</h2>
+<p>- Crate `adytum-wasm` (cdylib+rlib) exports a persistent REPL:</p>
+<p>  `eval(code) -&gt; String` and `workspace_size()`, wrapped with</p>
+<p>  `wasm-bindgen` as `WasmRepl` on wasm.</p>
+<p>- Page: `examples/wasm/index.html` (expects the wasm-bindgen glue as</p>
+<p>  `adytum_wasm.js`).</p>
+<p>- Verified: native test `repl_evaluates_and_keeps_state` passes;</p>
+<p>  `cargo build -p adytum-wasm --target wasm32-unknown-unknown` produces</p>
+<p>  `adytum_wasm.wasm` (debug, ~21 MB unoptimised)).</p>
+<h2>Glue and smoke (2026-12-21)</h2>
+<p>- `scripts/build_wasm.sh` builds `adytum-wasm` in release for `wasm32-unknown-unknown` and runs</p>
+<p>  `wasm-bindgen --target web --out-dir examples/wasm/pkg` (wasm-bindgen CLI 0.2.130).</p>
+<p>- `examples/wasm/index.html` imports `./pkg/adytum_wasm.js`; serve `examples/wasm/`</p>
+<p>  over a local HTTP server (ES modules do not load from `file://`).</p>
+<p>- Headless smoke (node, `--target nodejs` glue): `WasmRepl.eval` returns console</p>
+<p>  output (`x = 2 + 3; disp(x)` → `5`), workspace persists across calls</p>
+<p>  (`y = x * 2` → `10`), errors surface (`UndefinedFunction`), and</p>
+<p>  `workspace_size()` reports 2. Result: &quot;wasm smoke: all checks passed&quot;.</p>
+<p>- Debug wasm is ~14 MB unoptimised (wasm-bindgen output); a release/profiled</p>
+<p>  build and a size gate are still open.</p>
+<h2>String output and REPL parity</h2>
+<p>- `WasmRepl.eval` returns the same console text as the native `Session`:</p>
+<p>  `disp`, `printf`-style output and string display all go through</p>
+<p>  `adytum_builtins::display`, so native and wasm builds agree (unit test</p>
+<p>  `repl_evaluates_and_keeps_state` covers `disp` of numeric and string values</p>
+<p>  on the native target).</p>
+<h2>Real browser smoke (2026-12-23)</h2>
+<p>`scripts/wasm_smoke.sh` serves `examples/wasm/` over HTTP, opens</p>
+<p>`index.html?smoke=1` in headless Chromium (`--virtual-time-budget=20000`),</p>
+<p>and asserts `data-smoke=&quot;ok&quot;`. Checks: `eval(&#x27;1 + 1&#x27;)` → output contains 2,</p>
+<p>workspace persistence (`x = 6 * 7; disp(x)` → 42), error display</p>
+<p>(`UndefinedFunction`), string display (`&quot;hi&quot;`), and `workspace_size()`.</p>
+<p>Result: &quot;wasm smoke: all checks passed (headless Chromium)&quot;.</p>

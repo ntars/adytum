@@ -1,0 +1,24 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0004: Column-Major Values with Two-Dimensional Minimum</title>
+<h1>ADR 0004: Column-Major Values with Two-Dimensional Minimum</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-19</p>
+<h2>Context</h2>
+<p>MATLAB and Octave share the same memory order and array shape rules. Getting</p>
+<p>these wrong poisons every later layer: indexing, `end`, `reshape`, display,</p>
+<p>BLAS calls and Track T size comparisons.</p>
+<h2>Decision</h2>
+<p>- Every array is at least two-dimensional (`ndims &gt;= 2`); a single dimension</p>
+<p>  gains a trailing `1`, and trailing `1`s beyond the second are trimmed.</p>
+<p>- Storage is column-major: element `(r, c)` of an `m x n` matrix is at index</p>
+<p>  `r + c * m` (0-based).</p>
+<p>- `Dims` records the dimension list; `numel` is the product of all entries.</p>
+<p>- The empty array is `0x0`; an empty value keeps its class (for example</p>
+<p>  `zeros(0, 3)` is a `double` with dims `[0, 3]`).</p>
+<p>- Values are copied semantically on assignment/argument passing; storage may</p>
+<p>  be shared via `Arc`/copy-on-write once correctness is established.</p>
+<h2>Consequences</h2>
+<p>- `Dims::as_slice()` always has length ≥ 2.</p>
+<p>- Display, `size`, `numel`, `length` and indexing derive from one source of</p>
+<p>  truth.</p>
+<p>- Future optimizations (small-vector specialization, scalar slots) must</p>
+<p>  preserve these observable rules.</p>

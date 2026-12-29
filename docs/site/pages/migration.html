@@ -1,0 +1,53 @@
+<!doctype html><meta charset='utf-8'><title>Migrating from MATLAB / Octave</title>
+<h1>Migrating from MATLAB / Octave</h1>
+<h2>Checklist</h2>
+<p>- Run `python3 scripts/migrate_m.py &lt;path&gt;` to scan `.m` files for</p>
+<p>  incompatibilities (function coverage, syntax constructs).</p>
+<p>- Check `docs/compat.md` for deliberate differences; `docs/api-reference.md`</p>
+<p>  for available functions; `docs/api-reference.md` for generated API lists.</p>
+<p>- Verify results with self-authored golden tests (`adytum oracle run`).</p>
+<h2>Common differences</h2>
+<p>- `load(file)`: Adytum always assigns variables (documented difference).</p>
+<p>- `help` reads `.m` signatures and leading `%` comments.</p>
+<p>- `datetime` is a struct with `Year/Month/Day/Hour/Minute/Second/TimeZone`.</p>
+<p>- `.slx` / `.mlx` / `.fig` / `.p` are file-level inspected only.</p>
+<p>- `#` comments are not accepted.</p>
+<h2>Scripts</h2>
+<p>- `scripts/migrate_m.py` reports extension usage, `eval`/`feval`, `global`,</p>
+<p>  `keyboard` and other constructs worth reviewing.</p>
+<h2>Mapping table (MATLAB → Adytum)</h2>
+<p class='table'>| MATLAB usage | Adytum | Notes |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `A(2, :) = []` (delete row) | supported | same semantics |</p>
+<p class='table'>| `x(end+1) = v` | supported | fast path for 1-D |</p>
+<p class='table'>| `struct(&#x27;a&#x27;, 1)` | supported | struct arrays supported |</p>
+<p class='table'>| `containers.Map` | supported (`stdlib/+containers/Map.m`) | `Count`/`isKey` methods |</p>
+<p class='table'>| `dictionary()` | supported (MB2-02) | `keys`/`values`/`isKey`/`lookup`/`remove`/`numEntries` |</p>
+<p class='table'>| `timetable(...)` | minimal struct (`Time`, `Data`) | `retime` nearest, `synchronize`, `ttsort` |</p>
+<p class='table'>| `datetime(2026,1,31)` | `datetime(&#x27;2026-01-31&#x27;)` | string or serial input |</p>
+<p class='table'>| `caldays(n)` / `datetime + caldays` | supported | month clamp to end of month |</p>
+<p class='table'>| `nargout` / `nargin` | supported | frame locals |</p>
+<p class='table'>| `isobject` / `ishandle` / `isgraphics` | supported | classdef objects / figure handles |</p>
+<p class='table'>| `readcell(file)` | supported (numeric cells via xlsxread) | first sheet |</p>
+<p class='table'>| `sheetnames(file)` | supported | reads `xl/workbook.xml` |</p>
+<p class='table'>| `inputParser` | supported (`addRequired`/`addOptional`/`addParameter`/`parse`) | `Results`, `UsingDefaults` |</p>
+<p class='table'>| `print(gcf, &#x27;out.eps&#x27;, &#x27;-deps&#x27;)` | supported | EPS first line `%!PS-Adobe-3.0 EPSF-3.0` |</p>
+<p class='table'>| `exportgraphics(gcf, &#x27;out.png&#x27;)` | supported (alias of saveas) | png/svg/pdf/eps |</p>
+<p class='table'>| `parfor k = 1:n` | sequential | `maxNumCompThreads()` = 1 (ADR 0017) |</p>
+<p class='table'>| `gpuArray(x)` / `gather(x)` | identity (CPU simulation) | `gpuDeviceCount()` = 0 (ADR 0015) |</p>
+<p class='table'>| `figure(&#x27;Visible&#x27;,&#x27;on&#x27;)` | headless (`Visible` accepted) | use `saveas`/`print` (ADR 0016) |</p>
+<p class='table'>| `.mlx` live script | `adytum formats extract` (file-level) | no execution of live scripts |</p>
+<p class='table'>| `.xls` (legacy binary) | unsupported | use `.xlsx` |</p>
+<p class='table'>| `matlab -batch &quot;…&quot;` | `adytum eval &quot;…&quot;` / `adytum run` | no GUI |</p>
+<p class='table'>| `evalin` / `assignin` | not supported | use function arguments |</p>
+<p class='table'>| `global x` | supported (declared globals) | `global` keyword |</p>
+<p class='table'>| `persistent x` | supported | per-function storage |</p>
+<p class='table'>| `#` comments | not accepted | use `%` |</p>
+<p class='table'>| `classdef` with `events` | supported (basic) | `notify`/`addlistener` |</p>
+<p class='table'>| `arguments` block | supported | name-value args, defaults |</p>
+<p class='table'>| `try … catch e` | supported | `e.message` / `e.identifier` |</p>
+<p class='table'>| `import pkg.*` | supported | package namespaces `+pkg` |</p>
+<p class='table'>| `help fn` | supported | stdlib signature + leading `%` comments |</p>
+<p class='table'>| `mex` / `loadlibrary` | `loadlibrary`/`calllib` (host only) | no MEX binaries |</p>
+<p class='table'>| `matlabroot` / `userpath` | `adytum --version` / `pwd` | no runtime installer |</p>
+<p class='table'>| `tic`/`toc`, `cputime` | supported | `tic`/`toc` |</p>

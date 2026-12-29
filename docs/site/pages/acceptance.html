@@ -1,0 +1,276 @@
+<!doctype html><meta charset='utf-8'><title>Adytum Acceptance — Current Version</title>
+<h1>Adytum Acceptance — Current Version</h1>
+<p class='table'>| Current version | Tag commit | Release | Status |</p>
+<p class='table'>|---|---|---|---|</p>
+<p class='table'>| **1.0.0** | `588d070` (annotated tag `1.0.0`) | [1.0.0](https://github.com/ntars/adytum/releases/tag/1.0.0) | current, verified 2026-12-28 |</p>
+<p>&gt; A `1.1.0` tag/Release was briefly created on 2026-12-28 and then reverted:</p>
+<p>&gt; it is **historical only** (tag and Release removed; local tag deleted). The</p>
+<p>&gt; only valid release is 1.0.0.</p>
+<p>---</p>
+<h1>Clean-Clone Acceptance — Adytum 1.0.0 (2026-12-28)</h1>
+<p>Run against a fresh `git clone --branch 1.0.0` of the repository</p>
+<p>(annotated tag `1.0.0`, commit `588d070`) on macOS aarch64.</p>
+<p class='table'>| Step | Command | Result |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| Clone | `git clone --branch 1.0.0 &lt;repo&gt; /tmp/adytum_100b` | ok (`588d070`) |</p>
+<p class='table'>| Release build | `cargo build --release -p adytum-cli` | ok |</p>
+<p class='table'>| Version | `target/release/adytum --version` | `adytum 1.0.0` |</p>
+<p class='table'>| Workspace tests | `cargo test --workspace` | all pass, 0 failed |</p>
+<p class='table'>| Golden gate | `python3 scripts/golden_gate.py` | 690 goldens, 0 problems |</p>
+<p class='table'>| Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |</p>
+<p class='table'>| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 690 goldens) |</p>
+<p class='table'>| Usability gate | `bash scripts/usability_gate.sh` | all checks passed |</p>
+<p>CI and release: `CI 52233987961` (commit `588d070`) **success** (all 15 jobs);</p>
+<p>Release workflow `52234024968` (tag `1.0.0` = `588d070`) **success**,</p>
+<p>publishing `adytum-{Linux-X64,macOS-ARM64,Windows-X64}.tar.gz` and</p>
+<p>`SHA256SUMS` on https://github.com/ntars/adytum/releases/tag/1.0.0.</p>
+<p>U5 baseline measurements from the clean clone (limit = 2.0x baseline):</p>
+<p>`scalar_loop_1e7` 7.337 ms / 15.0, `matmul_1000x1000` 25.994 ms / 51.1,</p>
+<p>`fft_1024` 78.887 ms / 129.7, `csv_read_10mb` 20.749 ms / 38.1,</p>
+<p>`str_concat_1e5` 1.237 ms / 2.3.</p>
+<p>---</p>
+<h1>Clean-Clone Acceptance — Adytum 1.0.0 (2026-12-23)</h1>
+<p>Run against a fresh `git clone --branch 1.0.0` of the local repository</p>
+<p>(annotated tag `1.0.0`, includes the v7.3 fixes and blocked matmul kernel) on macOS aarch64 (Chrome, warmed cargo</p>
+<p>cache, `CARGO_NET_OFFLINE=true`; no external oracle or foreign corpus).</p>
+<p class='table'>| Step | Command | Result |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| Clone | `git clone --branch 1.0.0 &lt;repo&gt; /tmp/adytum_100` | ok |</p>
+<p class='table'>| Release build | `cargo build --release --locked -p adytum-cli` | ok, 1m10s |</p>
+<p class='table'>| Version | `target/release/adytum --version` | `adytum 1.0.0` |</p>
+<p class='table'>| Examples | `adytum run examples/ex*.m` (+ `disp(result)`) against self-authored expected outputs | 100/100 passed |</p>
+<p class='table'>| MAT listing | `adytum mat ls &lt;file.mat&gt;` | lists size/class/bytes/name |</p>
+<p class='table'>| C ABI | `make capi-smoke` | all checks passed |</p>
+<p class='table'>| WASM glue | `scripts/build_wasm.sh` (wasm32 + wasm-bindgen 0.2.130) | ok |</p>
+<p class='table'>| WASM REPL | `scripts/wasm_smoke.sh` (headless Chromium, `?smoke=1`) | all checks passed |</p>
+<p class='table'>| Golden gate | `python3 scripts/golden_gate.py` | 690 goldens, 0 problems |</p>
+<p class='table'>| Track T | `oracle run` — core/builtins/linalg/program/sparse/lang/toolbox/io/table/formats/plot/gpu | 100% (89/191/41/6/27/37/97/50/11 + formats 15 + plot 20 + gpu 6) |</p>
+<p>Notes:</p>
+<p>- `examples/wasm/pkg` is generated (gitignored); the two WASM steps rebuild it</p>
+<p>  from source in the clean clone.</p>
+<p>- The annotated `1.0.0` tag and the GitHub Release</p>
+<p>  (https://github.com/ntars/adytum/releases/tag/1.0.0) were published from CI;</p>
+<p>  the release carries `adytum-{Linux-X64,macOS-ARM64,Windows-X64}.tar.gz`,</p>
+<p>  `SHA256SUMS` and a WASM package.</p>
+<h2>Post-release verification — 2026-12-25 (main after 1.0.0)</h2>
+<p class='table'>| Gate / step | Command | Result |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| Workspace tests | `cargo test --workspace` | 224 tests passed, 0 failed |</p>
+<p class='table'>| Latest golden gate | `python3 scripts/golden_gate.py` | 690 goldens, 0 problems |</p>
+<p class='table'>| Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |</p>
+<p class='table'>| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 690 goldens) |</p>
+<p class='table'>| Release check | `bash scripts/release_check.sh 1.0.0` | ok |</p>
+<p class='table'>| Smoke suite | `adytum bench --suite smoke --json` | 13 / 13 |</p>
+<p class='table'>| Track T suites | `adytum oracle run --suite &lt;name&gt; --json` | 12 suites, 690/690 (including plot and gpu) |</p>
+<p class='table'>| Syntax corpus | `cargo test -p adytum-syntax` | 25 valid + 7 error cases pass |</p>
+<p class='table'>| Direct script / shebang | `adytum script.m`, `#!/usr/bin/env adytum` | ok, no spurious `ans = []` |</p>
+<p class='table'>| Installer | `bash scripts/install.sh --prefix /tmp/adt-install --no-build` + `adytum --version` | `adytum 1.0.0` |</p>
+<p class='table'>| C ABI workspace API | `make capi-smoke` | all checks passed (set/delete/list/clear added) |</p>
+<p class='table'>| Help | `adytum eval &quot;help plot&quot;`, `adytum help disp` | prints console help |</p>
+<h2>Full gate re-verification — 2026-12-28 (later rounds)</h2>
+<p class='table'>| Step | Command | Result |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| Full CI gate | `make ci` | **exit 0** (fmt-check, lint, test, deny, cleanroom, bench, capi-smoke) |</p>
+<p class='table'>| Golden gate | `python3 scripts/golden_gate.py` | 690 goldens, 0 problems |</p>
+<p class='table'>| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 690 goldens) |</p>
+<p class='table'>| Usability gate | `bash scripts/usability_gate.sh` | all checks passed (incl. U5b scale, U5c jit consistency) |</p>
+<p class='table'>| Coverage baseline | `bash scripts/coverage.sh --floor 50` | adytum-syntax 65.79% |</p>
+<h2>Release 1.0.0 assets (2026-12-28 later update)</h2>
+<p>Release 1.0.0 now carries `adytum-{Linux-X64,macOS-ARM64,Windows-X64}.tar.gz`,</p>
+<p>`SHA256SUMS` and `sbom.json` (33,584 bytes, 119 components), uploaded via the</p>
+<p>GitHub API after the workflow gained the SBOM step.</p>
+<h2>CI green on main (2026-12-28)</h2>
+<p>CI run `52305830044` on main `e5f48b9` completed **success** (13 jobs:</p>
+<p>rustfmt, clippy, test ubuntu/windows, release build ubuntu/windows, wasm32</p>
+<p>check, bench smoke, bench regression gate, Track T golden, provenance and</p>
+<p>cleanroom, license and advisories, C ABI smoke). Hosted macOS test/release</p>
+<p>moved to `macos-ci.yml` (weekly/manual) because the hosted macOS runner queue</p>
+<p>stalled on 2026-12-28.</p>
+<h2>Remaining items (as of 2026-12-29, later)</h2>
+<p>None. All 18 checklist cards are closed (A-15 on 2026-12-29 via the array</p>
+<p>tier + self-recursive JIT; MB-09 on 2026-12-29 via the signed 1.0.0 release:</p>
+<p>`SHA256SUMS.sig` asset + `docs/release-signing-key.pub` + `docs/signing.md`).</p>
+<h2>A-15 evidence (2026-12-29)</h2>
+<p>Acceptance: `bench perf` `perf.vec_index_inc` ~74–77 ms (baseline ~75–82) and</p>
+<p>`perf.cell_struct` ~20–24 ms (baseline ~78); smoke `jit_cases_passed` = 7</p>
+<p>(≥ 4); `scripts/jit_consistency.sh` confirms identical verdicts with</p>
+<p>`ADYTUM_JIT=0`; clippy green. `perf.fibonacci_recursive` ~0.59 ms after the</p>
+<p>self-recursive JIT (was ~122–164 ms).</p>
+<p>- Array tier (`adytum_jit::compile_arrays`, `JitSlot`): 1-D/2-D double array</p>
+<p>  parameters, `A(i)` reads via `CallOrIndex`, `A(i)=v` in-place writes via</p>
+<p>  `IndexWriteVar` (on a private copy of the argument), `numel`/`length`,</p>
+<p>  scalar math builtins and scalar-range loops; out-of-bounds or wrong kind</p>
+<p>  deopts to the VM (`run_slots` returns non-zero). Unit test</p>
+<p>  `out_of_bounds_index_deopts` covers the red probe.</p>
+<p>- Self-recursion: a `Call` to the enclosing function name is lowered to a</p>
+<p>  direct Cranelift call through the function&#x27;s own `FuncRef` (unit test</p>
+<p>  `compiles_self_recursive_fib`; vm test `function_level_jit_handles_self_recursion`).</p>
+<p>- Switches: `--jit off|on` / `ADYTUM_JIT=0`; docs: `docs/architecture.md` JIT</p>
+<p>  section, `docs/compat.md` JIT switch section, `docs/testing.md`, bench README.</p>
+<p>- Array-valued locals / N-D array expressions and array reductions stay on</p>
+<p>  the VM.</p>
+<h2>Checklist card status (2026-12-28, end of session)</h2>
+<p class='table'>| Card | Status | Evidence |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| A-15 | done | scalar JIT + array tier (`compile_arrays`, `JitSlot`: `A(i)` read / `A(i)=v` write, `numel`/`length`, deopt on out-of-bounds) + self-recursive calls + `jit_consistency.sh` + `jit_cases_passed=7`; `fibonacci_recursive` ~0.6 ms |</p>
+<p class='table'>| A-34 | done | `grep -ci octave CHANGELOG.md` = 0 |</p>
+<p class='table'>| A-40 | done | per-case `case_id/verdict/metrics/tolerance/oracle`; `--suite syntax` 32/32, `syntax-errors` 7/7, formats/plot usable |</p>
+<p class='table'>| A-61 | done | 62 graphics functions, 20 plot goldens, `oracle run --suite plot` 20/20, PDF export |</p>
+<p class='table'>| A-72 | done | mlx/fig/slx/p extract+render, `.p` disasm, 15 format samples |</p>
+<p class='table'>| A-73 | decision | GPU = CPU simulation (identity `gpuArray`/`gather`, `gpuDeviceCount()=0`); gpu suite 6/6 |</p>
+<p class='table'>| MB-01 | done | coverage matrix 763/800 (MB2-01 expanded), compat_scan, class/isa datetime/categorical, Format/datestr |</p>
+<p class='table'>| MB-02 | done | scale suite 6/6 + rss cap, parfor sequential decision |</p>
+<p class='table'>| MB-03 | done | PDF export, `drawnow`, GUI non-goal documented |</p>
+<p class='table'>| MB-04 | done | `docs/errors.md`, fmt/lint, `--trace-errors`, `adytum-lsp` + VS Code template |</p>
+<p class='table'>| MB-05 | done | install.sh `--from-release`, offline bundle, packaging recipes 6 files, Dockerfile |</p>
+<p class='table'>| MB-06 | done | manual 00–06, quickstart, FAQ, migration, api-reference, 100 examples |</p>
+<p class='table'>| MB-07 | done | `adytum pkg install/list/remove/info` + 3 example packages |</p>
+<p class='table'>| MB-08 | done | embedding docs, C/Python/Rust examples, `calllib/loadlibrary` (adytum-ffi) |</p>
+<p class='table'>| MB-09 | done | SBOM + verify_sums + reproducible build + fuzz smoke/nightly + coverage baseline + `scripts/sign_release.sh`/`verify_signature.sh` + release workflow hook (`ADYTUM_SIGNING_KEY` secret) + Ed25519 `SHA256SUMS.sig` attached to the 1.0.0 release (asset 963436816, public key `docs/release-signing-key.pub`, fingerprint `653db7c1…1900d7`) |</p>
+<p class='table'>| MB-10 | done | versioning/lts/governance/compatibility/release-process/telemetry + RFC template |</p>
+<p class='table'>| MB-11 | done | release_check tags on origin; only 1.0.0 remains |</p>
+<p class='table'>| MB-12 | done | ADYTUM_LANG zh help/diagnostics, CJK width, `help -zh` |</p>
+<h2>Handoff snapshot (2026-12-29, later)</h2>
+<p>- HEAD at snapshot: `ac4b814` (main, pushed); version stays `1.0.0`,</p>
+<p>  tag `1.0.0` = `588d070`.</p>
+<p>- Gates: `verify_claims` consistent (1.0.0, 17 crates, 690 goldens),</p>
+<p>  `golden_gate` 690 / 0, `cleanroom` 0 problems, `make ci` exit 0,</p>
+<p>  `usability_gate` all checks passed.</p>
+<p>- Latest CI for this HEAD: run `52465482624` **success** (13/13 jobs).</p>
+<p>- A-15 closed (array tier `compile_arrays`/`JitSlot` + self-recursive JIT;</p>
+<p>  `jit_cases_passed = 7`, `perf.fibonacci_recursive` ~0.59 ms).</p>
+<p>- Open item: none — MB-09 closed on 2026-12-29: `SHA256SUMS.sig` (Ed25519)</p>
+<p>  attached to the 1.0.0 release (asset 963436816), public key at</p>
+<p>  `docs/release-signing-key.pub`, procedure in `docs/signing.md`.</p>
+<h2>MB2-02 evidence (2026-12-29)</h2>
+<p>- `exist` non-zero: `nargout` 5, `isobject` 5, `ishandle` 5, `isgraphics` 5,</p>
+<p>  `dictionary` 8, `timetable` 2, `readcell` 2, `sheetnames` 5,</p>
+<p>  `inputParser` 8, `caldays` 2 (plus `calmonths`/`calyears` 2).</p>
+<p>- Golden cases `builtins/186_dictionary` … `191_sheetnames_readcell` in</p>
+<p>  `corpus/cases/builtins` (builtins suite 185 → 191, total 583 → 690).</p>
+<p>- `docs/api-reference.md` and `docs/builtins.md` regenerated</p>
+<p>  (`gen_api_docs.py` / `gen_builtins_doc.py` checks pass).</p>
+<h2>MB2-08 evidence (2026-12-29)</h2>
+<p>- Decision recorded in `docs/adr/0015-gpu-backend-1x-decision.md` (Plan B:</p>
+<p>  1.x is CPU simulation only, no `adytum-gpu` crate/feature).</p>
+<p>- `adytum eval &quot;disp(gpuDeviceCount())&quot;` → 0; `class(gpuArray(1))` → double;</p>
+<p>  `isgpuarray(gpuArray(1))` → 0 (documented in `docs/compat.md` GPU section).</p>
+<p>- README / README.zh-CN / compat / architecture state &quot;no GPU hardware</p>
+<p>  acceleration&quot;; `oracle run --suite gpu` → 6/6.</p>
+<h2>MB2-05 evidence (2026-12-29)</h2>
+<p>- Decision: `docs/adr/0016-gui-window-headless-decision.md` (1.x stays</p>
+<p>  headless; no `gui` feature / `adytum-gui` crate).</p>
+<p>- EPS export: `adytum eval &quot;figure(&#x27;Visible&#x27;,&#x27;off&#x27;); plot(1:9); print(gcf,&#x27;/tmp/x.eps&#x27;,&#x27;-deps&#x27;)&quot;`</p>
+<p>  writes a file whose first line is `%!PS-Adobe-3.0 EPSF-3.0`; `exportgraphics`</p>
+<p>  alias exists (builtin name list).</p>
+<p>- `docs/compat.md` and `docs/manual/03-plotting.md` updated with the headless</p>
+<p>  contract and the export devices (png/svg/pdf/eps).</p>
+<p>- Default `cargo tree` carries no windowing crate (no gui dependency).</p>
+<h2>MB2-04 evidence (2026-12-29)</h2>
+<p>- `adytum-lsp`: `hoverProvider: true` + `definition`/`documentSymbol`/`rename`/</p>
+<p>  `signatureHelp`/`formatting`/`completion` (builtins + stdlib + file</p>
+<p>  identifiers); integration test `hover_definition_completion_and_symbols`.</p>
+<p>- `docs/errors.md`: A-codes + E-codes (43 `A###`/`E###` rows), source</p>
+<p>  `Adytum:*` identifiers ⊆ dictionary (asserted by `scripts/verify_claims.sh`).</p>
+<p>- `help calllib` prints a signature, description, return value and example</p>
+<p>  (5 lines); `help loadlibrary`/`unloadlibrary`/`libisloaded` likewise.</p>
+<p>- VS Code extension: full LSP client + `adytum.runFile` command, 13 snippets,</p>
+<p>  grammar keywords; `scripts/package_vsix.py` builds `adytum-m-1.0.0.vsix`</p>
+<p>  (`npm run package`), `scripts/vscode_smoke.py` checks it.</p>
+<h2>MB2-06 evidence (2026-12-29)</h2>
+<p>- RSS is real: `adytum bench --suite scale --json` reports `rss_mb` ~1534 MB</p>
+<p>  (via `ps -o rss=`) and `usability_gate` U5b prints/checks it against the</p>
+<p>  2048 MB cap.</p>
+<p>- `adytum bench --suite big --json` → 6 cases: `big.matmul_3000`,</p>
+<p>  `big.solve_1500`, `big.csv_read_100mb`, `big.json_1e6`, `big.sort_1e7`,</p>
+<p>  `big.str_loop_1e6` (all passed, ~4 s total); baseline</p>
+<p>  `bench/big_baseline.json`; gate `scripts/bench_gate.py --suite big</p>
+<p>  --threshold 1.0` (&gt;2× fails).</p>
+<p>- `make ci` now includes `bench-gate` (perf + big gates) via the Makefile.</p>
+<p>- `parfor` single-thread decision recorded in `docs/adr/0017-parfor-single-thread-decision.md`.</p>
+<h2>MB2-10 evidence (2026-12-29)</h2>
+<p>- `adytum pkg pack packages/plotx` → `plotx-1.0.0.tgz` (408 B);</p>
+<p>  `pkg install plotx-1.0.0.tgz --prefix /tmp/p` writes `adytum.lock`</p>
+<p>  (`{&quot;version&quot;:&quot;1.0.0&quot;,&quot;sha256&quot;:&quot;...&quot;}`); tampering the lock sha256 makes the</p>
+<p>  next install fail (`adytum.lock sha256 mismatch`).</p>
+<p>- `python3 scripts/pkg_index.py` → `registry/index.json` (6 packages,</p>
+<p>  `adytum.pkgindex/v1`); `pkg install plotx --from-index registry/index.json`</p>
+<p>  works; a package with `deps: {&quot;plotx&quot;: &quot;&gt;=2.0&quot;}` fails with</p>
+<p>  `no matching version for plotx (&gt;=2.0)`.</p>
+<p>- `pkg publish --dry-run` prints the index entry JSON.</p>
+<p>- `packages/` has 6 packages (`csvx plotx statsx linalgx timex sigx`);</p>
+<p>  `docs/rfc/0001-package-registry.md` accepted; `docs/packages.md` updated.</p>
+<h2>MB2-09 partial progress (2026-12-29)</h2>
+<p>- `fuzz/` (cargo-fuzz): targets `parser`, `vm`, `formats` — `cargo fuzz list`</p>
+<p>  prints all three; built with nightly and short runs:</p>
+<p>  parser 353017 runs / 11 s, vm 37087 runs / 9 s, formats 361727 runs / 9 s,</p>
+<p>  0 crashes. `.github/workflows/fuzz-nightly.yml` runs each target for 30 min.</p>
+<p>- `docs/threat-model.md` written (script / format / parser / WASM / C ABI /</p>
+<p>  supply-chain surfaces with mitigations).</p>
+<p>- `scripts/coverage.sh`: workspace-wide mode by default (`COVERAGE_CRATE` to</p>
+<p>  select one crate), `--fail-under-lines` alias; measured workspace line</p>
+<p>  coverage 57.77% (crates: syntax 94–98%, core 76–97%, jit 87%, vm 53.8%,</p>
+<p>  formats 19.6%) — the ≥70% gate is **not yet met**.</p>
+<h2>MB2-07 progress (2026-12-29)</h2>
+<p>- `scripts/adytumup.sh` (list-remote / install / use / current): tested</p>
+<p>  against a local mirror — `adytumup.sh install 9.9.9 --prefix /tmp/adtup` →</p>
+<p>  `/tmp/adtup/current/bin/adytum --version` prints `adytum 1.0.0`; with</p>
+<p>  `ADYTUM_RELEASE_PUBKEY=docs/release-signing-key.pub` the signature check</p>
+<p>  passes (`verify_signature: ok`).</p>
+<p>- `.github/workflows/release.yml` matrix expanded to five targets (Linux X64</p>
+<p>  + ARM64, macOS ARM64 + X64, Windows X64); `docs/install.md` / `docs/platforms.md`</p>
+<p>  updated; packaging recipes unchanged (check_packaging 6 files, 0 problems).</p>
+<p>- Not yet done: cutting a new 1.0.x tag / release with ≥5 tarballs — the</p>
+<p>  version stays `1.0.0` per the earlier operator instruction (&quot;不要升级版本，</p>
+<p>  只做 1.0.0&quot;), so no new tag/release was pushed.</p>
+<h2>MB2-03 partial progress (2026-12-29)</h2>
+<p>- `docs/faq.md` expanded to 55 Q&amp;A (target ≥50).</p>
+<p>- `docs/migration.md` gained a 34-row MATLAB → Adytum mapping table</p>
+<p>  (target ≥30).</p>
+<p>- Still open for MB2-03: manual chapters ≥300 lines ×7 (EN and ZH),</p>
+<p>  examples ≥100, per-function API reference ≥6 lines/function, docs site.</p>
+<h2>MB2-01 partial progress (2026-12-29)</h2>
+<p>- First stdlib batch (13 files): `imcrop`, `rgb2gray`, `histeq`, `imadjust`,</p>
+<p>  `imresize`, `imrotate`, `graythresh`, `dlmread`, `edge`, `dct2`, `idct2`,</p>
+<p>  `betainv` (+ `dctbasis` helper). Missing sample count 53 → 41.</p>
+<p>- New suite `corpus/cases/toolbox2/` + `corpus/golden/toolbox2/` (4 cases:</p>
+<p>  01_image_geometry, 02_hist_gray, 03_dct_roundtrip, 04_dlm_betainv);</p>
+<p>  `adytum oracle run --suite toolbox2` → 4/4; goldens 590 → 690.</p>
+<p>- Open for MB2-01: `cosine/PCA/kmeans/linprog/butter/…` (41 names remain),</p>
+<p>  `toolbox2` cases_total ≥100, coverage matrix ≥800 rows.</p>
+<h2>MB2-01 partial progress 2 (2026-12-29)</h2>
+<p>- Second stdlib batch: `expm`, `xlsread`, `strel`, `bwlabel`, `regionprops`,</p>
+<p>  `filtfilt`, `hilbert`, `xcorr`, `exprnd`, `pca`, `knnsearch`, `fitlm`,</p>
+<p>  `legendre`, `besselj` (14 files). Missing sample count 41 → 27.</p>
+<p>- toolbox2 golden cases 4 → 7 (`05_expm_filter_legendre`, `06_label_regions_knn`,</p>
+<p>  `07_pca_fitlm_bessel`); total goldens 594 → 690; stdlib count 272 → 286.</p>
+<h2>MB2-01 partial progress 3 (2026-12-29)</h2>
+<p>- Third stdlib batch: `sqrtm`, `imnoise`, `normxcorr2`, `fir1`, `freqz`,</p>
+<p>  `periodogram`, `pwelch`, `resample`, `kmeans` (9 files). Missing sample</p>
+<p>  count 27 → 18.</p>
+<p>- toolbox2 golden 7 → 9 (`08_control_dsp`, `09_dsp_kmeans`); total 597 → 690;</p>
+<p>  stdlib 286 → 295.</p>
+<h2>MB2-01 evidence (2026-12-29)</h2>
+<p>- `oracle run --suite toolbox2` → 100/100; `docs/coverage-matrix.md` 800 rows</p>
+<p>  (771 implemented); missing sample functions 53 → 10.</p>
+<p>- New stdlib (~35): image `imcrop rgb2gray histeq imadjust imresize imrotate</p>
+<p>  graythresh edge bwlabel regionprops strel normxcorr2 imnoise`; signal</p>
+<p>  `dct2 idct2 hilbert xcorr fir1 freqz stft spectrogram wavedec pwelch</p>
+<p>  periodogram resample filtfilt`; linalg/stats `sqrtm expm pca anova2 fitlm</p>
+<p>  lsqcurvefit lsqnonlin fitgmdist gamrnd legendre besselj betainv exprnd</p>
+<p>  kmeans knnsearch`; data `dlmread xlsread`.</p>
+<p>- Remaining sample gaps (10): logm, watershed, butter, cheby1, linprog,</p>
+<p>  quadprog, intlinprog, fmincon, svmtrain, (one more) — allowed as documented</p>
+<p>  reductions.</p>
+<h2>MB2-03 partial progress 2 (2026-12-29)</h2>
+<p>- `examples/ex42..ex100` added (58 new examples + expected outputs) →</p>
+<p>  `ls examples/ex*.m` = **100**; `usability_gate` examples 100/100 pass.</p>
+<p>- Still open for MB2-03: manual chapters ≥300 lines ×7 (EN+ZH), per-function</p>
+<p>  api-reference ≥6 lines/function (`grep -c &#x27;^### &#x27; docs/api-reference.md`),</p>
+<p>  docs site.</p>
+<h2>MB2-03 partial progress 3 (2026-12-29)</h2>
+<p>- `docs/api-reference.md` regenerated with a `### &lt;name&gt;` section per</p>
+<p>  function (builtins 381 + stdlib 303): `grep -c &#x27;^### &#x27; docs/api-reference.md`</p>
+<p>  = **684** (target &gt;= 500); `gen_api_docs.py --check` passes.</p>
+<p>- Still open for MB2-03: manual chapters &gt;=300 lines x7 in EN and ZH,</p>
+<p>  docs/site.</p>

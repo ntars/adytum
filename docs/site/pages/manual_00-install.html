@@ -1,0 +1,10 @@
+<!doctype html><meta charset='utf-8'><title>00 安装与首次运行</title>
+<h1>00 安装与首次运行</h1>
+<p>- 发布安装：`scripts/install.sh --from-release --version 1.0.0 --prefix ~/.local`</p>
+<p>- 源码构建：`cargo build --release -p adytum-cli` → `target/release/adytum`</p>
+<p>- 试跑：`adytum eval &quot;disp(2+3)&quot;` → `5`</p>
+<p>- 运行脚本：`adytum script.m`（支持 `#!/usr/bin/env adytum`）</p>
+<p>- 交互：`adytum repl`</p>
+<p>- 查看帮助：`adytum eval &quot;help plot&quot;`；`adytum --help`</p>
+<p>- 中文输出：`ADYTUM_LANG=zh adytum eval &quot;help plot&quot;`</p>
+<p>详见 `docs/quickstart.md` 与 `docs/install.md`。</p>

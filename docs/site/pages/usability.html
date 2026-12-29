@@ -1,0 +1,106 @@
+<!doctype html><meta charset='utf-8'><title>Usability Ledger</title>
+<h1>Usability Ledger</h1>
+<p>Adytum is judged by whether an engineer can pick it up and use it for real</p>
+<p>`.m` work, not only by the size of the feature list. This page records the</p>
+<p>user-facing acceptance checks and the capabilities that go beyond the</p>
+<p>reference product.</p>
+<p>Run the automated gate:</p>
+<pre><code>
+bash scripts/usability_gate.sh   # exits 0 when every check passes
+</code></pre>
+<h2>1. User acceptance checks (U1-U6)</h2>
+<p class='table'>| Area | Command | Verified on 2026-12-25 |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| U1 direct use from the shell | `adytum --version`, `adytum eval &quot;disp(2+3)&quot;`, `adytum script.m`, shebang `#!/usr/bin/env adytum` | ok (see `scripts/usability_gate.sh`) |</p>
+<p class='table'>| U2 core language and math | classdef objects, matrix solve `x = A \ b`, struct-array indexed assignment | ok |</p>
+<p class='table'>| U3 data and strings | `regexp(&#x27;a1b22&#x27;,&#x27;[0-9]+&#x27;,&#x27;match&#x27;)`, `class(&quot;abc&quot;) == &quot;string&quot;`, `table(&#x27;A&#x27;, [1;2])`, `readmatrix(&#x27;a.xlsx&#x27;)` | ok |</p>
+<p class='table'>| U4 help, errors and plots | `help plot`, `adytum help disp`, `run` no spurious `ans = []`, `oracle run --suite plot` → 20/20 frozen SVG goldens | ok |</p>
+<p class='table'>| U5 performance harness | `adytum bench --suite smoke --json` → 13/13; `--suite perf --json` → 13/13 (see §3) | ok |</p>
+<p class='table'>| U6 regression gate | `adytum oracle run --suite &lt;name&gt;` → 12 suites, 690/690 goldens | ok |</p>
+<h2>2. Beyond-the-reference capabilities</h2>
+<p class='table'>| # | Capability | Evidence | Status |</p>
+<p class='table'>|---|---|---|---|</p>
+<p class='table'>| 1 | Single binary, no runtime dependency | `otool -L target/release/adytum` → only `libiconv` and `libSystem` (system libraries) | yes |</p>
+<p class='table'>| 2 | MIT license | `LICENSE`; `cargo deny check` (permissive allowlist in `deny.toml`) | yes |</p>
+<p class='table'>| 3 | No license fee, no activation | MIT; the runtime does not phone home or read a license file | yes |</p>
+<p class='table'>| 4 | Browser REPL via WASM | `scripts/build_wasm.sh` (release, 1.74 MB raw / 605 KB gzip); `scripts/wasm_smoke.sh` (headless Chromium) | yes |</p>
+<p class='table'>| 5 | Embeddable C ABI | `include/adytum.h`, `libadytum` (cdylib/staticlib): eval/get/set/delete/list/clear/run_file, ABI version 2 | yes |</p>
+<p class='table'>| 6 | Deterministic self-developed golden corpus | `scripts/golden_gate.py` → 690 goldens, 0 problems; `adytum oracle run` 690/690 | yes |</p>
+<p class='table'>| 7 | Direct script invocation | `adytum file.m`, shebang line accepted by the lexer; `adytum run file.m` prints no spurious `ans =` | yes |</p>
+<p class='table'>| 8 | Machine-readable reports | `bench --json`, `oracle run --json`, `parse --json` (`adytum.*/v1` schemas) | yes |</p>
+<p class='table'>| 9 | Open, auditable provenance | public repository; `docs/provenance.md` + `scripts/cleanroom_check.sh` | yes |</p>
+<p class='table'>| 10 | Cross-platform builds | GitHub Release 1.0.0 assets: `adytum-Linux-X64`, `adytum-macOS-ARM64`, `adytum-Windows-X64` tarballs + `SHA256SUMS` | yes |</p>
+<h2>3. Performance snapshot (Apple Silicon, 18 CPUs, release build)</h2>
+<p>`adytum bench --suite perf --json` (2026-12-25, duration ≈ 0.38 s):</p>
+<p class='table'>| Case | Time |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `perf.scalar_loop_1e7` | ~7 ms |</p>
+<p class='table'>| `perf.vec_index_inc` | ~95 ms |</p>
+<p class='table'>| `perf.fibonacci_recursive` | ~149 ms |</p>
+<p class='table'>| `perf.matmul_1000x1000` | ~28 ms |</p>
+<p class='table'>| `perf.sum_vector_1e6` | ~0.9 ms |</p>
+<p class='table'>| `perf.string_concat` | ~0.5 ms |</p>
+<p class='table'>| `perf.cell_struct` | ~114 ms |</p>
+<p class='table'>| `perf.linalg_solve` | ~0.2 ms |</p>
+<p class='table'>| `perf.string_ops` | ~1.8 ms |</p>
+<p class='table'>| `perf.for_loop_1e7` | ~4.8 ms |</p>
+<p>Note (2026-12-29): after the array-tier and self-recursion JIT work,</p>
+<p>`perf.fibonacci_recursive` is ~0.6 ms (was ~149 ms), `perf.vec_index_inc`</p>
+<p>~75 ms and `perf.cell_struct` ~22 ms.</p>
+<p class='table'>| `perf.fft_1024` | ~65 ms |</p>
+<p class='table'>| `perf.csv_read_10mb` | ~19 ms |</p>
+<p class='table'>| `perf.str_concat_1e5` | ~1.1 ms |</p>
+<p>These are wall-clock numbers from one machine; treat them as a regression</p>
+<p>baseline rather than a benchmark claim.</p>
+<h2>4. Known gaps</h2>
+<p>See `docs/compat.md` for the tested compatibility surface and</p>
+<p>`docs/architecture.md` for crate boundaries. CSV/XLSX/JSON I/O is covered by</p>
+<p>`readmatrix`/`writematrix`, `readtable`/`writetable`, `jsonencode/decode` and</p>
+<p>`xlsxwrite/xlsxread` (io suite 49 goldens). Known gaps (documented in</p>
+<p>`docs/compat.md`):</p>
+<p>- interactive GUI figure window (1.x is headless; SVG/PNG/PDF export);</p>
+<p>- rich `.xlsx` formatting and legacy `.xls` (numeric single-sheet only);</p>
+<p>- `datetime`/`categorical` are struct-backed values whose `class()`/`isa()`</p>
+<p>  report `datetime`/`categorical`; comparisons, `sort`, `TimeZone`,</p>
+<p>  `tzoffset`, `Format` and `datestr` are supported;</p>
+<p>- JIT covers scalar bodies, branches, while, for-range, `~`, `&amp;`/`|`, unary</p>
+<p>  `+` and scalar math builtins (`abs sqrt floor ceil min max round fix sign</p>
+<p>  mod rem`, trig/exp/log family, `isnan isinf isfinite length numel`);</p>
+<p>  array/vector-loop JIT stays on the VM;</p>
+<p>- GPU is CPU simulation (`gpuArray`/`gather` identity, `gpuDeviceCount()` 0);</p>
+<p>- `.p` files are identified and byte-disassembled, not decompiled.</p>
+<h2>5. U5 performance and resource baseline (2026-12-27)</h2>
+<p>`bench/usability_baseline.json` records five category baselines measured on</p>
+<p>this machine (Apple M5 Max, 18 CPU, release build, 2026-12-27).</p>
+<p>`bash scripts/usability_gate.sh` U5 runs `adytum bench --suite perf --json`,</p>
+<p>prints each measured time against its limit (`baseline * 2.0`), and fails if</p>
+<p>any category exceeds the limit or is missing:</p>
+<p class='table'>| Category | Case | Baseline (ms) | Limit 2.0× (ms) |</p>
+<p class='table'>|---|---|---|---|</p>
+<p class='table'>| loop 1e7 | `perf.scalar_loop_1e7` | 7.483 | 15.0 |</p>
+<p class='table'>| matmul 1000² | `perf.matmul_1000x1000` | 25.690 | 51.1 |</p>
+<p class='table'>| FFT 1024 | `perf.fft_1024` | 64.826 | 129.7 |</p>
+<p class='table'>| CSV 10 MB | `perf.csv_read_10mb` | 19.070 | 38.1 |</p>
+<p class='table'>| string 1e5 | `perf.str_concat_1e5` | 1.138 | 2.3 |</p>
+<p>`perf.csv_read_10mb` uses a self-generated 10.8 MB CSV fixture written by</p>
+<p>the benchmark to `/tmp/adytum_bench_10mb.csv` (columns `123,464,789`,</p>
+<p>900 000 rows) and reads its bytes with `fread`.</p>
+<p>Maximum resident set size (`/usr/bin/time -l`, release build, 2026-12-27):</p>
+<p class='table'>| Workload | Max RSS |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `scalar_loop_1e7` | 2.8 MB (2 932 736 bytes) |</p>
+<p class='table'>| `matmul_1000x1000` | 72.1 MB (75 612 160 bytes) |</p>
+<p class='table'>| `csv_read_10mb` | 97.7 MB (102 465 690 bytes) |</p>
+<h2>6. Scale suite snapshot (MB-02, 2026-12-28)</h2>
+<p>`adytum bench --suite scale --json` (release, Apple M5 Max):</p>
+<p class='table'>| Case | Time (ms) |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `scale.matmul_2000` | ~162 |</p>
+<p class='table'>| `scale.solve_1000` | ~501 |</p>
+<p class='table'>| `scale.median_1e7` | ~16 |</p>
+<p class='table'>| `scale.csv_read_100mb` | ~193 |</p>
+<p class='table'>| `scale.vector_sum_1e7` | ~9 |</p>
+<p class='table'>| `scale.json_1e5` | ~4 |</p>
+<p>6/6 passed; `rss_mb` ≈ 1583 MB (dominated by the 100 MB CSV `fread` into a</p>
+<p>double vector). `parfor` is sequential and `maxNumCompThreads()` returns 1 in</p>
+<p>1.x (documented in `docs/compat.md`).</p>

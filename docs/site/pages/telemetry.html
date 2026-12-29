@@ -1,0 +1,10 @@
+<!doctype html><meta charset='utf-8'><title>Telemetry and networking</title>
+<h1>Telemetry and networking</h1>
+<p>Adytum collects **no telemetry** and makes **no network calls** at runtime.</p>
+<p>The binary has no analytics, update check, crash reporter or license check.</p>
+<p>- `adytum eval`, `run`, `repl`, `oracle`, `bench`, `mat`, `mlx`, `formats`</p>
+<p>  work fully offline.</p>
+<p>- `scripts/install.sh --from-release` downloads only when explicitly asked.</p>
+<p>- The WASM package runs entirely in the browser sandbox without network I/O.</p>
+<p>- `cargo deny` / `cargo test` may need network only for dependency downloads</p>
+<p>  at build time; offline builds work with a warmed cargo cache.</p>

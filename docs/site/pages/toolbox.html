@@ -1,0 +1,84 @@
+<!doctype html><meta charset='utf-8'><title>stdlib Toolbox Coverage</title>
+<h1>stdlib Toolbox Coverage</h1>
+<p>Self-written MIT `.m` functions in `stdlib/`, loaded by default (see</p>
+<p>`default_path_dirs` in `adytum-vm`: `ADYTUM_PATH`, `ADYTUM_STDLIB`, the</p>
+<p>installed `$PREFIX/share/adytum/stdlib`, and the in-repo `stdlib/`). Users can</p>
+<p>override any function with `addpath` or their own file earlier on the path.</p>
+<p>The `toolbox` Track T suite has **97 cases** (see `corpus/cases/toolbox/`),</p>
+<p>every case recorded from a self-authored golden value.</p>
+<h2>Statistics</h2>
+<p class='table'>| Function | Status | Track T case |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `mean` `median` `std` `var` | Rust builtins (dimension-aware) | toolbox/01-04 |</p>
+<p class='table'>| `cov` `corrcoef` | covariance / correlation matrix | toolbox/16-17 |</p>
+<p class='table'>| `quantile` | quantiles, linear interpolation, scalar/vector p | toolbox/28-31 |</p>
+<p class='table'>| `prctile` | percentiles via `quantile` | toolbox/32-33 |</p>
+<p class='table'>| `iqr` | interquartile range | toolbox/34-35 |</p>
+<p class='table'>| `zscore` | standardized z-scores | toolbox/36-37 |</p>
+<p class='table'>| `skewness` | sample skewness (third moment) | toolbox/38-39 |</p>
+<p class='table'>| `kurtosis` | sample excess kurtosis (fourth moment - 3) | toolbox/40-41 |</p>
+<p class='table'>| `histcounts` | equal-width bin counts | toolbox/42-43 |</p>
+<p class='table'>| `normpdf` | Gaussian pdf (mu/sigma optional) | toolbox/63-64 |</p>
+<p class='table'>| `normcdf` | A&amp;S erf approximation | toolbox/65-66 |</p>
+<p class='table'>| `norminv` | inverse normal CDF (bisection) | toolbox/67-68 |</p>
+<h2>Signal processing</h2>
+<p class='table'>| Function | Status | Track T case |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `fft` | naive DFT (O(n²)), complex-aware | toolbox/10, 73-75 |</p>
+<p class='table'>| `ifft` | via `fft`, exact inverse | toolbox/11, 74 |</p>
+<p class='table'>| `fft2` | 2-D FFT (columns then rows) | toolbox/50-51 |</p>
+<p class='table'>| `ifft2` | 2-D inverse FFT | toolbox/52 |</p>
+<p class='table'>| `fftn` | N-D FFT (delegates to `fft2` for matrices) | toolbox/53 |</p>
+<p class='table'>| `fftshift` `ifftshift` | half-swap shift and its inverse | toolbox/18, 48-49 |</p>
+<p class='table'>| `filter` | direct-form IIR | toolbox/12, 78-79 |</p>
+<p class='table'>| `conv` | polynomial convolution | toolbox/13, 76-77 |</p>
+<p class='table'>| `hann` `hamming` | window functions | toolbox/20, 71-72 |</p>
+<p class='table'>| `sinc` | normalized sinc (sin(pi x)/(pi x)) | toolbox/44-45 |</p>
+<p class='table'>| `square` | square wave | toolbox/46 |</p>
+<p class='table'>| `sawtooth` | sawtooth wave | toolbox/47 |</p>
+<h2>Optimization</h2>
+<p class='table'>| Function | Status | Track T case |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `fminsearch` | coordinate descent, unconstrained | toolbox/14, 80-81 |</p>
+<p class='table'>| `fminbnd` | golden-section minimisation | toolbox/21 |</p>
+<p class='table'>| `fzero` | bisection, accepts interval `[a b]` | toolbox/15, 82-83 |</p>
+<p class='table'>| `fsolve` | secant root finder | toolbox/69-70 |</p>
+<p class='table'>| `lsqnonneg` | nonnegative least squares (projected coordinate descent) | toolbox/54-55 |</p>
+<p class='table'>| `fminunc` | gradient descent with backtracking line search | toolbox/56 |</p>
+<p class='table'>| `ode45` | Dormand-Prince 5(4) adaptive ODE solver | toolbox/90-92, 94 |</p>
+<p class='table'>| `ode23` | Bogacki-Shampine 3(2) adaptive ODE solver | toolbox/93 |</p>
+<p class='table'>| `integral` | adaptive composite Simpson quadrature | toolbox/95-99 |</p>
+<h2>Polynomials and interpolation</h2>
+<p class='table'>| Function | Status | Track T case |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `polyval` `polyder` `polyint` | polynomial eval / derivative / integral | toolbox/24 |</p>
+<p class='table'>| `polyfit` `roots` `deconv` | fitting, roots, polynomial division | toolbox/25 |</p>
+<p class='table'>| `poly` | polynomial from roots (or characteristic polynomial) | toolbox/57-58 |</p>
+<p class='table'>| `interp1` | piecewise-linear interpolation | toolbox/26, 86-87 |</p>
+<p class='table'>| `interp2` | bilinear 2-D interpolation | toolbox/59-60 |</p>
+<p class='table'>| `spline` | natural cubic spline interpolation | toolbox/61-62 |</p>
+<p class='table'>| `gradient` | central-difference gradient | toolbox/25, 88 |</p>
+<p class='table'>| `trapz` `cumtrapz` | trapezoidal integration | toolbox/22-23, 84-85 |</p>
+<p class='table'>| `fft` | see Signal processing | — |</p>
+<h2>Builtins used by toolbox cases</h2>
+<p class='table'>| Function | Notes |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `find(x, k, &#x27;first&#x27;/&#x27;last&#x27;)` | count/direction selection | toolbox/27 |</p>
+<p class='table'>| `diff`, `cumprod`, `factorial` | Rust builtins | toolbox/05, 06, 09 |</p>
+<p class='table'>| `+containers/Map` | handle class with subsref/subsasgn | vm unit test |</p>
+<h2>Notes</h2>
+<p>- `mean`, `median`, `std`, `var`, `diff`, `cumprod`, `factorial` are Rust</p>
+<p>  builtins (dimension-aware) and live in `crates/adytum-builtins`, not</p>
+<p>  `stdlib/`.</p>
+<p>- `fft`/`ifft` are deliberately naive (see the A-16 item for a radix-2</p>
+<p>  iterative rewrite).</p>
+<p>- `fftn` handles up to 3 dimensions (sequential 1-D FFTs per dimension);</p>
+<p>  N-D indexing (read/write) is supported since the `index_read`/`index_write`</p>
+<p>  N-D branches, so `Z(:,:,k)` works.</p>
+<p>- `fminunc` and `fminbnd` are local optimisers meant for small problems;</p>
+<p>  `fzero`/`fsolve` are root finders.</p>
+<p>- License: all files are original MIT code (`Copyright © 2026 Adytum</p>
+<p>  contributors`), no third-party `.m` sources.</p>
+<p>- Update the golden values with `adytum oracle record --suite toolbox`</p>
+<p>  after an intentional change, and keep the numbered cases in</p>
+<p>  `corpus/cases/toolbox/` aligned with this table.</p>

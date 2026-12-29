@@ -1,0 +1,52 @@
+<!doctype html><meta charset='utf-8'><title>Embedding Adytum</title>
+<h1>Embedding Adytum</h1>
+<h2>C ABI (`include/adytum.h`, `libadytum`)</h2>
+<p>Build: `cargo build --release -p adytum-capi` → `target/release/libadytum.{dylib,so,a}`</p>
+<p>(`ADYTUM_ABI_VERSION = 2`).</p>
+<p class='table'>| Function | Purpose |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `adytum_session_new()` / `adytum_session_free(s)` | create / destroy a session |</p>
+<p class='table'>| `adytum_session_eval(s, code, &amp;out)` | evaluate code; returns 0 ok / 1 runtime error; `*out` is console text |</p>
+<p class='table'>| `adytum_session_eval_error(s, code)` | evaluate and return only the error text (empty if ok) |</p>
+<p class='table'>| `adytum_session_get(s, name)` | variable value as packed text (row-major CSV, arrays space-separated) |</p>
+<p class='table'>| `adytum_session_set(s, name, code)` | evaluate code and bind its first result to `name` |</p>
+<p class='table'>| `adytum_session_delete(s, name)` | remove a variable |</p>
+<p class='table'>| `adytum_session_list(s)` | newline-separated sorted variable names |</p>
+<p class='table'>| `adytum_session_clear(s)` | clear the workspace |</p>
+<p class='table'>| `adytum_session_run_file(s, path)` | run a `.m` file in the session |</p>
+<p class='table'>| `adytum_session_workspace_len(s)` | number of variables |</p>
+<p class='table'>| `adytum_version()` | version string (static, do not free) |</p>
+<p class='table'>| `adytum_abi_version()` | ABI version number |</p>
+<p class='table'>| `adytum_string_free(text)` | free every `char*` returned by the API |</p>
+<p>**Memory**: every `char*` returned by the API (eval output, get, list,</p>
+<p>eval_error) must be released with `adytum_string_free`. `adytum_version()`</p>
+<p>returns a static string and must not be freed.</p>
+<p>**Threads**: a session is not synchronized; use one session per thread.</p>
+<h2>Rust</h2>
+<p>See `examples/embed/rust/embed.rs` (direct `extern &quot;C&quot;` declarations against</p>
+<p>`libadytum`, compiled with `rustc --edition 2021 ... -L target/release -l adytum`).</p>
+<h2>Python</h2>
+<p>See `examples/embed/python/embed.py` (ctypes; pass the path to</p>
+<p>`libadytum.dylib`/`.so`). Returned `c_void_p` values are freed with</p>
+<p>`adytum_string_free`.</p>
+<h2>WASM</h2>
+<p>`scripts/build_wasm.sh` builds `adytum_wasm` (`WasmRepl.eval(code)` /</p>
+<p>`workspace_size()`); `examples/wasm/index.html` is a browser REPL example.</p>
+<p>The wasm package is pure computation without network access.</p>
+<h2>Examples</h2>
+<pre><code>
+bash examples/embed/run_all.sh
+# c: eval rc=0 out=42
+# python: eval rc=0 out=42
+# rust: eval rc=0 out=42
+# embed examples: ok
+</code></pre>
+<h2>Calling C libraries from .m (`calllib`)</h2>
+<p>`adytum-ffi` wraps `libloading`: `loadlibrary(name)`, `calllib(name, func,</p>
+<p>args...)` (0–4 f64 args, f64 result), `libisloaded(name)`,</p>
+<p>`unloadlibrary(name)`. On macOS `&#x27;libm&#x27;` resolves to `/usr/lib/libSystem.B.dylib`.</p>
+<pre><code>
+loadlibrary(&#x27;libm&#x27;)
+y = calllib(&#x27;libm&#x27;, &#x27;cos&#x27;, 0)        % 1
+z = calllib(&#x27;libm&#x27;, &#x27;pow&#x27;, 2, 10)    % 1024
+</code></pre>

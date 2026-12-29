@@ -1,0 +1,20 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0003: Bytecode VM First, JIT Later</title>
+<h1>ADR 0003: Bytecode VM First, JIT Later</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-19</p>
+<h2>Context</h2>
+<p>A tree-walking evaluator is quick to write but makes MATLAB semantics</p>
+<p>(workspaces, `eval`, `end`-dependent indexing, cs-lists) expensive to fix</p>
+<p>later. A JIT first would multiply the semantic surface before the language</p>
+<p>core is correct.</p>
+<h2>Decision</h2>
+<p>1. M1: lexer/parser producing a spanned AST/CST.</p>
+<p>2. M2: lower to a bytecode IR executed by a stack-based VM with explicit</p>
+<p>   frames, constant pool and exception table. The instruction set is additive</p>
+<p>   only after M2.</p>
+<p>3. M5: optional Cranelift JIT for hot functions, with the VM kept as the</p>
+<p>   reference path; JIT and VM results must agree.</p>
+<h2>Consequences</h2>
+<p>- Semantics are expressed once, in bytecode, and testable without machine code.</p>
+<p>- The VM is the fallback whenever a JIT guard fails.</p>
+<p>- Performance work starts only after the value model is frozen (M2).</p>

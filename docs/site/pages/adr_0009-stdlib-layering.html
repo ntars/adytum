@@ -1,0 +1,28 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0009: Rust Builtins vs Repository `.m` Library</title>
+<h1>ADR 0009: Rust Builtins vs Repository `.m` Library</h1>
+<p>- Status: accepted</p>
+<p>- Date: 2026-12-20</p>
+<h2>Context</h2>
+<p>MATLAB ships a large library of `.m` files. Adytum can implement functions</p>
+<p>in Rust (`adytum-builtins`) or ship `.m` sources in a repo-local `stdlib/`</p>
+<p>loaded at startup. Both have trade-offs: Rust is fast and self-contained,</p>
+<p>`.m` is easier to port and matches MATLAB semantics that are themselves</p>
+<p>written in `.m` (e.g. `mean`, `std`).</p>
+<h2>Decision</h2>
+<p>- Core operators, array constructors, indexing-adjacent functions, basic</p>
+<p>  math/trig (via `f64`/`Complex`), string primitives, and formatting stay in</p>
+<p>  Rust (`adytum-builtins`).</p>
+<p>- Functions whose MATLAB definitions are thin wrappers over core primitives</p>
+<p>  may be moved to `stdlib/*.m` (MIT, self-written) once the loader is wired;</p>
+<p>  no `stdlib/` is shipped yet at M3/M4.</p>
+<p>- Resolution order for a name (from the checklist path order): local</p>
+<p>  workspace variable → local/nested function → `private/` → package</p>
+<p>  (`+pkg/`) → search path (`addpath`) → Rust builtin. A user or path `.m`</p>
+<p>  file therefore shadows a builtin of the same name, which is the MATLAB</p>
+<p>  behaviour.</p>
+<p>- `stdlib/` sources, when added, must be self-authored MIT code and</p>
+<p>  registered in `corpus/manifest.json` like any other `.m` file.</p>
+<h2>Consequences</h2>
+<p>- Builtin coverage is not blocked on the loader; `stdlib/` can grow later</p>
+<p>  without changing the public API.</p>
+<p>- `which`/`exist` report &quot;built-in&quot; or the resolved file path accordingly.</p>

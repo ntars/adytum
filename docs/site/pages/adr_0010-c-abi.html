@@ -1,0 +1,32 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0010: C ABI (`libadytum`) as the Embedding Boundary</title>
+<h1>ADR 0010: C ABI (`libadytum`) as the Embedding Boundary</h1>
+<p>- Status: accepted (M6)</p>
+<p>- Date: 2026-12-20</p>
+<h2>Context</h2>
+<p>Hosts written in C/C++/other languages need to embed the runtime without</p>
+<p>pulling in Rust tooling. The workspace defaults to `unsafe_code = &quot;forbid&quot;`;</p>
+<p>an FFI boundary necessarily contains `unsafe`.</p>
+<h2>Decision</h2>
+<p>- New crate `adytum-capi` builds `cdylib` + `rlib` named `adytum`</p>
+<p>  (`libadytum.so` / `libadytum.dylib`) with a hand-written header</p>
+<p>  `include/adytum.h`.</p>
+<p>- Opaque `AdytumSession` handle owns an `adytum_vm::Session` (persistent base</p>
+<p>  workspace + function table). Functions:</p>
+<p>  `adytum_session_new/free`, `adytum_session_eval` (returns 0 ok / 1 error /</p>
+<p>  2 null), `adytum_session_workspace_len`, `adytum_version`,</p>
+<p>  `adytum_string_free`.</p>
+<p>- Strings cross the boundary as NUL-terminated UTF-8; strings returned</p>
+<p>  through `out_text` are heap-allocated and must be released with</p>
+<p>  `adytum_string_free`.</p>
+<p>- `adytum-capi` is the second (and last) crate allowed to opt out of</p>
+<p>  `unsafe_code = &quot;forbid&quot;`; its `unsafe` use is limited to raw-pointer</p>
+<p>  dereferences at the boundary, with `unsafe_op_in_unsafe_fn = &quot;deny&quot;`.</p>
+<p>- Verified by `cargo test -p adytum-capi` and the C smoke program</p>
+<p>  `examples/capi/smoke.c` compiled with the system `cc` in CI</p>
+<p>  (`make capi-smoke`).</p>
+<h2>Consequences</h2>
+<p>- ABI stability is a post-1.0 concern; the header currently lives under</p>
+<p>  alpha versioning and may change until M6&#x27;s ADR-driven freeze.</p>
+<p>- Hosts can evaluate `.m` snippets, read console output, and keep state</p>
+<p>  across calls without any Rust dependency at the host build step beyond the</p>
+<p>  shipped shared library.</p>

@@ -1,0 +1,12 @@
+<!doctype html><meta charset='utf-8'><title>Quick start (10 minutes)</title>
+<h1>Quick start (10 minutes)</h1>
+<p>1. Install: `scripts/install.sh --from-release --version 1.0.0 --prefix ~/.local`</p>
+<p>2. First run: `adytum eval &quot;disp(2+3)&quot;` → 5</p>
+<p>3. Script: write `a.m` (`x = 1:5; disp(sum(x))`) then `adytum a.m`</p>
+<p>4. Help: `adytum eval &quot;help plot&quot;`</p>
+<p>5. Plot: `adytum eval &quot;figure; plot(1:5); saveas(&#x27;out.svg&#x27;)&quot;`</p>
+<p>6. CSV: `adytum eval &quot;disp(readmatrix(&#x27;data.csv&#x27;))&quot;`</p>
+<p>7. Tables: `adytum eval &quot;T = table(&#x27;A&#x27;,[1;2]); disp(height(T))&quot;`</p>
+<p>8. Errors: run a bad script and read `file:line:col: code: message`</p>
+<p>9. Offline: offline bundles no network, no telemetry (`docs/telemetry.md`)</p>
+<p>10. Learn more: `docs/manual/` chapters 00–06, `docs/api-reference.md`</p>

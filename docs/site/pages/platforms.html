@@ -1,0 +1,45 @@
+<!doctype html><meta charset='utf-8'><title>Supported Platforms</title>
+<h1>Supported Platforms</h1>
+<p>Adytum targets macOS, Linux and Windows.</p>
+<p class='table'>| Platform | Rust target | Status |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| macOS (Apple Silicon) | aarch64-apple-darwin | native development + `make ci` verified |</p>
+<p class='table'>| macOS (Intel) | x86_64-apple-darwin | target installed; CI macOS runner |</p>
+<p class='table'>| Linux (x86_64) | x86_64-unknown-linux-gnu | `cargo check --workspace` cross-check passes from macOS; CI ubuntu-latest runs the full test suite |</p>
+<p class='table'>| Linux (aarch64) | aarch64-unknown-linux-gnu | `cargo check --workspace` cross-check passes from macOS |</p>
+<p class='table'>| Windows (x86_64) | x86_64-pc-windows-msvc | `cargo check --workspace` cross-check passes from macOS; CI windows-latest runs the full test suite |</p>
+<p>Notes:</p>
+<p>- The CI matrix (`.github/workflows/ci.yml`) runs `cargo test --workspace`</p>
+<p>  on ubuntu-latest, macos-latest and windows-latest, plus a release build</p>
+<p>  matrix on the same three systems.</p>
+<p>- `adytum-jit` (Cranelift) is host-only; wasm targets exclude it and run the</p>
+<p>  VM. HDF5 is pure Rust (`hdf5-pure`), so no system HDF5 is required on any</p>
+<p>  platform.</p>
+<p>- The C ABI smoke (`make capi-smoke`) builds `libadytum` with the system C</p>
+<p>  compiler; it is exercised in the `capi` CI job on Linux and locally on</p>
+<p>  macOS.</p>
+<p>- Android (aarch64-linux-android) is a Rust target in the local toolchain but</p>
+<p>  is not a supported platform (no CI, no testing).</p>
+<h2>CI evidence (2026-12-27)</h2>
+<p>All links point to GitHub Actions runs for `ntars/adytum`:</p>
+<p class='table'>| Run | Commit | Result |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| [CI 52233987961](https://github.com/ntars/adytum/actions/runs/52233987961) | `588d070` | **success** — all 15 jobs (ubuntu/macos/windows test + release build, wasm32, clippy, fmt, deny, C ABI, Track T, provenance, bench) |</p>
+<p class='table'>| [Release 52234024968](https://github.com/ntars/adytum/actions/runs/52234024968) | `588d070` (tag `1.0.0`) | **success** — Linux/macOS/Windows builds + wasm + publish (2026-12-28) |</p>
+<p class='table'>| [CI 52150405100](https://github.com/ntars/adytum/actions/runs/52150405100) | `32ebc93` | **success** — all 15 jobs (earlier 1.1.0-tagged cycle, ~~reverted~~/historical only, superseded by the 1.0.0 re-release) |</p>
+<p class='table'>| [Release 52150012788](https://github.com/ntars/adytum/actions/runs/52150012788) | `6a1a84f` (tag `1.1.0`) | **success** — Linux/macOS/Windows builds + wasm + publish (~~1.1.0~~ historical only, tag/release deleted; reverted to 1.0.0) |</p>
+<p class='table'>| [CI 51907281417](https://github.com/ntars/adytum/actions/runs/51907281417) | `504f8ee` | **success** — ubuntu / macos / windows test + release build, wasm32, clippy, fmt, deny, C ABI, Track T, provenance, bench |</p>
+<p class='table'>| [CI 51905506044](https://github.com/ntars/adytum/actions/runs/51905506044) | `c9914fa` | **success** |</p>
+<p class='table'>| [CI 51902568810](https://github.com/ntars/adytum/actions/runs/51902568810) | `9f5d946` | **success** |</p>
+<p class='table'>| [Release 51908182763](https://github.com/ntars/adytum/actions/runs/51908182763) | `504f8ee` (tag `1.0.0`) | **success** — Linux/macOS/Windows builds + wasm + publish |</p>
+<p>Note: later pushes (`1debcf9`, `82af3a8`, `371b599`, `ceaca29`) had all 13 non-macOS jobs green; the two</p>
+<p>`macos-latest` jobs were `cancelled` by GitHub after ~20 minutes in the runner queue</p>
+<p>(see [CI 52107498821](https://github.com/ntars/adytum/actions/runs/52107498821)). This is an external runner</p>
+<p>availability issue, not a test failure; the last full cross-platform green commit remains `504f8ee`.</p>
+<h2>Release matrix (2026-12-29, MB2-07)</h2>
+<p>`.github/workflows/release.yml` builds five targets:</p>
+<p>`ubuntu-latest` → `adytum-Linux-X64`, `ubuntu-24.04-arm` →</p>
+<p>`adytum-Linux-ARM64`, `macos-latest` → `adytum-macOS-ARM64`, `macos-13` →</p>
+<p>`adytum-macOS-X64`, `windows-latest` → `adytum-Windows-X64`.</p>
+<p>`scripts/adytumup.sh` is the multi-version installer (list-remote / install /</p>
+<p>use / current, SHA256 + optional `.sig` verification).</p>

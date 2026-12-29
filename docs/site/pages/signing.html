@@ -1,0 +1,42 @@
+<!doctype html><meta charset='utf-8'><title>Release signing (MB-09)</title>
+<h1>Release signing (MB-09)</h1>
+<p>Releases carry `SHA256SUMS` (all tarballs) and may carry a detached</p>
+<p>`SHA256SUMS.sig` produced with `openssl`. Private keys are never stored in</p>
+<p>this repository.</p>
+<h2>Key generation (maintainer machine)</h2>
+<pre><code>
+openssl genpkey -algorithm ED25519 -out release-key
+openssl pkey -in release-key -pubout -out release-key.pub
+</code></pre>
+<p>(`release-key` / `release-key.pub` are just example file names; keep the</p>
+<p>private key out of the tree. RSA and ECDSA keys also work — the scripts</p>
+<p>fall back to `openssl dgst -sha256`.)</p>
+<h2>Signing and verification</h2>
+<pre><code>
+# sign &lt;dist-dir&gt;/SHA256SUMS -&gt; &lt;dist-dir&gt;/SHA256SUMS.sig
+ADYTUM_SIGNING_KEY=release-key scripts/sign_release.sh dist
+
+# verify with the public key
+ADYTUM_RELEASE_PUBKEY=release-key.pub scripts/verify_signature.sh dist
+</code></pre>
+<p>`scripts/verify_sums.sh dist` checks the checksums themselves; the signature</p>
+<p>proves that `SHA256SUMS` was produced by the release key.</p>
+<h2>CI</h2>
+<p>The publish job runs `scripts/sign_release.sh dist` when the repository</p>
+<p>secret `ADYTUM_SIGNING_KEY` (the private key text) is configured, and then</p>
+<p>attaches `SHA256SUMS.sig` to the GitHub release. Without the secret the job</p>
+<p>skips signing and publishes the unsigned release (as 1.0.0).</p>
+<h2>Release 1.0.0 signature (2026-12-29)</h2>
+<p>- `SHA256SUMS.sig` (64 bytes, Ed25519) is attached to the 1.0.0 release.</p>
+<p>- Public key: `docs/release-signing-key.pub`</p>
+<p>  (SHA-256 of the DER-encoded public key:</p>
+<p>  `653db7c1a237b53ed51abe7f73a111b5c1ca678163a319bb334b0a2b521900d7`).</p>
+<p>- Verify locally:</p>
+<pre><code>
+curl -LO https://github.com/ntars/adytum/releases/download/1.0.0/SHA256SUMS
+curl -LO https://github.com/ntars/adytum/releases/download/1.0.0/SHA256SUMS.sig
+ADYTUM_RELEASE_PUBKEY=docs/release-signing-key.pub scripts/verify_signature.sh .
+</code></pre>
+<p>- The private key used for this signature is not stored in the repository.</p>
+<p>- `scripts/verify_sums.sh` still checks the per-tarball SHA-256 values; the</p>
+<p>  signature proves `SHA256SUMS` came from the release key.</p>
