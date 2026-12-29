@@ -355,3 +355,11 @@ self-recursive JIT (was ~122–164 ms).
   classdef, datetime/categorical/text, exceptions, differences vs MATLAB,
   exercises, appendices A–I).
 - Manual total ~675 lines (target >= 2100; 02–06 still to expand, zh pending).
+
+## MB2-03 partial progress 7 (2026-12-29)
+
+- `docs/manual/02-linalg.md` expanded 8 → **305 lines** (constructors, column
+  major, ops, solving, decompositions, eigen, sparse, stats, poly, recipes,
+  precision, troubleshooting, exercises, appendices A–J).
+- Manual total ~972 lines (target >= 2100; chapters 03–06 still to expand,
+  zh pending).
