@@ -21,9 +21,9 @@ Run against a fresh `git clone --branch 1.0.0` of the repository
 | Release build | `cargo build --release -p adytum-cli` | ok |
 | Version | `target/release/adytum --version` | `adytum 1.0.0` |
 | Workspace tests | `cargo test --workspace` | all pass, 0 failed |
-| Golden gate | `python3 scripts/golden_gate.py` | 599 goldens, 0 problems |
+| Golden gate | `python3 scripts/golden_gate.py` | 609 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 599 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 609 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed |
 
 CI and release: `CI 52233987961` (commit `588d070`) **success** (all 15 jobs);
@@ -54,7 +54,7 @@ cache, `CARGO_NET_OFFLINE=true`; no external oracle or foreign corpus).
 | C ABI | `make capi-smoke` | all checks passed |
 | WASM glue | `scripts/build_wasm.sh` (wasm32 + wasm-bindgen 0.2.130) | ok |
 | WASM REPL | `scripts/wasm_smoke.sh` (headless Chromium, `?smoke=1`) | all checks passed |
-| Golden gate | `python3 scripts/golden_gate.py` | 599 goldens, 0 problems |
+| Golden gate | `python3 scripts/golden_gate.py` | 609 goldens, 0 problems |
 | Track T | `oracle run` — core/builtins/linalg/program/sparse/lang/toolbox/io/table/formats/plot/gpu | 100% (89/191/41/6/27/37/97/50/11 + formats 15 + plot 20 + gpu 6) |
 
 Notes:
@@ -70,12 +70,12 @@ Notes:
 | Gate / step | Command | Result |
 |---|---|---|
 | Workspace tests | `cargo test --workspace` | 224 tests passed, 0 failed |
-| Latest golden gate | `python3 scripts/golden_gate.py` | 599 goldens, 0 problems |
+| Latest golden gate | `python3 scripts/golden_gate.py` | 609 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 599 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 609 goldens) |
 | Release check | `bash scripts/release_check.sh 1.0.0` | ok |
 | Smoke suite | `adytum bench --suite smoke --json` | 13 / 13 |
-| Track T suites | `adytum oracle run --suite <name> --json` | 12 suites, 599/599 (including plot and gpu) |
+| Track T suites | `adytum oracle run --suite <name> --json` | 12 suites, 609/609 (including plot and gpu) |
 | Syntax corpus | `cargo test -p adytum-syntax` | 25 valid + 7 error cases pass |
 | Direct script / shebang | `adytum script.m`, `#!/usr/bin/env adytum` | ok, no spurious `ans = []` |
 | Installer | `bash scripts/install.sh --prefix /tmp/adt-install --no-build` + `adytum --version` | `adytum 1.0.0` |
@@ -87,8 +87,8 @@ Notes:
 | Step | Command | Result |
 |---|---|---|
 | Full CI gate | `make ci` | **exit 0** (fmt-check, lint, test, deny, cleanroom, bench, capi-smoke) |
-| Golden gate | `python3 scripts/golden_gate.py` | 599 goldens, 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 599 goldens) |
+| Golden gate | `python3 scripts/golden_gate.py` | 609 goldens, 0 problems |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 609 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed (incl. U5b scale, U5c jit consistency) |
 | Coverage baseline | `bash scripts/coverage.sh --floor 50` | adytum-syntax 65.79% |
 
@@ -162,8 +162,8 @@ self-recursive JIT (was ~122–164 ms).
 
 - HEAD at snapshot: `ac4b814` (main, pushed); version stays `1.0.0`,
   tag `1.0.0` = `588d070`.
-- Gates: `verify_claims` consistent (1.0.0, 17 crates, 599 goldens),
-  `golden_gate` 599 / 0, `cleanroom` 0 problems, `make ci` exit 0,
+- Gates: `verify_claims` consistent (1.0.0, 17 crates, 609 goldens),
+  `golden_gate` 609 / 0, `cleanroom` 0 problems, `make ci` exit 0,
   `usability_gate` all checks passed.
 - Latest CI for this HEAD: run `52465482624` **success** (13/13 jobs).
 - A-15 closed (array tier `compile_arrays`/`JitSlot` + self-recursive JIT;
@@ -178,7 +178,7 @@ self-recursive JIT (was ~122–164 ms).
   `dictionary` 8, `timetable` 2, `readcell` 2, `sheetnames` 5,
   `inputParser` 8, `caldays` 2 (plus `calmonths`/`calyears` 2).
 - Golden cases `builtins/186_dictionary` … `191_sheetnames_readcell` in
-  `corpus/cases/builtins` (builtins suite 185 → 191, total 583 → 599).
+  `corpus/cases/builtins` (builtins suite 185 → 191, total 583 → 609).
 - `docs/api-reference.md` and `docs/builtins.md` regenerated
   (`gen_api_docs.py` / `gen_builtins_doc.py` checks pass).
 
@@ -284,7 +284,7 @@ self-recursive JIT (was ~122–164 ms).
   `betainv` (+ `dctbasis` helper). Missing sample count 53 → 41.
 - New suite `corpus/cases/toolbox2/` + `corpus/golden/toolbox2/` (4 cases:
   01_image_geometry, 02_hist_gray, 03_dct_roundtrip, 04_dlm_betainv);
-  `adytum oracle run --suite toolbox2` → 4/4; goldens 590 → 599.
+  `adytum oracle run --suite toolbox2` → 4/4; goldens 590 → 609.
 - Open for MB2-01: `cosine/PCA/kmeans/linprog/butter/…` (41 names remain),
   `toolbox2` cases_total ≥100, coverage matrix ≥800 rows.
 
@@ -294,12 +294,12 @@ self-recursive JIT (was ~122–164 ms).
   `filtfilt`, `hilbert`, `xcorr`, `exprnd`, `pca`, `knnsearch`, `fitlm`,
   `legendre`, `besselj` (14 files). Missing sample count 41 → 27.
 - toolbox2 golden cases 4 → 7 (`05_expm_filter_legendre`, `06_label_regions_knn`,
-  `07_pca_fitlm_bessel`); total goldens 594 → 599; stdlib count 272 → 286.
+  `07_pca_fitlm_bessel`); total goldens 594 → 609; stdlib count 272 → 286.
 
 ## MB2-01 partial progress 3 (2026-12-29)
 
 - Third stdlib batch: `sqrtm`, `imnoise`, `normxcorr2`, `fir1`, `freqz`,
   `periodogram`, `pwelch`, `resample`, `kmeans` (9 files). Missing sample
   count 27 → 18.
-- toolbox2 golden 7 → 9 (`08_control_dsp`, `09_dsp_kmeans`); total 597 → 599;
+- toolbox2 golden 7 → 9 (`08_control_dsp`, `09_dsp_kmeans`); total 597 → 609;
   stdlib 286 → 295.

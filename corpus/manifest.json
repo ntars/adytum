@@ -5366,6 +5366,96 @@
       "sha256": "2cab8113c00ef07c7b37adbaffd463d552f86648e07c8a58d55c4a055c45ed8e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/10_bounds_rescale.m",
+      "suite": "toolbox2",
+      "topic": "bounds_rescale",
+      "expect": "ok",
+      "sha256": "cd415920bdfd0b8625804963bf8b5308c224bb44211bad0a2bcb08b8537c5250",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/11_quantile_prctile.m",
+      "suite": "toolbox2",
+      "topic": "quantile_prctile",
+      "expect": "ok",
+      "sha256": "4c20fb8fc89de0fa05478562bf01e10aa671fb7a6f9ef01d6d2f0845d3bc8d81",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/12_movmean_nanmean.m",
+      "suite": "toolbox2",
+      "topic": "movmean_nanmean",
+      "expect": "ok",
+      "sha256": "57d4f9cf44d288b1a269d3546c9324868b5f59597b5e89ffa5c35e1633d9c82f",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/13_interp_spline_pchip.m",
+      "suite": "toolbox2",
+      "topic": "interp_spline_pchip",
+      "expect": "ok",
+      "sha256": "62d422072213179ffb727c64a97c2fe1a41d29b188727721c59f93dec7ca6dd0",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/14_polyfit_roots.m",
+      "suite": "toolbox2",
+      "topic": "polyfit_roots",
+      "expect": "ok",
+      "sha256": "ffb2dd13f174fda24270aae0c003d8d6c42cf611bbcc2cd70e928220cb7fb0af",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/15_svd_lu_inv.m",
+      "suite": "toolbox2",
+      "topic": "svd_lu_inv",
+      "expect": "ok",
+      "sha256": "1d89a491c0f0a25539725099abb9125c6f4407666a395cbbfd31f8028f261b55",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/16_str_helpers.m",
+      "suite": "toolbox2",
+      "topic": "str_helpers",
+      "expect": "ok",
+      "sha256": "f63624c3bfe4d0928dd86ae180d4c725de082e675fa829aa02076db3b4bb3497",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/17_setops.m",
+      "suite": "toolbox2",
+      "topic": "setops",
+      "expect": "ok",
+      "sha256": "53cda14983ba6756290cc5f507f6149962cd879f9a31c7eff2a3e5d8f7d09a80",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/18_table_ops.m",
+      "suite": "toolbox2",
+      "topic": "table_ops",
+      "expect": "ok",
+      "sha256": "c426bd98a87ed70c55b9b4fd4fd604418b4393c09716bab6b5ba42be263dd3e6",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/19_stats_basics.m",
+      "suite": "toolbox2",
+      "topic": "stats_basics",
+      "expect": "ok",
+      "sha256": "422ecb819e8e1719ef33ad7984d8929990cc16188335b3d379da9526cd707817",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
