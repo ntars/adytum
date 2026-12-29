@@ -402,3 +402,8 @@ self-recursive JIT (was ~122–164 ms).
 
 - Chinese manual started: `docs/zh/manual/00-install.md` (305 lines, target
   7 chapters >= 300 lines, total >= 2100). Remaining: zh chapters 01–06.
+
+## MB2-03 partial progress 13 (2026-12-29)
+
+- Chinese manual: `docs/zh/manual/01-language.md` written (300+ lines);
+  zh total ~595 lines (target >= 2100; chapters 02–06 remaining).
