@@ -458,3 +458,21 @@ self-recursive JIT (was ~122–164 ms).
 - `docs/threat-model.md` (6 surfaces with mitigations);
   `docs/testing.md` got per-file coverage table + fuzz numbers.
 - `scripts/verify_claims.sh` asserts source `Adytum:*` ⊆ `docs/errors.md`.
+
+## MB2-07 evidence (2026-12-29)
+
+- New annotated tag `1.0.1` (commit `55e5fee`, re-tagged from `macos-15-intel`
+  fix; `git ls-remote --tags origin` shows `refs/tags/1.0.1`).
+- Release 1.0.1 (id 502520424): 5 tarballs (`adytum-Linux-X64`,
+  `adytum-Linux-ARM64`, `adytum-macOS-ARM64`, `adytum-macOS-X64`,
+  `adytum-Windows-X64`), `SHA256SUMS`, `sbom.json`, `SHA256SUMS.sig`
+  (asset 965596816, verified with `docs/release-signing-key.pub` →
+  `verify_signature: ok`).
+- Release workflow run 52539857956: wasm + 5 platform builds + publish all
+  success (macOS x64 built on `macos-15-intel`; `macos-13` was retired).
+- `scripts/adytumup.sh install 1.0.1 --prefix /tmp/adtup` →
+  `/tmp/adtup/current/bin/adytum --version` prints `adytum 1.0.1`
+  (added GitHub API asset fallback + curl timeouts for slow/blocked github.com).
+- Offline bundle `adytum-offline-1.0.1.tar.gz`: `bin/`, `share/adytum/stdlib/`
+  (306 files), README/CHANGELOG/LICENSE; `check_packaging.py` 6 files 0 problems.
+- CI windows issue fixed: `oracle_suites_smoke` now passes explicit `--corpus`.
