@@ -372,3 +372,11 @@ self-recursive JIT (was ~122–164 ms).
   appendices A–L).
 - Manual total ~1275 lines (target >= 2100; chapters 04–06 still to expand,
   zh pending).
+
+## MB2-03 partial progress 9 (2026-12-29)
+
+- `docs/manual/04-data-tables.md` expanded 7 → **338 lines** (data model, file
+  I/O table, CSV/TSV, xlsx, MAT, JSON, table, timetable, struct/cell ops,
+  cleaning, fs helpers, errors, differences, exercises, appendices A–K).
+- Manual total ~1606 lines (target >= 2100; chapters 05–06 still to expand,
+  zh pending).
