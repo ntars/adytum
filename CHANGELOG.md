@@ -76,6 +76,44 @@ and versions follow Semantic Versioning without a `v` prefix.
 - New docs: embedding.md, packages.md, formats-matrix.md, coverage-matrix.md,
   faq.md, manual chapters, and regenerated api-reference/builtins tables.
 
+## [1.0.1] - 2026-12-29
+
+### Added
+
+- Language builtins: `dictionary`/`dicteq`, `timetable`/`ttsort`/`retime`/
+  `synchronize`, `readcell`, `sheetnames`, `inputParser`, `caldays`/
+  `calmonths`/`calyears`, `nargout`, `isobject`/`ishandle`/`isgraphics`,
+  `exportgraphics` and EPS export (`print(...,'-deps')`).
+- Second-tier toolbox (image / signal / statistics / special functions,
+  ~40 stdlib additions) with the `toolbox2` oracle suite (100 cases) and an
+  800-row function coverage matrix.
+- LSP completeness: hover, definition, documentSymbol, rename,
+  signatureHelp, formatting, richer completion; VS Code extension packaging
+  (`scripts/package_vsix.py`).
+- Package manager: `pkg pack`, `pkg publish --dry-run`, version
+  constraints, `adytum.lock`, `registry/index.json` + `pkg install
+  --from-index`, six example packages (`packages/`), RFC 0001.
+- Fuzzing: cargo-fuzz targets `parser`, `vm`, `formats` (nightly workflow),
+  `docs/threat-model.md`.
+- Distribution: `scripts/adytumup.sh`, five-platform release matrix
+  (Linux X64/ARM64, macOS ARM64/X64, Windows X64), adytumup/offline docs;
+  documentation site generator (`docs/site/`); full manuals in English and
+  Chinese (7 chapters >= 300 lines each), 100 examples, per-function API
+  reference, 55-question FAQ, migration mapping table.
+- Benchmarks: `bench --suite big`, `bench_gate.py --suite/--runs` wired into
+  `make ci`; ADR 0015 (GPU), 0016 (headless), 0017 (parfor single-thread).
+- Workspace line coverage 70.49% (cargo-llvm-cov) with a CI coverage job.
+
+### Changed
+
+- `docs/errors.md` gained E-code rows (43 A/E codes) and `verify_claims.sh`
+  asserts every source `Adytum:*` identifier is in the dictionary.
+
+### Fixed
+
+- RSS reporting in the scale suite (real peak RSS), `pkg install` lock
+  checksum verification.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added (completion cycles)
