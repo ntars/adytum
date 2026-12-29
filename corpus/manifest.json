@@ -5321,6 +5321,33 @@
       "sha256": "fdcef27e90aa5af2b1309d053e179c83d1d2ea6ef7f8678cd806f8567b54cc20",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/05_expm_filter_legendre.m",
+      "suite": "toolbox2",
+      "topic": "expm_filter_legendre",
+      "expect": "ok",
+      "sha256": "1887ac81fe243e27bb13d6c495d5b2be07d3899f8597de3e381d1bacc0d349ab",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/06_label_regions_knn.m",
+      "suite": "toolbox2",
+      "topic": "label_regions_knn",
+      "expect": "ok",
+      "sha256": "a370a1636c2b778f616bdea8cd26dc59468c8d707ff3a8ea2e6ade2bc92c7382",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/07_pca_fitlm_bessel.m",
+      "suite": "toolbox2",
+      "topic": "pca_fitlm_bessel",
+      "expect": "ok",
+      "sha256": "6a8e50a36509fdc3d33d23579e1a56a7bb156f2374c75c409b954a376c952b38",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
