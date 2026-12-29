@@ -65,6 +65,6 @@ accepted), e.g. for air-gapped installs.
 ## Platform matrix (release.yml, 2026-12-29)
 
 The release build matrix covers five targets: `ubuntu-latest` (Linux X64),
-`ubuntu-24.04-arm` (Linux ARM64), `macos-latest` (macOS ARM64), `macos-13`
+`ubuntu-24.04-arm` (Linux ARM64), `macos-latest` (macOS ARM64), `macos-15-intel`
 (macOS X64) and `windows-latest` (Windows X64); assets are named
 `adytum-<OS>-<ARCH>.tar.gz` plus `SHA256SUMS` (+ optional `SHA256SUMS.sig`).

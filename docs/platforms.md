@@ -47,7 +47,7 @@ availability issue, not a test failure; the last full cross-platform green commi
 
 `.github/workflows/release.yml` builds five targets:
 `ubuntu-latest` → `adytum-Linux-X64`, `ubuntu-24.04-arm` →
-`adytum-Linux-ARM64`, `macos-latest` → `adytum-macOS-ARM64`, `macos-13` →
+`adytum-Linux-ARM64`, `macos-latest` → `adytum-macOS-ARM64`, `macos-15-intel` →
 `adytum-macOS-X64`, `windows-latest` → `adytum-Windows-X64`.
 `scripts/adytumup.sh` is the multi-version installer (list-remote / install /
 use / current, SHA256 + optional `.sig` verification).
