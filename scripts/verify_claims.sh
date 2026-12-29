@@ -86,7 +86,7 @@ fi
 # real suites (directories under corpus/cases plus the formats suite).
 suite_dirs=$(find corpus/cases -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
 actual_suites=$((suite_dirs + 2))
-listed_suites=$(grep 'Track T suites' -A2 docs/testing.md | grep -oE '`[a-z]+` \([0-9]+\)' | wc -l | tr -d ' ')
+listed_suites=$(grep 'Track T suites' -A2 docs/testing.md | grep -oE '`[a-z0-9]+` \([0-9]+\)' | wc -l | tr -d ' ')
 if [ -n "$listed_suites" ] && [ "$listed_suites" != "$actual_suites" ]; then
     fail "docs/testing.md lists $listed_suites suites; corpus has $actual_suites"
 fi

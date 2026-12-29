@@ -5285,6 +5285,42 @@
       "sha256": "8a843cd2f07f53225d90e5d83d7554adda37718ab32df539e0929c80830cd39c",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/01_image_geometry.m",
+      "suite": "toolbox2",
+      "topic": "image_geometry",
+      "expect": "ok",
+      "sha256": "2a512e40575f8d7e4ccf9f6a2ab40f0f219a223a1ce569f8268cce98a6eb4da2",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/02_hist_gray.m",
+      "suite": "toolbox2",
+      "topic": "hist_gray",
+      "expect": "ok",
+      "sha256": "8cc7eb24dad03b19c5ad2e2cb100cc49e0445c3787d8649a4ce1a01d93c7b71f",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/03_dct_roundtrip.m",
+      "suite": "toolbox2",
+      "topic": "dct_roundtrip",
+      "expect": "ok",
+      "sha256": "4f5bf182e8bcede56add44db689d49eadbc509a4b32c52240c73109943fb0897",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/04_dlm_betainv.m",
+      "suite": "toolbox2",
+      "topic": "dlm_betainv",
+      "expect": "ok",
+      "sha256": "fdcef27e90aa5af2b1309d053e179c83d1d2ea6ef7f8678cd806f8567b54cc20",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
