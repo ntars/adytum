@@ -380,3 +380,11 @@ self-recursive JIT (was ~122–164 ms).
   cleaning, fs helpers, errors, differences, exercises, appendices A–K).
 - Manual total ~1606 lines (target >= 2100; chapters 05–06 still to expand,
   zh pending).
+
+## MB2-03 partial progress 10 (2026-12-29)
+
+- `docs/manual/05-toolbox-io-dates.md` expanded 9 → **303 lines** (stats,
+  distributions, signal, image, optimisation, special functions, formats IO,
+  datetime/calendar/duration, categorical/timetable, IO table, errors,
+  differences, exercises, appendices A–J).
+- Manual total ~1900 lines (target >= 2100; chapter 06 remaining, zh pending).
