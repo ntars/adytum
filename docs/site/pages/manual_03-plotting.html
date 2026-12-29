@@ -1,8 +1,256 @@
-<!doctype html><meta charset='utf-8'><title>03 绘图</title>
-<h1>03 绘图</h1>
-<p>- 图形状态：`figure/gcf/clf`、`subplot(m,n,k)`、`hold`、`grid`、`gca`、`sgtitle`。</p>
-<p>- 2D：`plot/scatter/bar/barh/hist/area/stem/stairs/errorbar/loglog/semilogx/semilogy/contour/contourf/imagesc`。</p>
-<p>- 3D：`plot3/surf/mesh`（轴测投影）。</p>
-<p>- 标注：`title/xlabel/ylabel/legend/axis/xlim/ylim/colormap/colorbar/box/zlabel/yyaxis`。</p>
-<p>- 导出：`saveas(&#x27;x.svg&#x27;|&#x27;x.png&#x27;|&#x27;x.pdf&#x27;|&#x27;x.eps&#x27;)`、`print(gcf,&#x27;x.eps&#x27;,&#x27;-deps&#x27;)`、`exportgraphics(gcf,&#x27;x.png&#x27;)`（自研渲染，无外部图形库）；1.x 为纯无头（无交互窗口，ADR 0016）。</p>
-<p>- 冻结黄金图：`corpus/plot/`（20 例）+ `oracle run --suite plot`。</p>
+<!doctype html><meta charset='utf-8'><title>03 绘图与导出</title>
+<h1>03 绘图与导出</h1>
+<p>本章覆盖图形对象模型、二维/三维绘图函数、标注、子图、导出（PNG/SVG/PDF/EPS）、</p>
+<p>无头（headless）约定与常见问题。1.x 无交互窗口（ADR 0016）。</p>
+<h2>1. 图形对象模型</h2>
+<p>- `figure` / `gcf`：创建或切换当前图窗（内存对象，无真实窗口）。</p>
+<p>- `figure(&#x27;Visible&#x27;,&#x27;off&#x27;)`：接受（headless 环境常用）。</p>
+<p>- `axes`：`subplot(m, n, k)` 选择子图；`gca` 取得当前坐标区。</p>
+<p>- `clf`：清空当前图；`close` / `close all`：关闭图窗。</p>
+<p>- `hold on/off`：保持/清空当前坐标区（`hold on` 叠加曲线）。</p>
+<p>- `drawnow`：空操作（headless 无需刷新）。</p>
+<p>- 图形状态在进程内保存；批次脚本结束后可用 `saveas` 导出。</p>
+<h2>2. 二维绘图</h2>
+<p class='table'>| 函数 | 说明 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `plot(y)` / `plot(x, y)` | 折线（y 对标量序列时 x=1:n） |</p>
+<p class='table'>| `plot(x, y, &#x27;r--&#x27;)` | 线型/颜色样式字符（基本） |</p>
+<p class='table'>| `scatter(x, y)` | 散点 |</p>
+<p class='table'>| `bar(x, h)` / `barh` | 柱状图 |</p>
+<p class='table'>| `hist(v)` / `histogram(v)` | 直方图 |</p>
+<p class='table'>| `area(x, y)` | 面积图 |</p>
+<p class='table'>| `stem(x, y)` | 茎图 |</p>
+<p class='table'>| `stairs(x, y)` | 阶梯图 |</p>
+<p class='table'>| `errorbar(x, y, e)` | 误差棒 |</p>
+<p class='table'>| `loglog` / `semilogx` / `semilogy` | 对数坐标 |</p>
+<p class='table'>| `contour` / `contourf` / `contour3` | 等高线（3D） |</p>
+<p class='table'>| `imagesc(A)` | 矩阵颜色图 |</p>
+<p class='table'>| `polarplot(theta, rho)` | 极坐标 |</p>
+<p class='table'>| `compass` / `feather` | 极坐标向量图 |</p>
+<p class='table'>| `pie` / `pie3` | 饼图 |</p>
+<p class='table'>| `boxplot` | 箱线图 |</p>
+<p>- `plot(y)` 会绘制 `1:numel(y)` 为 x。</p>
+<p>- 基本用法：`figure(&#x27;Visible&#x27;,&#x27;off&#x27;); plot(x, y); saveas(gcf, &#x27;out.svg&#x27;)`。</p>
+<h2>3. 三维绘图</h2>
+<p class='table'>| 函数 | 说明 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `plot3(x, y, z)` | 三维折线（轴测投影） |</p>
+<p class='table'>| `surf(Z)` / `surf3` | 曲面 |</p>
+<p class='table'>| `mesh(Z)` / `meshc` | 网格 |</p>
+<p class='table'>| `slice` / `quiver` / `scatter3` | 切片/矢量/三维散点 |</p>
+<p class='table'>| `waterfall` / `ribbon` / `trisurf` | 瀑布/带状/三角面 |</p>
+<p class='table'>| `bar3` / `hist3` / `stem3` | 三维柱/直方/茎 |</p>
+<p class='table'>| `surfc` / `mesh` | 带等高线曲面 |</p>
+<p>- 三维视图采用固定轴测投影（无相机/视角设置）。</p>
+<h2>4. 标注与版式</h2>
+<p>- `title(&#x27;...&#x27;)`、`xlabel`、`ylabel`、`zlabel`。</p>
+<p>- `legend(&#x27;a&#x27;, &#x27;b&#x27;, ...)`、`grid on/off`、`box on/off`。</p>
+<p>- `axis([xmin xmax ymin ymax])`、`xlim`、`ylim`。</p>
+<p>- `sgtitle(&#x27;...&#x27;)`：整个 figure 的标题。</p>
+<p>- `colormap(&#x27;...&#x27;)`（基本调色板）、`colorbar`。</p>
+<p>- `subplot(m, n, k)` 选择子图槽位；`sgtitle` 与子图标题可共存。</p>
+<h2>5. 导出</h2>
+<p class='table'>| 命令 | 输出 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `saveas(gcf, &#x27;out.png&#x27;)` | PNG（自研渲染，无外部图形库） |</p>
+<p class='table'>| `saveas(gcf, &#x27;out.svg&#x27;)` | SVG（含文字标签） |</p>
+<p class='table'>| `saveas(gcf, &#x27;out.pdf&#x27;)` | PDF（矢量基本图形） |</p>
+<p class='table'>| `print(gcf, &#x27;out.eps&#x27;, &#x27;-deps&#x27;)` | EPS（首行 `%!PS-Adobe-3.0 EPSF-3.0`） |</p>
+<p class='table'>| `exportgraphics(gcf, &#x27;out.png&#x27;)` | `saveas` 别名（png/svg/pdf/eps） |</p>
+<p>- 设备开关：`-dpng` `-dsvg` `-dpdf` `-deps`（`-depsc` 等同 eps）。</p>
+<p>- `print` 的选项串（以 `-` 开头）不会当作文件名。</p>
+<p>- 导出函数：`print`、`saveas`、`exportgraphics` 都取当前图（`gcf`）。</p>
+<p>- `-deps` 的最小 EPS 文本包含：`%%BoundingBox: 0 0 640 480`、内容流、</p>
+<p>  `showpage`、`%%EOF`。</p>
+<p>示例：</p>
+<pre><code>
+figure(&#x27;Visible&#x27;, &#x27;off&#x27;);
+plot(1:9);
+print(gcf, &#x27;/tmp/x.eps&#x27;, &#x27;-deps&#x27;);     % 首行 %!PS-Adobe-3.0 EPSF-3.0
+saveas(gcf, &#x27;/tmp/x.svg&#x27;);              % SVG 文本
+exportgraphics(gcf, &#x27;/tmp/x.png&#x27;);      % PNG 位图
+</code></pre>
+<h2>6. 无头约定（1.x）</h2>
+<p>- 默认 headless：没有交互式窗口（无 `gui` feature / `adytum-gui` crate，ADR 0016）。</p>
+<p>- `figure(&#x27;Visible&#x27;,&#x27;off&#x27;)` 被接受；`figure` 不阻塞。</p>
+<p>- `drawnow` 为 no-op。</p>
+<p>- 交互缩放/平移/数据游标不支持；M3 判据以 headless 导出为准。</p>
+<p>- 图像查看请导出文件后用外部查看器打开。</p>
+<h2>7. 数据输入约定</h2>
+<p>- `plot(x, y)` 要求 x、y 等长；`plot(y)` 的 x 自动为 `1:numel(y)`。</p>
+<p>- 复数值：`plot` 取实部（或按实现提示）。</p>
+<p>- 矩阵可逐列绘制（`plot(Y)` 每列为一条曲线）。</p>
+<p>- `NaN`/`Inf` 点会被跳过（不产生线段）。</p>
+<p>- `bar` 的宽度根据 x 的间隔自动计算。</p>
+<p>- `scatter` 用不同标记；`hist` 直方图按分箱统计。</p>
+<h2>8. 图窗生命周期与清理</h2>
+<p>- `figure` 递增句柄 id；`gcf` 返回当前 id。</p>
+<p>- `close`：关闭当前；`close all`：清空所有图窗。</p>
+<p>- `ishandle(id)`：该数字是否为现存图窗；`isgraphics(id)` 只接受图形句柄。</p>
+<p>- `clf` 清空当前坐标区的数据（保留 figure）。</p>
+<p>- 建议脚本末尾导出后 `close all`，避免状态残留。</p>
+<h2>9. 命令行绘制示例（可运行）</h2>
+<pre><code>
+x = 0:0.1:2*pi;
+figure(&#x27;Visible&#x27;, &#x27;off&#x27;);
+plot(x, sin(x));
+title(&#x27;sin&#x27;);
+xlabel(&#x27;x&#x27;); ylabel(&#x27;y&#x27;);
+grid on;
+saveas(gcf, &#x27;/tmp/sin.svg&#x27;);
+</code></pre>
+<pre><code>
+Z = magic(5);
+figure(&#x27;Visible&#x27;, &#x27;off&#x27;);
+surf(Z);
+saveas(gcf, &#x27;/tmp/surf.png&#x27;);
+</code></pre>
+<pre><code>
+figure(&#x27;Visible&#x27;, &#x27;off&#x27;);
+bar([3 1 4]);
+saveas(gcf, &#x27;/tmp/bar.svg&#x27;);
+</code></pre>
+<h2>10. 常见错误与排错</h2>
+<p>- `plot` 维度不匹配：`size(x)` 与 `size(y)` 需一致。</p>
+<p>- 找不到图窗：先 `figure` 再 `plot`；`gcf` 会自动创建一个。</p>
+<p>- EPS 首行不对：确认使用 `-deps` 或文件名以 `.eps` 结尾。</p>
+<p>- 导出路径不存在：先 `mkdir` 或用绝对路径。</p>
+<p>- `saveas` 未知扩展名：仅 `.png` `.svg` `.pdf` `.eps` 支持。</p>
+<h2>11. 与 MATLAB 的差异</h2>
+<p>- 无交互式 GUI 窗口（见 §6）。</p>
+<p>- 文字标签在 SVG 中为文本；PNG 里文字不渲染。</p>
+<p>- 三维为固定轴测投影，无相机控制。</p>
+<p>- 颜色/线型的完整样式语法可能是子集；常见为主。</p>
+<p>- `print` 的输出设备仅 png/svg/pdf/eps。</p>
+<h2>12. 小练习</h2>
+<p>1. `figure(&#x27;Visible&#x27;,&#x27;off&#x27;); plot(1:5); saveas(gcf, [tempname() &#x27;.svg&#x27;]);`</p>
+<p>2. `figure(&#x27;Visible&#x27;,&#x27;off&#x27;); bar([3 1 4 1 5]); saveas(gcf, [tempname() &#x27;.png&#x27;]);`</p>
+<p>3. `figure(&#x27;Visible&#x27;,&#x27;off&#x27;); surf(magic(4)); saveas(gcf, [tempname() &#x27;.pdf&#x27;]);`</p>
+<p>4. `figure(&#x27;Visible&#x27;,&#x27;off&#x27;); plot(1:9); print(gcf, [tempname() &#x27;.eps&#x27;], &#x27;-deps&#x27;);`</p>
+<p>5. `figure(&#x27;Visible&#x27;,&#x27;off&#x27;); scatter(1:5, [2 4 1 5 3]); saveas(gcf, [tempname() &#x27;.svg&#x27;]);`</p>
+<p>6. `figure(&#x27;Visible&#x27;,&#x27;off&#x27;); subplot(1, 2, 1); plot(1:3); subplot(1, 2, 2); bar(1:3); saveas(gcf, [tempname() &#x27;.svg&#x27;]);`</p>
+<p>7. `figure(&#x27;Visible&#x27;,&#x27;off&#x27;); hist(rand(1, 50)); saveas(gcf, [tempname() &#x27;.png&#x27;]);`</p>
+<p>8. `figure(&#x27;Visible&#x27;,&#x27;off&#x27;); plot3(1:5, 1:5, (1:5).^2); saveas(gcf, [tempname() &#x27;.svg&#x27;]);`</p>
+<p>9. `figure(&#x27;Visible&#x27;,&#x27;off&#x27;); imagesc(magic(4)); saveas(gcf, [tempname() &#x27;.png&#x27;]);`</p>
+<p>10. `f = figure(&#x27;Visible&#x27;,&#x27;off&#x27;); disp(ishandle(f)); close all; disp(ishandle(f));`</p>
+<h2>附录 A：绘图函数分类表</h2>
+<p class='table'>| 类别 | 函数 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| 图窗/坐标轴 | `figure gcf gca clf close subplot hold grid box axis xlim ylim sgtitle drawnow` |</p>
+<p class='table'>| 标注 | `title xlabel ylabel zlabel legend colorbar colormap` |</p>
+<p class='table'>| 2D 曲线 | `plot scatter bar barh hist histogram area stem stairs errorbar loglog semilogx semilogy` |</p>
+<p class='table'>| 极坐标 | `polarplot compass feather pie pie3` |</p>
+<p class='table'>| 等高线/图像 | `contour contourf contour3 imagesc` |</p>
+<p class='table'>| 3D | `plot3 surf surf3 mesh meshc surfc waterfall ribbon trisurf slice quiver scatter3 bar3 hist3 stem3` |</p>
+<p class='table'>| 统计图 | `boxplot histc histogram2` |</p>
+<p class='table'>| 导出 | `saveas print exportgraphics` |</p>
+<h2>附录 B：导出设备矩阵</h2>
+<p class='table'>| 扩展名/开关 | 格式 | 说明 |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `.png` / `-dpng` | PNG | 位图（flate2 压缩），文字不含 |</p>
+<p class='table'>| `.svg` / `-dsvg` | SVG | 矢量 + 文字标签 |</p>
+<p class='table'>| `.pdf` / `-dpdf` | PDF | 矢量基本图形（单页） |</p>
+<p class='table'>| `.eps` / `-deps` | EPS | PostScript 文本，首行 `%!PS-Adobe-3.0 EPSF-3.0` |</p>
+<p class='table'>| `-depsc` / `-eps2` | EPS | 同上（别名） |</p>
+<h2>附录 C：SVG/PNG 输出内容说明</h2>
+<p>- SVG：`&lt;svg ...&gt;` 开头，包含 `&lt;rect&gt;`（背景/坐标框）、`&lt;polyline&gt;`（曲线）、</p>
+<p>  `&lt;circle&gt;`（散点）、`&lt;text&gt;`（标签/标题/图例）。</p>
+<p>- PNG：固定 640×480，RGB（白底），含坐标框、网格、曲线折线。</p>
+<p>- PDF：`%PDF-1.4` 头，1 页，内容流为矢量操作。</p>
+<p>- EPS：纯文本，可被 `grep -c showpage` 等检查。</p>
+<h2>附录 D：常见用例脚本</h2>
+<pre><code>
+% 多子图
+figure(&#x27;Visible&#x27;,&#x27;off&#x27;);
+subplot(2, 1, 1); plot(1:5, [1 4 9 16 25]);
+subplot(2, 1, 2); bar(1:5);
+saveas(gcf, &#x27;/tmp/multi.svg&#x27;);
+
+% 叠加曲线 + 图例
+figure(&#x27;Visible&#x27;,&#x27;off&#x27;);
+plot(1:10, 1:10); hold on; plot(1:10, 10:-1:1, &#x27;r--&#x27;);
+legend(&#x27;up&#x27;, &#x27;down&#x27;);
+saveas(gcf, &#x27;/tmp/overlay.svg&#x27;);
+
+% 网格 + 标题
+figure(&#x27;Visible&#x27;,&#x27;off&#x27;);
+x = 0:0.05:1; plot(x, x.^2);
+grid on; title(&#x27;x^2&#x27;); xlabel(&#x27;x&#x27;); ylabel(&#x27;y&#x27;);
+saveas(gcf, &#x27;/tmp/square.svg&#x27;);
+</code></pre>
+<h2>附录 E：常见问题</h2>
+<p>- **导出后图片是空白？** 确认 `figure` 后已画图，且用的是 `gcf`。</p>
+<p>- **为什么中文/特殊字符在 PNG 里没有？** PNG 渲染不含文字，改用 SVG。</p>
+<p>- **`plot` 只出了一条线？** `plot(Y)` 按列画；`plot(x, y)` 需等长向量。</p>
+<p>- **颜色顺序固定？** 是的，固定调色板（无 `colororder`）。</p>
+<p>- **保存多张图？** 每次 `figure` 新建（id 递增），导出时分别 `saveas`。</p>
+<p>- **重新运行脚本，图形会叠加？** `close all` 或 `clf` 清理后再画。</p>
+<p>- **支持 3D 相机/视角设置？** 1.x 为固定轴测投影。</p>
+<p>- **导出 `.gif`/`.jpg`？** 不支持；仅 png/svg/pdf/eps。</p>
+<h2>附录 F：样式与颜色</h2>
+<p>- 线型样式串可组合：`&#x27;r--&#x27;`（红虚线）、`&#x27;b:&#x27;`（蓝点线）、`&#x27;g-.&#x27;`（绿点划线）。</p>
+<p>- 颜色字母：`r` 红、`g` 绿、`b` 蓝、`k` 黑、`m` 品红、`c` 青、`y` 黄。</p>
+<p>- 无样式时按固定调色板轮转（`PALETTE`）。</p>
+<p>- 线宽：当前实现使用固定线宽（2 w 于 PDF/EPS 内容流；SVG stroke-width）。</p>
+<p>- 散点标记：小方块（scatter/points）；柱形用矩形填充。</p>
+<p>- 网格：`grid on` 后在坐标框内绘制等距网格线。</p>
+<p>- 颜色映射：`colormap(&#x27;parula&#x27;)` 等（基本调色板）；`colorbar` 显示图例条。</p>
+<h2>附录 G：坐标与刻度</h2>
+<p>- `xlim([lo hi])` / `ylim([lo hi])` 显式设定范围；`axis([xmin xmax ymin ymax])`。</p>
+<p>- 自动范围：根据数据最小/最大值并留边距（`bounds(axes)` 计算）。</p>
+<p>- 坐标轴刻度数：固定 4 等分（网格 k=1..4）。</p>
+<p>- 对数坐标：`semilogx`/`semilogy`/`loglog` 变换 x/y 轴映射。</p>
+<p>- 等高线：`contour`/`contourf`/`contour3` 按 z 的层次绘制。</p>
+<p>- 多点同图：`hold on` 后继续 `plot`，`hold off` 恢复默认。</p>
+<h2>附录 H：子图布局细节</h2>
+<p>- `subplot(m, n, k)`：按行优先编号的格子。</p>
+<p>- 第 k 个坐标区独立维护自己的 `lines`/`points`/`bars`/标题/标签/网格状态。</p>
+<p>- `sgtitle` 属于整个 figure（不是某个 subplot）。</p>
+<p>- `gca` 返回当前坐标区（可能仅为占位结构）。</p>
+<p>- `clf` 清空当前坐标区的数据；不会删除 figure 本身。</p>
+<p>- 导出整张 figure 时包含所有子图。</p>
+<h2>附录 I：导出实现说明</h2>
+<p>- `render_svg(fig)`：xml 文本；含 `&lt;svg viewBox=&quot;0 0 640 480&quot;&gt;`、背景 `&lt;rect&gt;`、</p>
+<p>  坐标框、网格线 `&lt;line&gt;`、曲线 `&lt;polyline&gt;`、散点 `&lt;circle&gt;`、文字 `&lt;text&gt;`。</p>
+<p>- `render_pdf(fig)`：`%PDF-1.4`，对象 1..5（catalog/pages/page/contents/font）；</p>
+<p>  内容流为 PostScript 风格矢量指令（re/m/l/S/BT/Tj/ET）。</p>
+<p>- `render_eps(fig)`：EPS 头 + `pdf_content` 内容流（同一套矢量指令）+ `showpage`。</p>
+<p>- `render_png(fig)`：640×480 RGB 位图；`flate2` 压缩（自研 PNG 编码）。</p>
+<p>- `svg`/`pdf`/`eps` 含文字框；`png` 位图不含文字。</p>
+<h2>附录 J：从 MATLAB 常见绘图脚本迁移</h2>
+<p class='table'>| MATLAB 写法 | Adytum 支持 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `figure; plot(x, y); print(&#x27;-dpng&#x27;, &#x27;out.png&#x27;);` | ✓（`print`/`saveas`） |</p>
+<p class='table'>| `subplot(2,2,1); plot(1:3);` | ✓ |</p>
+<p class='table'>| `title(&#x27;t&#x27;); xlabel(&#x27;x&#x27;); ylabel(&#x27;y&#x27;); grid on;` | ✓ |</p>
+<p class='table'>| `saveas(gcf, &#x27;out.svg&#x27;)` | ✓ |</p>
+<p class='table'>| `exportgraphics(gcf, &#x27;out.png&#x27;)` | ✓ |</p>
+<p class='table'>| `plot(x, y, &#x27;r--&#x27;)` | 基本样式 ✓ |</p>
+<p class='table'>| `legend(&#x27;a&#x27;,&#x27;b&#x27;)` | ✓ |</p>
+<p class='table'>| `contour(Z)` / `surf(Z)` | ✓ |</p>
+<p class='table'>| `figure(&#x27;Visible&#x27;,&#x27;off&#x27;)` | ✓（headless） |</p>
+<p class='table'>| `drawnow` | ✓（no-op） |</p>
+<p class='table'>| `close all` | ✓ |</p>
+<p class='table'>| `colormap(&#x27;hot&#x27;)` | 基本 ✓ |</p>
+<p class='table'>| `colorbar` | ✓ |</p>
+<p class='table'>| `annotation`/`rectangle` | 视实现（可能未支持） |</p>
+<p class='table'>| 交互窗口/鼠标事件 | ✗（1.x headless） |</p>
+<p class='table'>| `print(&#x27;-dpdf&#x27;, &#x27;out.pdf&#x27;)` | ✓ |</p>
+<p class='table'>| `print(&#x27;-deps&#x27;, &#x27;out.eps&#x27;)` | ✓ |</p>
+<h2>附录 K：更多小练习</h2>
+<p>1. 画 `y = x.^2` 并加标题/轴标签后导出 SVG。</p>
+<p>2. 用 `subplot(1,3,k)` 画三条不同曲线并导出 PNG。</p>
+<p>3. 用 `bar` 画柱状图，`hold on` 再用 `plot` 叠加折线。</p>
+<p>4. 用 `surf(magic(4))` 导出 PDF。</p>
+<p>5. 用 `hist(rand(1,100))` 导出 EPS（`print -deps`）。</p>
+<p>6. 用 `scatter` 画散点并 `grid on`。</p>
+<p>7. 用 `semilogy` 画指数曲线。</p>
+<p>8. 用 `contour(magic(5))` 导出 SVG。</p>
+<p>9. 用 `pie([1 2 3])` 导出 PNG。</p>
+<p>10. 用 `stem([1 2 3])` 导出 SVG。</p>
+<h2>附录 L：诊断技巧</h2>
+<p>- `gcf`/`gca` 打印图窗/坐标区句柄（数字/结构）帮助确认当前状态。</p>
+<p>- `ishandle(f)` 可判断图窗是否还存在。</p>
+<p>- 导出文件为空：检查 `close all` 之后是否又画了图。</p>
+<p>- 若 `saveas` 报 `Adytum:Unsupported`：文件名后缀是否为 png/svg/pdf/eps。</p>
+<p>- 图形数量多时内存增长：每个 figure 是独立内存对象，脚本结束进程即释放。</p>

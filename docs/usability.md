@@ -35,7 +35,7 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | 7 | Direct script invocation | `adytum file.m`, shebang line accepted by the lexer; `adytum run file.m` prints no spurious `ans =` | yes |
 | 8 | Machine-readable reports | `bench --json`, `oracle run --json`, `parse --json` (`adytum.*/v1` schemas) | yes |
 | 9 | Open, auditable provenance | public repository; `docs/provenance.md` + `scripts/cleanroom_check.sh` | yes |
-| 10 | Cross-platform builds | GitHub Release 1.0.0 assets: `adytum-Linux-X64`, `adytum-macOS-ARM64`, `adytum-Windows-X64` tarballs + `SHA256SUMS` | yes |
+| 10 | Cross-platform builds | workflow builds for Linux X64/ARM64, macOS ARM64/X64, Windows X64; release tarballs + `SHA256SUMS` (no tags/Releases) | yes |
 
 ## 3. Performance snapshot (Apple Silicon, 18 CPUs, release build)
 

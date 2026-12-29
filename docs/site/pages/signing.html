@@ -26,17 +26,8 @@ ADYTUM_RELEASE_PUBKEY=release-key.pub scripts/verify_signature.sh dist
 <p>secret `ADYTUM_SIGNING_KEY` (the private key text) is configured, and then</p>
 <p>attaches `SHA256SUMS.sig` to the GitHub release. Without the secret the job</p>
 <p>skips signing and publishes the unsigned release (as 1.0.0).</p>
-<h2>Release 1.0.0 signature (2026-12-29)</h2>
-<p>- `SHA256SUMS.sig` (64 bytes, Ed25519) is attached to the 1.0.0 release.</p>
-<p>- Public key: `docs/release-signing-key.pub`</p>
-<p>  (SHA-256 of the DER-encoded public key:</p>
-<p>  `653db7c1a237b53ed51abe7f73a111b5c1ca678163a319bb334b0a2b521900d7`).</p>
-<p>- Verify locally:</p>
-<pre><code>
-curl -LO https://github.com/ntars/adytum/releases/download/1.0.0/SHA256SUMS
-curl -LO https://github.com/ntars/adytum/releases/download/1.0.0/SHA256SUMS.sig
-ADYTUM_RELEASE_PUBKEY=docs/release-signing-key.pub scripts/verify_signature.sh .
-</code></pre>
-<p>- The private key used for this signature is not stored in the repository.</p>
-<p>- `scripts/verify_sums.sh` still checks the per-tarball SHA-256 values; the</p>
-<p>  signature proves `SHA256SUMS` came from the release key.</p>
+<h2>签名产物（无 Release 发布）</h2>
+<p>本项目不使用 GitHub Release；此前 1.0.0 的 `SHA256SUMS.sig` 随 Release 一并删除。</p>
+<p>`SHA256SUMS.sig` 仍可由 `scripts/sign_release.sh` 生成，并用</p>
+<p>`ADYTUM_RELEASE_PUBKEY=docs/release-signing-key.pub scripts/verify_signature.sh &lt;dir&gt;` 校验；</p>
+<p>私钥不入库。</p>

@@ -58,10 +58,10 @@
 <p class='table'>| `adytum-bench` | 10 |</p>
 <p class='table'>| `adytum-builtins` | 28 |</p>
 <p class='table'>| `adytum-capi` | 3 |</p>
-<p class='table'>| `adytum-cli` | 36 |</p>
+<p class='table'>| `adytum-cli` | 44 |</p>
 <p class='table'>| `adytum-core` | 21 |</p>
 <p class='table'>| `adytum-ffi` | 1 |</p>
-<p class='table'>| `adytum-formats` | 3 |</p>
+<p class='table'>| `adytum-formats` | 9 |</p>
 <p class='table'>| `adytum-ir` | 10 |</p>
 <p class='table'>| `adytum-jit` | 25 |</p>
 <p class='table'>| `adytum-linalg` | 11 |</p>
@@ -70,9 +70,9 @@
 <p class='table'>| `adytum-mat73` | 7 |</p>
 <p class='table'>| `adytum-mlx` | 3 |</p>
 <p class='table'>| `adytum-syntax` | 36 |</p>
-<p class='table'>| `adytum-vm` | 63 |</p>
+<p class='table'>| `adytum-vm` | 66 |</p>
 <p class='table'>| `adytum-wasm` | 2 |</p>
-<p>Total `#[test]`: **269** across 17 crates.</p>
+<p>Total `#[test]`: **286** across 17 crates.</p>
 <p>The Track T golden suite adds 690 corpus cases across 12 suites (above).</p>
 <h3>Syntax suite (no goldens)</h3>
 <p>`adytum oracle run --suite syntax` checks `corpus/syntax` (25 files, must</p>
@@ -122,3 +122,33 @@
 <p>- `make coverage` — line coverage baseline (`scripts/coverage.sh --floor 50`)</p>
 <p>- `make jit-consistency` — default vs `ADYTUM_JIT=0` verdicts (`scripts/jit_consistency.sh`)</p>
 <p>- `make release-check` — `scripts/release_check.sh --all`</p>
+<h2>Coverage (MB2-09, 2026-12-29)</h2>
+<p>`cargo llvm-cov --workspace --summary-only` → TOTAL regions **69.72%**,</p>
+<p>functions **71.75%**, lines **70.49%** (line gate `--fail-under-lines 70`).</p>
+<p class='table'>| File | Lines |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `adytum-syntax/src/lexer.rs` | 98.00% |</p>
+<p class='table'>| `adytum-syntax/src/parser.rs` | 94.86% |</p>
+<p class='table'>| `adytum-ir/src/lower.rs` | 92.72% |</p>
+<p class='table'>| `adytum-jit/src/lib.rs` | 89.80% |</p>
+<p class='table'>| `adytum-jit/src/arrays.rs` | 70.25% |</p>
+<p class='table'>| `adytum-formats/src/lib.rs` | 74.92% |</p>
+<p class='table'>| `adytum-vm/src/lib.rs` | 61.42% |</p>
+<p class='table'>| `adytum-builtins/src/lib.rs` | 71.54% |</p>
+<p class='table'>| `adytum-builtins/src/extra.rs` | 47.07% |</p>
+<p class='table'>| `adytum-builtins/src/graphics.rs` | 82.38% |</p>
+<p class='table'>| `adytum-builtins/src/strings.rs` | 48.33% |</p>
+<p class='table'>| `adytum-builtins/src/xlsx.rs` | 59.34% |</p>
+<p class='table'>| `adytum-cli/src/main.rs` | 68.85% |</p>
+<p class='table'>| `adytum-bench/src/lib.rs` | 59.51% |</p>
+<p class='table'>| `adytum-bench/src/oracle.rs` | 49.05% |</p>
+<p class='table'>| `adytum-linalg/src/decomp.rs` | 82.05% |</p>
+<p class='table'>| `adytum-mat/src/lib.rs` | 81.08% |</p>
+<p class='table'>| `adytum-lsp/src/lib.rs` | 84.74% |</p>
+<h2>Fuzzing (MB2-09)</h2>
+<p>- `cargo fuzz list` → `parser`, `vm`, `formats` (in `fuzz/`).</p>
+<p>- Local short runs (nightly toolchain): parser **353017 runs / 11 s**,</p>
+<p>  vm **37087 runs / 9 s**, formats **361727 runs / 9 s** — **0 crashes**.</p>
+<p>- `.github/workflows/fuzz-nightly.yml` runs each target 30 min (cargo-fuzz</p>
+<p>  matrix job).</p>
+<p>- Corpus artifacts are gitignored (`fuzz/corpus`, `fuzz/artifacts`).</p>

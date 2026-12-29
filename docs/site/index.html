@@ -2,7 +2,7 @@
 <h1>Adytum documentation</h1>
 <input id='q' placeholder='search...' oninput='run()'>
 <ul id='list'>
-<li><a href='pages/acceptance.html'>Adytum Acceptance — Current Version</a> <small>acceptance.md</small></li>
+<li><a href='pages/acceptance.html'>Adytum Acceptance</a> <small>acceptance.md</small></li>
 <li><a href='pages/adr_0001-rust.html'>ADR 0001: Implementation Language — Rust</a> <small>adr/0001-rust.md</small></li>
 <li><a href='pages/adr_0002-mit-license.html'>ADR 0002: License — MIT with a Permissive Dependency Allowlist</a> <small>adr/0002-mit-license.md</small></li>
 <li><a href='pages/adr_0003-bytecode-vm-first.html'>ADR 0003: Bytecode VM First, JIT Later</a> <small>adr/0003-bytecode-vm-first.md</small></li>
@@ -36,13 +36,13 @@
 <li><a href='pages/governance.html'>Governance</a> <small>governance.md</small></li>
 <li><a href='pages/install.html'>Installing Adytum</a> <small>install.md</small></li>
 <li><a href='pages/lts.html'>Long-term support (LTS) policy</a> <small>lts.md</small></li>
-<li><a href='pages/manual_00-install.html'>00 安装与首次运行</a> <small>manual/00-install.md</small></li>
-<li><a href='pages/manual_01-language.html'>01 语法与类型</a> <small>manual/01-language.md</small></li>
+<li><a href='pages/manual_00-install.html'>00 安装与首跑</a> <small>manual/00-install.md</small></li>
+<li><a href='pages/manual_01-language.html'>01 语言与类型</a> <small>manual/01-language.md</small></li>
 <li><a href='pages/manual_02-linalg.html'>02 矩阵与线性代数</a> <small>manual/02-linalg.md</small></li>
-<li><a href='pages/manual_03-plotting.html'>03 绘图</a> <small>manual/03-plotting.md</small></li>
+<li><a href='pages/manual_03-plotting.html'>03 绘图与导出</a> <small>manual/03-plotting.md</small></li>
 <li><a href='pages/manual_04-data-tables.html'>04 数据与表格</a> <small>manual/04-data-tables.md</small></li>
-<li><a href='pages/manual_05-toolbox-io-dates.html'>05 工具箱、I/O 与日期</a> <small>manual/05-toolbox-io-dates.md</small></li>
-<li><a href='pages/manual_06-errors.html'>06 错误码与排错</a> <small>manual/06-errors.md</small></li>
+<li><a href='pages/manual_05-toolbox-io-dates.html'>05 工具箱、IO 与日期</a> <small>manual/05-toolbox-io-dates.md</small></li>
+<li><a href='pages/manual_06-errors.html'>06 错误、诊断与调试</a> <small>manual/06-errors.md</small></li>
 <li><a href='pages/migration.html'>Migrating from MATLAB / Octave</a> <small>migration.md</small></li>
 <li><a href='pages/naming.html'>Adytum Naming Specification</a> <small>naming.md</small></li>
 <li><a href='pages/packages.html'>Packages (MB-07)</a> <small>packages.md</small></li>
@@ -61,6 +61,13 @@
 <li><a href='pages/threat-model.html'>Threat model (MB2-09)</a> <small>threat-model.md</small></li>
 <li><a href='pages/toolbox.html'>stdlib Toolbox Coverage</a> <small>toolbox.md</small></li>
 <li><a href='pages/usability.html'>Usability Ledger</a> <small>usability.md</small></li>
-<li><a href='pages/versioning.html'>Versioning and compatibility policy</a> <small>versioning.md</small></li>
+<li><a href='pages/versioning.html'>Versioning notes</a> <small>versioning.md</small></li>
 <li><a href='pages/wasm.html'>WASM Build (M6)</a> <small>wasm.md</small></li>
+<li><a href='pages/zh_manual_00-install.html'>00 安装与首跑（中文）</a> <small>zh/manual/00-install.md</small></li>
+<li><a href='pages/zh_manual_01-language.html'>01 语言与类型（中文）</a> <small>zh/manual/01-language.md</small></li>
+<li><a href='pages/zh_manual_02-linalg.html'>02 矩阵与线性代数（中文）</a> <small>zh/manual/02-linalg.md</small></li>
+<li><a href='pages/zh_manual_03-plotting.html'>03 绘图与导出（中文）</a> <small>zh/manual/03-plotting.md</small></li>
+<li><a href='pages/zh_manual_04-data-tables.html'>04 数据与表格（中文）</a> <small>zh/manual/04-data-tables.md</small></li>
+<li><a href='pages/zh_manual_05-toolbox-io-dates.html'>05 工具箱、IO 与日期（中文）</a> <small>zh/manual/05-toolbox-io-dates.md</small></li>
+<li><a href='pages/zh_manual_06-errors.html'>06 错误、诊断与调试（中文）</a> <small>zh/manual/06-errors.md</small></li>
 </ul><script>let D=[];fetch('search.json').then(r=>r.json()).then(j=>D=j);function run(){let q=document.getElementById('q').value.toLowerCase();let L=document.getElementById('list');L.innerHTML='';D.filter(p=>p.title.toLowerCase().includes(q)||p.source.toLowerCase().includes(q)).forEach(p=>{let li=document.createElement('li');li.innerHTML='<a href="'+p.path+'">'+p.title+'</a>';L.appendChild(li);});}</script>

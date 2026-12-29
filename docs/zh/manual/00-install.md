@@ -175,9 +175,8 @@ adytum bench --suite smoke --json
 ## 11. 版本与发布
 
 - 版本真源：`Cargo.toml` 的 `workspace.package.version`（当前 `1.0.0`）。
-- 语义化版本：修 bug 改修号、新功能改次号、不兼容改主号；tag 为纯数字。
-- tag `1.0.0` → `588d070`；Release 含多平台 tarball、`SHA256SUMS`、
-  `SHA256SUMS.sig`、`sbom.json`。
+- 内部版本号固定为 1.0.0；本项目**不使用 git tag 与 GitHub Release**。
+- 打包产物可由 `.github/workflows/release.yml` 生成，但不作为 Release 发布。
 - 签名验签见 `docs/signing.md`；SBOM：`python3 scripts/sbom.py --out sbom.json`。
 
 ## 12. 目录结构速览

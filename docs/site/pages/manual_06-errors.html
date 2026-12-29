@@ -1,10 +1,266 @@
-<!doctype html><meta charset='utf-8'><title>06 错误码与排错</title>
-<h1>06 错误码与排错</h1>
-<p>- 语法错误：`adytum: file.m:行:列: syntax error at byte N: A203: unclosed &#x27;[&#x27;`（中文：`...（未闭合的定界符）`）。</p>
-<p>- 运行错误：`file.m:行:列: Adytum:UndefinedFunction: ...`；`help &lt;name&gt;` 查看可用函数。</p>
-<p>- 诊断码表：A101 无效字符、A102 字符串未结束、A103 数字格式、A104 块注释、A201 意外记号、A202 缺少期望记号、A203 未闭合定界符、A204 缺少语句分隔符、A205 赋值目标无效、A206 缺少 end、A207 多余块结束符、A208 函数头无效、A209 switch 前置文本。</p>
-<p>- 常见问题：</p>
-<p>  - `UndefinedFunction`：`help name`；确认路径（`addpath`/`ADYTUM_PATH`）。</p>
-<p>  - `DimensionsMismatch`：检查矩阵维度，用 `size`。</p>
-<p>  - 打不开文件：检查 `Adytum:FileRead`/`FormatError` 消息里的路径与格式。</p>
-<p>- 调试：`dbstack`、`adytum --trace-errors run file.m`（错误消息后附调用栈 `at &lt;函数名&gt;` 行）、`adytum parse file.m`、`adytum lint file.m`、`adytum fmt --check file.m`。</p>
+<!doctype html><meta charset='utf-8'><title>06 错误、诊断与调试</title>
+<h1>06 错误、诊断与调试</h1>
+<p>本章覆盖错误模型、语法诊断（A 码）、运行时错误（`Adytum:*` / E 码）、诊断命令、</p>
+<p>`--trace-errors`、测试与黄金语料校验、常见错误修复表。</p>
+<h2>1. 错误模型</h2>
+<p>- 运行时错误携带 identifier（如 `Adytum:InvalidArgument`）与 message。</p>
+<p>- 位置：解析/编译期带 `file:line:col`；运行时由语句起始 span 映射到行。</p>
+<p>- 异常对象：`try … catch e … end` 中 `e.message` / `e.identifier`。</p>
+<p>- 抛出：`error(&#x27;Adytum:InvalidArgument&#x27;, &#x27;消息&#x27;)` 或 `error(&#x27;消息&#x27;)`。</p>
+<p>- 未捕获错误：CLI 以非零退出码结束并打印 `adytum: &lt;id&gt;: &lt;message&gt;`（带位置）。</p>
+<p>- `MException` 结构字段：`identifier`、`message`、`stack`。</p>
+<h2>2. 语法诊断（A 码）</h2>
+<p class='table'>| 码 | 含义 | 典型触发 |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `A101` | 无效字符 | 非法字符（如未支持的符号） |</p>
+<p class='table'>| `A102` | 字符串未结束 | 少一个 `&#x27;`/`&quot;` |</p>
+<p class='table'>| `A103` | 数字字面量格式错误 | `1.2.3`、`1e` |</p>
+<p class='table'>| `A104` | 块注释未结束 | `%{` 没有 `%}` |</p>
+<p class='table'>| `A201` | 意外的记号 | 多余的运算符 / 括号错位 |</p>
+<p class='table'>| `A202` | 缺少期望的记号或结构 | 缺少 `=`、`)` 等 |</p>
+<p class='table'>| `A203` | 未闭合的定界符 | `[1 2`、`(1+2` |</p>
+<p class='table'>| `A204` | 缺少语句分隔符 | `x=1 y=2` 同行 |</p>
+<p class='table'>| `A205` | 赋值目标无效 | `1 = x` |</p>
+<p class='table'>| `A206` | 代码块缺少 end | `if …` 后无 `end` |</p>
+<p class='table'>| `A207` | 多余的块结束符 | 孤立的 `end` |</p>
+<p class='table'>| `A208` | 无效的函数头 | `function` 后缺少函数名 |</p>
+<p class='table'>| `A209` | switch 中 case 之前有文本 | `switch x; disp(1); case 1` |</p>
+<p>- 全部 A 码在 `docs/errors.md` 的「Syntax diagnostics」表中（验证脚本断言二者同步）。</p>
+<p>- `adytum parse file.m` 打印语法诊断；`adytum check file.m` 同。</p>
+<p>- 语法错误类：`Adytum:Syntax`（诊断消息为 `&lt;code&gt;: &lt;message&gt;`）。</p>
+<h2>3. 运行时错误标识（节选）</h2>
+<p class='table'>| 标识 | 含义 | 修法 |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `Adytum:InvalidArgument` | 参数无效 | 检查类型/取值与消息提示 |</p>
+<p class='table'>| `Adytum:InvalidCall` | 调用形式无效 | 检查参数个数/用法 |</p>
+<p class='table'>| `Adytum:UndefinedFunction` | 未定义函数或变量 | `exist`；拼写/路径 |</p>
+<p class='table'>| `Adytum:UndefinedMethod` | 未定义方法 | 检查类方法/大小写 |</p>
+<p class='table'>| `Adytum:UndefinedVariable` | 未定义变量 | 先赋值 |</p>
+<p class='table'>| `Adytum:IndexOutOfBounds` | 索引越界 | 用 `size` 与 `end` |</p>
+<p class='table'>| `Adytum:IndexMask` | 逻辑掩码长度不匹配 | 掩码与维度同形 |</p>
+<p class='table'>| `Adytum:DimensionMismatch` | 维度不匹配 | `size` 检查 |</p>
+<p class='table'>| `Adytum:DimensionsMismatch` | 同上（另一路径） | 同上 |</p>
+<p class='table'>| `Adytum:InvalidOperand` | 不支持的操作数类型 | 检查类型/比较运算 |</p>
+<p class='table'>| `Adytum:NotEnoughInputs` | 输入不足 | 检查函数签名 |</p>
+<p class='table'>| `Adytum:TooManyInputs` | 输入过多 | 同上 |</p>
+<p class='table'>| `Adytum:TooManyOutputs` | 输出过多 | 检查调用形式 |</p>
+<p class='table'>| `Adytum:UnassignedOutput` | 输出未赋值 | 每个输出路径赋值 |</p>
+<p class='table'>| `Adytum:NonExistentField` | 字段不存在 | `fieldnames` |</p>
+<p class='table'>| `Adytum:InvalidField` | 字段名无效 | 字段名规则 |</p>
+<p class='table'>| `Adytum:InvalidAssignment` | 赋值无效 | 检查左值 |</p>
+<p class='table'>| `Adytum:AssignmentSize` | 赋值尺寸不匹配 | 左侧容量 |</p>
+<p class='table'>| `Adytum:AccessViolation` | 访问修饰符限制 | 用 public 访问 |</p>
+<p class='table'>| `Adytum:AssertionFailed` | assert 失败 | 条件检查 |</p>
+<p class='table'>| `Adytum:CellIndex` | cell 索引错误 | `{}`/`()` 的区别 |</p>
+<p class='table'>| `Adytum:ReshapeError` | reshape 元素数不匹配 | 维积 == numel |</p>
+<p class='table'>| `Adytum:SingularMatrix` | 矩阵奇异 | 检查可逆性 |</p>
+<p class='table'>| `Adytum:RankDeficient` | 矩阵秩亏 | 条件数/伪逆 |</p>
+<p class='table'>| `Adytum:CholeskyNotPD` | 矩阵非正定 | chol 需对称正定 |</p>
+<p class='table'>| `Adytum:ComplexOrdering` | 复数不能排序 | 用 `abs`/`real` 排序 |</p>
+<p class='table'>| `Adytum:MaxRecursion` | 递归过深 | 检查终止条件 |</p>
+<p class='table'>| `Adytum:StepLimit` | 执行步数超限（fuzz） | 检查循环终止 |</p>
+<p class='table'>| `Adytum:OutOfMemory` | 内存不足 | 降低规模 |</p>
+<p class='table'>| `Adytum:FileNotFound` / `FileOpen` / `FileRead` / `FileWrite` | 文件 IO | 路径/权限 |</p>
+<p class='table'>| `Adytum:FormatError` | 文件格式错误 | `adytum formats inspect` |</p>
+<p class='table'>| `Adytum:MatFormat` / `MatUnsupported` / `MatIo` | MAT 相关 | 检查格式版本 |</p>
+<p class='table'>| `Adytum:Xlsx` | xlsx 相关 | 文件是否为 zip |</p>
+<p class='table'>| `Adytum:InvalidJSON` | JSON 解析失败 | 检查文本 |</p>
+<p class='table'>| `Adytum:Jit` | JIT 编译错误 | `--jit off` 复现对比 |</p>
+<p class='table'>| `Adytum:InvalidDate` | 日期解析失败 | 用 YYYY-MM-DD |</p>
+<p class='table'>| `Adytum:Unsupported` | 特性不支持 | 查 compat 表 |</p>
+<p class='table'>| `Adytum:TableDimensionMismatch` | 表列长度不一致 | 检查各列行数 |</p>
+<p class='table'>| `Adytum:UnknownTableVariable` | 未知列名 | `height/width` 与列名 |</p>
+<p class='table'>| `Adytum:OracleCase` / `OracleGolden` / `OracleIo` | oracle 运行问题 | 检查语料/黄金值 |</p>
+<p class='table'>| `Adytum:UnknownSuite` | 未知 oracle 套件 | `oracle run --suite` 列名 |</p>
+<p class='table'>| `Adytum:Internal` | 内部错误 | 提交 issue 附复现 |</p>
+<p>- 完整清单（含 E 码映射）见 `docs/errors.md`。</p>
+<h2>4. 诊断命令</h2>
+<pre><code>
+adytum parse file.m         # 仅语法诊断
+adytum check file.m         # 语法 + 语义检查
+adytum lint file.m          # 语法 + 文本级检查（自赋值/未用变量等）
+adytum fmt [--check] file.m # 规范化空白（tab→4 空格、去行尾空白）
+adytum --trace-errors run file.m   # 错误附加调用栈
+</code></pre>
+<p>- `lint` 输出 `file:line:col` 形式的问题定位。</p>
+<p>- `fmt --check` 会在需要重排时返回非 0。</p>
+<p>- `--trace-errors` 对嵌套函数显示 `at inner` / `at outer` 等栈行。</p>
+<h2>5. 错误示例与修复</h2>
+<h3>5.1 未定义函数</h3>
+<pre><code>
+result = missing_fn(1);   % Adytum:UndefinedFunction
+</code></pre>
+<p>修复：检查拼写；`addpath` 或 `exist(&#x27;name&#x27;)`；注意搜索路径。</p>
+<h3>5.2 索引越界</h3>
+<pre><code>
+A = [1 2 3];
+x = A(5);                 % Adytum:IndexOutOfBounds
+</code></pre>
+<p>修复：用 `numel(A)`/`end` 检查。</p>
+<h3>5.3 维度不匹配</h3>
+<pre><code>
+A = [1 2 3]; B = [1; 2];
+C = A * B;               % 1x3 * 2x1 → DimensionMismatch
+</code></pre>
+<p>修复：`size` 检查；需要逐元素时用 `.*`。</p>
+<h3>5.4 未闭合括号</h3>
+<pre><code>
+x = [1 2            % A203: unclosed delimiter
+</code></pre>
+<p>修复：补 `]`；注意多行矩阵的续行用 `...`。</p>
+<h3>5.5 缺 `end`</h3>
+<pre><code>
+if x &gt; 0
+  disp(x)            % A206: block missing its end
+</code></pre>
+<p>修复：补 `end`。</p>
+<h3>5.6 语法错误在函数文件中</h3>
+<p>错误位置带 `file:line:col`，例如</p>
+<p>`adytum: /tmp/f.m:3:5: Adytum:Syntax: A203: unclosed &#x27;[&#x27;`。</p>
+<h2>6. 异常处理</h2>
+<pre><code>
+try
+  x = str2double(&#x27;abc&#x27;);    % 可能返回 NaN（不抛错）
+  assert(~isnan(x), &#x27;bad number&#x27;);
+catch e
+  disp(e.identifier);
+  disp(e.message);
+end
+</code></pre>
+<p>- `try/catch` 捕获运行时错误；`e` 是 `MException` 风格 struct。</p>
+<p>- `rethrow(e)` 重新抛出；`lasterr`/`lastwarn` 提供最近一次错误/警告（如支持）。</p>
+<p>- `assert(cond, msg)` 失败 → `Adytum:AssertionFailed`。</p>
+<h2>7. 错误码词典同步</h2>
+<p>- `docs/errors.md` 为唯一词典：A 码（语法）、`Adytum:*`（运行时）、E 码（索引）。</p>
+<p>- `scripts/verify_claims.sh` 断言：</p>
+<p>  - `docs/errors.md` 中 A/E 行 ≥40；</p>
+<p>  - `crates/` 与 `stdlib/` 里出现的所有 `Adytum:*` 标识符 ⊆ 词典。</p>
+<p>- 新增错误码时：先在词典登记，再加 `verify_claims` 检查通过。</p>
+<h2>8. 测试与门禁与错误相关</h2>
+<p>- `adytum oracle run --suite syntax-errors`：7 个错误用例必须报错。</p>
+<p>- `oracle run --suite syntax`：32 个正确用例必须通过。</p>
+<p>- `adytum run` 非零退出码用于门禁判定。</p>
+<p>- `usability_gate` 的 U6 会跑全部 oracle 套件。</p>
+<h2>9. 调试技巧</h2>
+<p>- 分段注释定位（`%` 掉可疑代码块）。</p>
+<p>- `disp` / `fprintf` 打印中间值；`whos` 看变量尺寸/类型。</p>
+<p>- `size`/`class` 确认维度/类型（`class(&quot;abc&quot;) == &quot;string&quot;`）。</p>
+<p>- `adytum --trace-errors run file.m` 查调用栈。</p>
+<p>- JIT 相关：`ADYTUM_JIT=0`（或 `--jit off`）与默认逐个比对</p>
+<p>  （`scripts/jit_consistency.sh`）。</p>
+<p>- 大量数据：`adytum bench --suite big --json` 观察耗时/内存。</p>
+<h2>10. 常见错误速查表（按症状）</h2>
+<p class='table'>| 症状 | 可能原因 | 处理 |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `UndefinedFunction` | 拼写/路径 | `exist`、`addpath` |</p>
+<p class='table'>| `IndexOutOfBounds` | 下标超范围 | `end`/`size` |</p>
+<p class='table'>| `DimensionMismatch` | 矩阵乘维度 | 用 `.*` 或转置 |</p>
+<p class='table'>| `NonExistentField` | 字段名错 | `fieldnames` |</p>
+<p class='table'>| `InvalidArgument` | 参数类型/取值 | 读消息提示 |</p>
+<p class='table'>| `UndefinedVariable` | 变量未赋值 | 先赋值 |</p>
+<p class='table'>| `AccessViolation` | private/protected | 用公开接口 |</p>
+<p class='table'>| `SingularMatrix` | 矩阵不可逆 | `pinv` / `\` |</p>
+<p class='table'>| `CholeskyNotPD` | 非正定 | 检查对称/特征值 |</p>
+<p class='table'>| `InvalidDate` | 日期串非法 | `YYYY-MM-DD` |</p>
+<p class='table'>| `FormatError` | 文件损坏 | `formats inspect` |</p>
+<p class='table'>| `OutOfMemory` | 规模过大 | 降低数据量 |</p>
+<h2>11. 练习</h2>
+<p>1. 用 `try/catch` 捕获 `error(&#x27;Adytum:InvalidArgument&#x27;,&#x27;x&#x27;)` 并打印 `identifier`。</p>
+<p>2. 用 `assert` 检查 `isequal(size(A), size(B))`。</p>
+<p>3. 写一个语法错误脚本（缺 `end`）并用 `adytum parse` 查看 A 码。</p>
+<p>4. 用 `--trace-errors` 打印嵌套函数错误栈。</p>
+<p>5. 用 `lint` 找出一个自赋值/未使用变量。</p>
+<h2>附录 A：A 码最小复现示例</h2>
+<p class='table'>| 码 | 出错代码 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `A101` | `x = 1 @ 2`（无效字符） |</p>
+<p class='table'>| `A102` | `s = &#x27;abc`（字符串未结束） |</p>
+<p class='table'>| `A103` | `x = 1.2.3`（数字字面量错误） |</p>
+<p class='table'>| `A104` | `%{` 后无 `%}` |</p>
+<p class='table'>| `A201` | `x = 1 + * 2`（意外记号） |</p>
+<p class='table'>| `A202` | `x = (1 + 2`（缺少 `)`） |</p>
+<p class='table'>| `A203` | `A = [1 2`（未闭合 `[`） |</p>
+<p class='table'>| `A204` | `x = 1 y = 2`（缺分隔） |</p>
+<p class='table'>| `A205` | `1 = x`（赋值目标无效） |</p>
+<p class='table'>| `A206` | `if 1; disp(1)`（缺 end） |</p>
+<p class='table'>| `A207` | 孤立的 `end` |</p>
+<p class='table'>| `A208` | `function` 后没名字 |</p>
+<p class='table'>| `A209` | `switch x; disp(1); case 1 ... end` |</p>
+<h2>附录 B：MException 结构字段</h2>
+<p>- `identifier`：错误标识（字符串，如 `Adytum:InvalidArgument`）。</p>
+<p>- `message`：错误消息（字符串）。</p>
+<p>- `stack`：调用栈（struct 数组，字段含 `file`/`name`/`line`，视实现）。</p>
+<p>- 读取：`e.identifier`、`e.message`。</p>
+<p>- 重新抛出：`rethrow(e)`。</p>
+<p>- 构造：`MException(&#x27;id&#x27;, &#x27;msg&#x27;)` 或直接 `error(id, msg)`。</p>
+<h2>附录 C：诊断相关命令输出示例</h2>
+<pre><code>
+$ adytum parse bad.m
+bad.m:1:7: A203: unclosed &#x27;[&#x27;
+
+$ adytum lint file.m
+file.m:3:1: warning: variable &#x27;x&#x27; is assigned but never used
+
+$ adytum --trace-errors run err.m
+adytum: Adytum:UndefinedFunction: undefined function or variable &#x27;missing_fn&#x27;
+  at inner
+  at outer
+
+$ adytum fmt --check file.m
+adytum fmt: would reformat file.m
+</code></pre>
+<h2>附录 D：常见错误与修复（自测清单）</h2>
+<p>1. `UndefinedFunction`：拼写、大小写、路径、`exist`。</p>
+<p>2. `IndexOutOfBounds`：`size`/`end`；逻辑掩码长度。</p>
+<p>3. `DimensionMismatch`：`.*` 与 `*` 的区别。</p>
+<p>4. `InvalidArgument`：读消息给出的取值/类型。</p>
+<p>5. `NonExistentField`：`fieldnames(s)`。</p>
+<p>6. `AccessViolation`：使用 public 方法/属性。</p>
+<p>7. `InvalidDate`：日期字符串格式 `YYYY-MM-DD`。</p>
+<p>8. `FormatError`：`adytum formats inspect`。</p>
+<p>9. `Xlsx`：`.xlsx` 是否 zip；`.xls` 不支持。</p>
+<p>10. `InvalidJSON`：检查 JSON 文本。</p>
+<h2>附录 E：错误定位（span）机制</h2>
+<p>- 字节码带语句起点 span（`(instruction_index, source_byte_offset)`）。</p>
+<p>- 运行时错误把指令位置映射回源行/列，形成 `file:line:col`。</p>
+<p>- 函数内错误保留**函数单元名**与偏移（不是调用处）。</p>
+<p>- `--trace-errors` 追加 `at &lt;function&gt;` 形式的调用栈。</p>
+<p>- 语法诊断直接给出偏移与结束位置（用于编辑器诊断高亮）。</p>
+<h2>附录 F：错误码与文档的同步规则</h2>
+<p>- 词典唯一来源：`docs/errors.md`（A 码表 + 运行时表 + E 码表）。</p>
+<p>- 新错误码流程：</p>
+<p>  1. 在代码里使用 `Adytum:Xxx`；</p>
+<p>  2. 在 `docs/errors.md` 运行时表加一行；</p>
+<p>  3. 跑 `bash scripts/verify_claims.sh`（会检查源码码 ⊆ 词典）；</p>
+<p>  4. 若为语法诊断，在 `crates/adytum-syntax` 里登记并在词典 A 码表补行。</p>
+<p>- 词典行数门槛：A/E 行 ≥40（当前 43）。</p>
+<p>- 文档更新后 `verify_claims` 会自动同步计数验证。</p>
+<h2>附录 G：常见问题（错误相关）</h2>
+<p>- **为什么错误里有 `adytum:` 前缀？** CLI 统一前缀 + `&lt;identifier&gt;: &lt;message&gt;`。</p>
+<p>- **如何不让脚本因为错误退出？** 用 `try/catch` 捕获继续。</p>
+<p>- **如何自己抛带 identifier 的错误？** `error(&#x27;Adytum:MyCode&#x27;, &#x27;msg&#x27;)`。</p>
+<p>- **`assert` 失败是什么码？** `Adytum:AssertionFailed`。</p>
+<p>- **为什么 `parse` 没有输出？** 通过了；检查退出码。</p>
+<p>- **`lint` 与 `parse` 的区别？** lint 额外做文本级检查。</p>
+<p>- **`--trace-errors` 在捕获的 try 里还有用吗？** 错误仍带栈信息。</p>
+<p>- **怎么让 `fmt` 输出成？** `adytum fmt file.m` 直接改写（先备份）。</p>
+<h2>附录 H：错误相关函数速查</h2>
+<p class='table'>| 函数 | 用途 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `error` | 抛出错误（可带 identifier） |</p>
+<p class='table'>| `warning` / `lastwarn` | 警告 |</p>
+<p class='table'>| `assert` | 断言 |</p>
+<p class='table'>| `MException` | 异常结构 |</p>
+<p class='table'>| `rethrow` | 重新抛出 |</p>
+<p class='table'>| `try/catch` | 捕获 |</p>
+<p class='table'>| `exist` | 存在性检查 |</p>
+<p class='table'>| `isvarname` | 变量名合法性 |</p>
+<p class='table'>| `validateattributes`、`mustBe*` | 参数校验 |</p>
+<h2>附录 I：术语表</h2>
+<p>- **语法诊断（A 码）**：词法/语法阶段发现的问题，带偏移与位置。</p>
+<p>- **运行时错误（`Adytum:*`）**：执行期抛出的错误。</p>
+<p>- **E 码**：运行时错误的索引编号（`docs/errors.md` 的 E 表）。</p>
+<p>- **span**：字节码指令与源偏移的映射。</p>
+<p>- **trace**：调用栈的记录（`--trace-errors`）。</p>
+<p>- **oracle**：自研语料 + 黄金值比对器（`adytum oracle`）。</p>
+<p>- **golden gate**：黄金值一致性门禁（`scripts/golden_gate.py`）。</p>

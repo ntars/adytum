@@ -35,8 +35,8 @@
     `adytum --jit off`; `bash scripts/jit_consistency.sh` compares verdicts.
 24. **Does Adytum need MATLAB or Octave installed?** No. Everything (lexer,
     parser, VM, JIT, linalg, graphics) is self-authored Rust.
-25. **What does `adytum --version` print?** `adytum 1.0.0` (the workspace
-    version); the tag `1.0.0` is the single release tag.
+25. **What does `adytum --version` print?** `adytum 1.0.0` (the internal
+    workspace version); no git tags or GitHub Releases are used.
 26. **How do I run a script?** `adytum run file.m`, `adytum file.m`, or a
     shebang `#!/usr/bin/env adytum`.
 27. **How do I evaluate an expression?** `adytum eval "disp(2+3)"`.

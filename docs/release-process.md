@@ -1,3 +1,5 @@
+> 已停用：本项目**不使用 git tag 与 GitHub Release**（内部版本固定 1.0.0）。以下流程仅作历史记录保留，不再执行。
+
 # Release process
 
 1. **Prepare** on `main`: update `Cargo.toml` version, README/README.zh-CN

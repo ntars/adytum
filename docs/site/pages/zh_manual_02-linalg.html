@@ -1,0 +1,238 @@
+<!doctype html><meta charset='utf-8'><title>02 矩阵与线性代数（中文）</title>
+<h1>02 矩阵与线性代数（中文）</h1>
+<p>本章覆盖矩阵构造、基本运算、线性方程、矩阵分解、特征值、稀疏矩阵与数值技巧。</p>
+<h2>1. 矩阵构造</h2>
+<p>- 字面量：`[1 2 3; 4 5 6]`、`[1, 2; 3, 4]`</p>
+<p>- 生成函数：`zeros(m, n)`、`ones(m, n)`、`eye(n)`、`rand(...)`、`randn(...)`、</p>
+<p>  `magic(n)`、`pascal(n)`、`hilb(n)`、`vander(v)`、`hankel(c)`、`toeplitz(c)`、</p>
+<p>  `compan(p)`、`kron(A, B)`、`diag(v)`。</p>
+<p>- 范围：`linspace(a, b, n)`、`a:s:b`。</p>
+<p>- 变换：`reshape(A, m, n)`、`repmat(A, r, c)`、`cat(dim, A, B)`、</p>
+<p>  `horzcat`/`vertcat`、`rot90`、`fliplr`/`flipud`、`shiftdim`、`permute`、`squeeze`。</p>
+<p>- 信息：`size(A)`、`size(A, k)`、`numel(A)`、`ndims(A)`、`length(A)`。</p>
+<h3>1.1 列主序与线性索引</h3>
+<p>- 数组按列主序（column-major）存放。</p>
+<p>- `A = [1 2; 3 4]` → `A(:)` 是 `[1; 3; 2; 4]`。</p>
+<p>- `A(i)` 线性索引；`A(i, j)` 二维索引；`A(i,j,k)` 三维。</p>
+<p>- `size(A)` 对 1×n 行向量返回 `[1 n]`，对 n×1 列向量返回 `[n 1]`。</p>
+<h2>2. 基本运算</h2>
+<h3>2.1 加减与乘法</h3>
+<p>- `A + B`、`A - B`：同形或标量广播。</p>
+<p>- `A * B`：矩阵乘（维度需相接）；`A .* B`：逐元素乘。</p>
+<p>- 标量乘：`2 * A`、`A / 2`。</p>
+<p>- 矩阵幂：`A^k`（方阵）；逐元素幂：`A.^k`。</p>
+<p>- 叉积/点积：`cross(u, v)`、`dot(u, v)`。</p>
+<p>- 范数：`norm(v)`、`norm(v, 1)`、`norm(v, inf)`、`norm(A, &#x27;fro&#x27;)`。</p>
+<h3>2.2 转置与共轭</h3>
+<p>- `A&#x27;`（共轭转置）、`A.&#x27;`（非共轭转置）。</p>
+<p>- `conj(A)`、`real(A)`、`imag(A)`、`abs(A)`、`angle(A)`。</p>
+<h3>2.3 矩阵函数</h3>
+<p>- `expm(A)`（缩放平方 + Taylor）、`sqrtm(A)`（Denman-Beavers）。</p>
+<p>- `trace(A)`、`det(A)`、`rank(A)`、`cond(A)`、`norm(A)`。</p>
+<p>- `inv(A)`、`pinv(A)`（伪逆）。</p>
+<h2>3. 线性方程组</h2>
+<p>- 左除：`x = A \ b`（解 `A x = b`）。</p>
+<p>- 右除：`x = b / A`。</p>
+<p>- 超定/欠定：`\` 给出最小二乘/最小范数解。</p>
+<p>- 稀疏 A 的部分路径走稀疏内核。</p>
+<p>- 示例：</p>
+<pre><code>
+A = [2 1; 1 3];
+b = [3; 5];
+x = A \ b;                 % [0.8; 1.8]
+r = norm(A * x - b);       % 残差 ~ 0
+</code></pre>
+<h2>4. 矩阵分解</h2>
+<p class='table'>| 分解 | 调用 | 说明 |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| LU | `[L, U] = lu(A)` | 高斯消元 |</p>
+<p class='table'>| QR | `[Q, R] = qr(A)` | 正交三角分解 |</p>
+<p class='table'>| Cholesky | `R = chol(A)` | 对称正定（否则报错） |</p>
+<p class='table'>| SVD | `[U, S, V] = svd(A)` | 奇异值分解（S 与 A 同形） |</p>
+<p class='table'>| 特征值 | `e = eig(A)` | 特征值向量 |</p>
+<p>- `svd`：`U` m×k、`S` 与 A 同形（对角为奇异值）、`V` k×n。</p>
+<p>- `eig`：对称矩阵返回实特征值，可用 `sort(real(e))` 排序。</p>
+<p>- `chol`：非正定报 `Adytum:CholeskyNotPD`。</p>
+<p>- `rank`/`cond` 基于 SVD。</p>
+<h2>5. 特征值问题</h2>
+<p>- `e = eig(A)`；`[V, D] = eig(A)`（如实现支持）。</p>
+<p>- 对称矩阵：`eig((A + A&#x27;) / 2)` 保证实数。</p>
+<p>- Rayleigh 商：`(x&#x27; * A * x) / (x&#x27; * x)`。</p>
+<p>- 幂迭代：`y = A * x; x = y / norm(y);` 逼近主特征向量。</p>
+<h2>6. 稀疏矩阵</h2>
+<p>- 构造：`sparse(A)`、`sparse(i, j, v, m, n)`、`speye(n)`、`spdiags(...)`。</p>
+<p>- 查询：`issparse(A)`、`nnz(A)`、`nonzeros(A)`、`full(A)`。</p>
+<p>- 运算：稀疏加减乘、稀疏 `\`、`find(S)`。</p>
+<p>- `sparse`/`full` 互转，数值一致。</p>
+<p>- `S * v`、`S&#x27;`、`S + S` 保持稀疏。</p>
+<h2>7. 向量与矩阵统计</h2>
+<p>- `sum(A)`、`sum(A, dim)`；`prod`、`mean`、`median`、`std`、`var`。</p>
+<p>- `min`/`max` 两输出：`[m, i] = max(v)`。</p>
+<p>- `sort`、`sortrows`、`cumsum`、`cumprod`、`cummax`、`cummin`。</p>
+<p>- 逐元素：`abs`、`sqrt`、`exp`、`log`、`floor`、`ceil`、`round`、`mod`、`rem`。</p>
+<p>- 逻辑：`any`、`all`、`find`、`nnz`。</p>
+<h2>8. 多项式</h2>
+<p>- 表示：系数降幂行向量 `p = [1 -3 2]`。</p>
+<p>- `polyval(p, x)`、`roots(p)`、`poly(r)`、`polyfit(x, y, n)`、`polyder`、`polyint`。</p>
+<p>- `conv(p, q)`、`deconv(a, b)`。</p>
+<p>- `fzero`、`fminsearch`、`integral`。</p>
+<p>- `pchip`、`spline`、`interp1`。</p>
+<h2>9. 常用配方</h2>
+<h3>9.1 最小二乘</h3>
+<pre><code>
+A = [1 1; 1 2; 1 3];
+b = [1; 2; 2];
+coef = A \ b;           % 最小二乘解
+r = b - A * coef;       % 残差
+</code></pre>
+<h3>9.2 解验证</h3>
+<pre><code>
+x = A \ b;
+res = norm(A * x - b);
+condA = cond(A);
+</code></pre>
+<h3>9.3 不推荐显式求逆</h3>
+<p>- 解 `A x = b` 用 `\`；避免 `inv(A) * b`。</p>
+<h3>9.4 对称性检查</h3>
+<pre><code>
+sym = max(max(abs(A - A&#x27;))) &lt; 1e-12;
+</code></pre>
+<h3>9.5 维度检查</h3>
+<p>- `size(A, 2) == size(B, 1)`，否则 `DimensionMismatch`。</p>
+<p>- 逐元素操作要求同形或标量。</p>
+<h2>10. 精度与稳定性</h2>
+<p>- `double`（IEEE-754 双精度）；`eps` 为机器精度。</p>
+<p>- 条件数大时求逆不稳定；用 `\` 或 SVD 伪逆。</p>
+<p>- `rank` 用奇异值阈值。</p>
+<p>- 混合稀疏/稠密运算自动升格。</p>
+<h2>11. 常见错误与排错</h2>
+<p>- `DimensionMismatch`：检查 `size`。</p>
+<p>- `SingularMatrix`/`RankDeficient`：检查行列式/条件数；用 `pinv`。</p>
+<p>- `CholeskyNotPD`：只对对称正定矩阵。</p>
+<p>- 索引越界：用 `size` 与 `end`。</p>
+<p>- 本应实数却出现复数：对 `abs`/`real` 排序。</p>
+<h2>12. 小练习（可运行）</h2>
+<p>1. `A = [4 1; 1 3]; disp(det(A)); disp(trace(inv(A)));`</p>
+<p>2. `A = magic(3); disp(rank(A)); disp(norm(A));`</p>
+<p>3. `x = [1 2 3 4]; disp(polyfit(x, 2*x + 1, 1));`</p>
+<p>4. `r = roots([1 -5 6]); disp(sort(real(r)));`</p>
+<p>5. `A = [2 1; 1 2]; e = eig(A); disp(sort(real(e)));`</p>
+<p>6. `A = [4 2; 2 5]; R = chol(A); disp(R(1, 1));`</p>
+<p>7. `S = sparse([1 2], [2 3], [5 7], 3, 3); disp(nnz(S));`</p>
+<p>8. `disp(norm([3 4])); disp(norm([3 4], 1)); disp(norm([3 4], inf));`</p>
+<p>9. `v = 1:5; disp(cumsum(v)); disp([max(v), find(v == max(v))]);`</p>
+<p>10. `x = A \ b; disp(norm(A*x - b));`</p>
+<h2>附录 A：常用函数速查</h2>
+<p class='table'>| 类别 | 函数 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| 构造 | `zeros ones eye rand randn linspace reshape repmat cat diag kron toeplitz hilb hankel vander pascal compan magic` |</p>
+<p class='table'>| 形状 | `size numel ndims length squeeze permute ipermute shiftdim rot90` |</p>
+<p class='table'>| 基础 | `det inv pinv rank trace norm cond` |</p>
+<p class='table'>| 分解 | `lu qr chol svd eig expm sqrtm` |</p>
+<p class='table'>| 方程 | `\`、`/` |</p>
+<p class='table'>| 稀疏 | `sparse speye spdiags issparse nnz nonzeros full` |</p>
+<p class='table'>| 多项式 | `polyval roots poly polyfit polyder polyint conv deconv` |</p>
+<p class='table'>| 统计 | `sum prod mean median std var cumsum cumprod sort sortrows` |</p>
+<h2>附录 B：维度规则</h2>
+<p>- 向量：`v`（1×n）与 n×1 形状不同；`v(:)` 变列，`v(:)&#x27;` 变行。</p>
+<p>- `A * v`：形状由 A 决定。</p>
+<p>- `v&#x27; * v` 内积（标量）；`v * v&#x27;` 外积（矩阵）。</p>
+<p>- `sum(A, 1)` 按列；`sum(A, 2)` 按行。</p>
+<p>- 单下标线性索引；双下标行/列。</p>
+<h2>附录 C：性能提示</h2>
+<p>- 预分配：`A = zeros(1, n)` 再填充。</p>
+<p>- 向量化：用 `.*`/`sum` 替代逐元素循环。</p>
+<p>- 稀疏结构用 `sparse` 构造并保持稀疏。</p>
+<p>- 矩阵乘走专用内核。</p>
+<p>- 标量循环可由 JIT 加速。</p>
+<p>- 监控：`adytum bench --suite perf --json`、`--suite big`。</p>
+<h2>附录 D：构造速查表</h2>
+<p class='table'>| 构造 | 结果 | 说明 |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `zeros(2, 3)` | 2×3 全 0 | |</p>
+<p class='table'>| `ones(2, 3)` | 2×3 全 1 | |</p>
+<p class='table'>| `eye(3)` | 单位阵 | `trace(eye(3)) == 3` |</p>
+<p class='table'>| `magic(3)` | 幻方 | 行和相等 |</p>
+<p class='table'>| `diag([1 2])` | 对角阵 | |</p>
+<p class='table'>| `linspace(0, 1, 5)` | 等距 5 点 | 首 0 尾 1 |</p>
+<p class='table'>| `repmat([1 2], 2, 2)` | 2×4 | 重复块 |</p>
+<p class='table'>| `kron([1 2], [1; 1])` | 2×2 | Kronecker 积 |</p>
+<p class='table'>| `reshape(1:6, 2, 3)` | 2×3 | 列主序 |</p>
+<p class='table'>| `vander([1 2 3])` | 3×3 | Vandermonde |</p>
+<p class='table'>| `hilb(3)` | 3×3 | 病态示例 |</p>
+<p class='table'>| `toeplitz([1 2 3])` | 3×3 | Toeplitz |</p>
+<h2>附录 E：逐元素与矩阵（易错点）</h2>
+<p class='table'>| 写法 | 含义 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `A * B` | 矩阵乘法 |</p>
+<p class='table'>| `A .* B` | 逐元素乘法 |</p>
+<p class='table'>| `A / B` | 矩阵除法 |</p>
+<p class='table'>| `A ./ B` | 逐元素除 |</p>
+<p class='table'>| `A ^ 2` | 方阵幂 |</p>
+<p class='table'>| `A .^ 2` | 逐元素平方 |</p>
+<p class='table'>| `A&#x27;` | 共轭转置 |</p>
+<p class='table'>| `A.&#x27;` | 非共轭转置 |</p>
+<p class='table'>| `x&#x27; * y` | 内积 |</p>
+<h2>附录 F：稀疏与稠密</h2>
+<pre><code>
+S = sparse([1 2 2], [1 2 3], [4 5 6], 2, 3);
+D = full(S);
+n = nnz(S);
+v = S * [1; 2; 3];
+</code></pre>
+<p>- `S(1, 1)` 支持索引读取。</p>
+<p>- `S + 1` 的结果类型视实现而定；要确定性用 `full(S) + 1`。</p>
+<p>- `.mat` 中稀疏保持稀疏。</p>
+<h2>附录 G：MATLAB 迁移注意点</h2>
+<p>- `x = A \ b` 行为一致。</p>
+<p>- `svd` 的 `S` 与 A 同形。</p>
+<p>- `chol` 返回上三角 `R`，`R&#x27;*R == A`。</p>
+<p>- `eig` 返回向量（`[V, D]` 形式如支持）。</p>
+<p>- `rank`/`cond` 基于 SVD，数值相近。</p>
+<p>- `pinv` 默认容差 `max(size(A)) * eps(norm(A))`。</p>
+<h2>附录 H：更多练习</h2>
+<p>1. `A = pascal(4); disp(trace(A)); disp(det(A));`</p>
+<p>2. `H = hilb(3); disp(round(cond(H)));`</p>
+<p>3. `A = eye(3) * 2; disp(A \ [1; 2; 3]);`</p>
+<p>4. `x = [1 2 3]; y = [4 5 6]; disp(dot(x, y)); disp(cross(x, y));`</p>
+<p>5. `A = [1 2; 3 4]; [L, U] = lu(A); disp(norm(L * U - A));`</p>
+<p>6. `A = [4 2; 2 5]; R = chol(A); disp(norm(R&#x27; * R - A));`</p>
+<p>7. `[Q, R] = qr([1 2; 3 4]); disp(norm(Q * R - [1 2; 3 4]));`</p>
+<p>8. `A = [1 2; 2 1]; e = eig(A); disp(sort(real(e))&#x27;);`</p>
+<p>9. `S = sparse([1 3], [2 2], [5 6], 3, 3); disp(nnz(S)); disp(S(3, 2));`</p>
+<p>10. `p = polyfit([1 2 3], [2 4 6], 1); disp(round(p * 1e6) / 1e6);`</p>
+<h2>附录 I：常见问题</h2>
+<p>- **`A * B` 报维度不匹配？** 用 `.*` 做逐元素。</p>
+<p>- **`inv(A)` 报奇异？** 用 `pinv(A)` 或 `\`。</p>
+<p>- **`chol` 报非正定？** 检查对称性与正定性。</p>
+<p>- **`eig` 返回复数？** 非对称矩阵可能复特征值。</p>
+<p>- **`rank` 与 MATLAB 差 1？** 容差阈值略有差异。</p>
+<h2>附录 J：验证命令</h2>
+<pre><code>
+./target/release/adytum eval &quot;disp(det([1 2; 3 4]))&quot;
+./target/release/adytum oracle run --suite linalg --json
+./target/release/adytum bench --suite perf --json
+./target/release/adytum bench --suite big --json
+</code></pre>
+<p>- `linalg` 套件覆盖线性代数黄金值（41 例）。</p>
+<p>- `perf`/`big` 提供矩阵乘、求解等基准。</p>
+<h2>附录 K：典型问题排查流程</h2>
+<p>1. 打印 `size` 与 `class` 确认维度/类型。</p>
+<p>2. 检查是否误用 `*`/`.*`、`/`/`./`。</p>
+<p>3. 检查是否需要转置（`A&#x27;` 与 `A.&#x27;`）。</p>
+<p>4. 奇异矩阵：看 `cond`/`rank`；用 `pinv` 或 `\`。</p>
+<p>5. 对称正定：`max(max(abs(A - A&#x27;)))` 与 `eig`。</p>
+<p>6. 稀疏：确认 `issparse`、`nnz` 是否符合预期。</p>
+<p>7. 浮点比较：用容差 `abs(a - b) &lt; 1e-9`。</p>
+<p>8. 数值稳定性：避免 `inv(A) * b`；检查条件数。</p>
+<h2>附录 L：教学小项目</h2>
+<p>1. 用 `A \ b` 解 3×3 线性方程组并验证残差 &lt; 1e-12。</p>
+<p>2. 对随机 4×4 矩阵做 `qr` 并验证 `Q*R == A`（容差 1e-9）。</p>
+<p>3. 构造对称正定矩阵 `A = M*M&#x27; + I` 并 `chol` 分解验证。</p>
+<p>4. 用 `svd` 计算 `cond` 并与 `cond(A)` 比较。</p>
+<p>5. 构造 5×5 稀疏三对角矩阵并统计 `nnz`。</p>
+<p>6. 用 `polyfit` 拟合二次多项式并打印系数。</p>
+<p>7. 用 `roots` 求 `x^2 - 5x + 6` 并排序。</p>
+<p>8. 用 `eig` 求对称矩阵特征值并检查迹等于特征值之和。</p>
+<p>9. 用 `cumsum` 计算前缀和并比较 `sum(v)`。</p>
+<p>10. 用 `kron` 构造 Kronecker 积并检查维度。</p>

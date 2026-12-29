@@ -193,15 +193,16 @@ adytum bench --suite smoke --json
 - `ADYTUM_JIT=0` / `--jit off`：关闭 Cranelift JIT，与 VM 结果逐位一致。
 - 安装校验失败：核对 `SHA256SUMS`；签名失败时确认 `ADYTUM_RELEASE_PUBKEY` 指向
   `docs/release-signing-key.pub`（或你信任的公钥）。
-- 版本不一致：`git rev-parse 1.0.0^{commit}` 应指向 tag 提交；`release_check.sh --all`。
+- 版本不一致：检查 `Cargo.toml` 的 `workspace.package.version`（应为 `1.0.0`）。
 - 运行错误带 `file:line:col`；`adytum --trace-errors run file.m` 追加调用栈。
 
 ## 11. 版本与发布
 
 - 版本真源：`Cargo.toml` 的 `workspace.package.version`（当前 `1.0.0`）。
-- 语义化版本：修 bug 改修号、新功能改次号、不兼容改主号；tag 为纯数字（无 `v` 前缀）。
-- tag `1.0.0` → `588d070`；Release 含 3–5 平台 tarball、`SHA256SUMS`、
-  `SHA256SUMS.sig`、`sbom.json`。
+- 内部版本号固定为 1.0.0；本项目**不使用 git tag 与 GitHub Release**（此前创建的
+  tag/Release 已全部删除）。
+- 打包产物（多平台 tarball、`SHA256SUMS`、`SHA256SUMS.sig`、`sbom.json`）
+  由 `.github/workflows/release.yml` 生成，但不作为 Release 发布。
 - 签名验签见 `docs/signing.md`；SBOM 用 `python3 scripts/sbom.py --out sbom.json`。
 
 ## 12. 目录结构速览

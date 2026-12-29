@@ -1,10 +1,262 @@
-<!doctype html><meta charset='utf-8'><title>00 安装与首次运行</title>
-<h1>00 安装与首次运行</h1>
-<p>- 发布安装：`scripts/install.sh --from-release --version 1.0.0 --prefix ~/.local`</p>
-<p>- 源码构建：`cargo build --release -p adytum-cli` → `target/release/adytum`</p>
-<p>- 试跑：`adytum eval &quot;disp(2+3)&quot;` → `5`</p>
-<p>- 运行脚本：`adytum script.m`（支持 `#!/usr/bin/env adytum`）</p>
-<p>- 交互：`adytum repl`</p>
-<p>- 查看帮助：`adytum eval &quot;help plot&quot;`；`adytum --help`</p>
-<p>- 中文输出：`ADYTUM_LANG=zh adytum eval &quot;help plot&quot;`</p>
-<p>详见 `docs/quickstart.md` 与 `docs/install.md`。</p>
+<!doctype html><meta charset='utf-8'><title>00 安装与首跑</title>
+<h1>00 安装与首跑</h1>
+<p>本章覆盖 Adytum 的安装方式、首次运行、离线分发、包管理、编辑器集成、嵌入、</p>
+<p>验证与排错。所有命令都在仓库根目录或安装后的前缀下可复跑。</p>
+<h2>1. 环境要求</h2>
+<p>- 操作系统：macOS（ARM64 / x86_64）、Linux（x86_64 / aarch64）、Windows（x86_64）。</p>
+<p>- 运行时：无外部依赖的单二进制 `adytum`（MIT 许可，纯 Rust 自研）。</p>
+<p>- 磁盘：发布压缩包约 3–5 MB；源码构建需要 Rust 工具链与约 1–2 GB 构建缓存。</p>
+<p>- 网络：运行时**不发任何网络请求**；安装/升级需要下载发布资产时可以手动下载。</p>
+<p>- 许可证：MIT；不包含也不依赖 MathWorks 或 GNU Octave 的任何代码、文档、示例或字体。</p>
+<h2>2. 从 Release 安装（推荐）</h2>
+<h3>2.1 install.sh</h3>
+<pre><code>
+scripts/install.sh --from-release --version 1.0.0 --prefix ~/.local
+</code></pre>
+<p>脚本行为：</p>
+<p>- 根据 `uname -s` / `uname -m` 选择资产名：`adytum-Linux-X64`、`adytum-Linux-ARM64`、</p>
+<p>  `adytum-macOS-ARM64`、`adytum-macOS-X64`、`adytum-Windows-X64`；</p>
+<p>- 下载 `&lt;asset&gt;.tar.gz` 与 `SHA256SUMS`；</p>
+<p>- 校验 SHA-256，不匹配直接失败退出；</p>
+<p>- 解包到 `&lt;prefix&gt;/bin/adytum` 与 `&lt;prefix&gt;/share/adytum/stdlib/`；</p>
+<p>- 若设置了 `ADYTUM_RELEASE_PUBKEY`，额外下载 `SHA256SUMS.sig` 并用</p>
+<p>  `scripts/verify_signature.sh` 验签（Ed25519 或 RSA/ECDSA）。</p>
+<p>常用选项：</p>
+<p>- `--prefix &lt;dir&gt;`：安装前缀（默认 `~/.local`）。</p>
+<p>- `--version &lt;ver&gt;`：要安装的版本号（纯数字，如 `1.0.0`）。</p>
+<p>- `--base-url &lt;url&gt;`：自定义下载基址（本地镜像目录或 `file://` 也可）。</p>
+<p>- `--no-build`：本地源码安装时跳过 release 构建，复用 `target/release/adytum`。</p>
+<h3>2.2 adytumup（多版本管理）</h3>
+<pre><code>
+scripts/adytumup.sh list-remote
+scripts/adytumup.sh install 1.0.0 --prefix ~/.local/share/adytumup
+scripts/adytumup.sh use 1.0.0    --prefix ~/.local/share/adytumup
+scripts/adytumup.sh current      --prefix ~/.local/share/adytumup
+</code></pre>
+<p>布局：</p>
+<p>- `&lt;prefix&gt;/versions/&lt;ver&gt;/`：解包后的版本目录；</p>
+<p>- `&lt;prefix&gt;/current`：指向当前版本的软链；</p>
+<p>- `&lt;prefix&gt;/current/bin/adytum`：便捷入口（等价于 `&lt;ver&gt;/adytum-&lt;OS&gt;-&lt;ARCH&gt;/adytum`）；</p>
+<p>- `--base &lt;dir|url&gt;`：覆盖下载基址，支持本地镜像。</p>
+<p>校验：</p>
+<p>- 总会对照 `SHA256SUMS` 校验 tarball；</p>
+<p>- 设置 `ADYTUM_RELEASE_PUBKEY` 时再验证 `SHA256SUMS.sig`。</p>
+<h2>3. 从源码构建</h2>
+<pre><code>
+cargo build --release --locked -p adytum-cli
+./target/release/adytum --version
+</code></pre>
+<p>或直接使用安装脚本（自动构建）：</p>
+<pre><code>
+scripts/install.sh --prefix ~/.local
+scripts/install.sh --no-build --prefix ~/.local
+</code></pre>
+<p>构建相关：</p>
+<p>- 需要 Rust 1.85+（workspace 的 `rust-version`）。</p>
+<p>- 依赖白名单在 `deny.toml`；`cargo deny --offline check` 在 `make ci` 中运行。</p>
+<p>- 一次性跑全部门禁：`make ci`（fmt-check → lint → test → deny → cleanroom →</p>
+<p>  bench → bench-gate → capi-smoke）。</p>
+<p>- 构建产物：`target/release/adytum`；WASM 产物：`examples/wasm/pkg/`。</p>
+<h2>4. 离线包</h2>
+<pre><code>
+scripts/build_offline.sh --out dist
+tar tzf dist/adytum-offline-*.tar.gz | head
+</code></pre>
+<p>离线包内容：</p>
+<p>- `adytum-offline/bin/adytum`；</p>
+<p>- `adytum-offline/share/adytum/stdlib/*.m`（stdlib）；</p>
+<p>- `adytum-offline/share/adytum/LICENSE`；</p>
+<p>- `README.md`、`CHANGELOG.md`。</p>
+<p>离线部署：</p>
+<p>1. 把 tarball 拷到目标机器；</p>
+<p>2. `tar xzf adytum-offline-*.tar.gz -C /opt`；</p>
+<p>3. `/opt/adytum-offline/bin/adytum --version`；</p>
+<p>4. 二进制会相对自身位置寻找 `share/adytum/stdlib`，无需环境变量。</p>
+<h2>5. 包管理器（pkg）</h2>
+<pre><code>
+adytum pkg pack packages/plotx
+adytum pkg publish --dry-run packages/plotx
+adytum pkg install plotx-1.0.0.tgz --prefix /tmp/p
+adytum pkg install plotx --from-index registry/index.json --prefix /tmp/p
+adytum pkg list --prefix /tmp/p
+adytum pkg info plotx --prefix /tmp/p
+adytum pkg remove plotx --prefix /tmp/p
+</code></pre>
+<p>- 默认前缀：`$ADYTUM_PKG_DIR` → `$XDG_DATA_HOME/adytum/packages` →</p>
+<p>  `~/.local/share/adytum/packages`。</p>
+<p>- 包格式：`adytum.json`（name/version/description/deps）+ `+&lt;namespace&gt;/` 函数目录。</p>
+<p>- 索引：`registry/index.json`（`scripts/pkg_index.py` 生成），schema</p>
+<p>  `adytum.pkgindex/v1`。</p>
+<p>- 锁文件：`adytum.lock`（`{&quot;schema&quot;:&quot;adytum.lock/v1&quot;,&quot;packages&quot;:{...}}`），</p>
+<p>  记录 `version` 与 `sha256`；sha 不一致会拒绝安装。</p>
+<p>- 版本约束：`&gt;=1.0`、`&lt;=2`、`&gt;1`、`&lt;2`、`=1.0.0`、`^1.2`（同主版本）。</p>
+<p>- 依赖：`deps` 对照索引检查；不匹配报 `no matching version for &lt;dep&gt;`。</p>
+<p>示例包（`packages/`，共 6 个）：</p>
+<p>- `csvx`（+csvx/rowsum, splitcols）</p>
+<p>- `plotx`（+plotx/twice, scale）</p>
+<p>- `statsx`（+statsx/rms, meanabs）</p>
+<p>- `linalgx`（+linalgx/norminf, outerprod）</p>
+<p>- `timex`（+timex/isleap, daysinyear）</p>
+<p>- `sigx`（+sigx/hannwin, rmsval）</p>
+<h2>6. 系统打包配方（packaging/）</h2>
+<p>- `packaging/homebrew/adytum.rb`：Homebrew formula；</p>
+<p>- `packaging/scoop/adytum.json`：Scoop 清单；</p>
+<p>- `packaging/winget/adytum.yaml`：winget 清单；</p>
+<p>- `packaging/debian/control`：Debian 控制文件；</p>
+<p>- `packaging/rpm/adytum.spec`：RPM spec；</p>
+<p>- `Dockerfile`：基于 alpine 的镜像（下载 release tarball）。</p>
+<p>校验：`python3 scripts/check_packaging.py`（6 files, 0 problems）。</p>
+<h2>7. 编辑器与语言服务器</h2>
+<pre><code>
+adytum lsp    # JSON-RPC over stdio: diagnostics, hover, definition,
+              # documentSymbol, rename, signatureHelp, completion, formatting
+</code></pre>
+<p>VS Code 扩展（`editors/vscode/`）：</p>
+<pre><code>
+cd editors/vscode
+npm install &amp;&amp; npx vsce package   # if vsce/npm registry is reachable
+npm run package                   # bundled: scripts/package_vsix.py -&gt; adytum-m-1.0.0.vsix
+</code></pre>
+<p>- 语法高亮 `syntaxes/adytum.tmLanguage.json`；</p>
+<p>- 13 个代码片段 `snippets/adytum.json`；</p>
+<p>- 命令 `Adytum: Run Current File`（`adytum run &lt;file&gt;`，输出在 &quot;Adytum&quot; 面板）；</p>
+<p>- 配置项 `adytum.binary`（默认 `adytum`）。</p>
+<h2>8. 嵌入与 WASM</h2>
+<p>- C ABI：`include/adytum.h`、`libadytum` cdylib；冒烟测试 `make capi-smoke`。</p>
+<p>- WASM REPL：`scripts/build_wasm.sh`（wasm32-unknown-unknown + wasm-bindgen 0.2.130），</p>
+<p>  `scripts/wasm_smoke.sh` 无头 Chromium 冒烟。</p>
+<p>- 示例：`examples/embed/{c,python,rust}` 与 `examples/embed/run_all.sh`。</p>
+<p>- FFI：`loadlibrary` / `calllib`（宿主平台，最多 4 个 f64 参数，f64 返回值）。</p>
+<h2>9. 验证安装</h2>
+<pre><code>
+adytum --version            # adytum 1.0.0
+adytum eval &quot;disp(2+3)&quot;     # 5
+adytum eval &quot;disp(zeros(2, 2))&quot;
+adytum oracle run --suite core --json
+adytum bench --suite smoke --json
+</code></pre>
+<p>预期：</p>
+<p>- `--version` 与 `Cargo.toml` 的 `workspace.package.version` 一致（当前 `1.0.0`）；</p>
+<p>- `oracle run --suite core` → `cases_passed == cases_total`；</p>
+<p>- `bench --suite smoke` → 13/13（`jit_cases_passed` 7）。</p>
+<h2>10. 排错</h2>
+<p>- `adytum: command not found`：把 `&lt;prefix&gt;/bin` 加入 `PATH`。</p>
+<p>- `stdlib` 找不到：确认 `&lt;prefix&gt;/share/adytum/stdlib` 存在，或设置 `ADYTUM_PATH`。</p>
+<p>- `ADYTUM_JIT=0` / `--jit off`：关闭 Cranelift JIT，与 VM 结果逐位一致。</p>
+<p>- 安装校验失败：核对 `SHA256SUMS`；签名失败时确认 `ADYTUM_RELEASE_PUBKEY` 指向</p>
+<p>  `docs/release-signing-key.pub`（或你信任的公钥）。</p>
+<p>- 版本不一致：检查 `Cargo.toml` 的 `workspace.package.version`（应为 `1.0.0`）。</p>
+<p>- 运行错误带 `file:line:col`；`adytum --trace-errors run file.m` 追加调用栈。</p>
+<h2>11. 版本与发布</h2>
+<p>- 版本真源：`Cargo.toml` 的 `workspace.package.version`（当前 `1.0.0`）。</p>
+<p>- 内部版本号固定为 1.0.0；本项目**不使用 git tag 与 GitHub Release**（此前创建的</p>
+<p>  tag/Release 已全部删除）。</p>
+<p>- 打包产物（多平台 tarball、`SHA256SUMS`、`SHA256SUMS.sig`、`sbom.json`）</p>
+<p>  由 `.github/workflows/release.yml` 生成，但不作为 Release 发布。</p>
+<p>- 签名验签见 `docs/signing.md`；SBOM 用 `python3 scripts/sbom.py --out sbom.json`。</p>
+<h2>12. 目录结构速览</h2>
+<p>- `crates/`：17 个 Rust crate（core/syntax/ir/vm/builtins/linalg/mat/mat73/mlx/</p>
+<p>  formats/lsp/ffi/jit/wasm/capi/bench/cli）。</p>
+<p>- `stdlib/`：`.m` 标准库（300+ 函数，含 `+containers/Map.m`）。</p>
+<p>- `corpus/`：自研 Track T 语料与黄金值（`cases/`、`golden/`、`manifest.json`）。</p>
+<p>- `docs/`：手册（`manual/`）、参考（`api-reference.md`、`builtins.md`）、</p>
+<p>  兼容（`compat.md`）、错误码（`errors.md`）、ADR、RFC、威胁模型、签名说明。</p>
+<p>- `examples/`：100 个可运行示例 + `expected/`。</p>
+<p>- `packages/`、`registry/`：示例包与索引。</p>
+<p>- `scripts/`：门禁与工具（`verify_claims.sh`、`usability_gate.sh`、</p>
+<p>  `golden_gate.py`、`bench_gate.py`、`sign_release.sh`、`adytumup.sh` …）。</p>
+<p>- `fuzz/`：cargo-fuzz 三 target（parser / vm / formats）。</p>
+<h2>13. 快速自检清单</h2>
+<p>- [ ] `adytum --version` 输出 `adytum 1.0.0`</p>
+<p>- [ ] `adytum eval &quot;disp(2+3)&quot;` 输出 `5`</p>
+<p>- [ ] `adytum oracle run --suite core --json` 全过</p>
+<p>- [ ] `adytum bench --suite smoke --json` 13/13</p>
+<p>- [ ] `bash scripts/verify_claims.sh` → consistent</p>
+<p>- [ ] `python3 scripts/golden_gate.py` → 0 problems</p>
+<p>- [ ] `bash scripts/usability_gate.sh` → all checks passed</p>
+<p>- [ ] `make ci` → exit 0</p>
+<h2>14. 环境变量</h2>
+<p class='table'>| 变量 | 作用 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `ADYTUM_JIT` | `0` 关闭 JIT（等价 `--jit off`）；其它值/未设置则启用 |</p>
+<p class='table'>| `ADYTUM_PATH` | 追加 `.m` 搜索路径（`:` 分隔） |</p>
+<p class='table'>| `ADYTUM_PKG_DIR` | 包管理器前缀 |</p>
+<p class='table'>| `ADYTUMUP_DIR` | adytumup 默认前缀 |</p>
+<p class='table'>| `ADYTUM_LANG` | `zh` 开启中文帮助/诊断 |</p>
+<p class='table'>| `ADYTUM_STDLIB` | 指定 stdlib 目录（LSP/工具使用） |</p>
+<p class='table'>| `ADYTUM_RELEASE_PUBKEY` | 安装/升级时验证 `SHA256SUMS.sig` 的公钥路径 |</p>
+<p class='table'>| `ADYTUM_SIGNING_KEY` | 签名发布时使用的私钥路径（发布者） |</p>
+<p class='table'>| `ADYTUM_GUI_SMOKE` | 保留给 gui-smoke（1.x 无 GUI） |</p>
+<h2>15. 命令行常用命令速查</h2>
+<pre><code>
+adytum run file.m              # 运行脚本
+adytum eval &quot;disp(2+3)&quot;        # 求值表达式
+adytum repl                    # 交互 REPL
+adytum parse file.m            # 语法检查
+adytum check file.m            # 语义/语法检查
+adytum fmt [--check] file.m    # 格式化
+adytum lint file.m             # lint
+adytum oracle run --suite core --json
+adytum oracle record --suite builtins
+adytum bench --suite smoke --json
+adytum bench --suite perf --json
+adytum bench --suite scale --json
+adytum bench --suite big --json
+adytum mat ls file.mat
+adytum mlx extract file.mlx -o outdir
+adytum formats inspect file.fig
+adytum formats extract file.mlx -o dir
+adytum formats render file.fig out.svg
+adytum formats disasm file.p
+adytum pkg install &lt;dir|tgz|name&gt; [--prefix &lt;dir&gt;] [--from-index &lt;index.json&gt;]
+adytum pkg pack &lt;dir&gt; [--out f.tgz]
+adytum pkg publish --dry-run &lt;dir&gt;
+adytum pkg list|remove|info
+adytum lsp
+adytum --jit off ...
+adytum --trace-errors run file.m
+adytum --version
+adytum help
+</code></pre>
+<h2>16. 退出码</h2>
+<p>- `0`：成功。</p>
+<p>- `1`：运行时/验证错误（含 `Adytum:*` 错误标识）。</p>
+<p>- `2`：用法错误（未知命令、缺少参数）。</p>
+<p>- `3`：校验门禁失败。</p>
+<h2>17. 诊断与日志</h2>
+<p>- 运行错误默认带 `file:line:col` 位置；函数内错误会保留函数单元名与偏移。</p>
+<p>- `--trace-errors`：错误消息后追加 `at &lt;function&gt;` 调用栈行。</p>
+<p>- `adytum parse`：输出语法诊断（`A###` 码见 `docs/errors.md`）。</p>
+<p>- `adytum lint`：语法诊断 + 自赋值、未使用变量等文本检查。</p>
+<p>- `adytum oracle run --suite syntax-errors`：验证错误用例必须报错（7/7）。</p>
+<h2>18. 常见问题（安装相关）</h2>
+<p>1. **下载失败 / 无网络**：用 `--base-url` 指向本地镜像，或先手动下载资产再</p>
+<p>   `scripts/install.sh` 的 `--from-release` 指向本地 base。</p>
+<p>2. **签名验证失败**：确认公钥文件与发布签名匹配；`docs/release-signing-key.pub`</p>
+<p>   为 1.0.0 的公钥。</p>
+<p>3. **`adytum: Permission denied`**：`chmod +x &lt;prefix&gt;/bin/adytum`。</p>
+<p>4. **`stdlib` 找不到**（手动拷贝二进制）：把 `stdlib/` 放到二进制同级的</p>
+<p>   `../share/adytum/stdlib`，或设置 `ADYTUM_PATH` 指向 `stdlib/`。</p>
+<p>5. **`ADYTUM_JIT=0` 结果不一致**：按 `scripts/jit_consistency.sh` 报告处理；</p>
+<p>   当前 JIT 与 VM 结果逐位一致。</p>
+<p>6. **`pkg install` 报 `adytum.lock sha256 mismatch`**：`adytum.lock` 记录的包</p>
+<p>   与现有 tarball 不一致；更新 lock（删除该条目后重装）或换用正确版本。</p>
+<p>7. **`pkg install --from-index` 报 `no matching version`**：该包 `deps` 的版本</p>
+<p>   约束与索引中的版本不匹配；升级索引或放宽约束。</p>
+<p>8. **Windows 上 `install.sh`**：在 Git Bash / MSYS 中运行，或用 WSL。</p>
+<h2>19. 卸载</h2>
+<p>- `install.sh` 安装：删除 `&lt;prefix&gt;/bin/adytum` 与 `&lt;prefix&gt;/share/adytum/`。</p>
+<p>- `adytumup` 安装：删除 `&lt;prefix&gt;` 目录（或 `adytumup use` 切换版本后删对应</p>
+<p>  `versions/&lt;ver&gt;`）。</p>
+<p>- 包管理器安装：`adytum pkg remove &lt;name&gt; --prefix &lt;dir&gt;`。</p>
+<p>- 自编译：`cargo clean`。</p>
+<h2>20. 升级</h2>
+<p>1. `adytumup install &lt;new-ver&gt;` 并 `adytumup use &lt;new-ver&gt;`；或</p>
+<p>2. 重跑 `scripts/install.sh --from-release --version &lt;new-ver&gt;`；</p>
+<p>3. 对照 `CHANGELOG.md` 的对应小节（发布正文即 CHANGELOG 该节原文）；</p>
+<p>4. 重跑 §9/§13 的验证清单。</p>
+<h2>21. 与系统包管理器的关系</h2>
+<p>- `adytum` 自身不依赖系统包管理器；`packaging/` 中的配方用于把 release</p>
+<p>  tarball 打包成系统包。</p>
+<p>- 版本真源仍是 `Cargo.toml`；系统包版本应与之相同（`release_check.sh`</p>
+<p>  会对 tag 与版本做一致性检查）。</p>

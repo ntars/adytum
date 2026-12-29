@@ -1,0 +1,242 @@
+<!doctype html><meta charset='utf-8'><title>01 语言与类型（中文）</title>
+<h1>01 语言与类型（中文）</h1>
+<p>本章描述 Adytum 的 `.m` 语言语法、数据类型、控制流、函数、对象与异常。</p>
+<h2>1. 文件与语句</h2>
+<p>- 脚本文件：以普通语句开头，可含局部函数（`function ... end`，放文末）。</p>
+<p>- 函数文件：以 `function` 开头，文件名与主函数一致。</p>
+<p>- 语句分隔：换行或 `;`；行末 `;` 抑制回显；`,` 也可分隔（矩阵内除外）。</p>
+<p>- 注释：`% 行注释`；块注释 `%{ ... %}`。</p>
+<p>- 续行：行尾 `...`。</p>
+<p>- 命名：字母开头，接字母/数字/下划线；支持中文标识符。</p>
+<p>- 字符串：`&#x27;...&#x27;`（`&#x27;&#x27;` 转义）或 `&quot;...&quot;`；`+` 对 string 做拼接。</p>
+<h2>2. 数值类型</h2>
+<p class='table'>| 类型 | 说明 | 示例 |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `double` | 默认，f64 | `x = 3.14` |</p>
+<p class='table'>| `single` | 单精度 | `single(1.5)` |</p>
+<p class='table'>| `int8/16/32/64`、`uint8/16/32/64` | 整数（饱和转换） | `int32(7)` |</p>
+<p class='table'>| `logical` | 布尔 | `x &gt; 2` |</p>
+<p class='table'>| `complex` | 复数 | `complex(1, 2)`、`3 + 4i` |</p>
+<p>- 数组为列主序（column-major）多维数组；标量是 1×1。</p>
+<p>- `NaN`、`Inf`、`-Inf`、`eps`、`pi`、`i`/`j` 为内建常量。</p>
+<p>- 数值字面量：`1`、`1.5`、`.5`、`1e-3`、`3.14i`。</p>
+<h2>3. 运算符</h2>
+<h3>3.1 算术</h3>
+<p>- 矩阵：`+` `-` `*` `/` `\` `^`</p>
+<p>- 逐元素：`.*` `./` `.\` `.^`</p>
+<p>- 一元：`+x` `-x` `&#x27;` `.&#x27;`</p>
+<h3>3.2 关系与逻辑</h3>
+<p>- 关系：`==` `~=` `!=` `&lt;` `&lt;=` `&gt;` `&gt;=`</p>
+<p>- 逻辑：`&amp;` `|` `&amp;&amp;` `||` `~`；`&amp;&amp;`/`||` 短路</p>
+<h3>3.3 冒号与范围</h3>
+<p>- `a:b`、`a:s:b`；`A(:, 2)`、`A(1, :)`；`A(:)` 线性化（列主序）。</p>
+<h2>4. 数组与索引</h2>
+<p>- 构造：`[1 2; 3 4]`、`zeros`、`ones`、`eye`、`linspace`、`rand`、`reshape`、`repmat`。</p>
+<p>- 索引：`A(i)`、`A(i, j)`、`A(i, j, k)`；`end` 表示该维长度。</p>
+<p>- 逻辑掩码：`x(x &gt; 2)`、`x(mask) = 0`。</p>
+<p>- 删除：`A(2, :) = []`。</p>
+<p>- 自动增长：`x(end+1) = v`；`A(3, 4) = 1` 缺项补 0。</p>
+<p>- 越界读：`Adytum:IndexOutOfBounds`。</p>
+<p>- 支持索引数组（`A([1 3], :)`）与重复索引。</p>
+<h2>5. 赋值与变量</h2>
+<p>- `x = expr`；复合赋值 `+= -= *= /=`。</p>
+<p>- 多输出：`[a, b] = f(x)`；`~` 丢弃输出：`[~, idx] = max(v)`。</p>
+<p>- `ans`：无赋值表达式的结果。</p>
+<p>- `who`/`whos`/`clear`/`clearvars`；`exist(name)`。</p>
+<h2>6. 控制流</h2>
+<pre><code>
+if cond ... elseif ... else ... end
+for k = expr ... end
+while cond ... end
+switch x ... case v ... otherwise ... end
+try ... catch err ... end
+break; continue; return
+parfor k = 1:n ... end        % 1.x 顺序执行（ADR 0017）
+</code></pre>
+<p>- `if` 条件要求标量真值。</p>
+<p>- `switch` 的 `case` 用 `isequal`/`strcmp` 语义。</p>
+<p>- `for` 迭代范围或数组（按列）。</p>
+<p>- `try/catch` 捕获 `MException` 风格 struct（`message`/`identifier`）。</p>
+<h2>7. 函数</h2>
+<pre><code>
+function [y1, y2] = name(x1, x2)
+% 文档字符串（首段会被 help 读出）
+...
+end
+</code></pre>
+<p>- 多输出由调用侧决定（`nargout`）。</p>
+<p>- `nargin`/`nargout` 在函数体中可用（帧局部）。</p>
+<p>- `varargin`/`varargout`；`narginchk`/`nargoutchk`。</p>
+<p>- 局部函数：同文件可见。</p>
+<p>- 匿名函数 `@(x) x.^2 + 1`；句柄 `@sin`；`func2str`/`str2func`。</p>
+<p>- 递归：支持（标量 JIT 亦可编译自递归）。</p>
+<p>- `global x`、`persistent y`；`arguments` 块支持基本用法。</p>
+<h2>8. 结构体、cell 与表</h2>
+<p>- 结构体：`s.a`、`s.(&#x27;b&#x27;)`、`struct(...)`、`isfield`、`fieldnames`、`rmfield`。</p>
+<p>- 结构数组：`s(1).x`、字段赋值广播。</p>
+<p>- dynamic field：`s.(name)`。</p>
+<p>- cell：`{...}`、`c{1}`、`c(1)`、`cellfun`、`cell2mat`、`num2cell`。</p>
+<p>- table：`table(&#x27;A&#x27;, [1;2])`、`height/width`、`table2array`、`table2struct`、</p>
+<p>  `table2cell`、`groupsummary`、`innerjoin`/`outerjoin`、`rowfun`。</p>
+<p>- `class(&quot;abc&quot;) == &quot;string&quot;`；`class(&#x27;abc&#x27;) == &quot;char&quot;`。</p>
+<h2>9. 面向对象（classdef）</h2>
+<pre><code>
+classdef Point
+  properties
+    x = 0
+  end
+  methods
+    function obj = Point(x)
+      obj.x = x;
+    end
+  end
+end
+</code></pre>
+<p>- 值类与 `handle` 类（`classdef X &lt; handle`）。</p>
+<p>- `properties`/`methods`/`methods (Static)`/`events`/`enumeration`。</p>
+<p>- `public`/`protected`/`private`（违反报 `AccessViolation`）。</p>
+<p>- 继承：`classdef Child &lt; Parent`；`isa`、`isobject`、`class`。</p>
+<p>- 运算符重载（`plus`、`subsref`/`subsasgn` 等）。</p>
+<p>- `containers.Map`、`dictionary` 为标准库类。</p>
+<h2>10. 日期、分类与文本</h2>
+<p>- `datetime`：struct（`Year/Month/Day/Hour/Minute/Second/TimeZone/Format`）。</p>
+<p>- `datenum`/`datevec`/`datestr`、`dateshift`、`weekday`、`eomday`。</p>
+<p>- `datetime + caldays/calmonths/calyears`；月末夹取。</p>
+<p>- `duration(h, m, s)`，字段 `Seconds`。</p>
+<p>- `categorical`：`categories`、`countcats`、`addcats`、`iscategorical`。</p>
+<p>- 文本：`strcmp`、`strfind`、`strrep`、`strsplit`、`strjoin`、`strtrim`、</p>
+<p>  `upper/lower`、`contains`、`startsWith`、`endsWith`、`regexp`、`regexprep`、</p>
+<p>  `sprintf`、`num2str`、`str2double`、`mat2str`、`jsonencode/jsondecode`。</p>
+<h2>11. 异常</h2>
+<p>- 抛出：`error(&#x27;Adytum:InvalidArgument&#x27;, &#x27;msg&#x27;)` 或 `error(&#x27;msg&#x27;)`。</p>
+<p>- 捕获：`try ... catch err ... end`；`err.message`/`err.identifier`。</p>
+<p>- 诊断带 `file:line:col`；`--trace-errors` 追加调用栈。</p>
+<p>- 错误码见 `docs/errors.md`。</p>
+<h2>12. 与 MATLAB 的主要差异</h2>
+<p>- `load(file)` 总是赋值变量（不返回结构体）。</p>
+<p>- `#` 注释不接受（用 `%`）。</p>
+<p>- `.mlx` 不执行（文件级解析）。</p>
+<p>- `parfor` 顺序执行、`gpuArray` CPU 模拟、无 GUI（1.x 定案）。</p>
+<h2>13. 小练习（可运行）</h2>
+<p>1. `A = magic(4); disp(trace(A));`</p>
+<p>2. `s = 0; for k = 1:10; s = s + k; end; disp(s)`</p>
+<p>3. `f = @(x) x.^2 + 1; disp(f(3));`</p>
+<p>4. `c = categorical({&#x27;x&#x27;,&#x27;y&#x27;,&#x27;x&#x27;}); disp(countcats(c));`</p>
+<p>5. `t = datetime(&#x27;2026-01-31&#x27;) + calmonths(1); disp([t.Month t.Day]);`</p>
+<p>6. `[a, b] = size(reshape(1:6, 2, 3)); disp([a b]);`</p>
+<p>7. `m = containers.Map(); m(&#x27;k&#x27;) = 3; disp(m(&#x27;k&#x27;));`</p>
+<p>8. `d = dictionary(); d(&#x27;a&#x27;) = 5; disp(d(&#x27;a&#x27;));`</p>
+<p>9. `try; error(&#x27;Adytum:InvalidArgument&#x27;, &#x27;bad&#x27;); catch e; disp(e.identifier); end`</p>
+<p>10. `disp(strjoin({&#x27;a&#x27;,&#x27;b&#x27;}, &#x27;-&#x27;));`</p>
+<h2>附录 A：关键字一览</h2>
+<p class='table'>| 关键字 | 用途 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| `if / elseif / else / end` | 条件 |</p>
+<p class='table'>| `for / parfor / while` | 循环 |</p>
+<p class='table'>| `switch / case / otherwise` | 分支 |</p>
+<p class='table'>| `try / catch` | 异常 |</p>
+<p class='table'>| `break / continue / return` | 控制转移 |</p>
+<p class='table'>| `function` | 函数定义 |</p>
+<p class='table'>| `classdef / properties / methods / events / enumeration` | 类定义 |</p>
+<p class='table'>| `global / persistent` | 变量作用域 |</p>
+<p class='table'>| `arguments` | 参数声明块 |</p>
+<h2>附录 B：运算符优先级（高 → 低）</h2>
+<p>1. `()`、`.`（字段）</p>
+<p>2. `&#x27;` `.&#x27;` `.^` `^`</p>
+<p>3. 一元 `+` `-` `~`</p>
+<p>4. `*` `/` `\` `.*` `./` `.\`</p>
+<p>5. `+` `-`</p>
+<p>6. `:`</p>
+<p>7. `&lt; &lt;= &gt; &gt;= == ~=`</p>
+<p>8. `&amp;`</p>
+<p>9. `|`</p>
+<p>10. `&amp;&amp;`</p>
+<p>11. `||`</p>
+<p>12. `=`</p>
+<h2>附录 C：类型判断函数</h2>
+<p>- 数值：`isnumeric`、`isreal`、`isscalar`、`isvector`、`ismatrix`、`isrow`、`iscolumn`。</p>
+<p>- 文本：`ischar`、`isstring`、`iscellstr`。</p>
+<p>- 容器：`iscell`、`isstruct`、`istable`、`issparse`、`islogical`。</p>
+<p>- 对象：`isobject`、`ishandle`、`isgraphics`、`isa`。</p>
+<p>- 其它：`isempty`、`isnan`、`isinf`、`isfinite`、`isfield`、`isKey`、`isfile`、</p>
+<p>  `isfolder`、`isprime`、`isdeployed`、`ismcc`、`iscategorical`。</p>
+<h2>附录 D：常用内置分类</h2>
+<p>- 构造：`zeros ones eye linspace repmat reshape cat horzcat vertcat kron diag tril triu magic toeplitz hilb hankel vander pascal compan`。</p>
+<p>- 查询：`size numel length ndims find any all nnz`。</p>
+<p>- 统计：`sum prod mean median mode std var min max cumsum cumprod cummax cummin sort sortrows unique`。</p>
+<p>- 线代：`det inv pinv rank trace norm cond lu qr chol svd expm sqrtm \`。</p>
+<p>- 数学：`abs sqrt exp log log2 log10 sin cos tan atan2 sinh cosh tanh floor ceil round fix mod rem gamma erf nthroot factorial primes gcd lcm`。</p>
+<p>- 集合：`unique union intersect setdiff setxor ismember ismembertol uniquetol`。</p>
+<p>- 文件：`fopen fclose fread fprintf fscanf dir mkdir rmdir delete copyfile movefile fileread filewrite isfile isfolder fullfile fileparts tempname tempdir`。</p>
+<p>- 绘图：`figure plot scatter bar histogram surf mesh subplot title xlabel ylabel legend saveas print exportgraphics`。</p>
+<h2>附录 E：索引与容量细节</h2>
+<p>- 空数组：`[]` 是 `0x0` double。</p>
+<p>- 标量扩展：`A(2) = 5` 扩成 1×2（缺项补 0）。</p>
+<p>- 删除卡片：`A(i) = []`、`A(2, :) = []`。</p>
+<p>- `end` 仅可在索引表达式中使用。</p>
+<p>- 逻辑掩码赋值要求标量或与真值数匹配。</p>
+<h2>附录 F：作用域规则</h2>
+<p>- 函数拥有独立工作区。</p>
+<p>- `global` 变量在所有声明处共享。</p>
+<p>- `persistent` 变量跨调用保留。</p>
+<p>- 脚本与调用者共享基础工作区。</p>
+<p>- 匿名函数按值捕获变量（创建时）。</p>
+<h2>附录 G：空白与字面量细节</h2>
+<p>- `[1 -2]` 是 1×2；`[1 - 2]` 是 1×1（空格影响拆分）。</p>
+<p>- `&#x27;it&#x27;&#x27;s&#x27;` → `it&#x27;s`。</p>
+<p>- `...` 续行放在行尾。</p>
+<p>- 行末 `;` 抑制输出，`,` 仍显示。</p>
+<h2>附录 H：常见错误与修复</h2>
+<p class='table'>| 错误码 | 原因 | 修复 |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `Adytum:UndefinedFunction` | 函数/变量未定义 | 拼写、路径、`exist` |</p>
+<p class='table'>| `Adytum:IndexOutOfBounds` | 索引越界 | `end`/范围 |</p>
+<p class='table'>| `Adytum:DimensionMismatch` | 维度不匹配 | `size` 打印 |</p>
+<p class='table'>| `Adytum:InvalidArgument` | 参数非法 | 读消息提示 |</p>
+<p class='table'>| `Adytum:NotEnoughInputs` | 参数不足 | 检查签名 |</p>
+<p class='table'>| `Adytum:TooManyOutputs` | 输出过多 | 检查调用形式 |</p>
+<p class='table'>| `Adytum:NonExistentField` | 字段不存在 | `fieldnames` |</p>
+<p class='table'>| `Adytum:SingularMatrix` | 矩阵奇异 | 检查可逆性 |</p>
+<p class='table'>| `A203` | 定界符未闭合 | 检查括号 |</p>
+<p class='table'>| `A206` | 缺 end | 补齐块结束 |</p>
+<h2>附录 I：常见语法写法对照</h2>
+<p class='table'>| 目标 | 写法 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| 定义函数 | `function y = f(x) ... end` |</p>
+<p class='table'>| 匿名函数 | `f = @(x) x.^2 + 1` |</p>
+<p class='table'>| 向量化 | `x .* y ./ z`、`A * B`、`A \ b` |</p>
+<p class='table'>| 多输出 | `[s, i] = sort(v)`、`[c, S, V] = svd(A)` |</p>
+<p class='table'>| 条件 | `if c ... elseif c2 ... else ... end` |</p>
+<p class='table'>| 循环 | `for k = 1:n ... end`、`while c ... end` |</p>
+<p class='table'>| 分支 | `switch x; case 1; ...; otherwise; ...; end` |</p>
+<p class='table'>| 异常 | `try ... catch e ... end` |</p>
+<p class='table'>| 结构体 | `s.a = 1`、`s.(name)` |</p>
+<p class='table'>| cell | `c = {1, &#x27;a&#x27;}`、`c{1}` |</p>
+<p class='table'>| 表 | `T = table(&#x27;A&#x27;, [1;2])`、`T.A` |</p>
+<p class='table'>| 类 | `classdef C ... end` |</p>
+<p class='table'>| 函数句柄调用 | `f(x)` 或 `feval(f, x)` |</p>
+<h2>附录 J：函数句柄与回调</h2>
+<p>- 句柄：`@sin`（内置）、`@(x) x + 1`（匿名）、`@myfun`（本地/文件函数）。</p>
+<p>- 传给 `cellfun`/`arrayfun`/`cellfun(@numel, c)`。</p>
+<p>- `func2str(f)` → 字符串；`str2func(&#x27;sin&#x27;)` → 句柄。</p>
+<p>- `nargin(fh)` / `nargout(fh)`：句柄参数/输出数查询（如实现）。</p>
+<p>- 闭包捕获：匿名函数创建时按值捕获。</p>
+<p>- 示例：`f = @(a) a(1) * a(2); disp(f([2 3]));`</p>
+<h2>附录 K：常见问题（语言相关）</h2>
+<p>- **为什么 `[1 -2]` 是 1×2？** 空格分隔元素；`1 - 2` 是减法（1×1）。</p>
+<p>- **`x(end+1) = v` 很慢？** 预分配 `x = zeros(1, n)` 再填充。</p>
+<p>- **`f(x)` 和 `f x` 区别？** 两者等价（命令语法），但 `f(x)` 更明确。</p>
+<p>- **是否支持三元运算符？** 不支持；用 `if` 或 `c * a + ~c * b`。</p>
+<p>- **字符串用单引号还是双引号？** 单引号是 char，双引号是 string。</p>
+<p>- **`sum(A)` 方向是？** 默认按列（`sum(A, 1)`）。</p>
+<p>- **`disp` 与 `fprintf` 区别？** `disp` 自动换行/格式化；`fprintf` 需格式串。</p>
+<p>- **`end` 在函数和索引里含义？** 函数块结束 vs 该维长度（索引内）。</p>
+<h2>附录 L：验证方式</h2>
+<pre><code>
+./target/release/adytum eval &quot;disp(2+3)&quot;
+./target/release/adytum run examples/ex01_numeric_iteration.m
+./target/release/adytum oracle run --suite lang --json
+./target/release/adytum oracle run --suite syntax --json
+</code></pre>
+<p>- `lang` 套件覆盖语言语义用例；`syntax` 覆盖语法正确用例；</p>
+<p>  `syntax-errors` 覆盖必须报错的 7 个用例。</p>

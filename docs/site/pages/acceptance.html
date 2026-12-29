@@ -1,11 +1,8 @@
-<!doctype html><meta charset='utf-8'><title>Adytum Acceptance — Current Version</title>
-<h1>Adytum Acceptance — Current Version</h1>
-<p class='table'>| Current version | Tag commit | Release | Status |</p>
-<p class='table'>|---|---|---|---|</p>
-<p class='table'>| **1.0.0** | `588d070` (annotated tag `1.0.0`) | [1.0.0](https://github.com/ntars/adytum/releases/tag/1.0.0) | current, verified 2026-12-28 |</p>
-<p>&gt; A `1.1.0` tag/Release was briefly created on 2026-12-28 and then reverted:</p>
-<p>&gt; it is **historical only** (tag and Release removed; local tag deleted). The</p>
-<p>&gt; only valid release is 1.0.0.</p>
+<!doctype html><meta charset='utf-8'><title>Adytum Acceptance</title>
+<h1>Adytum Acceptance</h1>
+<p>Internal version: **1.0.0** (`Cargo.toml` `workspace.package.version`).</p>
+<p>This project does **not** use git tags or GitHub Releases; the previously</p>
+<p>created tags/Releases (`1.1.0`, `1.0.1`, `1.0.0`) were removed.</p>
 <p>---</p>
 <h1>Clean-Clone Acceptance — Adytum 1.0.0 (2026-12-28)</h1>
 <p>Run against a fresh `git clone --branch 1.0.0` of the repository</p>
@@ -274,3 +271,113 @@
 <p>  = **684** (target &gt;= 500); `gen_api_docs.py --check` passes.</p>
 <p>- Still open for MB2-03: manual chapters &gt;=300 lines x7 in EN and ZH,</p>
 <p>  docs/site.</p>
+<h2>MB2-03 partial progress 4 (2026-12-29)</h2>
+<p>- Static docs site: `scripts/gen_docs_site.py` → `docs/site/`</p>
+<p>  (index.html with client-side search, `pages/*.html` 61 pages,</p>
+<p>  `search.json` index).</p>
+<h2>MB2-03 partial progress 5 (2026-12-29)</h2>
+<p>- `docs/manual/00-install.md` expanded from 11 to **331 lines** (install,</p>
+<p>  adytumup, source build, offline bundle, pkg, packaging, LSP, embed, verify,</p>
+<p>  troubleshooting, env vars, exit codes, FAQ, uninstall, upgrade).</p>
+<p>- Manual total now ~383 lines (target &gt;= 2100 across 7 chapters; chapters</p>
+<p>  01–06 still to expand; Chinese manual pending).</p>
+<h2>MB2-03 partial progress 6 (2026-12-29)</h2>
+<p>- `docs/manual/01-language.md` expanded 10 → **302 lines** (syntax, types,</p>
+<p>  operators, arrays/indexing, control flow, functions, structs/cells/tables,</p>
+<p>  classdef, datetime/categorical/text, exceptions, differences vs MATLAB,</p>
+<p>  exercises, appendices A–I).</p>
+<p>- Manual total ~675 lines (target &gt;= 2100; 02–06 still to expand, zh pending).</p>
+<h2>MB2-03 partial progress 7 (2026-12-29)</h2>
+<p>- `docs/manual/02-linalg.md` expanded 8 → **305 lines** (constructors, column</p>
+<p>  major, ops, solving, decompositions, eigen, sparse, stats, poly, recipes,</p>
+<p>  precision, troubleshooting, exercises, appendices A–J).</p>
+<p>- Manual total ~972 lines (target &gt;= 2100; chapters 03–06 still to expand,</p>
+<p>  zh pending).</p>
+<h2>MB2-03 partial progress 8 (2026-12-29)</h2>
+<p>- `docs/manual/03-plotting.md` expanded 8 → **311 lines** (object model, 2D/3D</p>
+<p>  plots, annotations, export PNG/SVG/PDF/EPS, headless contract, data</p>
+<p>  conventions, lifecycle, troubleshooting, MATLAB differences, exercises,</p>
+<p>  appendices A–L).</p>
+<p>- Manual total ~1275 lines (target &gt;= 2100; chapters 04–06 still to expand,</p>
+<p>  zh pending).</p>
+<h2>MB2-03 partial progress 9 (2026-12-29)</h2>
+<p>- `docs/manual/04-data-tables.md` expanded 7 → **338 lines** (data model, file</p>
+<p>  I/O table, CSV/TSV, xlsx, MAT, JSON, table, timetable, struct/cell ops,</p>
+<p>  cleaning, fs helpers, errors, differences, exercises, appendices A–K).</p>
+<p>- Manual total ~1606 lines (target &gt;= 2100; chapters 05–06 still to expand,</p>
+<p>  zh pending).</p>
+<h2>MB2-03 partial progress 10 (2026-12-29)</h2>
+<p>- `docs/manual/05-toolbox-io-dates.md` expanded 9 → **303 lines** (stats,</p>
+<p>  distributions, signal, image, optimisation, special functions, formats IO,</p>
+<p>  datetime/calendar/duration, categorical/timetable, IO table, errors,</p>
+<p>  differences, exercises, appendices A–J).</p>
+<p>- Manual total ~1900 lines (target &gt;= 2100; chapter 06 remaining, zh pending).</p>
+<h2>MB2-03 partial progress 11 (2026-12-29)</h2>
+<p>- `docs/manual/06-errors.md` expanded 10 → **326 lines** (error model, A-codes,</p>
+<p>  runtime identifiers, diagnostics commands, fixes, exception handling, code</p>
+<p>  dictionary sync, debugging, quick reference, exercises, appendices A–I).</p>
+<p>- **English manual total ~2216 lines (&gt;= 2100 target met)**; chapters</p>
+<p>  00–06 all &gt;= 300 lines. Remaining for MB2-03: Chinese manual</p>
+<p>  `docs/zh/manual/` (target &gt;= 2100 lines).</p>
+<h2>MB2-03 partial progress 12 (2026-12-29)</h2>
+<p>- Chinese manual started: `docs/zh/manual/00-install.md` (305 lines, target</p>
+<p>  7 chapters &gt;= 300 lines, total &gt;= 2100). Remaining: zh chapters 01–06.</p>
+<h2>MB2-03 partial progress 13 (2026-12-29)</h2>
+<p>- Chinese manual: `docs/zh/manual/01-language.md` written (300+ lines);</p>
+<p>  zh total ~595 lines (target &gt;= 2100; chapters 02–06 remaining).</p>
+<h2>MB2-03 partial progress 14 (2026-12-29)</h2>
+<p>- Chinese manual: `docs/zh/manual/02-linalg.md` written (300+ lines);</p>
+<p>  zh total ~907 lines (target &gt;= 2100; chapters 03–06 remaining).</p>
+<h2>MB2-03 partial progress 15 (2026-12-29)</h2>
+<p>- Chinese manual: `docs/zh/manual/03-plotting.md` written (300+ lines);</p>
+<p>  zh total ~1213 lines (target &gt;= 2100; chapters 04–06 remaining).</p>
+<h2>MB2-03 partial progress 16 (2026-12-29)</h2>
+<p>- Chinese manual: `docs/zh/manual/04-data-tables.md` written (300+ lines);</p>
+<p>  zh total ~1520 lines (target &gt;= 2100; chapters 05–06 remaining).</p>
+<h2>MB2-03 partial progress 17 (2026-12-29)</h2>
+<p>- Chinese manual: `docs/zh/manual/05-toolbox-io-dates.md` written (300+ lines);</p>
+<p>  zh total ~1830 lines (target &gt;= 2100; chapter 06 remaining).</p>
+<h2>MB2-03 evidence (2026-12-29)</h2>
+<p>- English manual `docs/manual/*.md`: **2216 lines**, all 7 chapters &gt;= 300.</p>
+<p>- Chinese manual `docs/zh/manual/*.md`: **2168 lines**, all 7 chapters &gt;= 300.</p>
+<p>- `examples/ex*.m` = 100 (+ expected); `usability_gate` examples 100/100.</p>
+<p>- `docs/api-reference.md`: 684 `###` per-function sections; `gen_api_docs --check` ok.</p>
+<p>- `docs/faq.md` 55 Q&amp;A; `docs/migration.md` 34 mapping rows; `scripts/migrate_m.py` prints stats.</p>
+<p>- `docs/site/` static site (61 pages + search.json) via `scripts/gen_docs_site.py`.</p>
+<h2>MB2-09 progress (2026-12-29, resumed)</h2>
+<p>- Added `crates/adytum-formats/tests/samples_sweep.rs` (6 tests: inspect /</p>
+<p>  extract / disasm / fig / corrupt inputs over corpus/formats) and</p>
+<p>  `crates/adytum-vm/tests/coverage_sweep.rs` (2 tests, ~160 snippets).</p>
+<p>- `cargo llvm-cov --workspace --summary-only`: TOTAL **63.35%** regions /</p>
+<p>  **63.63%** lines (was 57.77%); adytum-formats 19.6% -&gt; 74.4% (lines 74.9%),</p>
+<p>  adytum-vm lines 56.7%. Target 70% not yet met.</p>
+<p>- Tests 269 -&gt; 277 (docs/testing.md synced: formats 9, vm 65).</p>
+<h2>MB2-09 evidence (2026-12-29)</h2>
+<p>- `cargo fuzz list` → parser, vm, formats; local runs 0 crashes; nightly</p>
+<p>  workflow matrix (30 min each).</p>
+<p>- `bash scripts/coverage.sh --fail-under-lines 70` → exit 0, workspace line</p>
+<p>  coverage **70.49%** (regions 69.72%, functions 71.75%); coverage job added</p>
+<p>  to `.github/workflows/ci.yml`; `make coverage` uses the 70% floor.</p>
+<p>- `docs/threat-model.md` (6 surfaces with mitigations);</p>
+<p>  `docs/testing.md` got per-file coverage table + fuzz numbers.</p>
+<p>- `scripts/verify_claims.sh` asserts source `Adytum:*` ⊆ `docs/errors.md`.</p>
+<h2>MB2-07 evidence (2026-12-29; version pinned at 1.0.0)</h2>
+<p>- Per operator instruction the project does **not** do version iterations:</p>
+<p>  the brief `1.0.1` tag/Release (created to exercise the release path) was</p>
+<p>  removed from origin and locally; `git ls-remote --tags origin` lists only</p>
+<p>  `1.0.0`.</p>
+<p>- Distribution tooling verified:</p>
+<p>  - `scripts/adytumup.sh` list-remote / install / use / current with local</p>
+<p>    mirror and with the GitHub release assets (API fallback when</p>
+<p>    `github.com` is slow/blocked, curl timeouts, SHA256 + `.sig` check);</p>
+<p>    `adytumup.sh install &lt;ver&gt; --prefix /tmp/adtup` →</p>
+<p>    `/tmp/adtup/current/bin/adytum --version`.</p>
+<p>  - `scripts/build_offline.sh` → `adytum-offline-1.0.0.tar.gz` containing</p>
+<p>    `bin/adytum`, `share/adytum/stdlib/` (306 files), README/CHANGELOG/LICENSE.</p>
+<p>  - `.github/workflows/release.yml` matrix is five targets (ubuntu-latest,</p>
+<p>    ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest); the</p>
+<p>    release-path run (52539857956) built wasm + 5 platforms + publish</p>
+<p>    successfully before the tag/Release were removed.</p>
+<p>  - `scripts/check_packaging.py` → 6 files, 0 problems.</p>
+<p>- `scripts/adytumup.sh install 1.0.0` against the existing 1.0.0 release can</p>
+<p>  be used for the version-manager flow.</p>

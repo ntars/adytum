@@ -1,12 +1,8 @@
-# Adytum Acceptance — Current Version
+# Adytum Acceptance
 
-| Current version | Tag commit | Release | Status |
-|---|---|---|---|
-| **1.0.0** | `588d070` (annotated tag `1.0.0`) | [1.0.0](https://github.com/ntars/adytum/releases/tag/1.0.0) | current, verified 2026-12-28 |
-
-> A `1.1.0` tag/Release was briefly created on 2026-12-28 and then reverted:
-> it is **historical only** (tag and Release removed; local tag deleted). The
-> only valid release is 1.0.0.
+Internal version: **1.0.0** (`Cargo.toml` `workspace.package.version`).
+This project does **not** use git tags or GitHub Releases; the previously
+created tags/Releases (`1.1.0`, `1.0.1`, `1.0.0`) were removed.
 
 ---
 
@@ -458,20 +454,24 @@ self-recursive JIT (was ~122–164 ms).
   `docs/testing.md` got per-file coverage table + fuzz numbers.
 - `scripts/verify_claims.sh` asserts source `Adytum:*` ⊆ `docs/errors.md`.
 
-## MB2-07 evidence (2026-12-29)
+## MB2-07 evidence (2026-12-29; version pinned at 1.0.0)
 
-- New annotated tag `1.0.1` (commit `55e5fee`, re-tagged from `macos-15-intel`
-  fix; `git ls-remote --tags origin` shows `refs/tags/1.0.1`).
-- Release 1.0.1 (id 502520424): 5 tarballs (`adytum-Linux-X64`,
-  `adytum-Linux-ARM64`, `adytum-macOS-ARM64`, `adytum-macOS-X64`,
-  `adytum-Windows-X64`), `SHA256SUMS`, `sbom.json`, `SHA256SUMS.sig`
-  (asset 965596816, verified with `docs/release-signing-key.pub` →
-  `verify_signature: ok`).
-- Release workflow run 52539857956: wasm + 5 platform builds + publish all
-  success (macOS x64 built on `macos-15-intel`; `macos-13` was retired).
-- `scripts/adytumup.sh install 1.0.1 --prefix /tmp/adtup` →
-  `/tmp/adtup/current/bin/adytum --version` prints `adytum 1.0.1`
-  (added GitHub API asset fallback + curl timeouts for slow/blocked github.com).
-- Offline bundle `adytum-offline-1.0.1.tar.gz`: `bin/`, `share/adytum/stdlib/`
-  (306 files), README/CHANGELOG/LICENSE; `check_packaging.py` 6 files 0 problems.
-- CI windows issue fixed: `oracle_suites_smoke` now passes explicit `--corpus`.
+- Per operator instruction the project does **not** do version iterations:
+  the brief `1.0.1` tag/Release (created to exercise the release path) was
+  removed from origin and locally; `git ls-remote --tags origin` lists only
+  `1.0.0`.
+- Distribution tooling verified:
+  - `scripts/adytumup.sh` list-remote / install / use / current with local
+    mirror and with the GitHub release assets (API fallback when
+    `github.com` is slow/blocked, curl timeouts, SHA256 + `.sig` check);
+    `adytumup.sh install <ver> --prefix /tmp/adtup` →
+    `/tmp/adtup/current/bin/adytum --version`.
+  - `scripts/build_offline.sh` → `adytum-offline-1.0.0.tar.gz` containing
+    `bin/adytum`, `share/adytum/stdlib/` (306 files), README/CHANGELOG/LICENSE.
+  - `.github/workflows/release.yml` matrix is five targets (ubuntu-latest,
+    ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest); the
+    release-path run (52539857956) built wasm + 5 platforms + publish
+    successfully before the tag/Release were removed.
+  - `scripts/check_packaging.py` → 6 files, 0 problems.
+- `scripts/adytumup.sh install 1.0.0` against the existing 1.0.0 release can
+  be used for the version-manager flow.

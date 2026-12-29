@@ -1,9 +1,243 @@
-<!doctype html><meta charset='utf-8'><title>05 工具箱、I/O 与日期</title>
-<h1>05 工具箱、I/O 与日期</h1>
-<p>- 统计：`mean/median/std/var/quantile/prctile/iqr/zscore/skewness/kurtosis/histcounts`。</p>
-<p>- 信号：`fft/ifft/fft2/ifft2/fftn/filter/conv/hann/hamming/sinc/square/sawtooth`（迭代 Cooley–Tukey FFT）。</p>
-<p>- 优化/多项式/插值：`fminsearch/fzero/fsolve/lsqnonneg/fminunc/poly/roots/polyval/interp1/interp2/spline`。</p>
-<p>- ODE/积分：`ode45/ode23/integral`。</p>
-<p>- 日期：`datetime/datenum/datevec/year/month/day/hour/minute/second/eomday/weekday/dateshift/duration/between/tzoffset`。</p>
-<p>- 分类：`categorical/categories/countcats`。</p>
-<p>- 格式检查：`adytum formats inspect|extract|render`（.slx/.mlx/.fig/.p/.mlapp/.sldd）。</p>
+<!doctype html><meta charset='utf-8'><title>05 工具箱、IO 与日期</title>
+<h1>05 工具箱、IO 与日期</h1>
+<p>本章覆盖数学工具箱（统计/信号/图像/优化/特殊函数）、文件与格式 IO（`formats`）、</p>
+<p>日期时间与日历、以及 `.mat/.mlx/.fig/.slx/.p` 的文件级处理。</p>
+<h2>1. 数学工具箱</h2>
+<h3>1.1 统计</h3>
+<p>- 描述：`mean`、`median`、`mode`、`std`、`var`、`min`、`max`、`range`、`iqr`。</p>
+<p>- 分位：`quantile`、`prctile`、`median`、`mad`、`trimmean`、`geomean`、`harmmean`。</p>
+<p>- 滑窗：`movmean`、`movsum`、`movmedian`、`movmax`、`movmin`、`movprod`、`movvar`、`movstd`。</p>
+<p>- 缺失：`nanmean`、`nanmedian`、`nanstd`、`nanvar`、`nanmax`、`nanmin`、`nansum`。</p>
+<p>- 异常值：`isoutlier`、`rmoutliers`；`fillmissing`、`rmmissing`。</p>
+<p>- 相关/协方差：`corr`、`corrcoef`、`cov`；标准化 `zscore`、`normalize`、`rescale`。</p>
+<p>- 随机：`rand`、`randn`、`randperm`、`randsample`、`datasample`、`normrnd`、`exprnd`、`gamrnd`。</p>
+<p>- 分布 CDF/PDF/逆：`normcdf/normpdf/norminv`、`tcdf/tpdf/tinv`、`fcdf/fpdf/finv`、</p>
+<p>  `chi2cdf/chi2pdf/chi2inv`、`betainc/betainv`、`gammainc`、`expcdf/exppdf/expinv`、</p>
+<p>  `poisscdf/poisspdf/poissinv`、`geocdf/geopdf/geoinv`、`unifcdf/unifpdf/unifinv`、`binocdf/binopdf/binoinv`。</p>
+<p>- 检验：`ttest`、`ttest2`、`anova1`、`anova2`。</p>
+<p>- 学习/建模：`pca`、`fitlm`、`kmeans`、`knnsearch`、`fitgmdist`、`lsqcurvefit`、`lsqnonlin`。</p>
+<h3>1.2 信号</h3>
+<p>- 窗：`hamming`、`hann`、`sawtooth`、`square`、`sinc`。</p>
+<p>- 滤波：`filter`、`filtfilt`、`conv`、`conv2`、`fir1`、`freqz`。</p>
+<p>- FFT：`fft`、`ifft`、`fft2`、`ifft2`、`fftn`、`ifftn`、`fftshift`、`ifftshift`。</p>
+<p>- 频谱：`periodogram`、`pwelch`、`stft`、`spectrogram`。</p>
+<p>- 其它：`hilbert`、`xcorr`、`resample`、`wavedec`（Haar）。</p>
+<p>- `dct2`/`idct2` 为 DCT-II 变换。</p>
+<h3>1.3 图像</h3>
+<p>- 几何：`imcrop`、`imresize`、`imrotate`。</p>
+<p>- 灰度/颜色：`rgb2gray`。</p>
+<p>- 增强：`histeq`、`imadjust`、`graythresh`、`imnoise`。</p>
+<p>- 滤波：`imfilter`、`medfilt2`、`filter2`、`fspecial`、`normxcorr2`。</p>
+<p>- 二值/形态：`bwlabel`、`regionprops`、`strel`、`edge`。</p>
+<p>- IO：`imread`、`imwrite`、`imshow`（P2/PGM 等简单格式）。</p>
+<h3>1.4 优化</h3>
+<p>- `fzero(f, x0)`：一元方程求根。</p>
+<p>- `fminsearch(f, x0)`：Neder-Mead 单纯形极小化。</p>
+<p>- `fminbnd(f, a, b)`：一维有界极小化。</p>
+<p>- `integral(f, a, b)`：数值积分（自适应）。</p>
+<p>- `lsqcurvefit`、`lsqnonlin`：Gauss-Newton 非线性最小二乘。</p>
+<p>- `linprog`/`quadprog`/`intlinprog`/`fmincon` 等未实现（见 §9）。</p>
+<h3>1.5 特殊函数</h3>
+<p>- `gamma`、`gammaln`、`gammainc`、`beta`、`betainc`、`betainv`、`erf`、`erfc`。</p>
+<p>- `besselj(n, x)`（整数阶幂级数）、`legendre(n, x)`。</p>
+<p>- `factorial`、`nchoosek`、`primes`、`isprime`、`factor`、`gcd`、`lcm`。</p>
+<p>- `nthroot`、`power`、`hypot`、`expm1`、`log1p`。</p>
+<h2>2. 文件格式 IO：`adytum formats`</h2>
+<pre><code>
+adytum formats inspect file.mat
+adytum formats extract file.mlx -o outdir
+adytum formats render file.fig out.svg
+adytum formats disasm file.p
+</code></pre>
+<p class='table'>| 格式 | inspect | extract | 其它 |</p>
+<p class='table'>|---|---|---|---|</p>
+<p class='table'>| `.mlx` | ✓ | ✓（`code.m`、`outputs.json`、`images/`） | 读 zip 内 `matlab/document.xml` |</p>
+<p class='table'>| `.fig` | ✓ | ✓（对象树 JSON + 属性） | `render` 出 PNG/SVG |</p>
+<p class='table'>| `.slx` | ✓ | ✓（blocks/wires/params JSON） | 文件级，非语义求值 |</p>
+<p class='table'>| `.p` | ✓ | — | `disasm` 头部/元数据/常量表 |</p>
+<p class='table'>| `.mlapp`/`.app` | ✓（识别/提取） | ✓（若含 XML） | — |</p>
+<p class='table'>| `.mat` | ✓（`adytum mat ls`） | — | `load`/`save` |</p>
+<p>- 损坏/截断文件返回 `Adytum:FormatError: &lt;fmt&gt;: &lt;reason&gt;`，不 panic。</p>
+<p>- `corpus/formats/` 下 15+ 自建样本，`oracle run --suite formats` 15/15。</p>
+<h2>3. 日期与时间</h2>
+<h3>3.1 datetime</h3>
+<pre><code>
+t = datetime(&#x27;2026-03-15 10:20:30&#x27;);
+disp([t.Year, t.Month, t.Day, t.Hour, t.Minute, t.Second]);
+</code></pre>
+<p>- 字段：`Year Month Day Hour Minute Second TimeZone Format`。</p>
+<p>- 构造：`datetime(&#x27;2026-01-31&#x27;)`、`datetime(&#x27;now&#x27;)`、`datetime(&#x27;today&#x27;)`、</p>
+<p>  `datetime(serialNumber)`（数值 serial）。</p>
+<p>- 转换：`datenum(t)`、`datevec(t)`、`datestr(t)`、`datestr(t, &#x27;yyyy-mm-dd&#x27;)`、</p>
+<p>  `timeofday`、`posixtime`、`exceltime`。</p>
+<p>- 部件：`year/month/day/hour/minute/second/weekday/eomday`。</p>
+<p>- 运算：`dateshift(t, &#x27;start&#x27;|&#x27;end&#x27;, &#x27;day&#x27;|&#x27;month&#x27;|&#x27;year&#x27;)`、`addtodate(t, q, &#x27;day&#x27;|&#x27;month&#x27;|&#x27;year&#x27;|...)`。</p>
+<p>- 比较：`&lt; &lt;= &gt; &gt;= == ~=`；相减得到 duration（`Seconds` 字段）。</p>
+<h3>3.2 日历时长（caldays/calmonths/calyears）</h3>
+<pre><code>
+t = datetime(&#x27;2026-01-31&#x27;);
+t1 = t + calmonths(1);     % 2026-02-28（月末夹取）
+t2 = t + caldays(1);       % 2026-02-01
+t3 = datetime(&#x27;2024-02-29&#x27;) + calyears(1);  % 2025-02-28
+</code></pre>
+<p>- `caldays(n)`/`calmonths(n)`/`calyears(n)` 返回日历时长 struct（`CalendarDuration`、`Months`、`Days`）。</p>
+<p>- `datetime ± calendarDuration` 支持；月份运算后若日超月长则夹取月末。</p>
+<h3>3.3 duration</h3>
+<p>- `duration(h, m, s)` → 字段 `Seconds`（数值）。</p>
+<p>- `hours/minutes/seconds/days` 转换辅助。</p>
+<h3>3.4 时区</h3>
+<p>- `TimeZone` 字段（默认 &#x27;UTC&#x27;）；`tzoffset` 提供偏移辅助。</p>
+<p>- 1.x 不做时区数据库换算（按串保存/显示）。</p>
+<h2>4. 分类与时间表</h2>
+<p>- `categorical`：`categories`、`countcats`、`addcats`、`renamecats`、`removecats`、</p>
+<p>  `reordercats`、`mergecats`、`iscategorical`。</p>
+<p>- `c == &#x27;a&#x27;` 逻辑比较；`c2 = addcats(c, {&#x27;c&#x27;})`。</p>
+<p>- `timetable`：`Time`/`Data` struct；`ttsort`/`retime`/`synchronize`。</p>
+<h2>5. IO 函数表</h2>
+<p class='table'>| 类别 | 函数 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| 文本 | `fileread`、`filewrite`、`fopen`、`fclose`、`fprintf`、`fscanf`、`fread` |</p>
+<p class='table'>| 数据 | `readmatrix`、`writematrix`、`readtable`、`writetable`、`dlmread`、`xlsxread`/`xlsxwrite`、`readcell`、`sheetnames` |</p>
+<p class='table'>| MAT | `load`、`save`、`adytum mat ls` |</p>
+<p class='table'>| JSON | `jsonencode`、`jsondecode` |</p>
+<p class='table'>| 目录 | `dir`、`mkdir`、`rmdir`、`delete`、`copyfile`、`movefile`、`isfile`、`isfolder` |</p>
+<p class='table'>| 路径 | `fullfile`、`fileparts`、`filesep`、`pathsep`、`tempname`、`tempdir`、`pwd`、`cd` |</p>
+<p class='table'>| 路径管理 | `addpath`、`rmpath`、`path`、`which` |</p>
+<h2>6. 常见错误</h2>
+<p>- `Adytum:InvalidDate`：日期字符串格式无法解析（用 YYYY-MM-DD）。</p>
+<p>- `Adytum:FormatError`：文件容器损坏。</p>
+<p>- `Adytum:MatFormat` / `Adytum:MatUnsupported`：MAT 文件不支持。</p>
+<p>- `Adytum:Xlsx`：xlsx 打不开/非 zip。</p>
+<p>- `Adytum:UnknownTableVariable`：访问不存在的列。</p>
+<h2>7. 与 MATLAB 的差异</h2>
+<p>- 日期存储为 struct（不是 MATLAB 的 datetime 对象）；`datetime(2026,1,31)`</p>
+<p>  的组件式构造不支持（用字符串或 serial）。</p>
+<p>- `duration` 为 `Seconds` struct。</p>
+<p>- `timetable` 为最小集（struct）。</p>
+<p>- 优化/线代规划类（linprog/fmincon/…）未实现（保持简化）。</p>
+<p>- `formats` 是 file-level 解析，不执行 `.mlx`/`.slx` 语义。</p>
+<h2>8. 练习</h2>
+<p>1. `t = datetime(&#x27;2026-01-31&#x27;) + calmonths(1); disp([t.Month t.Day])`</p>
+<p>2. `d = duration(1, 30, 0); disp(d.Seconds)`</p>
+<p>3. `c = categorical({&#x27;a&#x27;,&#x27;b&#x27;,&#x27;a&#x27;}); disp(countcats(c))`</p>
+<p>4. `p = periodogram([1 2 3 4]); disp(numel(p))`</p>
+<p>5. `S = stft(sin(2*pi*(0:63)/16), 16, 8); disp(size(S))`</p>
+<p>6. `L = bwlabel([1 1 0; 1 0 0; 0 0 1]); disp(max(L(:)))`</p>
+<p>7. `r = betainv(0.6875, 2, 3); disp(abs(r - 0.5) &lt; 1e-6)`</p>
+<p>8. `x = lsqcurvefit(@(a, x) a(1)*exp(-a(2)*x), [1 0.5], [0 1], [2 2*exp(-1)]); disp(x(1))`</p>
+<h2>9. 未实现的工具箱条目（文档化降级）</h2>
+<p>- 优化：`linprog`、`quadprog`、`intlinprog`、`fmincon`。</p>
+<p>- 信号：`butter`、`cheby1`、`freqz` 之外的大量滤波设计。</p>
+<p>- 图像：`watershed` 等高级分割。</p>
+<p>- 特殊：`logm`（矩阵对数）、`svmtrain`。</p>
+<p>- 说明：遇到这些函数会报 `UndefinedFunction`；可用 `docs/compat.md` 查替代方案。</p>
+<h2>附录 A：统计函数速查</h2>
+<p class='table'>| 用途 | 函数 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| 中心趋势 | `mean median mode geomean harmmean trimmean` |</p>
+<p class='table'>| 离散度 | `std var range iqr mad` |</p>
+<p class='table'>| 分位 | `quantile prctile median` |</p>
+<p class='table'>| 滑窗 | `movmean movsum movmedian movmax movmin movprod movvar movstd` |</p>
+<p class='table'>| NaN 感知 | `nanmean nanmedian nanstd nanvar nanmax nanmin nansum` |</p>
+<p class='table'>| 异常/缺失 | `isoutlier rmoutliers fillmissing rmmissing` |</p>
+<p class='table'>| 相关性 | `corr corrcoef cov` |</p>
+<p class='table'>| 标准化 | `zscore normalize rescale` |</p>
+<p class='table'>| 随机 | `rand randn randperm randsample datasample normrnd exprnd gamrnd` |</p>
+<h2>附录 B：分布函数速查</h2>
+<p class='table'>| 分布 | CDF | PDF | 逆 | 其它 |</p>
+<p class='table'>|---|---|---|---|---|</p>
+<p class='table'>| 正态 | `normcdf` | `normpdf` | `norminv` | `normrnd` |</p>
+<p class='table'>| t | `tcdf` | `tpdf` | `tinv` | `ttest` `ttest2` |</p>
+<p class='table'>| F | `fcdf` | `fpdf` | `finv` | `anova1` `anova2` |</p>
+<p class='table'>| 卡方 | `chi2cdf` | `chi2pdf` | `chi2inv` | `gammainc` |</p>
+<p class='table'>| Beta | `betainc` | — | `betainv` | `beta` |</p>
+<p class='table'>| 指数 | `expcdf` | `exppdf` | `expinv` | `exprnd` |</p>
+<p class='table'>| 泊松 | `poisscdf` | `poisspdf` | `poissinv` | `gamrnd` |</p>
+<p class='table'>| 几何 | `geocdf` | `geopdf` | `geoinv` | — |</p>
+<p class='table'>| 均匀 | `unifcdf` | `unifpdf` | `unifinv` | — |</p>
+<p class='table'>| 二项 | `binocdf` | `binopdf` | `binoinv` | — |</p>
+<h2>附录 C：信号与图像函数速查</h2>
+<p>- 信号：`hamming hann sawtooth square sinc fft ifft fft2 ifft2 fftn ifftn fftshift</p>
+<p>  ifftshift filter filtfilt conv conv2 fir1 freqz periodogram pwelch stft</p>
+<p>  spectrogram hilbert xcorr resample wavedec dct2 idct2`。</p>
+<p>- 图像：`imcrop imresize imrotate rgb2gray histeq imadjust graythresh imnoise</p>
+<p>  imfilter medfilt2 filter2 fspecial normxcorr2 bwlabel regionprops strel edge</p>
+<p>  imread imwrite imshow`。</p>
+<h2>附录 D：日期函数速查</h2>
+<p class='table'>| 用途 | 函数 |</p>
+<p class='table'>|---|---|</p>
+<p class='table'>| 构造 | `datetime`（字符串/serial）、`datenum`、`datevec`、`datestr` |</p>
+<p class='table'>| 部件 | `year month day hour minute second weekday eomday timeofday` |</p>
+<p class='table'>| 偏移/编算 | `addtodate`、`dateshift`、`caldays`、`calmonths`、`calyears`、`duration` |</p>
+<p class='table'>| 时间戳 | `posixtime`、`exceltime`、`tzoffset` |</p>
+<p class='table'>| 其它 | `tic`、`toc`、`clock`、`now`、`date` |</p>
+<h2>附录 E：序列化例子</h2>
+<pre><code>
+% 时间 + 数值 → timetable 重采样
+T = timetable([1 2 3], [10; 20; 30]);
+R = retime(T, [1.4 2.6]);
+disp(R.Data&#x27;);
+
+% 两张时间表按共同时间对齐
+J = synchronize(T, timetable([1 2 4], [7; 8; 9]));
+disp(J.Time);
+
+% 日期运算
+t = datetime(&#x27;2026-01-31&#x27;);
+disp([ (t + calmonths(1)).Month, (t + caldays(1)).Day ]);
+
+% 分类统计
+c = categorical({&#x27;a&#x27;, &#x27;b&#x27;, &#x27;a&#x27;});
+disp(countcats(c));
+</code></pre>
+<h2>附录 F：formats 命令示例集</h2>
+<pre><code>
+# 查看 .mat 布局
+adytum mat ls corpus/files/sample.mat
+
+# mlx 提取（代码/输出/图片）
+adytum formats extract corpus/formats/mlx/sample.mlx -o /tmp/mlxout
+
+# fig 提取对象树 + 渲染
+adytum formats extract corpus/formats/fig/sample.fig -o /tmp/figout
+adytum formats render corpus/formats/fig/sample.fig /tmp/fig.svg
+
+# p 代码反汇编
+adytum formats disasm corpus/formats/p/sample.p
+</code></pre>
+<p>- `extract` 输出 JSON 或文本前先 `inspect` 确认格式。</p>
+<p>- 损坏文件：`Adytum:FormatError: &lt;fmt&gt;: &lt;reason&gt;`。</p>
+<p>- `corpus/formats/` 每格式 ≥3 样本；`oracle run --suite formats` 为验收。</p>
+<h2>附录 G：工具箱未实现清单（降级记录）</h2>
+<p>- 优化规划：`linprog`、`quadprog`、`intlinprog`、`fmincon`。</p>
+<p>- 信号设计：`butter`、`cheby1`。</p>
+<p>- 图像高级：`watershed`。</p>
+<p>- 特殊函数：`logm`。</p>
+<p>- 机器学习：`svmtrain`。</p>
+<p>- 这些名称调用会得到 `Adytum:UndefinedFunction`；</p>
+<p>  `docs/compat.md` 记录差异；`docs/coverage-matrix.md` 标记为「无」。</p>
+<h2>附录 H：常见问题</h2>
+<p>- **`datetime(&#x27;2026-01-31&#x27;)` 解析失败？** 检查 `-` 分隔与日期合法性；或用 `datetime(&#x27;2026/01/31&#x27;)` 视实现。</p>
+<p>- **`datetime(2026,1,31)` 结果怪？** 略：本实现 `datetime` 只接受字符串</p>
+<p>  或 serial 数值，不解析组件参数（见 §7）。</p>
+<p>- **时区未生效？** 1.x 不做时区换算，`TimeZone` 仅记录。</p>
+<p>- **`timetable` 的 Time 是 datetime 吗？** 最小集用数值/向量时间轴。</p>
+<p>- **`lsqcurvefit` 发散？** 初值 + 缩放；或检查函数是否平滑。</p>
+<p>- **`fitgmdist` 收敛慢？** 迭代上限 100；初值取前 k 行。</p>
+<p>- **读取 `.p` 是什么？** 文件级元数据/常量表导出，不反编译第三方代码。</p>
+<h2>附录 I：本机验证命令（工具箱）</h2>
+<pre><code>
+./target/release/adytum oracle run --suite builtins --json
+./target/release/adytum oracle run --suite toolbox  --json
+./target/release/adytum oracle run --suite toolbox2 --json
+./target/release/adytum oracle run --suite formats  --json
+</code></pre>
+<p>- builtins/toolbox/toolbox2/formats 均全过是工具箱与 IO 的验收口径。</p>
+<p>- `toolbox2` 覆盖第二梯队（图像/信号/统计/特殊函数），共 100 例。</p>
+<p>- `oracle record --suite toolbox2` 可重新录制黄金值。</p>
+<h2>附录 J：IO 与日期注意事项</h2>
+<p>- 读入大文件时用 `readmatrix`/`fread`（而不是逐行 `fscanf` 循环）。</p>
+<p>- 日期字符串建议统一 `YYYY-MM-DD`（带时间用 `YYYY-MM-DD HH:MM:SS`）。</p>
+<p>- `calmonths` 对月末做夹取（1-31 + 1 月 → 2-28）。</p>
+<p>- 保存/加载 `.mat` 时变量名随文件保存，`load` 回到工作区。</p>
+<p>- `formats` 子命令只读文件，不改动原文件（`extract` 只写 `-o` 目标目录）。</p>
