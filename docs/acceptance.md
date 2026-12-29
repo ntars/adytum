@@ -107,26 +107,41 @@ cleanroom, license and advisories, C ABI smoke). Hosted macOS test/release
 moved to `macos-ci.yml` (weekly/manual) because the hosted macOS runner queue
 stalled on 2026-12-28.
 
-## Remaining items (as of 2026-12-28 end of completion cycles)
+## Remaining items (as of 2026-12-29)
 
 | Card | Status | Why |
 |---|---|---|
-| A-15 JIT arrays / vector loops | partial | array tier (`compile_arrays`, `JitSlot`) reads/writes 1-D/2-D parameter arrays (`A(i)` read, `A(i)=v` in place), supports `numel`/`length` and scalar-range loops, deopts to the VM on out-of-bounds; smoke `jit.array_sum`, `jit_cases_passed = 6`, `scripts/jit_consistency.sh`; 2-D/N-D array expressions and array-valued locals remain on the VM |
 | MB-09 cryptographic release signing | blocked by environment | no `gpg`/`minisign`/`cosign` available locally, and secret key file paths (`.pem`/`.key`) are blocked by the sandbox secret-path rule; `SHA256SUMS` + `scripts/verify_sums.sh` and the SBOM asset are in place |
 
-## A-15 partial evidence (2026-12-28 later)
+A-15 was closed on 2026-12-29 (array tier + self-recursive JIT; see evidence below).
 
-`bench perf` hotspots now meet the A-15 wording "not slower than baseline":
-`perf.vec_index_inc` ~74–77 ms (baseline ~75–82), `perf.cell_struct`
-~22 ms (baseline ~78); smoke `jit_cases_passed` = 6 (≥ 4), and
-`scripts/jit_consistency.sh` confirms identical verdicts with `ADYTUM_JIT=0`.
-JIT array/Index support itself remains the open part.
+## A-15 evidence (2026-12-29)
+
+Acceptance: `bench perf` `perf.vec_index_inc` ~74–77 ms (baseline ~75–82) and
+`perf.cell_struct` ~20–24 ms (baseline ~78); smoke `jit_cases_passed` = 7
+(≥ 4); `scripts/jit_consistency.sh` confirms identical verdicts with
+`ADYTUM_JIT=0`; clippy green. `perf.fibonacci_recursive` ~0.59 ms after the
+self-recursive JIT (was ~122–164 ms).
+
+- Array tier (`adytum_jit::compile_arrays`, `JitSlot`): 1-D/2-D double array
+  parameters, `A(i)` reads via `CallOrIndex`, `A(i)=v` in-place writes via
+  `IndexWriteVar` (on a private copy of the argument), `numel`/`length`,
+  scalar math builtins and scalar-range loops; out-of-bounds or wrong kind
+  deopts to the VM (`run_slots` returns non-zero). Unit test
+  `out_of_bounds_index_deopts` covers the red probe.
+- Self-recursion: a `Call` to the enclosing function name is lowered to a
+  direct Cranelift call through the function's own `FuncRef` (unit test
+  `compiles_self_recursive_fib`; vm test `function_level_jit_handles_self_recursion`).
+- Switches: `--jit off|on` / `ADYTUM_JIT=0`; docs: `docs/architecture.md` JIT
+  section, `docs/compat.md` JIT switch section, `docs/testing.md`, bench README.
+- Array-valued locals / N-D array expressions and array reductions stay on
+  the VM.
 
 ## Checklist card status (2026-12-28, end of session)
 
 | Card | Status | Evidence |
 |---|---|---|
-| A-15 | partial | scalar JIT ops + array tier (`compile_arrays`, `JitSlot`) + `jit_consistency.sh` + `jit_cases_passed=6`; N-D array expressions open |
+| A-15 | done | scalar JIT + array tier (`compile_arrays`, `JitSlot`: `A(i)` read / `A(i)=v` write, `numel`/`length`, deopt on out-of-bounds) + self-recursive calls + `jit_consistency.sh` + `jit_cases_passed=7`; `fibonacci_recursive` ~0.6 ms |
 | A-34 | done | `grep -ci octave CHANGELOG.md` = 0 |
 | A-40 | done | per-case `case_id/verdict/metrics/tolerance/oracle`; `--suite syntax` 32/32, `syntax-errors` 7/7, formats/plot usable |
 | A-61 | done | 62 graphics functions, 20 plot goldens, `oracle run --suite plot` 20/20, PDF export |
