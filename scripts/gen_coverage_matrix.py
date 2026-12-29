@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates docs/coverage-matrix.md (MB-01): a 500-function coverage list.
+"""Generates docs/coverage-matrix.md (MB-01/MB2-01): an 800-function coverage list.
 
 Implemented names come from adytum-builtins' builtin table, the VM builtin
 names and stdlib/*.m. Remaining slots up to 500 are filled with common
@@ -52,11 +52,11 @@ def main() -> int:
     impl = implemented()
     names = sorted(impl)
     for extra in EXTRA:
-        if len(names) >= 500:
+        if len(names) >= 800:
             break
         if extra not in impl:
             names.append(extra)
-    names = sorted(set(names))[:500]
+    names = sorted(set(names))[:800]
     have = sum(1 for n in names if n in impl)
     lines = [
         "# Function coverage matrix (MB-01)",

@@ -122,7 +122,7 @@ fi
 # Coverage matrix (MB-01): >= 500 rows and >= 400 implemented.
 if [ -f docs/coverage-matrix.md ]; then
     cm_rows=$(grep -c '^| `' docs/coverage-matrix.md || true)
-    [ "$cm_rows" -ge 500 ] || fail "docs/coverage-matrix.md has $cm_rows rows (<500)"
+    [ "$cm_rows" -ge 800 ] || fail "docs/coverage-matrix.md has $cm_rows rows (<800)"
     cm_have=$(grep -c '| 有 |' docs/coverage-matrix.md || true)
     [ "$cm_have" -ge 400 ] || fail "docs/coverage-matrix.md has $cm_have implemented rows (<400)"
 fi

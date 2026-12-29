@@ -325,3 +325,11 @@ self-recursive JIT (was ~122–164 ms).
 - Still open for MB2-03: manual chapters ≥300 lines ×7 (EN+ZH), per-function
   api-reference ≥6 lines/function (`grep -c '^### ' docs/api-reference.md`),
   docs site.
+
+## MB2-03 partial progress 3 (2026-12-29)
+
+- `docs/api-reference.md` regenerated with a `### <name>` section per
+  function (builtins 381 + stdlib 303): `grep -c '^### ' docs/api-reference.md`
+  = **684** (target >= 500); `gen_api_docs.py --check` passes.
+- Still open for MB2-03: manual chapters >=300 lines x7 in EN and ZH,
+  docs/site.
