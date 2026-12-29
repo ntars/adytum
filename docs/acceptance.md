@@ -268,3 +268,11 @@ self-recursive JIT (was ~122–164 ms).
 - Not yet done: cutting a new 1.0.x tag / release with ≥5 tarballs — the
   version stays `1.0.0` per the earlier operator instruction ("不要升级版本，
   只做 1.0.0"), so no new tag/release was pushed.
+
+## MB2-03 partial progress (2026-12-29)
+
+- `docs/faq.md` expanded to 55 Q&A (target ≥50).
+- `docs/migration.md` gained a 34-row MATLAB → Adytum mapping table
+  (target ≥30).
+- Still open for MB2-03: manual chapters ≥300 lines ×7 (EN and ZH),
+  examples ≥100, per-function API reference ≥6 lines/function, docs site.
