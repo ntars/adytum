@@ -170,8 +170,12 @@ fn oracle_suites_smoke() {
         "table",
         "io",
     ];
+    let corpus = repo().join("corpus");
+    let corpus_str = corpus.to_str().unwrap();
     for s in suites {
-        let o = run(&["oracle", "run", "--suite", s, "--json"]);
+        let o = run(&[
+            "oracle", "run", "--suite", s, "--corpus", corpus_str, "--json",
+        ]);
         assert!(
             o.status.success(),
             "suite {s}: {}",
@@ -180,7 +184,7 @@ fn oracle_suites_smoke() {
         let text = String::from_utf8_lossy(&o.stdout);
         assert!(text.contains("cases_total"), "suite {s} json missing");
     }
-    let o = run(&["oracle", "run", "--suite", "nope"]);
+    let o = run(&["oracle", "run", "--suite", "nope", "--corpus", corpus_str]);
     assert!(!o.status.success());
     let o = run(&["oracle", "--help"]);
     let _ = o;
