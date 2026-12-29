@@ -98,6 +98,10 @@ if [ "$from_release" -eq 1 ]; then
     trap 'rm -rf "$tmp"' EXIT
     curl -fsSL "$base_url/$name.tar.gz" -o "$tmp/$name.tar.gz" || fail "download failed: $base_url/$name.tar.gz"
     curl -fsSL "$base_url/SHA256SUMS" -o "$tmp/SHA256SUMS" || fail "download SHA256SUMS failed"
+    if [ -n "${ADYTUM_RELEASE_PUBKEY:-}" ]; then
+        curl -fsSL "$base_url/SHA256SUMS.sig" -o "$tmp/SHA256SUMS.sig" || fail "download SHA256SUMS.sig failed (release may be unsigned)"
+        ADYTUM_RELEASE_PUBKEY="$ADYTUM_RELEASE_PUBKEY" bash "$(dirname "${BASH_SOURCE[0]}")/verify_signature.sh" "$tmp" || fail "release signature verification failed"
+    fi
     expected="$(grep " $name.tar.gz\$" "$tmp/SHA256SUMS" | awk '{print $1}' | head -1)"
     [ -n "$expected" ] || fail "no SHA256SUMS entry for $name.tar.gz"
     if command -v sha256sum >/dev/null 2>&1; then

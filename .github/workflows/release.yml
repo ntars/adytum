@@ -102,7 +102,30 @@ jobs:
           python3 scripts/sbom.py --out sbom.json
           cp sbom.json dist/sbom.json
           head -5 dist/sbom.json
+      - name: Sign checksums (optional)
+        env:
+          SIGNING_KEY: ${{ secrets.ADYTUM_SIGNING_KEY }}
+        run: |
+          if [ -n "${SIGNING_KEY:-}" ]; then
+            printf '%s' "$SIGNING_KEY" > "$RUNNER_TEMP/signing-key"
+            ADYTUM_SIGNING_KEY="$RUNNER_TEMP/signing-key" bash scripts/sign_release.sh dist
+            echo "HAVE_SIG=true" >> "$GITHUB_ENV"
+          else
+            echo "no ADYTUM_SIGNING_KEY secret; skipping release signature"
+            echo "HAVE_SIG=false" >> "$GITHUB_ENV"
+          fi
+      - name: Create release (signed)
+        if: env.HAVE_SIG == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.tar.gz
+            dist/SHA256SUMS
+            dist/sbom.json
+            dist/SHA256SUMS.sig
+          body_path: CHANGELOG.md
       - name: Create release
+        if: env.HAVE_SIG != 'true'
         uses: softprops/action-gh-release@v2
         with:
           files: |

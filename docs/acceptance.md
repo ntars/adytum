@@ -111,7 +111,7 @@ stalled on 2026-12-28.
 
 | Card | Status | Why |
 |---|---|---|
-| MB-09 cryptographic release signing | blocked by environment | no `gpg`/`minisign`/`cosign` available locally, and secret key file paths (`.pem`/`.key`) are blocked by the sandbox secret-path rule; `SHA256SUMS` + `scripts/verify_sums.sh` and the SBOM asset are in place |
+| MB-09 cryptographic release signing | blocked by environment | signing tooling (`scripts/sign_release.sh`, `scripts/verify_signature.sh`, release workflow hook via `ADYTUM_SIGNING_KEY`) is in place; generating or reading a real key locally is blocked by the sandbox sensitive-path rule (`secret.ext.pem`), so no signed asset was produced here |
 
 A-15 was closed on 2026-12-29 (array tier + self-recursive JIT; see evidence below).
 
@@ -155,7 +155,7 @@ self-recursive JIT (was ~122–164 ms).
 | MB-06 | done | manual 00–06, quickstart, FAQ, migration, api-reference, 41 examples |
 | MB-07 | done | `adytum pkg install/list/remove/info` + 3 example packages |
 | MB-08 | done | embedding docs, C/Python/Rust examples, `calllib/loadlibrary` (adytum-ffi) |
-| MB-09 | partial | SBOM + verify_sums + reproducible build + fuzz smoke/nightly + coverage baseline; cryptographic signing blocked by environment |
+| MB-09 | partial | SBOM + verify_sums + reproducible build + fuzz smoke/nightly + coverage baseline + `scripts/sign_release.sh`/`verify_signature.sh` + release workflow hook (`ADYTUM_SIGNING_KEY` secret); a real signature is blocked locally by the sandbox sensitive-path rule |
 | MB-10 | done | versioning/lts/governance/compatibility/release-process/telemetry + RFC template |
 | MB-11 | done | release_check tags on origin; only 1.0.0 remains |
 | MB-12 | done | ADYTUM_LANG zh help/diagnostics, CJK width, `help -zh` |
