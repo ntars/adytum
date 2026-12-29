@@ -30,9 +30,26 @@ esac
 
 fetch() { # fetch <url-or-path> <out>
     case "$1" in
-        file://*|http://*|https://*) curl -fsSL "$1" -o "$2" ;;
+        file://*|http://*|https://*) curl -fsSL --connect-timeout 15 --max-time 900 "$1" -o "$2" ;;
         *) cp "$1" "$2" ;;
     esac
+}
+
+# Fallback: download a release asset via the GitHub API (works when direct
+# github.com downloads are blocked but api.github.com is reachable).
+api_fetch_asset() { # ver name out
+    local ver="$1" name="$2" out="$3" rel id
+    rel=$(curl -fsSL --connect-timeout 15 --max-time 60 \
+        "https://api.github.com/repos/ntars/adytum/releases/tags/$ver" 2>/dev/null) || return 1
+    id=$(printf '%s' "$rel" | python3 -c "import json,sys
+try: d=json.load(sys.stdin)
+except Exception: sys.exit(1)
+for a in d.get('assets',[]):
+    if a.get('name')=='$name':
+        print(a['id']); break" 2>/dev/null) || return 1
+    [ -n "$id" ] || return 1
+    curl -fsSL --connect-timeout 15 --max-time 900 -H "Accept: application/octet-stream" \
+        "https://api.github.com/repos/ntars/adytum/releases/assets/$id" -o "$out"
 }
 
 cmd="${1:-}"
@@ -61,8 +78,13 @@ case "$cmd" in
         [ -n "$ver" ] || fail "install needs a version"
         tmp="$(mktemp -d)"
         trap 'rm -rf "$tmp"' EXIT
-        fetch "$base/$ver/$asset.tar.gz" "$tmp/$asset.tar.gz" || fail "download failed: $base/$ver/$asset.tar.gz"
-        fetch "$base/$ver/SHA256SUMS" "$tmp/SHA256SUMS" || fail "download SHA256SUMS failed"
+        if ! fetch "$base/$ver/$asset.tar.gz" "$tmp/$asset.tar.gz" 2>/dev/null; then
+            api_fetch_asset "$ver" "$asset.tar.gz" "$tmp/$asset.tar.gz" \
+                || fail "download failed: $base/$ver/$asset.tar.gz"
+        fi
+        if ! fetch "$base/$ver/SHA256SUMS" "$tmp/SHA256SUMS" 2>/dev/null; then
+            api_fetch_asset "$ver" "SHA256SUMS" "$tmp/SHA256SUMS" || fail "download SHA256SUMS failed"
+        fi
         want="$(grep " $asset.tar.gz\$" "$tmp/SHA256SUMS" | awk '{print $1}' | head -1)"
         [ -n "$want" ] || fail "no SHA256SUMS entry for $asset.tar.gz"
         if command -v sha256sum >/dev/null 2>&1; then
@@ -72,7 +94,9 @@ case "$cmd" in
         fi
         [ "$got" = "$want" ] || fail "sha256 mismatch for $asset.tar.gz (expected $want, got $got)"
         if [ -n "${ADYTUM_RELEASE_PUBKEY:-}" ]; then
-            fetch "$base/$ver/SHA256SUMS.sig" "$tmp/SHA256SUMS.sig" || fail "download SHA256SUMS.sig failed"
+            if ! fetch "$base/$ver/SHA256SUMS.sig" "$tmp/SHA256SUMS.sig" 2>/dev/null; then
+                api_fetch_asset "$ver" "SHA256SUMS.sig" "$tmp/SHA256SUMS.sig" || fail "download SHA256SUMS.sig failed"
+            fi
             here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
             ADYTUM_RELEASE_PUBKEY="$ADYTUM_RELEASE_PUBKEY" bash "$here/verify_signature.sh" "$tmp" \
                 || fail "signature verification failed"
