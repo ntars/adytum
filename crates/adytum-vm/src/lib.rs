@@ -5402,11 +5402,113 @@ fn categorical_compare(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
     Some(Value::Logical(LogicalArray::from_column_major(dims, out)))
 }
 
+/// `(Months, Days)` of a `caldays`/`calmonths`/`calyears` calendar-duration
+/// struct (field `CalendarDuration` marks the type).
+fn calendar_parts(v: &Value) -> Option<(f64, f64)> {
+    let Value::Struct(st) = v else {
+        return None;
+    };
+    if st.numel() != 1 {
+        return None;
+    }
+    st.slot_of("CalendarDuration")?;
+    let val = |name: &str| -> f64 {
+        st.slot_of(name)
+            .and_then(|i| st.data().get(i))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0)
+    };
+    Some((val("Months"), val("Days")))
+}
+
+fn days_in_month(y: i64, m: i64) -> i64 {
+    let (ny, nm) = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
+    days_from_civil(ny, nm as u32, 1) - days_from_civil(y, m as u32, 1)
+}
+
+/// Shifts a datetime struct by a calendar duration (months clamp the day of
+/// month, days add after the month shift).
+fn shift_datetime(s: &StructArray, months: f64, days: f64) -> Option<Value> {
+    if s.numel() != 1 {
+        return None;
+    }
+    let get = |name: &str| -> Option<f64> {
+        s.slot_of(name)
+            .and_then(|i| s.data().get(i))
+            .and_then(Value::as_f64)
+    };
+    let mut y = get("Year")? as i64;
+    let mut m = get("Month")? as i64;
+    let mut d = get("Day")? as i64;
+    let hh = get("Hour").unwrap_or(0.0);
+    let mi = get("Minute").unwrap_or(0.0);
+    let ss = get("Second").unwrap_or(0.0);
+    if months != 0.0 {
+        let total = y * 12 + (m - 1) + months.round() as i64;
+        y = total.div_euclid(12);
+        m = total.rem_euclid(12) + 1;
+        let dim = days_in_month(y, m);
+        if d > dim {
+            d = dim;
+        }
+    }
+    let mut day_num = days_from_civil(y, m as u32, d as u32);
+    let mut secs = hh * 3600.0 + mi * 60.0 + ss + days * 86400.0;
+    let add_days = secs.div_euclid(86400.0);
+    secs = secs.rem_euclid(86400.0);
+    day_num += add_days as i64;
+    let (ny, nm, nd) = civil_from_days(day_num);
+    let hh2 = (secs / 3600.0).floor();
+    let rem = secs - hh2 * 3600.0;
+    let mi2 = (rem / 60.0).floor();
+    let ss2 = rem - mi2 * 60.0;
+    let mut out = s.clone();
+    let mut set = |name: &str, v: f64| {
+        if let Some(i) = out.slot_of(name) {
+            out.data_mut()[i] = Value::scalar(v);
+        }
+    };
+    set("Year", ny as f64);
+    set("Month", nm as f64);
+    set("Day", nd as f64);
+    if s.slot_of("Hour").is_some() {
+        set("Hour", hh2);
+        set("Minute", mi2);
+        set("Second", ss2);
+    }
+    Some(Value::Struct(out))
+}
+
+/// `datetime + calendarDuration` / `datetime - calendarDuration`.
+fn calendar_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
+    match op {
+        BinOp::Add => {
+            if let (Value::Struct(s), Some((mo, da))) = (a, calendar_parts(b)) {
+                return shift_datetime(s, mo, da);
+            }
+            if let (Some((mo, da)), Value::Struct(s)) = (calendar_parts(a), b) {
+                return shift_datetime(s, mo, da);
+            }
+            None
+        }
+        BinOp::Sub => {
+            if let (Value::Struct(s), Some((mo, da))) = (a, calendar_parts(b)) {
+                return shift_datetime(s, -mo, -da);
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
 fn binary_op(op: BinOp, a: &Value, b: &Value) -> Result<Value, AdytumError> {
     if let Some(result) = sparse_binary_op(op, a, b) {
         return result;
     }
     if let Some(result) = datetime_binary_op(op, a, b) {
+        return Ok(result);
+    }
+    if let Some(result) = calendar_binary_op(op, a, b) {
         return Ok(result);
     }
     if let Some(result) = categorical_compare(op, a, b) {

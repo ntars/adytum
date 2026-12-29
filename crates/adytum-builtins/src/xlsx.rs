@@ -291,6 +291,70 @@ pub fn xlsx_read_builtin(args: &[Value]) -> R {
     read_xlsx(Path::new(&path))
 }
 
+/// Sheet names from `xl/workbook.xml` (`<sheet name="...">` attributes).
+pub fn read_sheet_names(path: &Path) -> Result<Vec<String>, AdytumError> {
+    let file = std::fs::File::open(path)
+        .map_err(|e| err(format!("cannot open {}: {e}", path.display())))?;
+    let mut archive =
+        zip::ZipArchive::new(file).map_err(|e| err(format!("invalid xlsx zip: {e}")))?;
+    let mut wb = String::new();
+    {
+        let mut entry = archive
+            .by_name(WORKBOOK)
+            .map_err(|e| err(format!("cannot open {WORKBOOK}: {e}")))?;
+        entry
+            .read_to_string(&mut wb)
+            .map_err(|e| err(format!("cannot read {WORKBOOK}: {e}")))?;
+    }
+    let mut names = Vec::new();
+    let mut pos = 0usize;
+    while let Some(off) = wb[pos..].find("<sheet ") {
+        let start = pos + off;
+        let Some(rel_gt) = wb[start..].find('>') else {
+            break;
+        };
+        let tag = &wb[start..start + rel_gt];
+        if let Some(name) = attr(tag, "name") {
+            names.push(unescape_xml(name));
+        }
+        pos = start + rel_gt + 1;
+    }
+    if names.is_empty() {
+        // Fallback: worksheet parts present in the archive.
+        for i in 0..archive.len() {
+            if let Ok(entry) = archive.by_index(i) {
+                if let Ok(name) = entry.name() {
+                    if let Some(rest) = name.strip_prefix("xl/worksheets/") {
+                        if let Some(stem) = rest.strip_suffix(".xml") {
+                            names.push(stem.to_string());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(names)
+}
+
+/// Builtin `sheetnames(path)` -> cell array of sheet name strings.
+pub fn sheetnames_builtin(args: &[Value]) -> R {
+    let path = match args.first() {
+        Some(Value::Char(a)) => a.as_string(),
+        Some(Value::String(t)) => t.data().first().cloned().unwrap_or_default(),
+        _ => return Err(err("sheetnames: expected a file name")),
+    };
+    let names = read_sheet_names(Path::new(&path))?;
+    let n = names.len();
+    let data: Vec<Value> = names
+        .into_iter()
+        .map(|n| Value::Char(adytum_core::CharArray::row(&n)))
+        .collect();
+    Ok(Value::Cell(adytum_core::CellArray::from_column_major(
+        Dims::matrix(1, n),
+        data,
+    )))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

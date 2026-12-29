@@ -447,3 +447,24 @@ Reads and writes with three or more subscripts (`Z(:,:,k)`, `Z(1,2,2) = v`)
 work with column-major strides (N-D reads/writes in `index_read`/`index_write`).
 Complex elements assigned through 2-D or N-D subscripts keep their imaginary
 part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
+
+## Language builtins round 2 (MB2-02, 2026-12-29)
+
+- `nargout` returns the number of outputs requested at the call site inside a
+  function body (VM frame local, like `nargin`); `nargout(fh)` reports the
+  declared parameter count of a function handle.
+- `isobject` is true for classdef instances; `ishandle` is true for open
+  figure handles and function handles; `isgraphics` only for figure handles.
+- `dictionary`: classdef with `ks`/`vals` cell properties; `d(k) = v`, `d(k)`
+  lookup, plus `keys`, `values`, `isKey`, `lookup`, `remove`, `numEntries`.
+  Keys may be char/string or numeric (text-like keys compare by text).
+- `timetable` minimal: struct with `Time` and `Data`; helpers `ttsort`,
+  `retime` (nearest-neighbour resampling) and `synchronize` (common times).
+- `readcell` (`xlsxread` → `num2cell`) and `sheetnames` (reads
+  `xl/workbook.xml`, falling back to worksheet part names).
+- `inputParser` (handle class): `addRequired` / `addOptional` /
+  `addParameter` / `parse`, `Results` and `UsingDefaults`.
+- `caldays` / `calmonths` / `calyears` return calendar-duration structs
+  (`CalendarDuration`, `Months`, `Days`); `datetime ± cal…` shifts the date —
+  month arithmetic clamps the day to the end of the month, then days are
+  added.

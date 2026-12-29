@@ -1,0 +1,9 @@
+d = dictionary();
+d('a') = 1;
+d('b') = 2;
+d('a') = 5;
+k = keys(d);
+ie = isKey(d, 'b');
+v = lookup(d, 'b');
+d = remove(d, 'a');
+result = [numEntries(d), double(ie), v, numel(k), lookup(d, 'b')];

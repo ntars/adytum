@@ -5222,6 +5222,60 @@
       "sha256": "660d5c6636f7f591adf74a01b178596a9c91e7e3d861fb5cb4eeb5be8c81d2aa",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/186_dictionary.m",
+      "suite": "builtins",
+      "topic": "dictionary",
+      "expect": "ok",
+      "sha256": "6c1fc4d5282102557232b738c7efb19d6aa6c5f212720ef6e187faf8d3fb98ee",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/187_nargout_object_handle.m",
+      "suite": "builtins",
+      "topic": "nargout_object_handle",
+      "expect": "ok",
+      "sha256": "0b9eb139f8c99ebf4cbc09f8021971873d17796de12abaccbfbce7c4497ff0fd",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/188_caldays_calmonths.m",
+      "suite": "builtins",
+      "topic": "caldays_calmonths",
+      "expect": "ok",
+      "sha256": "69fa2592a269055a735b50eb446a6f4be24ce6acc29239a0235b89ab29f5d32c",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/189_timetable.m",
+      "suite": "builtins",
+      "topic": "timetable",
+      "expect": "ok",
+      "sha256": "61595d930b83169beca3f115c746afd56d175da91105b93b90ea12476d967235",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/190_inputparser.m",
+      "suite": "builtins",
+      "topic": "inputparser",
+      "expect": "ok",
+      "sha256": "53b649767015b5a3648e7103f8fa5277c33a65a998e88fa136f72065a11991e6",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/191_sheetnames_readcell.m",
+      "suite": "builtins",
+      "topic": "sheetnames_readcell",
+      "expect": "ok",
+      "sha256": "1b4a20a60628e10ebcc9176aa64d40b79e1aca915529a6a9e21bef1c469ef440",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

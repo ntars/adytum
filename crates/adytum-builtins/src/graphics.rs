@@ -1683,6 +1683,24 @@ pub fn saveas(args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
+/// True when `v` is a numeric scalar id of an open figure (used by
+/// `ishandle`/`isgraphics`).
+pub fn is_figure_handle(v: &Value) -> bool {
+    let Value::Double(a) = v else {
+        return false;
+    };
+    if a.numel() != 1 {
+        return false;
+    }
+    let id = a.data()[0];
+    if id < 1.0 || id.fract() != 0.0 {
+        return false;
+    }
+    let id = id as usize;
+    let st = state().lock().unwrap();
+    st.figures.iter().any(|(i, _)| *i == id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -63,6 +63,9 @@ pub fn builtin_names() -> &'static [&'static str] {
         "ischar",
         "iscell",
         "isstruct",
+        "isobject",
+        "ishandle",
+        "isgraphics",
         "abs",
         "sqrt",
         "exp",
@@ -119,6 +122,7 @@ pub fn builtin_names() -> &'static [&'static str] {
         "nan",
         "eps",
         "nargin",
+        "nargout",
         "any",
         "all",
         "nnz",
@@ -178,6 +182,7 @@ pub fn builtin_names() -> &'static [&'static str] {
         "jsondecode",
         "xlsxwrite",
         "xlsxread",
+        "sheetnames",
         "figure",
         "gcf",
         "clf",
@@ -731,6 +736,21 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             "Adytum:Unsupported",
             "nargin is implemented by the VM frame",
         )),
+        "nargout" => Err(rt_error(
+            "Adytum:Unsupported",
+            "nargout is implemented by the VM frame",
+        )),
+        "isobject" => single(Value::logical_scalar(matches!(
+            first_arg(args)?,
+            Value::ClassObject(_)
+        ))),
+        "ishandle" => single(Value::logical_scalar(
+            matches!(first_arg(args)?, Value::Handle(_))
+                || graphics::is_figure_handle(first_arg(args)?),
+        )),
+        "isgraphics" => single(Value::logical_scalar(graphics::is_figure_handle(
+            first_arg(args)?,
+        ))),
         "any" => single(extra::any(args)?),
         "all" => single(extra::all(args)?),
         "nnz" => single(extra::nnz(args)?),
@@ -827,6 +847,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "jsondecode" => single(json::jsondecode(args)?),
         "xlsxwrite" => single(xlsx::xlsx_write_builtin(args)?),
         "xlsxread" => single(xlsx::xlsx_read_builtin(args)?),
+        "sheetnames" => single(xlsx::sheetnames_builtin(args)?),
         "figure" => single(graphics::figure(args)?),
         "gcf" => single(graphics::gcf(args)?),
         "clf" => single(graphics::clf(args)?),
