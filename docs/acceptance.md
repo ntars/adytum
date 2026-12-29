@@ -388,3 +388,12 @@ self-recursive JIT (was ~122–164 ms).
   datetime/calendar/duration, categorical/timetable, IO table, errors,
   differences, exercises, appendices A–J).
 - Manual total ~1900 lines (target >= 2100; chapter 06 remaining, zh pending).
+
+## MB2-03 partial progress 11 (2026-12-29)
+
+- `docs/manual/06-errors.md` expanded 10 → **326 lines** (error model, A-codes,
+  runtime identifiers, diagnostics commands, fixes, exception handling, code
+  dictionary sync, debugging, quick reference, exercises, appendices A–I).
+- **English manual total ~2216 lines (>= 2100 target met)**; chapters
+  00–06 all >= 300 lines. Remaining for MB2-03: Chinese manual
+  `docs/zh/manual/` (target >= 2100 lines).
