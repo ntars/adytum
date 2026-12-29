@@ -412,3 +412,8 @@ self-recursive JIT (was ~122–164 ms).
 
 - Chinese manual: `docs/zh/manual/02-linalg.md` written (300+ lines);
   zh total ~907 lines (target >= 2100; chapters 03–06 remaining).
+
+## MB2-03 partial progress 15 (2026-12-29)
+
+- Chinese manual: `docs/zh/manual/03-plotting.md` written (300+ lines);
+  zh total ~1213 lines (target >= 2100; chapters 04–06 remaining).
