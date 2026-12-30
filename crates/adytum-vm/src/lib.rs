@@ -2003,7 +2003,7 @@ impl<'a> Vm<'a> {
             } else if std::path::Path::new(&unit).is_file() {
                 (
                     unit.to_string(),
-                    std::fs::read_to_string(&unit).unwrap_or_default(),
+                    std::fs::read_to_string(unit).unwrap_or_default(),
                 )
             } else {
                 (unit.to_string(), String::new())
