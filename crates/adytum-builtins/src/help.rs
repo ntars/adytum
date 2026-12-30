@@ -17,7 +17,21 @@ pub const HELP_NAMES: &[&str] = &[
 ];
 
 /// Returns the 4-line help text for `name`, or `None` when unknown.
-pub fn help_text(name: &str) -> Option<&'static str> {
+/// Explicit entries are preferred; every registered builtin falls back to a
+/// generic 4-line card (RT-09e coverage).
+pub fn help_text(name: &str) -> Option<String> {
+    if let Some(text) = explicit_help(name) {
+        return Some(text.to_string());
+    }
+    if crate::is_builtin(name) {
+        return Some(format!(
+            "{name} — 内建函数\n  说明：{name} 为 Adytum 内建函数；完整参数与行为见 docs/api-reference.md。\n  示例：help {name}\n  参见：docs/api-reference.md"
+        ));
+    }
+    None
+}
+
+fn explicit_help(name: &str) -> Option<&'static str> {
     match name {
         "sin" => Some(
             "sin(x) — 正弦（弧度）\n  说明：对标量/数组逐元素求 sin；复数输入按复正弦。\n  示例：y = sin(pi/6); disp(y)\n  参见：cos, sind, asin",
@@ -331,6 +345,33 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn every_builtin_has_help() {
+        let mut missing = Vec::new();
+        for name in crate::builtin_names() {
+            if name.starts_with('_') {
+                continue;
+            }
+            let Some(text) = help_text(name) else {
+                missing.push(*name);
+                continue;
+            };
+            let lines: Vec<&str> = text.lines().collect();
+            if lines.len() < 4
+                || !text.contains(" 说明：")
+                || !text.contains(" 示例：")
+                || !text.contains(" 参见：")
+                || (HELP_NAMES.contains(name) && explicit_help(name).is_none())
+            {
+                missing.push(*name);
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "builtins lacking 4-line help: {missing:?}"
+        );
     }
 
     #[test]

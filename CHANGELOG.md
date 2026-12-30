@@ -142,6 +142,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   table cases. RT-04e: timetable/ttsort/retime/synchronize analytic case.
 - RT-09f: `--trace-errors` frames and `MException.stack` carry
   `file`, `name`, `line`, `col` via call-site spans.
+- RT-09e: generic 4-line help fallback for every registered builtin,
+  `adytum doc <name>` / `help -full <name>` manual topic lookup; CLI tests.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

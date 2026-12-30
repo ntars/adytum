@@ -110,6 +110,9 @@ fn run(args: &[String]) -> u8 {
             0
         }
         "help" => {
+            if args.get(1).map(String::as_str) == Some("-full") {
+                return doc_command(&args[2..]);
+            }
             if let Some(topic) = args.get(1) {
                 // `adytum help <name>` prints the builtin help text for the
                 // named function (same as `adytum eval "help <name>"`).
@@ -120,6 +123,7 @@ fn run(args: &[String]) -> u8 {
                 0
             }
         }
+        "doc" => doc_command(&args[1..]),
         "-V" | "--version" | "version" => {
             println!("adytum {VERSION}");
             0
@@ -277,6 +281,249 @@ fn parse_command(args: &[String], check: bool) -> u8 {
 }
 
 /// 1-based `(line, column)` for a byte offset in `source`.
+/// RT-09e: `doc <name>` / `help -full <name>` — prints the manual chapter
+/// path and its first lines for the topic's function domain.
+fn doc_command(args: &[String]) -> u8 {
+    let topic = args.first().map(String::as_str).unwrap_or("");
+    let lower = topic.to_ascii_lowercase();
+    let plotting = [
+        "plot",
+        "figure",
+        "title",
+        "xlabel",
+        "ylabel",
+        "zlabel",
+        "legend",
+        "saveas",
+        "print",
+        "imagesc",
+        "heatmap",
+        "colormap",
+        "colorbar",
+        "plotmatrix",
+        "bar",
+        "bar3",
+        "scatter",
+        "surf",
+        "surfc",
+        "contour",
+        "contourf",
+        "text",
+        "line",
+        "rectangle",
+        "annotation",
+        "fill",
+        "patch",
+        "quiver3",
+        "sphere",
+        "cylinder",
+        "peaks",
+        "axis",
+        "xlim",
+        "ylim",
+        "zlim",
+        "hold",
+        "subplot",
+        "tiledlayout",
+        "nexttile",
+        "sgtitle",
+        "gca",
+        "gcf",
+        "clf",
+        "close",
+        "shading",
+        "lighting",
+        "view",
+        "mesh",
+        "meshc",
+        "polarplot",
+        "semilogx",
+        "semilogy",
+        "loglog",
+    ];
+    let linalg = [
+        "eig",
+        "inv",
+        "det",
+        "lu",
+        "qr",
+        "svd",
+        "rank",
+        "norm",
+        "roots",
+        "poly",
+        "sqrtm",
+        "expm",
+        "logm",
+        "fft",
+        "ifft",
+        "fft2",
+        "ifft2",
+        "fftn",
+        "ifftn",
+        "mean",
+        "median",
+        "std",
+        "var",
+        "sum",
+        "prod",
+        "min",
+        "max",
+        "sort",
+        "find",
+        "abs",
+        "sqrt",
+        "exp",
+        "log",
+        "sin",
+        "cos",
+        "tan",
+        "floor",
+        "ceil",
+        "round",
+        "mod",
+        "rem",
+        "linspace",
+        "zeros",
+        "ones",
+        "eye",
+        "rand",
+        "randn",
+        "diag",
+        "trace",
+        "transpose",
+        "cumsum",
+        "diff",
+        "any",
+        "all",
+        "hypot",
+        "complex",
+        "real",
+        "imag",
+        "conj",
+        "angle",
+        "pinv",
+        "cond",
+        "solve",
+    ];
+    let tables = [
+        "table",
+        "readtable",
+        "writetable",
+        "readmatrix",
+        "writematrix",
+        "readcell",
+        "readstruct",
+        "writestruct",
+        "xlsread",
+        "xlswrite",
+        "xlsxread",
+        "xlsxwrite",
+        "csvread",
+        "csvwrite",
+        "jsonencode",
+        "jsondecode",
+        "fileread",
+        "fopen",
+        "fclose",
+        "fprintf",
+        "fread",
+        "fwrite",
+        "textscan",
+        "struct2table",
+        "cell2table",
+        "array2table",
+        "table2array",
+        "table2cell",
+    ];
+    let dates = [
+        "datetime",
+        "duration",
+        "calendarduration",
+        "between",
+        "caldays",
+        "calmonths",
+        "calyears",
+        "calweeks",
+        "datestr",
+        "datenum",
+        "datevec",
+        "weekday",
+        "eomday",
+        "tzoffset",
+        "timeofday",
+        "containers.map",
+        "categorical",
+        "regexp",
+        "strsplit",
+        "strjoin",
+        "num2str",
+        "str2num",
+        "sprintf",
+        "strings",
+        "char",
+        "double",
+    ];
+    let errors = [
+        "error",
+        "warning",
+        "assert",
+        "mexception",
+        "throw",
+        "rethrow",
+        "lasterr",
+        "help",
+        "doc",
+        "which",
+        "try",
+        "catch",
+        "trace",
+        "dbstack",
+        "isprop",
+    ];
+    let chapter = if plotting.contains(&lower.as_str()) {
+        "03-plotting.md"
+    } else if linalg.contains(&lower.as_str()) {
+        "02-linalg.md"
+    } else if tables.contains(&lower.as_str()) {
+        "04-data-tables.md"
+    } else if dates.contains(&lower.as_str()) {
+        "05-toolbox-io-dates.md"
+    } else if errors.contains(&lower.as_str()) {
+        "06-errors.md"
+    } else if lower == "install" || lower == "pkg" || lower == "version" {
+        "00-install.md"
+    } else {
+        "01-language.md"
+    };
+    let path = format!("docs/manual/{chapter}");
+    if topic.is_empty() {
+        println!("docs/manual/");
+        for entry in [
+            "00-install.md",
+            "01-language.md",
+            "02-linalg.md",
+            "03-plotting.md",
+            "04-data-tables.md",
+            "05-toolbox-io-dates.md",
+            "06-errors.md",
+        ] {
+            println!("docs/manual/{entry}");
+        }
+        return 0;
+    }
+    println!("{path}");
+    match std::fs::read_to_string(&path) {
+        Ok(text) => {
+            for line in text.lines().take(6) {
+                println!("{line}");
+            }
+        }
+        Err(_) => println!("(manual chapter not found from the current directory)"),
+    }
+    0
+}
+
 fn line_col(source: &str, offset: usize) -> (usize, usize) {
     let mut line = 1usize;
     let mut col = 1usize;

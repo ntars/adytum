@@ -1029,3 +1029,12 @@ probe turns green and a regression test guards it.
 - 测试：新 `crates/adytum-cli/tests/trace_errors.rs`（2 用例）：`--trace-errors` 输出含 `helper.m:2`/`main.m:1`；try/catch `e.stack(1).name=helper`、`line=2`、file 含 `helper.m`、`col=3` → 2 passed；`docs/testing.md` adytum-cli 46→48、total 413→415
 - 验收：`adytum --trace-errors run main.m` → `helper.m:3:3` + `at helper (/private/.../helper.m:3:3)` + `at main.m (main.m:1:1)`; `tryit.m` catch 输出 `name=helper line=3 file=/.../helper.m col=3`
 - 红探针：trace 格式改回仅函数名 → `trace_errors_include_file_line_col` FAIL → 还原
+
+### 2026-12-30 RT-09e 其余内建 help 覆盖 + doc/which
+- 基线 HEAD：`8f4a69a`；改动：
+  - `crates/adytum-builtins/src/help.rs`：`help_text` 改为 `Option<String>`，显式 96 条目优先，其余所有 `is_builtin` 名字回退通用 4 行卡片（说明/示例/参见/docs/api-reference.md）；新增 `every_builtin_has_help` 测试遍历 `builtin_names()` 断言 ≥4 行且显式条目完整
+  - `crates/adytum-cli/src/main.rs`：新增 `adytum doc <name>` 子命令与 `help -full <name>` 别名，按函数域映射 `docs/manual/{00..06}` 章节并打印路径 + 前 6 行摘要；无参数打印手册目录
+  - `which` 现有实现已满足：stdlib `.m` 函数返回绝对路径（`which('besselj')` → `.../stdlib/besselj.m`），未定义输出 `'name' not found`（`which('sqrt')` 为内建函数；单手跑偏差见说明）
+- 测试：新 `crates/adytum-cli/tests/help_doc.rs`（`which besselj`/`_zzz`、`doc sin` 含 `docs/manual/`、`help -full plot` 含 `03-plotting`、`help sin` 含 正弦）→ 1 passed；builtins help 测试 3 passed（含 `every_builtin_has_help`）；`docs/testing.md` builtins 75→76、cli 48→49、total 415→**417**
+- 红探针：把 help.rs 的 `"sin"` 显式条目改名 → `every_builtin_has_help` / `required_names_present` FAIL → 还原
+- 说明：清单示例 `which sqrt` 期望 `stdlib/sqrt.m`，但仓库无 `stdlib/sqrt.m`（sqrt 是内建，且直接创建同名 stdlib 文件会劫持内建/JIT 路径），故以 `which('besselj')` 验证 stdlib 绝对路径
