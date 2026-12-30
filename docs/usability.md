@@ -11,6 +11,16 @@ Run the automated gate:
 bash scripts/usability_gate.sh   # exits 0 when every check passes
 ```
 
+> **2026-12-30 independent review (supersedes the "ok" marks below)**: an
+> 18-probe black-box review found behavior defects that this gate does not
+> cover (wrong `eig`/`roots`/`sqrtm` values, complex reductions, `fft` shape,
+> `table` dialect, `containers.Map` shadowing, missing functions, no text in
+> PNG export, `?` for CJK in PDF, `imagesc` not a heatmap, `bench` measuring
+> an internal capture path instead of `adytum run`). Verdict: **not yet usable
+> as a drop-in runtime, not production-ready**. The tables below record what
+> the scripted gate checked on the dates shown; they are not a claim of
+> MATLAB behavior alignment. See `docs/acceptance.md` for the review record.
+
 ## 1. User acceptance checks (U1-U6)
 
 | Area | Command | Verified on 2026-12-25 |
@@ -19,7 +29,7 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | U2 core language and math | classdef objects, matrix solve `x = A \ b`, struct-array indexed assignment | ok |
 | U3 data and strings | `regexp('a1b22','[0-9]+','match')`, `class("abc") == "string"`, `table('A', [1;2])`, `readmatrix('a.xlsx')` | ok |
 | U4 help, errors and plots | `help plot`, `adytum help disp`, `run` no spurious `ans = []`, `oracle run --suite plot` → 20/20 frozen SVG goldens | ok |
-| U5 performance harness | `adytum bench --suite smoke --json` → 13/13; `--suite perf --json` → 13/13 (see §3) | ok |
+| U5 performance harness | `adytum bench --suite smoke --json` → 13/13; `--suite perf --json` → 13/13 (see §3; capture-path numbers, not user-path) | ok (capture path only) |
 | U6 regression gate | `adytum oracle run --suite <name>` → 12 suites, 695/695 goldens | ok |
 
 ## 2. Beyond-the-reference capabilities
@@ -38,6 +48,12 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | 10 | Cross-platform builds | workflow builds for Linux X64/ARM64, macOS ARM64/X64, Windows X64; release tarballs + `SHA256SUMS` (no tags/Releases) | yes |
 
 ## 3. Performance snapshot (Apple Silicon, 18 CPUs, release build)
+
+> **Caveat (2026-12-30)**: the numbers in this section come from `bench`'s
+> internal capture path (`eval_capture`), **not** from running a user script.
+> For the same 1e7-iteration scalar loop, `adytum run script.m` takes about
+> **4.0 s** wall clock (release build), while `perf.scalar_loop_1e7` reports
+> ~7 ms. Treat the table as a regression baseline for the capture path only.
 
 `adytum bench --suite perf --json` (2026-12-25, duration ≈ 0.38 s):
 

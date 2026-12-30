@@ -494,3 +494,38 @@ self-recursive JIT (was ~122–164 ms).
   `svmtrain` (linear SVM, subgradient hinge loss).
 - toolbox2 golden 102 → 105 (total 692 → 695); sample missing count 6 → 0
   (all 110 sampled MATLAB functions now exist).
+
+## Independent behavior review (2026-12-30)
+
+An independent 18-probe black-box review was run against the release build at
+HEAD `cc4fd2c` on 2026-12-30. The automated gates (`make ci`, 695 goldens,
+`scripts/usability_gate.sh`) were green at the same time; the review found
+defects those gates do not cover. **Verdict: cannot yet be used as a drop-in
+`.m` runtime; behavior alignment with MATLAB is not yet reached; not
+production-ready.**
+
+| # | Area | Observed behavior |
+| --- | --- | --- |
+| 1 | General `eig` | silent fallback accepts wrong eigenvalues; `roots`, `sqrtm`, `poly` inherit the error |
+| 2 | General `sqrtm` | residual `norm(S*S-B,'fro')/norm(B,'fro')` not checked |
+| 3 | Complex reductions | `sum([1+2i 3])` drops the imaginary part |
+| 4 | `fft` shape / speed | column input returns a row; non-power-of-two O(n^2) |
+| 5 | User-path performance | `adytum run` 1e7 loop ≈ 4.0 s vs `bench` ≈ 7 ms (capture path) |
+| 6 | OOP | handle default properties, some inheritance and multi-output methods wrong |
+| 7 | Date/time | `days`/`datetime` are struct-backed and do not follow standard arithmetic |
+| 8 | `table` | constructor dialect differs from standard syntax; `.Properties` incomplete |
+| 9 | `containers.Map` | `isKey`/`keys`/`values` shadowed by top-level helpers |
+| 10 | Strings/arrays | `regexp` `'names'`, `eval`, `sort` of cellstr, `pad`, `strcat` with cell, `cell'` gaps |
+| 11 | Optimization/statistics | `fzero` 2-arg only; `fsolve`, `fminsearch`, `linprog`, `quadprog`, `fmincon`, `anova1`, `anova2` reduced or wrong |
+| 12 | Plot export | PNG has no text; PDF turns CJK into `?`; `imagesc` not a heatmap; `'r--'`/`LineWidth` ignored |
+| 13 | Errors/warnings | `disp('before'); error('boom')` ordering, `lastwarn`, scientific formatting |
+| 14 | Help | `help sin`/`help eig` placeholder entries |
+| 15 | Missing functions | 54 of 285 sampled common functions absent (`optimset`, `optimoptions`, `set`/`get`, `text`/`line`/`fplot`, `textscan`, `system`, `lastwarn`, `isprop`, `getframe`, …) |
+| 16 | Golden blind spots | self-recorded goldens for cases with closed-form truth |
+| 17 | `parfor` | sequential only |
+| 18 | Headless figure | design decision (ADR 0016): no window, export only |
+
+Acceptance evidence earlier in this file (MB2-01 … MB2-10 sections) was produced
+by the automated gates and is kept for history; the MB2 self-assessment is
+superseded by this review. Each item above is closed only when a black-box
+probe turns green and a regression test guards it.

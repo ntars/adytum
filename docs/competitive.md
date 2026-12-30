@@ -13,6 +13,12 @@ numbers copied from vendors.
 | OceanLab (海镜) | closed source commercial | MATLAB-compatible, sound-field/signal niche | whether it widens to a general runtime |
 | MathWorks MATLAB | commercial | campus license restrictions history (2020-06) | licensing policy changes |
 
+> **Review note (2026-12-30)**: the numbers below are automated gate counts
+> (goldens, JIT consistency programs, existence checks). An independent
+> black-box review the same day found behavior defects not covered by those
+> gates (see `docs/acceptance.md` and `docs/usability.md`); treat this section
+> as gate status, not as proof of usability.
+
 ## Our standing (2026-12-21)
 
 - MIT + permissive-only dependency allowlist (`deny.toml`, cranelift

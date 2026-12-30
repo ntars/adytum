@@ -5,7 +5,9 @@ Status: living document, first version at M0 (2026-12-19).
 ## 1. Goal
 
 One repository, one binary, one MIT-licensed runtime that reads `.m`, evaluates
-it with MATLAB-compatible semantics, and reports machine-checkable results.
+it with semantics aligned to MATLAB's observable behavior (black-box behavior
+alignment — not a clone or reverse-engineering of MATLAB), and reports
+machine-checkable results.
 
 Pipeline:
 
