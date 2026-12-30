@@ -630,4 +630,4 @@ probe turns green and a regression test guards it.
 - 标准语法检查（`check_std`，失败受 known-fail 棘轮）：eig 3×3 相似（现 PASS）、`help sin` ≥3 行（known-fail）、`datetime+days`（known-fail）、`sum([1+2i 3])`（现 PASS）、`fzero`（known-fail）、PNG 标题像素（known-fail）、标准 `table([1;2],[3;4])`（known-fail）
 - 验收：`bash scripts/usability_gate.sh` exit 0（`usability_gate: all checks passed`）；`bash scripts/verify_claims.sh` exit 0；`python3 scripts/golden_gate.py` exit 0
 - 红探针：CI probes 步骤加 `continue-on-error: true` → `verify_claims` FAIL（`CI probes step must not be skipped ...`）；usability_gate 改回 `table('A', ...)` 方言 → FAIL（`uses Adytum-only dialect`）→ 均已还原
-- 关联：`scripts/probes_known_fail.txt` 仍含 P17（方言已改标准但 P17 还要求 `table([1;2]` 该文件已满足… 以实测为准）
+- 关联：探针 P17（门禁方言）因本卡转绿，已从 `scripts/probes_known_fail.txt` 移除（棘轮要求）；现 known_fail = P06–P16 共 11 项
