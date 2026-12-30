@@ -1,3 +1,3 @@
-T = table('G', {'a';'b';'a'}, 'V', [1;2;3]);
+T = table({'a';'b';'a'}, [1;2;3], 'VariableNames', {'G', 'V'});
 S = groupsummary(T, 'G', 'mean');
 result = [S.mean_V', double(strcmp(S.G{1}, 'a'))];

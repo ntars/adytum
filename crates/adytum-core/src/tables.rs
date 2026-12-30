@@ -27,6 +27,52 @@ const RESERVED_WORDS: &[&str] = &[
     "while",
 ];
 
+/// True when `name` is a MATLAB reserved word.
+pub fn is_reserved_word(name: &str) -> bool {
+    RESERVED_WORDS.contains(&name)
+}
+
+/// Cleans `raw` into a valid variable name (`VariableNamingRule='modified'`):
+/// invalid characters become `_`, names must start with a letter (prefix `x`),
+/// are truncated to 63 characters and reserved words are prefixed with `x`.
+pub fn make_valid_varname(raw: &str, used: &[String]) -> String {
+    let mut name: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if name.is_empty() {
+        name = "x".to_string();
+    }
+    let starts_ok = name
+        .chars()
+        .next()
+        .map(|c| c.is_alphabetic())
+        .unwrap_or(false);
+    if !starts_ok {
+        name = format!("x{name}");
+    }
+    if name.chars().count() > 63 {
+        name = name.chars().take(63).collect();
+    }
+    if is_reserved_word(&name) {
+        name = format!("x{name}");
+    }
+    let base = name.clone();
+    let mut cand = name;
+    let mut i = 1usize;
+    while used.contains(&cand) {
+        i += 1;
+        cand = format!("{base}_{i}");
+    }
+    cand
+}
+
 /// True when `name` is a valid MATLAB variable name: non-empty, starts with a
 /// Unicode letter or `_`, continues with letters/digits/`_`, at most 63
 /// characters and not a reserved word.

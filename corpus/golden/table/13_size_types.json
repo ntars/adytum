@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/table/13_size_types.m","source":{"kind":"analytic","note":"decidable: Size [2 3] + VariableTypes double/logical/string defaults"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,4],"value":{"kind":"numeric","re":[2.0,3.0,0.0,0.0],"im":[0.0,0.0,0.0,0.0]}}

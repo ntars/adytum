@@ -2906,7 +2906,7 @@
       "suite": "table",
       "topic": "construct_index",
       "expect": "ok",
-      "sha256": "95f417152db1788d1c033c5cb53d011fd27de858a77cf8b34a44f18702584676",
+      "sha256": "154c3cc9e0b32b151e661b5275daf9b85e8ab2fb8537186e6a8fd76b597c147a",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -2915,7 +2915,7 @@
       "suite": "table",
       "topic": "varfun",
       "expect": "ok",
-      "sha256": "e8e587c02fd0a5b92234786df5d36e8ff131fc2afa017dd944c92ba93d0c3c98",
+      "sha256": "d31c3754147ce9c8a3f9370a933a8e7415ffe944c8f0b61e237bcca4d091d39d",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -2924,7 +2924,7 @@
       "suite": "table",
       "topic": "column_ops",
       "expect": "ok",
-      "sha256": "87821fa628762dbceda94ebaae8edcf0d2fa32ee66471cc15a0c2dfff4a22be6",
+      "sha256": "eb56a8561ee88d144eee35a5fb9e2ff47a039459d7d91c0eac29b7f7102a409a",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -2933,7 +2933,7 @@
       "suite": "table",
       "topic": "mixed_columns",
       "expect": "ok",
-      "sha256": "b1742744bd81fb628fdc2f0dc3818ceb4524f72c2f2b43abd95f667c212fd69e",
+      "sha256": "e9da9fe56a4bae479672184fb32821c6d41837b181ae426e26dd256d7b896b5c",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -2942,7 +2942,7 @@
       "suite": "table",
       "topic": "mat_roundtrip",
       "expect": "ok",
-      "sha256": "ae8f8e501f6314566b5561a99e8aede5c99de7e59665e930f60f95002f16ed19",
+      "sha256": "196401d5cb66139fbe9bc0fd9d6923296f4b432a10089a4f131e5f54e637ee5a",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -2951,7 +2951,7 @@
       "suite": "table",
       "topic": "element_assign",
       "expect": "ok",
-      "sha256": "81fa3ac96f0a0200858fa5d6bbc1a30336d30abc140870736cf3a3202a94a4c3",
+      "sha256": "211480c9c9fd84e48ab9e07c4a41608faf07a5d7f245ef4b1294ec3d0ca7b78b",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -3059,7 +3059,7 @@
       "suite": "io",
       "topic": "writetable_roundtrip",
       "expect": "ok",
-      "sha256": "dd4ae501040bf8a9c52abb1613fb9a650d365ab194ac8a54ad966378cc92fa83",
+      "sha256": "3d143379537009826897f7a69e7df46979e28c2011a10f1469b54168dd2458c9",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -4328,7 +4328,7 @@
       "suite": "table",
       "topic": "groupsummary_sum",
       "expect": "ok",
-      "sha256": "e7100b62454fbe75d56279fea61528f54a7724bbb4a54fde2b7542b15c6905ba",
+      "sha256": "64fc301c8ef41e050bd1727726c1b9db5404d9ef6f6ea0d1f24fe6d98221cd77",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -4337,7 +4337,7 @@
       "suite": "table",
       "topic": "groupsummary_text",
       "expect": "ok",
-      "sha256": "4f427d5fbd00333ac54fc56a6c6ce2bc79013ceddf2e83d9e939ecafea0d4584",
+      "sha256": "894120e42702389c04a234c073e3cf5335767151d666ffbebadff258c019db12",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -4346,7 +4346,7 @@
       "suite": "table",
       "topic": "innerjoin",
       "expect": "ok",
-      "sha256": "21a3a62696cd0dd60b8d733905e7ed2a7140d9d13b22e6c261423469efea0477",
+      "sha256": "94a9addb9a1d170f55bef91bf1e5ef4d71eef1e157a682c5c6bb8a1d7f494385",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -4355,7 +4355,7 @@
       "suite": "table",
       "topic": "outerjoin",
       "expect": "ok",
-      "sha256": "67c99e3e526d982ea42975f860c3738dacbdb87a5d76917e62f7498a6b329dea",
+      "sha256": "ff0558471bffa815bf942c8bd611e3d580d741ad8d9d5da2c0aa22bd1626a4d3",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -4409,7 +4409,7 @@
       "suite": "table",
       "topic": "rowfun",
       "expect": "ok",
-      "sha256": "def658c50e59865e75573f4ab725676cdaec5654348cc7724041592bb1fd85a7",
+      "sha256": "b3026e5426718ba1a59270119650bce71db18f9a31354ffb7f65889ea004e409",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -4688,7 +4688,7 @@
       "suite": "builtins",
       "topic": "table_array",
       "expect": "ok",
-      "sha256": "de59d2bfb034e342b7f7eda0336484c1c7575322ce91531e08a91920d8c8c862",
+      "sha256": "37713bb7d5a2414fafaa2f7f33d641ce2df126cffc0371660994d7456863b1be",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -5066,7 +5066,7 @@
       "suite": "builtins",
       "topic": "table_struct",
       "expect": "ok",
-      "sha256": "5b0bde2403903c0baf355e9b361fd0fe0a1930e5ca7f88b148522360b06b3752",
+      "sha256": "0d7142da6962434ed6776ea0b6f0602eb459adb3c85b39a398119baefe1c444d",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -5075,7 +5075,7 @@
       "suite": "builtins",
       "topic": "table_cell",
       "expect": "ok",
-      "sha256": "01862089b68ec4532e7a6c6d8e5a89952e0bb88ef553619d06d5c7756c385ff4",
+      "sha256": "8dcbce4e8d411a3abb1dc462d2b8457d39823e4bb051f9720716797e04b54521",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -5444,7 +5444,7 @@
       "suite": "toolbox2",
       "topic": "table_ops",
       "expect": "ok",
-      "sha256": "c426bd98a87ed70c55b9b4fd4fd604418b4393c09716bab6b5ba42be263dd3e6",
+      "sha256": "d59ccf3b920ab37026cc570837845236dfe1958da78b59caac51584016cc224b",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -5894,7 +5894,7 @@
       "suite": "toolbox2",
       "topic": "table_convert",
       "expect": "ok",
-      "sha256": "8b207f52b3d80f239e98457841f36dc88b04d5c5707e2cadcb287bb874012753",
+      "sha256": "353509482aeea9909e151eb737480826ca99f9077e7224287dc36882b2d4f5af",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -6471,6 +6471,24 @@
       "topic": "datetime_arith",
       "expect": "ok",
       "sha256": "0fd0e2bc08f1d92cfd1bf541817e4bdfb5265ebb349bdda17965ada2eef28716",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/12_variable_names.m",
+      "suite": "table",
+      "topic": "variable_names",
+      "expect": "ok",
+      "sha256": "2c739faf845f45a781225b2f9446e34f48b48268698581b4c1998b8c4a8ada1e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/13_size_types.m",
+      "suite": "table",
+      "topic": "size_types",
+      "expect": "ok",
+      "sha256": "6423c96b02ad3b6ddbb11a7a3b5e1e53ab24da6f36c9b862c3154a93cb02efd9",
       "license": "MIT",
       "origin": "self-authored"
     }

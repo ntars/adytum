@@ -9499,7 +9499,7 @@ mod tests {
     #[test]
     fn table_construction_indexing_and_queries() {
         let v = eval_capture(
-            "t = table('A', [1;2;3], 'B', [4;5;6]);\nrow = t(2, :);\nt(1, 1) = 99;\nresult = [istable(t), height(t), width(t), row.A, row.B, t.A(1)];",
+            "t = table([1;2;3], [4;5;6], 'VariableNames', {'A', 'B'});\nrow = t(2, :);\nt(1, 1) = 99;\nresult = [istable(t), height(t), width(t), row.A, row.B, t.A(1)];",
             "table_test",
             "result",
         )
@@ -9554,7 +9554,7 @@ mod tests {
     fn table_mixed_column_types_and_mat() {
         // A cell column and a numeric column coexist; table saves as a struct.
         let v = eval_capture(
-            "t = table('name', {'a';'b'}, 'score', [1;2]);\nfile = [tempname '.mat'];\nsave(file, 't');\nloaded = load(file);\nresult = [strcmp(t.name{2}, 'b'), t.score(2), strcmp(loaded.t.name{1}, 'a')];\n",
+            "t = table({'a';'b'}, [1;2], 'VariableNames', {'name', 'score'});\nfile = [tempname '.mat'];\nsave(file, 't');\nloaded = load(file);\nresult = [strcmp(t.name{2}, 'b'), t.score(2), strcmp(loaded.t.name{1}, 'a')];\n",
             "table_mixed",
             "result",
         );

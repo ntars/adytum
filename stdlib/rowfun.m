@@ -1,6 +1,6 @@
 function out = rowfun(fn, T)
 % ROWFUN  Apply fn to each row of a table, returning a column vector.
-%   out = rowfun(@(a, b) a + b, table('A', [1;2], 'B', [10;20]))
+%   out = rowfun(@(a, b) a + b, table([1;2], [10;20], 'VariableNames', {'A', 'B'}))
 %   Each row's column values are passed as separate arguments to fn.
 names = fieldnames(T);
 n = height(T);

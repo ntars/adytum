@@ -90,7 +90,7 @@ for r = 1:m
   end
 end
 
-args = {};
+cols = cell(1, n);
 for c = 1:n
   numeric_col = true;
   for r = 1:m
@@ -114,8 +114,7 @@ for c = 1:n
       col{r} = data{r, c};
     end
   end
-  args{end + 1} = names{c};
-  args{end + 1} = col;
+  cols{c} = col;
 end
-T = table(args{:});
+T = table(cols{:}, 'VariableNames', names);
 end

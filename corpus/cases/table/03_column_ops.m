@@ -1,4 +1,4 @@
-t = table('A', [1;2], 'B', [3;4]);
+t = table([1;2], [3;4], 'VariableNames', {'A', 'B'});
 t2 = renamevars(t, 'A', 'X');
 t3 = removevars(t2, 'B');
 t4 = addvars(t3, [5;6], 'C');

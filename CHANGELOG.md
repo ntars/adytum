@@ -81,6 +81,10 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-03a: `TableValue` gains row names/dimension names/descriptions/units/
   user data; `from_columns` with strict row-count, duplicate-name and
   valid-var-name checks (no scalar broadcasting).
+- RT-03b: positional `table(...)` constructor with trailing option pairs
+  (`VariableNames`/`RowNames`/`DimensionNames`/`VariableDescriptions`/
+  `VariableUnits`/`VariableNamingRule`) and `Size`/`VariableTypes` form; name/value
+  dialect removed across corpus/examples/stdlib.
 
 ### Added
 

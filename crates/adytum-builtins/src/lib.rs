@@ -478,30 +478,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "pause" => single(extra::pause_fn(args)?),
         "beep" => single(extra::beep_fn(args)?),
         "table" => {
-            if args.len() % 2 != 0 {
-                return Err(rt_error(
-                    "Adytum:InvalidCall",
-                    "table: expected name/value pairs",
-                ));
-            }
-            let mut pairs = Vec::with_capacity(args.len() / 2);
-            for chunk in args.chunks_exact(2) {
-                let name = match &chunk[0] {
-                    Value::Char(a) => a.as_string(),
-                    Value::String(a) => a.data().first().cloned().unwrap_or_default(),
-                    other => {
-                        return Err(rt_error(
-                            "Adytum:InvalidArgument",
-                            format!(
-                                "table: variable name must be char or string, got {}",
-                                other.class_name()
-                            ),
-                        ));
-                    }
-                };
-                pairs.push((name, chunk[1].clone()));
-            }
-            let table = adytum_core::TableValue::new(pairs)?;
+            let table = table_ctor(args)?;
             single(Value::Table(table))
         }
         name if crate::strings::dispatch(name, args).is_some() => {
@@ -2082,6 +2059,397 @@ fn apply_reduce_flag(o: &mut ReduceOpts, flag: &str) -> Result<(), AdytumError> 
 
 fn isnan_c(z: Complex) -> bool {
     z.re.is_nan() || z.im.is_nan()
+}
+
+fn table_text(v: &Value) -> Option<String> {
+    match v {
+        Value::Char(a) => Some(a.as_string()),
+        Value::String(a) => a.data().first().cloned(),
+        _ => None,
+    }
+}
+
+fn table_text_list(v: &Value) -> Option<Vec<String>> {
+    match v {
+        Value::Cell(c) => {
+            let mut out = Vec::with_capacity(c.numel());
+            for item in c.data() {
+                match item {
+                    Value::Char(ch) => out.push(ch.as_string()),
+                    Value::String(sa) => out.push(sa.data().first().cloned().unwrap_or_default()),
+                    _ => return None,
+                }
+            }
+            Some(out)
+        }
+        Value::String(sa) => Some(sa.data().to_vec()),
+        Value::Char(a) => Some(vec![a.as_string()]),
+        _ => None,
+    }
+}
+
+fn table_default_column(kind: &str, r: usize) -> Result<Value, AdytumError> {
+    match kind {
+        "double" => Ok(Value::Double(NumericArray::from_column_major(
+            Dims::matrix(r, 1),
+            vec![0.0; r],
+        ))),
+        "single" => Ok(Value::Single(SingleArray::from_column_major(
+            Dims::matrix(r, 1),
+            vec![0.0f32; r],
+        ))),
+        "logical" => Ok(Value::Logical(LogicalArray::from_column_major(
+            Dims::matrix(r, 1),
+            vec![false; r],
+        ))),
+        "char" => Ok(Value::Char(CharArray::from_column_major(
+            Dims::matrix(r, 1),
+            vec![b' ' as u16; r],
+        ))),
+        "string" => Ok(Value::String(adytum_core::StringArray::from_column_major(
+            Dims::matrix(r, 1),
+            vec![String::new(); r],
+        ))),
+        "cell" => Ok(Value::Cell(CellArray::from_column_major(
+            Dims::matrix(r, 1),
+            vec![Value::empty_double(); r],
+        ))),
+        "categorical" => {
+            let values = Value::Cell(CellArray::from_column_major(
+                Dims::matrix(r, 1),
+                vec![Value::Char(CharArray::row("")); r],
+            ));
+            let cats = Value::Cell(CellArray::from_column_major(Dims::matrix(1, 0), Vec::new()));
+            Ok(Value::Struct(StructArray::from_column_major(
+                Dims::scalar(),
+                vec!["Categories".into(), "Values".into()],
+                vec![cats, values],
+            )))
+        }
+        "datetime" => Err(rt_error(
+            "Adytum:Unsupported",
+            "table: VariableTypes 'datetime' is not supported yet",
+        )),
+        other => {
+            if let Some(kind) = IntKind::from_class(other) {
+                return Ok(Value::Int(IntArray::from_column_major_saturating(
+                    kind,
+                    Dims::matrix(r, 1),
+                    vec![0; r],
+                )));
+            }
+            Err(rt_error(
+                "Adytum:InvalidTableArgument",
+                format!("table: unsupported VariableTypes '{other}'"),
+            ))
+        }
+    }
+}
+
+fn table_by_size(args: &[Value]) -> Result<adytum_core::TableValue, AdytumError> {
+    if args.len() % 2 != 0 {
+        return Err(rt_error(
+            "Adytum:InvalidTableArgument",
+            "table: option/value pairs expected",
+        ));
+    }
+    let mut r = 0usize;
+    let mut c = 0usize;
+    let mut has_size = false;
+    let mut types: Vec<String> = Vec::new();
+    let mut names: Option<Vec<String>> = None;
+    let mut row_names: Option<Vec<String>> = None;
+    let mut dim_names: Option<[String; 2]> = None;
+    for pair in args.chunks(2) {
+        let opt = table_text(&pair[0])
+            .ok_or_else(|| {
+                rt_error(
+                    "Adytum:InvalidTableArgument",
+                    "table: option name must be text",
+                )
+            })?
+            .to_ascii_lowercase();
+        match opt.as_str() {
+            "size" => {
+                let dims: Vec<f64> = match &pair[1] {
+                    Value::Double(a) => a.data().to_vec(),
+                    _ => {
+                        return Err(rt_error(
+                            "Adytum:InvalidTableArgument",
+                            "table: Size must be a numeric 2-element vector",
+                        ));
+                    }
+                };
+                if dims.len() != 2 {
+                    return Err(rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: Size must be [nrows nvars]",
+                    ));
+                }
+                r = dims[0].max(0.0) as usize;
+                c = dims[1].max(0.0) as usize;
+                has_size = true;
+            }
+            "variabletypes" => {
+                types = table_text_list(&pair[1]).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableTypes must be a cell array of type names",
+                    )
+                })?;
+            }
+            "variablenames" => {
+                names = Some(table_text_list(&pair[1]).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableNames must be a cell array of names",
+                    )
+                })?);
+            }
+            "rownames" => {
+                row_names = Some(table_text_list(&pair[1]).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: RowNames must be a cell array of names",
+                    )
+                })?);
+            }
+            "dimensionnames" => {
+                let list = table_text_list(&pair[1]).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: DimensionNames must be a 2-element cell array",
+                    )
+                })?;
+                if list.len() != 2 {
+                    return Err(rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: DimensionNames must have 2 entries",
+                    ));
+                }
+                dim_names = Some([list[0].clone(), list[1].clone()]);
+            }
+            other => {
+                return Err(rt_error(
+                    "Adytum:InvalidTableArgument",
+                    format!("table: unsupported option '{other}' in Size form"),
+                ));
+            }
+        }
+    }
+    if !has_size {
+        return Err(rt_error(
+            "Adytum:InvalidTableArgument",
+            "table: options require a 'Size' option",
+        ));
+    }
+    if types.is_empty() {
+        types = vec!["double".to_string(); c];
+    }
+    if types.len() != c {
+        return Err(rt_error(
+            "Adytum:InvalidTableArgument",
+            format!(
+                "table: VariableTypes has {} entries, expected {}",
+                types.len(),
+                c
+            ),
+        ));
+    }
+    let mut columns = Vec::with_capacity(c);
+    for t in &types {
+        columns.push(table_default_column(t, r)?);
+    }
+    let names = names.unwrap_or_else(|| (1..=c).map(|i| format!("Var{i}")).collect());
+    if names.len() != c {
+        return Err(rt_error(
+            "Adytum:InvalidTableArgument",
+            format!(
+                "table: VariableNames has {} entries, expected {}",
+                names.len(),
+                c
+            ),
+        ));
+    }
+    let mut table = adytum_core::TableValue::from_columns(names, columns)?;
+    if let Some(rn) = row_names {
+        table.set_row_names(rn)?;
+    }
+    if let Some(dn) = dim_names {
+        table.dimension_names = dn;
+    }
+    Ok(table)
+}
+
+fn table_ctor(args: &[Value]) -> Result<adytum_core::TableValue, AdytumError> {
+    use adytum_core::TableValue;
+    const OPTS: &[&str] = &[
+        "VariableNames",
+        "RowNames",
+        "DimensionNames",
+        "VariableDescriptions",
+        "VariableUnits",
+        "VariableNamingRule",
+        "Size",
+        "VariableTypes",
+    ];
+    let opt_name = |v: &Value| -> Option<String> {
+        table_text(v).filter(|t| OPTS.iter().any(|o| o.eq_ignore_ascii_case(t)))
+    };
+    if args.is_empty() {
+        return Ok(TableValue::empty());
+    }
+    if let Some(first) = opt_name(&args[0]) {
+        if first.eq_ignore_ascii_case("Size") {
+            return table_by_size(args);
+        }
+        return Err(rt_error(
+            "Adytum:InvalidTableArgument",
+            "table: option list requires a leading 'Size' option",
+        ));
+    }
+    // Strip trailing option/value pairs: option names are text values in OPTS.
+    let mut split = args.len();
+    let mut opts: Vec<(String, Value)> = Vec::new();
+    while split >= 2 {
+        if let Some(name) = opt_name(&args[split - 2]) {
+            opts.push((name.to_ascii_lowercase(), args[split - 1].clone()));
+            split -= 2;
+        } else {
+            break;
+        }
+    }
+    opts.reverse();
+    let vars = &args[..split];
+    if vars.is_empty() {
+        if opts.is_empty() {
+            return Ok(TableValue::empty());
+        }
+        return Err(rt_error(
+            "Adytum:InvalidTableArgument",
+            "table: options given without any variables",
+        ));
+    }
+    let k = vars.len();
+    let mut names: Vec<String> = (1..=k).map(|i| format!("Var{i}")).collect();
+    let mut row_names: Option<Vec<String>> = None;
+    let mut dim_names: Option<[String; 2]> = None;
+    let mut descs: Option<Vec<String>> = None;
+    let mut units: Option<Vec<String>> = None;
+    let mut naming_rule = "preserve".to_string();
+    for (opt, val) in &opts {
+        match opt.as_str() {
+            "variablenames" => {
+                let list = table_text_list(val).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableNames must be a cell array of character vectors",
+                    )
+                })?;
+                if list.len() != k {
+                    return Err(rt_error(
+                        "Adytum:InvalidTableArgument",
+                        format!(
+                            "table: VariableNames has {} entries, expected {}",
+                            list.len(),
+                            k
+                        ),
+                    ));
+                }
+                names = list;
+            }
+            "rownames" => {
+                row_names = Some(table_text_list(val).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: RowNames must be a cell array of character vectors",
+                    )
+                })?);
+            }
+            "dimensionnames" => {
+                let list = table_text_list(val).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: DimensionNames must be a 2-element cell array",
+                    )
+                })?;
+                if list.len() != 2 {
+                    return Err(rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: DimensionNames must have 2 entries",
+                    ));
+                }
+                dim_names = Some([list[0].clone(), list[1].clone()]);
+            }
+            "variabledescriptions" => {
+                descs = Some(table_text_list(val).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableDescriptions must be a cell array",
+                    )
+                })?);
+            }
+            "variableunits" => {
+                units = Some(table_text_list(val).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableUnits must be a cell array",
+                    )
+                })?);
+            }
+            "variablenamingrule" => {
+                naming_rule = table_text(val).unwrap_or_default().to_ascii_lowercase();
+                if naming_rule != "preserve" && naming_rule != "modified" {
+                    return Err(rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableNamingRule must be 'preserve' or 'modified'",
+                    ));
+                }
+            }
+            other => {
+                return Err(rt_error(
+                    "Adytum:InvalidTableArgument",
+                    format!("table: unsupported option '{other}'"),
+                ));
+            }
+        }
+    }
+    if naming_rule == "modified" {
+        let mut used: Vec<String> = Vec::new();
+        let mut cleaned = Vec::with_capacity(k);
+        for n in &names {
+            let v = adytum_core::tables::make_valid_varname(n, &used);
+            used.push(v.clone());
+            cleaned.push(v);
+        }
+        names = cleaned;
+    }
+    let mut table = TableValue::from_columns(names, vars.to_vec())?;
+    if let Some(rn) = row_names {
+        table.set_row_names(rn)?;
+    }
+    if let Some(dn) = dim_names {
+        table.dimension_names = dn;
+    }
+    if let Some(d) = descs {
+        if !d.is_empty() && d.len() != k {
+            return Err(rt_error(
+                "Adytum:InvalidTableArgument",
+                "table: VariableDescriptions must have one entry per variable",
+            ));
+        }
+        table.descriptions = d;
+    }
+    if let Some(u) = units {
+        if !u.is_empty() && u.len() != k {
+            return Err(rt_error(
+                "Adytum:InvalidTableArgument",
+                "table: VariableUnits must have one entry per variable",
+            ));
+        }
+        table.units = u;
+    }
+    Ok(table)
 }
 
 fn reduction(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
