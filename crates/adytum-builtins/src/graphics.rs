@@ -342,8 +342,10 @@ fn parse_hex_color(s: &str) -> Option<[u8; 3]> {
     }
 }
 
+type PlotFormat = (Option<[u8; 3]>, Option<LineStyle>, Option<Marker>);
+
 /// Parses a format string such as `'r--'`, `'b-o'` or `'#ff8800:'`.
-fn parse_plot_format(spec: &str) -> Option<(Option<[u8; 3]>, Option<LineStyle>, Option<Marker>)> {
+fn parse_plot_format(spec: &str) -> Option<PlotFormat> {
     if spec.is_empty() {
         return None;
     }
@@ -436,7 +438,6 @@ impl Line {
 struct Points {
     xs: Vec<f64>,
     ys: Vec<f64>,
-    color: usize,
     color_rgb: [u8; 3],
     marker: Marker,
     marker_size: f64,
@@ -447,7 +448,6 @@ impl Points {
         Points {
             xs,
             ys,
-            color,
             color_rgb: palette_rgb(color),
             marker: Marker::Circle,
             marker_size: 6.0,
@@ -743,7 +743,7 @@ pub fn plot(args: &[Value]) -> R {
                         let w = val.as_f64().ok_or_else(|| {
                             rt_error("Adytum:InvalidArgument", "plot: LineWidth must be a number")
                         })?;
-                        if !(w > 0.0) || !w.is_finite() {
+                        if !w.is_finite() || w <= 0.0 {
                             return Err(rt_error(
                                 "Adytum:InvalidArgument",
                                 "plot: LineWidth must be positive",
@@ -758,7 +758,7 @@ pub fn plot(args: &[Value]) -> R {
                                 "plot: MarkerSize must be a number",
                             )
                         })?;
-                        if !(ms > 0.0) || !ms.is_finite() {
+                        if !ms.is_finite() || ms <= 0.0 {
                             return Err(rt_error(
                                 "Adytum:InvalidArgument",
                                 "plot: MarkerSize must be positive",
@@ -2885,7 +2885,7 @@ fn pdf_content(fig: &Figure) -> String {
             }
             c.push_str("[] 0 d\n");
             if line.marker != Marker::None {
-                let mr = ((line.marker_size / 2.0).round().max(1.0)) as f64;
+                let mr = (line.marker_size / 2.0).round().max(1.0);
                 for &(sx, sy) in &pts_pdf {
                     c.push_str(&format!(
                         "{:.3} {:.3} {:.3} rg\n{:.2} {:.2} {:.2} {:.2} re f\n",
