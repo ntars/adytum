@@ -444,12 +444,17 @@ fn run_perf_suite() -> Result<String, AdytumError> {
     let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("adytum"));
     let run_t0 = Instant::now();
     let run_out = std::process::Command::new(&exe)
-        .args(["run", run_tmp.to_str().unwrap_or("/tmp/adytum_bench_run_loop.m")])
+        .args([
+            "run",
+            run_tmp.to_str().unwrap_or("/tmp/adytum_bench_run_loop.m"),
+        ])
         .output();
     let run_ms = round_ms(run_t0.elapsed().as_secs_f64() * 1000.0);
     let run_ok = run_out
         .as_ref()
-        .map(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "50000005000000")
+        .map(|o| {
+            o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "50000005000000"
+        })
         .unwrap_or(false);
     if run_ok {
         passed += 1;
