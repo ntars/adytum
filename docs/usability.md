@@ -84,13 +84,24 @@ prints each measured time against its limit (`baseline * 2.0`), and fails if
 any category exceeds the limit or is missing:
 
 <!-- PERF_TABLE_BEGIN -->
-| Category | Case | Baseline (ms) | Limit 2.0× (ms) |
-|---|---|---|---|
-| loop 1e7 | `perf.scalar_loop_1e7` | 7.483 | 15.0 |
-| matmul 1000² | `perf.matmul_1000x1000` | 25.575 | 51.1 |
-| FFT 1024 | `perf.fft_1024` | 64.826 | 129.7 |
-| CSV 10 MB | `perf.csv_read_10mb` | 19.070 | 38.1 |
-| string 1e5 | `perf.str_concat_1e5` | 1.138 | 2.3 |
+Bench run: macos-aarch64-18cpu · 2026-12-31 · commit 3ab2ea7 · `adytum bench --suite perf --json`
+
+| Case | Path | Machine | Date | Commit | Duration (ms) |
+|---|---|---|---|---|---|
+| `perf.scalar_loop_1e7` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 7.254 |
+| `perf.vec_index_inc` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 66.232 |
+| `perf.fibonacci_recursive` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 0.543 |
+| `perf.matmul_1000x1000` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 19.059 |
+| `perf.sum_vector_1e6` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 1.100 |
+| `perf.string_concat` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 0.384 |
+| `perf.cell_struct` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 34.442 |
+| `perf.linalg_solve` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 0.179 |
+| `perf.string_ops` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 2.008 |
+| `perf.fft_1024` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 0.278 |
+| `perf.csv_read_10mb` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 17.151 |
+| `perf.str_concat_1e5` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 0.863 |
+| `perf.for_loop_1e7` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 7.236 |
+| `perf.run_loop_1e7` | run | macos-aarch64-18cpu | 2026-12-31 | 3ab2ea7 | 3701.706 |
 <!-- PERF_TABLE_END -->
 
 `perf.csv_read_10mb` uses a self-generated 10.8 MB CSV fixture written by

@@ -14,6 +14,7 @@
     "perf.fft_1024": 74.856,
     "perf.csv_read_10mb": 19.11,
     "perf.str_concat_1e5": 1.204,
-    "perf.for_loop_1e7": 6.101
+    "perf.for_loop_1e7": 6.101,
+    "perf.run_loop_1e7": 3706.2
   }
 }

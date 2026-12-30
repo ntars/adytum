@@ -434,6 +434,7 @@ fn run_perf_suite() -> Result<String, AdytumError> {
             "name": name,
             "passed": ok,
             "duration_ms": ms,
+            "path": "eval_capture",
         }));
     }
     // Run-path measurement: invoke the CLI's `run` command on a temp .m file
@@ -463,6 +464,7 @@ fn run_perf_suite() -> Result<String, AdytumError> {
         "name": "perf.run_loop_1e7",
         "passed": run_ok,
         "duration_ms": run_ms,
+        "path": "run",
     }));
     let total_ms = round_ms(start.elapsed().as_secs_f64() * 1000.0);
     let total = cases.len() as f64;

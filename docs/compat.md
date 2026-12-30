@@ -103,7 +103,7 @@ the reason and the supported alternative; the runtime keeps returning
 | Name | Reason | Alternative |
 |---|---|---|
 | `uifigure`, `appdesigner`, `uibutton`, `uidropdown`, `uitable` | interactive GUI toolkit is out of scope | scripts + `saveas` figures |
-| `batch`, `distributed`, `gcp`, `parfeval` | no distributed/parallel runtime (parfor is sequential) | ordinary loops / `parfor` (sequential) |
+| `batch`, `distributed`, `gcp`, `parfeval` | no distributed/parallel runtime (parfor is sequential; true-parallel `parfor` is N per RT-08c2) | ordinary loops / `parfor` (sequential) |
 | `datastore`, `tall`, `mapreduce` | no out-of-core data engine | `readtable` / `readcell` on files that fit in memory |
 | `webread`, `websave`, `urlread`, `urlwrite`, `xmlread`, `xmlwrite` | web/XML connectivity is out of scope | local file IO (`fileread`, `jsondecode`) |
 | `sym`, `syms`, `vpa`, `latex`, `matlabFunction` | symbolic math toolbox is out of scope | numeric methods (`fzero`, `integral`, `ode45` absent) |

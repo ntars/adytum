@@ -46,6 +46,7 @@ def main() -> int:
 
     # Micro-benchmarks are noisy: run three times and take the per-case median.
     runs: list[dict[str, float]] = []
+    paths: dict[str, str | None] = {}
     for _ in range(runs_n):
         proc = subprocess.run(
             [args.binary, "bench", "--suite", args.suite, "--json"],
@@ -56,11 +57,21 @@ def main() -> int:
             print(proc.stderr, file=sys.stderr)
             return 1
         report = json.loads(proc.stdout)
+        for c in report["cases"]:
+            paths.setdefault(c["name"], c.get("path"))
         runs.append({c["name"]: c["duration_ms"] for c in report["cases"]})
     current: dict[str, float] = {}
     for name in runs[0]:
         values = sorted(r[name] for r in runs if name in r)
         current[name] = values[len(values) // 2]
+    if args.suite == "perf":
+        run_names = [n for n, p in paths.items() if p == "run"]
+        if not run_names:
+            print("FAIL missing run-path case in bench output (expected path=run)")
+            return 1
+        if not all(p in ("eval_capture", "run") for p in paths.values() if p is not None):
+            print(f"FAIL unknown path values in bench output: {paths}")
+            return 1
 
     baseline_path = pathlib.Path(args.baseline)
     if args.update or not baseline_path.exists():
@@ -80,6 +91,11 @@ def main() -> int:
         return 0
 
     baseline = json.loads(baseline_path.read_text())
+    if args.suite == "perf":
+        for n, p in paths.items():
+            if p == "run" and n not in baseline.get("cases", {}):
+                print(f"FAIL baseline lacks run-path case {n}")
+                return 1
     failures = 0
     for name, base_ms in baseline.get("cases", {}).items():
         if base_ms < args.noise_floor:

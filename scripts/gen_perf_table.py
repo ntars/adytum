@@ -1,66 +1,140 @@
 #!/usr/bin/env python3
-"""Generate the docs/usability.md performance baseline table from
-bench/usability_baseline.json (RT-12b/RT-08d).
+"""RT-08d: run `adytum bench --suite perf --json` and generate the
+docs/usability.md PERF_TABLE block (machine/date/commit/path + durations).
 
-Usage: python3 scripts/gen_perf_table.py          # rewrite the PERF_TABLE block
-       python3 scripts/gen_perf_table.py --check  # exit 1 if out of sync
+Usage: python3 scripts/gen_perf_table.py          # rewrite the block
+       python3 scripts/gen_perf_table.py --check  # rerun bench and compare
+`--check` fails when the block is missing a `path=run` row or when any
+documented duration differs from the fresh measurement by more than 20%.
 """
+import datetime
 import json
+import re
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BASELINE = ROOT / "bench" / "usability_baseline.json"
 USABILITY = ROOT / "docs" / "usability.md"
 BEGIN = "<!-- PERF_TABLE_BEGIN -->"
 END = "<!-- PERF_TABLE_END -->"
-CATEGORY = {
-    "perf.scalar_loop_1e7": "loop 1e7",
-    "perf.matmul_1000x1000": "matmul 1000²",
-    "perf.fft_1024": "FFT 1024",
-    "perf.csv_read_10mb": "CSV 10 MB",
-    "perf.str_concat_1e5": "string 1e5",
-}
 
 
-def render():
-    data = json.loads(BASELINE.read_text())
-    mult = data.get("threshold_multiplier", 2.0)
-    cases = data["cases"]
+def find_bin():
+    for cand in ("target/release/adytum", "target/debug/adytum"):
+        p = ROOT / cand
+        if p.exists():
+            return str(p)
+    return "adytum"
+
+
+def git_commit():
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        return out.strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def bench_now():
+    proc = subprocess.run(
+        [find_bin(), "bench", "--suite", "perf", "--json"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"bench failed: {proc.stderr[:300]}")
+    return json.loads(proc.stdout)
+
+
+def render(report):
+    machine = report.get("machine", {})
+    mach = f"{machine.get('os','?')}-{machine.get('arch','?')}-{machine.get('cpus','?')}cpu"
+    date = datetime.date.today().isoformat()
+    commit = git_commit()
+    cases = report.get("cases", [])
     lines = [
         BEGIN,
-        f"| Category | Case | Baseline (ms) | Limit {mult:.1f}× (ms) |",
-        "|---|---|---|---|",
+        f"Bench run: {mach} · {date} · commit {commit} · `adytum bench --suite perf --json`",
+        "",
+        "| Case | Path | Machine | Date | Commit | Duration (ms) |",
+        "|---|---|---|---|---|---|",
     ]
-    for case, base in cases.items():
-        cat = CATEGORY.get(case, case)
-        lines.append(f"| {cat} | `{case}` | {base:.3f} | {base * mult:.1f} |")
+    for c in cases:
+        lines.append(
+            f"| `{c['name']}` | {c.get('path','?')} | {mach} | {date} | {commit} | {c['duration_ms']:.3f} |"
+        )
     lines.append(END)
-    return "\n".join(lines)
+    return "\n".join(lines), cases
+
+
+def parse_block(text):
+    if BEGIN not in text or END not in text:
+        return None
+    inside = text.split(BEGIN, 1)[1].split(END, 1)[0]
+    rows = {}
+    for line in inside.splitlines():
+        m = re.match(r"\| `([^`]+)` \| ([^|]+) \| [^|]+ \| [^|]+ \| [^|]+ \| ([0-9.]+) \|", line)
+        if m:
+            rows[m.group(1)] = (m.group(2).strip(), float(m.group(3)))
+    return rows
 
 
 def main():
     check = "--check" in sys.argv[1:]
     text = USABILITY.read_text()
-    if BEGIN not in text or END not in text:
-        if check:
+    try:
+        report = bench_now()
+    except Exception as exc:
+        print(f"gen_perf_table: {exc}", file=sys.stderr)
+        return 1
+    cases = report.get("cases", [])
+    if not any(c.get("path") == "run" for c in cases):
+        print("gen_perf_table: bench output has no path=run case", file=sys.stderr)
+        return 1
+    if check:
+        rows = parse_block(text)
+        if rows is None:
             print("gen_perf_table: docs/usability.md lacks PERF_TABLE markers", file=sys.stderr)
             return 1
-        text = text.rstrip() + "\n\n" + render() + "\n"
-    else:
+        if "~7 ms" in text or "~ 7 ms" in text:
+            print("gen_perf_table: stale capture-path ~7 ms claim present", file=sys.stderr)
+            return 1
+        fresh = {c["name"]: (c.get("path", ""), c["duration_ms"]) for c in cases}
+        if not any(p == "run" for p, _ in rows.values()):
+            print("gen_perf_table: PERF_TABLE missing path=run row", file=sys.stderr)
+            return 1
+        for name, (path, doc_ms) in rows.items():
+            if name not in fresh:
+                print(f"gen_perf_table: documented case {name} missing from bench", file=sys.stderr)
+                return 1
+            fpath, cur = fresh[name]
+            if path != fpath:
+                print(f"gen_perf_table: path column for {name} is {path}, bench says {fpath}", file=sys.stderr)
+                return 1
+            if doc_ms <= 0:
+                print(f"gen_perf_table: invalid documented duration for {name}", file=sys.stderr)
+                return 1
+            if abs(cur - doc_ms) / doc_ms > 0.20:
+                print(
+                    f"gen_perf_table: {name} documented {doc_ms:.3f} ms vs measured {cur:.3f} ms (>20%)",
+                    file=sys.stderr,
+                )
+                return 1
+        return 0
+    block, _ = render(report)
+    if BEGIN in text and END in text:
         pre, rest = text.split(BEGIN, 1)
         _, post = rest.split(END, 1)
-        wanted = render()
-        current = BEGIN + rest.split(END, 1)[0] + END
-        if check:
-            if current.strip() != wanted.strip():
-                print("gen_perf_table: PERF_TABLE block is stale", file=sys.stderr)
-                return 1
-            if "~7 ms" in text or "~ 7 ms" in text:
-                print("gen_perf_table: stale capture-path ~7 ms claim present", file=sys.stderr)
-                return 1
-            return 0
-        text = pre + wanted + post
+        text = pre + block + post
+    else:
+        text = text.rstrip() + "\n\n" + block + "\n"
     USABILITY.write_text(text)
     print("gen_perf_table: ok")
     return 0

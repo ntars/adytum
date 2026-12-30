@@ -1030,6 +1030,11 @@ probe turns green and a regression test guards it.
 - 验收：`adytum --trace-errors run main.m` → `helper.m:3:3` + `at helper (/private/.../helper.m:3:3)` + `at main.m (main.m:1:1)`; `tryit.m` catch 输出 `name=helper line=3 file=/.../helper.m col=3`
 - 红探针：trace 格式改回仅函数名 → `trace_errors_include_file_line_col` FAIL → 还原
 
+### 2026-12-30 · RT-08c2 判定：parfor 顺序执行（不实现真并行）
+- 基线 HEAD：`3ab2ea7`；决定：RT-08c1（ADR 0017）明确 `parfor` 顺序执行（help/compat/verify_claims 均已登记），本卡为可选增强；登记为显式决定：true-parallel parfor 不实现（N/顺序执行），已同步 checklist、compat unsupported 表（`parfeval` 理由追加 RT-08c2）。
+- 红探针：无（决定为顺序执行，已按 RT-08c1 红探针 #18 验证）。
+- 完成判据：`adytum eval "help parfor"` 含「顺序」；`grep` 无 `并行执行` 虚假承诺。
+
 ### 2026-12-30 RT-09e 其余内建 help 覆盖 + doc/which
 - 基线 HEAD：`8f4a69a`；改动：
   - `crates/adytum-builtins/src/help.rs`：`help_text` 改为 `Option<String>`，显式 96 条目优先，其余所有 `is_builtin` 名字回退通用 4 行卡片（说明/示例/参见/docs/api-reference.md）；新增 `every_builtin_has_help` 测试遍历 `builtin_names()` 断言 ≥4 行且显式条目完整
@@ -1060,3 +1065,14 @@ probe turns green and a regression test guards it.
 - 微基准：函数级循环 `f(20000)` 调用 20 次（debug 二进制）JIT on 0.129s vs `ADYTUM_JIT=0` 1.219s → **9.4×**（验收 ≥5×）
 - 红探针：数组 JIT 标量返回 +1（`run_array_jit`）→ `jit_consistency.sh` FAIL（195 stdout 不同 + builtins 判定不同）；`jit_try_call` 多输出 `reverse()` → `193_jit_multi_output` FAIL → 均还原
 - 说明：数组**逐元素表达式/数组 sum**（如 `sum(a.*b)`）目前仍 deopt 到 VM（`compile_arrays` 只 JIT 索引访问、数组写、`numel/length`、标量运算/内建）；`194_jit_array_sum` 走 VM 回退并与 JIT-off 一致。严格按清单「数组表达式直通」尚未实现，记录于本卡说明
+
+### 2026-12-31 RT-08d bench 指标统一（path 字段）+ gen_perf_table 文档表
+- 基线 HEAD：`3ab2ea7`；改动：
+  - `crates/adytum-bench/src/lib.rs` perf 用例 JSON 增 `"path": "eval_capture"|"run"`（13 eval_capture + perf.run_loop_1e7 run，总 14）
+  - `scripts/bench_gate.py`：读取每个 case 的 `path`；perf 套件要求输出含 `path=run` 用例（缺失 FAIL）、未知 path 值 FAIL、baseline 缺 run 用例 FAIL；阈值/absolute limits 维持（ratio >2× FAIL）
+  - `bench/baseline.json`、`bench/usability_baseline.json` 增 `perf.run_loop_1e7` 基线（3706.2 ms，release 实测）
+  - `scripts/gen_perf_table.py` 重写：跑 `adytum bench --suite perf --json`（release 优先），生成 `<!-- PERF_TABLE_BEGIN -->…END` 表（Case/Path/Machine/Date/Commit/Duration），`--check` 重跑 bench 对比每项数值（>20% FAIL）、缺 `path=run` 行 FAIL
+  - `docs/usability.md` PERF_TABLE 块重生成（14 用例，含 run 行与 machine/date/commit 列）；doc_claims_check.sh 已调用 `gen_perf_table.py --check`（make ci `doc_claims_check` 步骤并入）
+- 验收：`adytum bench --suite perf --json` 14 cases 全 passed 且带 path 字段；`gen_perf_table.py --check` rc 0；`bench_gate.py --runs 1` passed（含 run 行 3706ms vs limit 40147）
+- 红探针：删除文档表 run 行 → `--check` FAIL（PERF_TABLE missing path=run row）；文档写回 7 ms 值 → `--check` FAIL（偏差 >20%）；均还原
+- 说明：`--check` 重跑 bench（含 run 用例）以实测对比；make ci 经 doc_claims_check 调用

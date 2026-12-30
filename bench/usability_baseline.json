@@ -7,6 +7,7 @@
     "perf.matmul_1000x1000": 25.575,
     "perf.fft_1024": 64.826,
     "perf.csv_read_10mb": 19.07,
-    "perf.str_concat_1e5": 1.138
+    "perf.str_concat_1e5": 1.138,
+    "perf.run_loop_1e7": 3706.2
   }
 }
