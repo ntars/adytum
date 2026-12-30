@@ -931,6 +931,26 @@ fn lower_call_nout(
             });
             return true;
         }
+        // Variable bound to a function handle: `[a,b] = f(x)` must call the
+        // handle with the real nout (same shape as single-output indexing).
+        code.push(Insn::Load(name.clone()));
+        let linear = args.len() == 1;
+        code.push(Insn::EndPush);
+        for (index, arg) in args.iter().enumerate() {
+            lower_index_arg(
+                arg,
+                if linear { usize::MAX } else { index },
+                code,
+                scope,
+                functions,
+                temps,
+            );
+        }
+        code.push(Insn::CallOrIndex {
+            nargs: args.len(),
+            nout,
+        });
+        return true;
     }
     // Dotted package function call `pkg.f(args)`.
     if let Some(dotted) = dotted_call_name(target, scope) {

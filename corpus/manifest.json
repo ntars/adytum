@@ -6851,6 +6851,15 @@
       "sha256": "a0aec2a05b5ce1fd3f865f3b88a47a95ab217756e8a74d77f889dc3c921c9336",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/196_handle_multi_output.m",
+      "suite": "builtins",
+      "topic": "196_handle_multi_output",
+      "expect": "ok",
+      "sha256": "bd5de373759e83450a81bdbbc1ca271a3327ed4bfde3e35e4d09ed31e60d1e79",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

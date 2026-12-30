@@ -42,7 +42,11 @@ function [x, fval, exitflag, output] = fmincon(fun, x0, A, b, Aeq, beq, lb, ub, 
         else
             Jc = zeros(0, n);
         end
-        Jceq = zeros(0, n);
+        if ~isempty(ceq)
+            Jceq = jac_ceq(nonlcon, x, numel(ceq));
+        else
+            Jceq = zeros(0, n);
+        end
         if ~isempty(A)
             Ai = [A];
             bi = b(:) - A * x;
@@ -114,10 +118,30 @@ end
 function [c, ceq] = eval_nonlcon(nonlcon, x)
     c = []; ceq = [];
     if isempty(nonlcon), return; end
-    c = nonlcon(x);
-    ceq = [];
+    try
+        [c, ceq] = nonlcon(x);
+    catch
+        c = nonlcon(x);
+        ceq = [];
+    end
     if ~isempty(c), c = c(:); end
     if ~isempty(ceq), ceq = ceq(:); end
+end
+
+function J = jac_ceq(nonlcon, x, m)
+    n = numel(x);
+    J = zeros(m, n);
+    for i = 1:n
+        h = 1e-6 * max(1, abs(x(i)));
+        e = zeros(n, 1); e(i) = h;
+        [cp, eqp] = eval_nonlcon(nonlcon, x + e);
+        [cm, eqm] = eval_nonlcon(nonlcon, x - e);
+        if isempty(eqp)
+            J(:, i) = zeros(m, 1);
+        else
+            J(:, i) = (eqp(:) - eqm(:)) / (2 * h);
+        end
+    end
 end
 
 function J = jac_nonlcon(nonlcon, x, m)
