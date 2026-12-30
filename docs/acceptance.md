@@ -772,3 +772,5 @@ probe turns green and a regression test guards it.
 - oracle：toolbox2 **123/123**（+datetime_arith，analytic 19/123=0.1545 policy）、builtins 191、toolbox 97、lang 39、core 89 全过；goldens 721 → 722；`docs/testing.md` 361 → 363（vm 104）；`docs/builtins.md` 390/307/108；coverage 784
 - 探针：**P08（日期类型）PASS** → 从 `probes_known_fail.txt` 移除（现 known_fail = P09、P11、P12、P15 共 4 项）；`independent_probes.sh --ci` exit 0
 - 红探针：删 `datetime ± duration` 分支 → `datetime_duration_arithmetic` FAIL；`datetime_is_nat` 恒 false → `datetime_nat_and_errors` FAIL → 均还原
+- 门禁棘轮：`gate:datetime_days`（usability_gate 的 `datetime+days` 检查）随本卡转绿，从 `scripts/gate_known_fail.txt` 移除（余 gate:table_std、gate:fzero_basic、gate:png_title）
+- 环境注记：宿主机高负载期间 bench-gate 多次抖动（`perf.cell_struct` 45–62 ms、甚至 `csv_read_10mb` 57.7 ms > 38.2）；负载回落后重跑 `make ci` → exit 0
