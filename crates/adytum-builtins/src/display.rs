@@ -122,6 +122,9 @@ pub fn format_value(value: &Value, format: Format) -> String {
         Value::String(a) => format_string_array(a),
         Value::Cell(a) => format_cell(a, format),
         Value::Struct(a) if adytum_core::is_duration_struct(a) => format_duration(a),
+        Value::Struct(a) if adytum_core::is_datetime_struct(a) && datetime_nat(a) => {
+            "NaT".to_string()
+        }
         Value::Struct(a) => format_struct(a, format),
         Value::Sparse(sp) => {
             let (rows, cols) = (sp.rows(), sp.cols());
@@ -305,6 +308,17 @@ fn format_cell(a: &CellArray, format: Format) -> String {
         parts.push(format_value(value, format));
     }
     format!("{{{}}}", parts.join("  "))
+}
+
+fn datetime_nat(st: &StructArray) -> bool {
+    st.slot_of("NaT")
+        .and_then(|i| st.data().get(i))
+        .map(|v| match v {
+            Value::Logical(l) => l.data().first().copied().unwrap_or(false),
+            Value::Double(a) => a.data().first().map(|x| *x != 0.0).unwrap_or(false),
+            _ => false,
+        })
+        .unwrap_or(false)
 }
 
 /// Compact numeric formatting for duration display (no trailing zeros).

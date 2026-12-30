@@ -1,0 +1,9 @@
+d = datetime('2026-12-30');
+d2 = d + days(10);
+b = d + hours(25);
+na = isnat(datetime('NaT'));
+nad = isnat(datetime('NaT') + days(1));
+d1 = datetime('2026-01-01');
+d3 = datetime('2026-03-01');
+e = d1 + days(60);
+result = [double(strcmp(class(d2), 'datetime')), d2.Year*10000 + d2.Month*100 + d2.Day, (d2-d).Seconds, double(strcmp(class(d2-d), 'duration')), (d-days(1)).Day, b.Day*100 + b.Hour, e.Month*100 + e.Day, double(na), double(nad), (d3-d1).Days];

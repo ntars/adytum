@@ -5765,10 +5765,108 @@ fn duration_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
     None
 }
 
+fn datetime_is_nat(s: &StructArray) -> bool {
+    s.slot_of("NaT")
+        .and_then(|i| s.data().get(i))
+        .map(|v| match v {
+            Value::Logical(l) => l.data().first().copied().unwrap_or(false),
+            Value::Double(a) => a.data().first().map(|x| *x != 0.0).unwrap_or(false),
+            _ => false,
+        })
+        .unwrap_or(false)
+}
+
+/// Shifts a datetime by a number of seconds (rounded to milliseconds);
+/// NaT propagates unchanged.
+fn shift_datetime_seconds(s: &StructArray, delta_secs: f64) -> Value {
+    if datetime_is_nat(s) {
+        return Value::Struct(s.clone());
+    }
+    let Some(serial) = datetime_serial(s) else {
+        return Value::Struct(s.clone());
+    };
+    let new_serial = serial + delta_secs / 86400.0;
+    // Rebuild components from the shifted serial day number.
+    let base = 1721058.5;
+    let total = new_serial + base; // Julian day-ish serial offset used by datetime_serial
+    let _ = total;
+    // Decompose through a calendar day count in whole days since the serial epoch.
+    let day_num = (new_serial).floor() as i64;
+    let frac = new_serial - day_num as f64;
+    // Round to milliseconds (guard against 0.9999999 day rollover).
+    let mut ms = (frac * 86400.0 * 1000.0).round() as i64;
+    let mut day = day_num;
+    while ms >= 86_400_000 {
+        ms -= 86_400_000;
+        day += 1;
+    }
+    while ms < 0 {
+        ms += 86_400_000;
+        day -= 1;
+    }
+    // serial day 0 = 0000-01-01 (datenum 1); convert to civil date.
+    let (ny, nm, nd) = serial_to_civil(day);
+    let secs = ms as f64 / 1000.0;
+    let hh = (secs / 3600.0).floor();
+    let rem = secs - hh * 3600.0;
+    let mi = (rem / 60.0).floor();
+    let ss = rem - mi * 60.0;
+    let mut out = s.clone();
+    let mut set = |name: &str, v: f64| {
+        if let Some(i) = out.slot_of(name) {
+            out.data_mut()[i] = Value::scalar(v);
+        }
+    };
+    set("Year", ny as f64);
+    set("Month", nm as f64);
+    set("Day", nd as f64);
+    set("Hour", hh);
+    set("Minute", mi);
+    set("Second", ss);
+    Value::Struct(out)
+}
+
+/// Converts a datenum-style serial day number (0 = 0000-01-01) to Y/M/D.
+fn serial_to_civil(day: i64) -> (i64, i64, i64) {
+    // datenum offset: serial 719529 = 1970-01-01 (unix epoch).
+    let z = day - 719_529;
+    let (y, m, d) = civil_from_days(z);
+    (y, m as i64, d as i64)
+}
+
 fn datetime_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
+    // duration o datetime arithmetic: datetime ± duration -> datetime.
+    if let (Value::Struct(sa), Some(dsec)) = (a, duration_seconds_of(b)) {
+        if adytum_core::is_datetime_struct(sa) {
+            return match op {
+                BinOp::Add => Some(shift_datetime_seconds(sa, dsec)),
+                BinOp::Sub => Some(shift_datetime_seconds(sa, -dsec)),
+                _ => None,
+            };
+        }
+    }
+    if let (Some(dsec), Value::Struct(sb)) = (duration_seconds_of(a), b) {
+        if adytum_core::is_datetime_struct(sb) && matches!(op, BinOp::Add) {
+            return Some(shift_datetime_seconds(sb, dsec));
+        }
+    }
     let (Value::Struct(sa), Value::Struct(sb)) = (a, b) else {
         return None;
     };
+    if !adytum_core::is_datetime_struct(sa) || !adytum_core::is_datetime_struct(sb) {
+        return None;
+    }
+    let nat = datetime_is_nat(sa) || datetime_is_nat(sb);
+    if nat {
+        return match op {
+            BinOp::Sub => Some(make_duration(f64::NAN)),
+            BinOp::Eq | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
+                Some(Value::logical_scalar(false))
+            }
+            BinOp::Ne => Some(Value::logical_scalar(true)),
+            _ => None,
+        };
+    }
     let ta = datetime_serial(sa)?;
     let tb = datetime_serial(sb)?;
     let ord = ta.partial_cmp(&tb).unwrap_or(std::cmp::Ordering::Equal);
@@ -5780,13 +5878,8 @@ fn datetime_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
         BinOp::Eq => Some(Value::logical_scalar(ord.is_eq())),
         BinOp::Ne => Some(Value::logical_scalar(ord.is_ne())),
         BinOp::Sub => {
-            let secs = (ta - tb) * 86400.0;
-            let st = StructArray::from_column_major(
-                Dims::scalar(),
-                vec!["Seconds".to_string()],
-                vec![Value::scalar(secs)],
-            );
-            Some(Value::Struct(st))
+            let secs = ((ta - tb) * 86400.0 * 1000.0).round() / 1000.0;
+            Some(make_duration(secs))
         }
         _ => None,
     }
@@ -5855,6 +5948,9 @@ fn days_in_month(y: i64, m: i64) -> i64 {
 fn shift_datetime(s: &StructArray, months: f64, days: f64) -> Option<Value> {
     if s.numel() != 1 {
         return None;
+    }
+    if datetime_is_nat(s) {
+        return Some(Value::Struct(s.clone()));
     }
     let get = |name: &str| -> Option<f64> {
         s.slot_of(name)
@@ -5931,6 +6027,25 @@ fn binary_op(op: BinOp, a: &Value, b: &Value) -> Result<Value, AdytumError> {
     }
     if let Some(result) = duration_binary_op(op, a, b) {
         return Ok(result);
+    }
+    if let (Value::Struct(sa), Value::Struct(sb)) = (a, b) {
+        if matches!(op, BinOp::Sub)
+            && adytum_core::is_datetime_struct(sa)
+            && adytum_core::is_datetime_struct(sb)
+        {
+            let tz_of = |st: &StructArray| -> String {
+                st.slot_of("TimeZone")
+                    .and_then(|i| st.data().get(i))
+                    .map(|v| char_of(v).unwrap_or_default())
+                    .unwrap_or_default()
+            };
+            if tz_of(sa) != tz_of(sb) {
+                return Err(rt_error(
+                    "Adytum:Unsupported",
+                    "datetime subtraction across different time zones is not supported",
+                ));
+            }
+        }
     }
     if let Some(result) = datetime_binary_op(op, a, b) {
         return Ok(result);

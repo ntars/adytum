@@ -1564,7 +1564,7 @@ Builtin function `zeros` implemented in `adytum-builtins`.
 
 Builtin function `zlabel` implemented in `adytum-builtins`.
 
-## Standard library functions (306)
+## Standard library functions (307)
 
 ### MException
 
@@ -1902,7 +1902,7 @@ DAY  Day-of-month component of a datetime struct or date string.
 
 `function d = days(x)`
 
-DAYS  Duration of x days.
+DAYS  Duration of x days; a duration input yields the number of days.
 
 ### dct2
 
@@ -2350,7 +2350,7 @@ HOUR  Hour component of a datetime struct or date string.
 
 `function d = hours(x)`
 
-HOURS  Duration of x hours.
+HOURS  Duration of x hours; a duration input yields the number of hours.
 
 ### idct2
 
@@ -2494,6 +2494,12 @@ ISMEMBERTOOL  True where an element of a is within tol of some element of b.
 
 ISMISSING  True where elements are NaN (numeric arrays).
 
+### isnat
+
+`function tf = isnat(t)`
+
+ISNAT  True when a datetime value is NaT.
+
 ### isoutlier
 
 `function tf = isoutlier(x)`
@@ -2612,7 +2618,7 @@ MERGECATS  Merge several categories into a single new category.
 
 `function d = milliseconds(x)`
 
-MILLISECONDS  Duration of x milliseconds.
+MILLISECONDS  Duration of x milliseconds; a duration input yields ms.
 
 ### minute
 
@@ -2624,7 +2630,7 @@ MINUTE  Minute component of a datetime struct or date string.
 
 `function d = minutes(x)`
 
-MINUTES  Duration of x minutes.
+MINUTES  Duration of x minutes; a duration input yields the minutes.
 
 ### mkpp
 
@@ -3090,7 +3096,7 @@ SECOND  Second component of a datetime struct or date string.
 
 `function d = seconds(x)`
 
-SECONDS  Duration of x seconds.
+SECONDS  Duration of x seconds; a duration input yields the seconds.
 
 ### setxor
 

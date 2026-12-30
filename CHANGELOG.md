@@ -75,6 +75,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-04a: typed `duration` structs (`Seconds` field): class/isa predicates,
   computed Minutes/Hours/Days, arithmetic/comparison/unary minus in the VM,
   custom display, rewritten `duration.m` (h,m,s / HH:MM:SS / vectors).
+- RT-04b: `datetime` arithmetic rewritten: `datetime ± duration`, `datetime −
+  datetime` → duration (ms precision), NaT propagation, `isnat`, `NaT` parse and
+  display, `days()/hours()/...` accept durations, cross-timezone subtraction errors.
 
 ### Added
 

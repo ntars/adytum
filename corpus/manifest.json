@@ -6464,6 +6464,15 @@
       "sha256": "4becccc6fe4f5f980c606eca278ccd4e63fa6893ea1c70ce84299ef7f02dae72",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/datetime_arith.m",
+      "suite": "toolbox2",
+      "topic": "datetime_arith",
+      "expect": "ok",
+      "sha256": "0fd0e2bc08f1d92cfd1bf541817e4bdfb5265ebb349bdda17965ada2eef28716",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
