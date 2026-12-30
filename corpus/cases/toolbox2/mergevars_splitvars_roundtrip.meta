@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "constructed truth: merged cell rows are [a b] per row; splitvars restores a and b columns"}}

@@ -1660,7 +1660,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (312)
+## Standard library functions (321)
 
 ### MException
 
@@ -2388,6 +2388,12 @@ Central-difference gradient of a vector (unit spacing by default).
 
 GRAYTHRESH  Otsu threshold of an intensity image, normalised to [0, 1].
 
+### groupcounts
+
+`function G = groupcounts(T, groupvars)`
+
+GROUPCOUNTS  Count occurrences of unique groups.
+
 ### hadamard
 
 `function H = hadamard(n)`
@@ -2644,6 +2650,12 @@ ISTRIL  True when A is lower triangular (no nonzero above the diagonal).
 
 ISTRUI  True when A is upper triangular (no nonzero below the diagonal).
 
+### isundefined
+
+`function B = isundefined(A)`
+
+ISUNDEFINED  Logical map of missing/undefined entries.
+
 ### kmeans
 
 `function [idx, C] = kmeans(X, k)`
@@ -2733,6 +2745,12 @@ MEDFILT2  2-D median filter with window sz = [m n] (default 3x3).
 `function c = mergecats(c, oldnames, newname)`
 
 MERGECATS  Merge several categories into a single new category.
+
+### mergevars
+
+`function T2 = mergevars(T, vars, varargin)`
+
+MERGEVARS  Merge several table variables into one cell column.
 
 ### milliseconds
 
@@ -2918,6 +2936,10 @@ ODE45  Adaptive Dormand-Prince 5(4) Runge-Kutta solver for y' = f(t, y).
 
 OPTIMSET  Solver options struct (TolX, TolFun, MaxIter, MaxFunEvals, Display).
 
+### ordinal
+
+`function obj = ordinal(x, levels)`
+
 ### padarray
 
 `function B = padarray(A, padsize, padval)`
@@ -2965,6 +2987,12 @@ PENALTY  Sum of squared constraint violations max(0, A*x - b)^2.
 `function P = periodogram(x)`
 
 PERIODOGRAM  Power spectral density estimate via the FFT.
+
+### pivot
+
+`function W = pivot(S, var, data, varargin)`
+
+PIVOT  Synonym wrapper for unstack (legacy name).
 
 ### poisscdf
 
@@ -3290,11 +3318,29 @@ SPLINE  Natural cubic spline interpolation of (x, y) at points xi.
 
 SPLITLINES  Split a char array at newline characters into a cell array.
 
+### splitvars
+
+`function T2 = splitvars(T, var, varargin)`
+
+SPLITVARS  Split a table variable of vectors into multiple variables.
+
 ### square
 
 `function y = square(t)`
 
 SQUARE  Square wave with period 2*pi: 1 for sin(t) >= 0, -1 otherwise.
+
+### stack
+
+`function S = stack(T, vars, varargin)`
+
+STACK  Stack multiple table variables into one data variable.
+
+### standardizeMissing
+
+`function B = standardizeMissing(A, indicator)`
+
+STANDARDIZEMISSING  Replace standard missing values with a chosen marker.
 
 ### stft
 
@@ -3451,6 +3497,12 @@ UNIFPDF  Continuous uniform density on [a, b].
 `function c = uniquetol(a, tol)`
 
 UNIQUETOL  Unique values within tolerance (sorted).
+
+### unstack
+
+`function W = unstack(S, var, data, varargin)`
+
+UNSTACK  Spread one column of values into multiple table variables.
 
 ### vander
 

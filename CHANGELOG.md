@@ -131,6 +131,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   `xlabel/sgtitle` matrix fix, 1 analytic corpus case (builtins 192).
 - RT-10b (1/2): `integral2`/`integral3` (adaptive GK15 + GL10 quad) and
   integer-order `bessely` (series/asymptotic + recurrence); 3 analytic corpus cases.
+- RT-10b (2/2): `groupcounts`, `stack`, `unstack`, `pivot`, `mergevars`,
+  `splitvars`, `standardizeMissing`, `isundefined`, `ordinal`; 5 analytic cases.
 
 ### Added
 

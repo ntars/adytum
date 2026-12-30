@@ -41,3 +41,8 @@ toolbox2/anova2_twoway
 toolbox2/integral2_analytic
 toolbox2/integral3_analytic
 toolbox2/bessely_values
+toolbox2/groupcounts_analytic
+toolbox2/stack_unstack_roundtrip
+toolbox2/mergevars_splitvars_roundtrip
+toolbox2/standardize_missing_isundefined
+toolbox2/ordinal_compare

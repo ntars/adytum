@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/toolbox2/ordinal_compare.m","source":{"kind":"analytic","note":"closed form: level order low<mid<high gives comparisons [1 1 1 1 0 0]"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,6],"value":{"kind":"numeric","re":[1.0,1.0,1.0,1.0,0.0,0.0],"im":[0.0,0.0,0.0,0.0,0.0,0.0]}}

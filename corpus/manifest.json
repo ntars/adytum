@@ -6617,6 +6617,51 @@
       "sha256": "5d3b4595cca307767b4755d895a0e6aa928b5ae680c51b69551d5503c1ebfb07",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/groupcounts_analytic.m",
+      "suite": "toolbox2",
+      "topic": "groupcounts_analytic",
+      "expect": "ok",
+      "sha256": "0fd80bad5d9cba40324a1095244c381d5ead2780fa8dc5ddddea2a2c7a633a09",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/stack_unstack_roundtrip.m",
+      "suite": "toolbox2",
+      "topic": "stack_unstack_roundtrip",
+      "expect": "ok",
+      "sha256": "395e02399ebda2b3519a6e2516f02141b9deeed24bf0f2ccaa5bc08d6f82ea67",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/mergevars_splitvars_roundtrip.m",
+      "suite": "toolbox2",
+      "topic": "mergevars_splitvars_roundtrip",
+      "expect": "ok",
+      "sha256": "6af7d158bf1d22f00823c828944beda8f9e2072fb6c7317410ac97c8b4451ab9",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/standardize_missing_isundefined.m",
+      "suite": "toolbox2",
+      "topic": "standardize_missing_isundefined",
+      "expect": "ok",
+      "sha256": "b8efc37c734578547769e248ae4d3d53ead77acf9162eac5ba2d6ae069ca1453",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/ordinal_compare.m",
+      "suite": "toolbox2",
+      "topic": "ordinal_compare",
+      "expect": "ok",
+      "sha256": "c680da7f7eaa964852d5778a9651b78a7b8799f9392b4ea3de253b43d72c9288",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

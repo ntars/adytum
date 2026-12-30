@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "constructed truth: stack duplicates ids and appends a/b rows; unstack/pivot restore wide table with sorted indicator names"}}

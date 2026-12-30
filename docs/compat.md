@@ -502,3 +502,20 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   (`CalendarDuration`, `Months`, `Days`); `datetime ± cal…` shifts the date —
   month arithmetic clamps the day to the end of the month, then days are
   added.
+
+## Table data helpers (RT-10b, 2026-12-30)
+
+- `stack(T, vars, ...)`: defaults are indicator variable `Indicator` and data
+  variable `Data` (`'IndicatorVariableName'` / `'NewDataVariableName'` rename
+  them); stacked variables must be all numeric or all text.
+- `unstack(S, var, data, ...)`: key rows are the remaining columns (sorted
+  ascending), indicator names sorted ascending; `'NewVariableNames'` maps
+  them to explicit names. `pivot` is a synonym wrapper for `unstack`.
+- `mergevars(T, vars, 'NewVariableName', name)`: default name is the first
+  merged variable; merged cells hold a numeric row vector (all-numeric) or a
+  cell row. `splitvars(T, var, 'NewVariableNames', ...)` defaults to
+  `var_1..var_k`.
+- `standardizeMissing` / `isundefined`: numeric missing = `NaN`, text missing
+  = empty char or `<missing>`; tables apply column-wise.
+- `ordinal(x, levels)`: ordered categorical struct (Categories/Values);
+  `< <= > >=` compare category ranks; `issorted` not defined on ordinal.
