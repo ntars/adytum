@@ -4658,7 +4658,6 @@ pub fn diary_fn(_args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
-
 /// Builtin `system` / `unix`: run a shell command via `sh -c` and return
 /// `[status, stdout]` (`status` is the numeric exit code, stdout is char;
 /// stderr is ignored). Shared by `system` and `unix`.
