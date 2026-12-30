@@ -1071,7 +1071,7 @@ probe turns green and a regression test guards it.
   - `crates/adytum-bench/src/lib.rs` perf 用例 JSON 增 `"path": "eval_capture"|"run"`（13 eval_capture + perf.run_loop_1e7 run，总 14）
   - `scripts/bench_gate.py`：读取每个 case 的 `path`；perf 套件要求输出含 `path=run` 用例（缺失 FAIL）、未知 path 值 FAIL、baseline 缺 run 用例 FAIL；阈值/absolute limits 维持（ratio >2× FAIL）
   - `bench/baseline.json`、`bench/usability_baseline.json` 增 `perf.run_loop_1e7` 基线（3706.2 ms，release 实测）
-  - `scripts/gen_perf_table.py` 重写：跑 `adytum bench --suite perf --json`（release 优先），生成 `<!-- PERF_TABLE_BEGIN -->…END` 表（Case/Path/Machine/Date/Commit/Duration），`--check` 重跑 bench 对比每项数值（>20% FAIL）、缺 `path=run` 行 FAIL
+  - `scripts/gen_perf_table.py` 重写：跑 `adytum bench --suite perf --json`（release 优先），生成 `<!-- PERF_TABLE_BEGIN -->…END` 表（Case/Path/Machine/Date/Commit/Duration），`--check` 重跑 bench 对比每项数值（>20% 相对偏差或 12 ms 绝对噪声下限 FAIL）、缺 `path=run` 行 FAIL
   - `docs/usability.md` PERF_TABLE 块重生成（14 用例，含 run 行与 machine/date/commit 列）；doc_claims_check.sh 已调用 `gen_perf_table.py --check`（make ci `doc_claims_check` 步骤并入）
 - 验收：`adytum bench --suite perf --json` 14 cases 全 passed 且带 path 字段；`gen_perf_table.py --check` rc 0；`bench_gate.py --runs 1` passed（含 run 行 3706ms vs limit 40147）
 - 红探针：删除文档表 run 行 → `--check` FAIL（PERF_TABLE missing path=run row）；文档写回 7 ms 值 → `--check` FAIL（偏差 >20%）；均还原
