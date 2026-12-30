@@ -651,6 +651,7 @@ fn text_set_items(v: &Value) -> Option<(Dims, Vec<String>)> {
     }
 }
 
+/// Builtin `ismember` with `[tf, loc]` outputs (text sets supported).
 pub fn ismember_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
     let a = first(args)?;
     let b = second(args)?;
@@ -4389,7 +4390,7 @@ pub fn array2table(args: &[Value]) -> R {
     let mut names: Vec<String> = (1..=cols).map(|c| format!("Var{c}")).collect();
     let mut row_names: Option<Vec<String>> = None;
     let mut i = 1usize;
-    while i + 1 < args.len() + 1 && i + 1 <= args.len() {
+    while i + 1 < args.len() {
         let key = as_text(&args[i], "array2table")?.to_ascii_lowercase();
         let val = &args[i + 1];
         match key.as_str() {

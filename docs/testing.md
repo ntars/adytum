@@ -22,7 +22,7 @@
 
 Track T suites (self-developed corpus): `core` (89), `builtins` (191),
 `linalg` (48), `program` (6), `sparse` (27), `lang` (39), `toolbox` (97),
-`io` (50), `table` (14), `formats` (15), `plot` (20), `gpu` (6), `toolbox2` (123) — all cases and goldens are authored/recorded in this
+`io` (50), `table` (15), `formats` (15), `plot` (20), `gpu` (6), `toolbox2` (123) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).
 
 ## Oracle report fields (A-40)
