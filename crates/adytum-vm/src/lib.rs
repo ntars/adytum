@@ -2022,7 +2022,13 @@ impl<'a> Vm<'a> {
                             frame.end_stack.truncate(handler.end_len);
                             frame.expansions.clear();
                             pc = handler.pc;
-                            stack.push(exception_value(&error));
+                            let fname = if func.name.is_empty() {
+                                self.unit.name.clone()
+                            } else {
+                                func.name.clone()
+                            };
+                            let _ = self.ensure_class_loaded("MException");
+                            stack.push(exception_value(&error, &fname));
                             continue;
                         }
                     }
@@ -3714,14 +3720,23 @@ impl<'a> Vm<'a> {
                     .cloned()
                     .ok_or_else(|| rt_error("Adytum:InvalidCall", "rethrow needs an exception"))?;
                 match &value {
+                    Value::ClassObject(obj) => {
+                        let id = value_field_text(&value, "identifier");
+                        let message = value_field_text(&value, "message");
+                        let _ = obj;
+                        Err(rt_error(
+                            if id.is_empty() { "Adytum:Error" } else { &id },
+                            if message.is_empty() {
+                                "error".to_string()
+                            } else {
+                                message
+                            },
+                        ))
+                    }
                     Value::Struct(st) if st.numel() == 1 => {
-                        let get = |field: &str| -> String {
-                            st.slot_of(field)
-                                .map(|slot| char_value_text(&st.data()[slot]))
-                                .unwrap_or_default()
-                        };
-                        let id = get("identifier");
-                        let message = get("message");
+                        let id = value_field_text(&value, "identifier");
+                        let message = value_field_text(&value, "message");
+                        let _ = st;
                         Err(rt_error(
                             if id.is_empty() { "Adytum:Error" } else { &id },
                             if message.is_empty() {
@@ -4130,6 +4145,15 @@ impl<'a> Vm<'a> {
                     return Ok(Some(vec![Value::Char(CharArray::row(&parent))]));
                 }
                 let mut names: Vec<String> = Vec::new();
+                if name == "properties" {
+                    if let Some(Value::ClassObject(obj)) = args.first() {
+                        for (k, _) in obj.entries() {
+                            if !names.contains(&k) {
+                                names.push(k);
+                            }
+                        }
+                    }
+                }
                 let mut current = Some(class_name.clone());
                 let mut seen = std::collections::HashSet::new();
                 while let Some(cname) = current {
@@ -4164,8 +4188,8 @@ impl<'a> Vm<'a> {
                 ))]))
             }
             "MException" => {
-                // MException(id, fmt, ...) builds the same struct shape that
-                // try/catch binds: identifier, message, stack.
+                // MException(id, fmt, ...) builds an MException object with
+                // identifier, message and stack (same shape try/catch binds).
                 let id = args.first().map(char_value_text).unwrap_or_default();
                 let message = if args.len() >= 2 {
                     let fmt = char_value_text(&args[1]);
@@ -4178,35 +4202,45 @@ impl<'a> Vm<'a> {
                     vec!["file".into(), "name".into(), "line".into()],
                     Vec::new(),
                 ));
-                let me = Value::Struct(adytum_core::StructArray::from_column_major(
-                    Dims::scalar(),
-                    vec!["identifier".into(), "message".into(), "stack".into()],
-                    vec![
-                        Value::Char(CharArray::row(&id)),
-                        Value::Char(CharArray::row(&message)),
-                        stack,
-                    ],
-                ));
-                Ok(Some(vec![me]))
+                let props: Vec<String> =
+                    vec!["identifier".into(), "message".into(), "stack".into()];
+                let mut obj = adytum_core::ClassObject::new("MException", &props, false);
+                obj.set("identifier", Value::Char(CharArray::row(&id)));
+                obj.set("message", Value::Char(CharArray::row(&message)));
+                obj.set("stack", stack);
+                Ok(Some(vec![Value::ClassObject(obj)]))
             }
             "getReport" => {
                 let value = args.first().cloned().unwrap_or_else(Value::empty_double);
-                let text = match &value {
-                    Value::Struct(st) if st.numel() == 1 => {
-                        let get = |field: &str| -> String {
-                            st.slot_of(field)
-                                .map(|slot| char_value_text(&st.data()[slot]))
-                                .unwrap_or_default()
-                        };
-                        let id = get("identifier");
-                        let message = get("message");
-                        if id.is_empty() {
-                            message
-                        } else {
-                            format!("{id}: {message}")
-                        }
+                let id = value_field_text(&value, "identifier");
+                let message = value_field_text(&value, "message");
+                let stack_val = match &value {
+                    Value::ClassObject(obj) => obj.get("stack"),
+                    _ => None,
+                };
+                let mut sname = String::new();
+                let mut sline = 0.0f64;
+                if let Some(sv) = &stack_val {
+                    if let Some(v) = struct_field(sv, "name") {
+                        sname = char_value_text(&v);
                     }
-                    other => char_value_text(other),
+                    if let Some(v) = struct_field(sv, "line") {
+                        sline = v.as_f64().unwrap_or(0.0);
+                    }
+                }
+                if sname.is_empty() {
+                    sname = "MException".to_string();
+                }
+                let text = if id.is_empty() && message.is_empty() {
+                    char_value_text(&value)
+                } else {
+                    let mut out =
+                        format!("Error using {sname} (line {})\n{message}\n\n", sline as i64);
+                    if !id.is_empty() {
+                        out.push_str(&format!("Error: {id}\n"));
+                    }
+                    out.push_str(&format!("Error in {sname} (line {})\n", sline as i64));
+                    out
                 };
                 Ok(Some(vec![Value::Char(CharArray::row(&text))]))
             }
@@ -5343,23 +5377,46 @@ fn pop_slots(
     Ok(out)
 }
 
-fn exception_value(error: &AdytumError) -> Value {
+fn exception_value(error: &AdytumError, func_name: &str) -> Value {
     let ex: MException = error.to_exception();
-    let fields = vec![
-        "identifier".to_string(),
-        "message".to_string(),
-        "stack".to_string(),
-    ];
-    let data = vec![
-        Value::Char(CharArray::row(&ex.identifier)),
-        Value::Char(CharArray::row(&ex.message)),
-        Value::Struct(StructArray::from_column_major(
-            Dims::empty(),
-            Vec::new(),
-            Vec::new(),
-        )),
-    ];
-    Value::Struct(StructArray::from_column_major(Dims::scalar(), fields, data))
+    let stack = Value::Struct(StructArray::from_column_major(
+        Dims::scalar(),
+        vec!["file".into(), "name".into(), "line".into()],
+        vec![
+            Value::Char(CharArray::row("")),
+            Value::Char(CharArray::row(func_name)),
+            Value::scalar(1.0),
+        ],
+    ));
+    let props: Vec<String> = vec!["identifier".into(), "message".into(), "stack".into()];
+    let mut obj = adytum_core::ClassObject::new("MException", &props, false);
+    obj.set("identifier", Value::Char(CharArray::row(&ex.identifier)));
+    obj.set("message", Value::Char(CharArray::row(&ex.message)));
+    obj.set("stack", stack);
+    Value::ClassObject(obj)
+}
+
+/// Reads a field of a 1x1 struct value.
+fn struct_field(value: &Value, field: &str) -> Option<Value> {
+    match value {
+        Value::Struct(st) if st.numel() == 1 => {
+            st.slot_of(field).map(|slot| st.data()[slot].clone())
+        }
+        _ => None,
+    }
+}
+
+/// Text of a field on a struct or ClassObject value.
+fn value_field_text(value: &Value, field: &str) -> String {
+    match value {
+        Value::ClassObject(obj) => obj
+            .get(field)
+            .map(|v| char_value_text(&v))
+            .unwrap_or_default(),
+        other => struct_field(other, field)
+            .map(|v| char_value_text(&v))
+            .unwrap_or_default(),
+    }
 }
 
 fn indent_block(text: &str) -> String {
@@ -8769,9 +8826,15 @@ mod tests {
     fn try_catch_captures_errors() {
         let v = eval_ok("try; error('boom'); catch; x = 7; end; x");
         assert_eq!(v.as_f64(), Some(7.0));
+        // RT-05d: catch binds a typed MException object.
         let v = eval_ok("try; undefined_fn_xyz(); catch ME; x = class(ME); end; x");
         match v {
-            Value::Char(a) => assert_eq!(a.as_string(), "struct"),
+            Value::Char(a) => assert_eq!(a.as_string(), "MException"),
+            other => panic!("unexpected {:?}", other),
+        }
+        let v = eval_ok("try; undefined_fn_xyz(); catch ME; x = ME.identifier; end; x");
+        match v {
+            Value::Char(a) => assert_eq!(a.as_string(), "Adytum:UndefinedFunction"),
             other => panic!("unexpected {:?}", other),
         }
     }

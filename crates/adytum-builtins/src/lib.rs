@@ -145,6 +145,7 @@ pub fn builtin_names() -> &'static [&'static str] {
         "nchoosek",
         "primes",
         "isprime",
+        "isprop",
         "gcd",
         "lcm",
         "hypot",
@@ -1088,6 +1089,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "ifft2" => single(fft::ifft2(args)?),
         "fftn" => single(fft::fftn(args)?),
         "ifftn" => single(fft::ifftn(args)?),
+        "isprop" => single(isprop_value(args)?),
         "charpoly" => single(adytum_linalg::charpoly(first_arg(args)?)?),
         "sqrtm" => single(adytum_linalg::sqrtm(first_arg(args)?)?),
         "eig" => {
@@ -1328,6 +1330,21 @@ fn real_vec(value: &Value) -> Result<(Dims, Vec<f64>), AdytumError> {
 }
 
 /// Converts a numeric value to complex data; the flag reports Complex input.
+fn isprop_value(args: &[Value]) -> Result<Value, AdytumError> {
+    let value = first_arg(args)?;
+    let prop = match args.get(1) {
+        Some(Value::Char(c)) => c.as_string(),
+        Some(Value::String(a)) => a.data().first().cloned().unwrap_or_default(),
+        _ => String::new(),
+    };
+    let found = match value {
+        Value::ClassObject(obj) => obj.entries().iter().any(|(k, _)| *k == prop),
+        // Structs are plain data in this runtime (not property objects).
+        _ => false,
+    };
+    Ok(Value::logical_scalar(found))
+}
+
 fn numeric_vec(value: &Value) -> Result<(Dims, Vec<Complex>, bool), AdytumError> {
     match value {
         Value::Complex(a) => Ok((a.dims().clone(), a.data().to_vec(), true)),

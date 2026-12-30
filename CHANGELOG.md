@@ -66,6 +66,9 @@ and versions follow Semantic Versioning without a `v` prefix.
   construction when no explicit constructor exists.
 - RT-05c: multi-output method calls `[m,i]=obj.method(...)` lower with the real
   `nout` (fixes value stack underflow); varargout methods honor requested outputs.
+- RT-05d: typed `MException` objects in try/catch (identifier/message/stack),
+  `MException(...)` builtin, `isprop`, multi-line `getReport`, `throw/rethrow`
+  keep identifiers; `stdlib/MException.m` with `getReport` method.
 
 ### Added
 

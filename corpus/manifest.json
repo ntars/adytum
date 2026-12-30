@@ -6437,6 +6437,15 @@
       "sha256": "38fbcf3f72392292ef199e4e1ad4c7cd6daac33746d8f961794a7a48afdd9937",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/lang/exception_mexception.m",
+      "suite": "lang",
+      "topic": "exception_mexception",
+      "expect": "ok",
+      "sha256": "7644253358763e4cea6ea312f81dd8b4781e286d7775b42300731199836ecd7b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
