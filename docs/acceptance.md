@@ -734,3 +734,11 @@ probe turns green and a regression test guards it.
 - 红探针：把 `ensure_class_loaded` 变成空实现 → `inherit_point3_chain_and_methods`、`inherit_both_parent_ctor_forms`、`inherit_handle_parent_defaults`、`inherit_missing_parent_and_cycle_errors` 全部 FAIL → 已还原（4 passed）
 - 说明：探针 P07 仍需 RT-05c（多输出方法），P07 仍在 known_fail
 - 环境注记：首次 `make ci` 的 bench-gate 因宿主机负载（load avg ~18，无关进程占用 CPU）出现计时抖动（perf.cell_struct 45.2 ms > limit 44.5 ms，matmul 127→470 ms）；负载回落后重跑 bench-gate 通过，`make ci` → exit 0
+
+### 2026-12-30 RT-05c 多输出方法调用栈平衡
+- 基线 HEAD：`ad1eab3`；改动：`adytum-ir/src/lower.rs`（新增 `lower_call_nout`：多目标赋值 RHS 若为 `obj.m(...)` 形式，则 FieldRead 绑定句柄 + EndPush/参数 + `CallOrIndex { nout }` 带真实输出个数；`lower_assignment` 的多目标 `_` 分支先试它，否则回退 cs-list 展开）、`adytum-vm/src/lib.rs`（`call_user` 的 `TooManyOutputs` 检查放行 outputs 含 `varargout` 的方法/函数）、新测试 `adytum-vm/tests/multi_output_methods.rs`（2 用例 5 断言）
+- 验收：`[m,i]=p.max2(7,3)` → 7 与 1；`[~,i]=p.max2(7,3)` → 1（占位仍消耗首位）；`sum(p.max2(7,3))` → 7；`[a,b,c]=v.multi()`（varargout）→ 1 2 3；`[a,b]=v.multi()` → 1 2；`x=v.multi()` → 1；无 `Internal` 错误
+- 说明：规格用例写 `[m,i]=p.max2(7,3)` 得 `7 2`，但规格自身给的夹具是 `if a>=b, m=a; i=1; else ...`——按夹具语义为 `7 1`；实现与测试按夹具语义（反向参数 `(3,7)` 得 `7 2`），探针 P07 夹具断言同步改为 `i==1`（并给其 oop.m 前置 `addpath($TMP)` 使夹具类可解析）
+- 探针：**P07（OOP 三项）PASS** → 从 `scripts/probes_known_fail.txt` 移除（现 known_fail = P08–P12、P15 共 6 项）；`independent_probes.sh --ci` exit 0
+- 红探针：`lower_call_nout` 的 `CallOrIndex` 改回 `nout: 1` → `multi_output_methods` 两个测试 FAIL（`Adytum:Internal: value stack underflow`）→ 已还原
+- `cargo test --workspace` 无失败；`docs/testing.md` 355 → 357（vm 98）

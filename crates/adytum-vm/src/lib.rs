@@ -1713,7 +1713,12 @@ impl<'a> Vm<'a> {
                 format!("function '{}' called with too many inputs", func.name),
             ));
         }
-        if nout > func.outputs.len() && !func.outputs.is_empty() && func.name != "anonymous" {
+        let has_varargout = func.outputs.iter().any(|o| o == "varargout");
+        if nout > func.outputs.len()
+            && !func.outputs.is_empty()
+            && func.name != "anonymous"
+            && !has_varargout
+        {
             return Err(rt_error(
                 "Adytum:TooManyOutputs",
                 format!("function '{}' called with too many outputs", func.name),

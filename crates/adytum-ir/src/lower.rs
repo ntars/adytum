@@ -880,8 +880,12 @@ fn lower_assignment(
             });
         }
         _ => {
-            // cs-list RHS: `[a, b] = c{:}` / `[a, b] = s.a` expands values.
-            lower_expandable_arg(value, code, scope, functions, temps);
+            // Method call with multiple outputs `[m, i] = obj.method(...)`:
+            // CallOrIndex must carry the real `nout`.
+            if !lower_call_nout(value, nout, code, scope, functions, temps) {
+                // cs-list RHS: `[a, b] = c{:}` / `[a, b] = s.a` expands values.
+                lower_expandable_arg(value, code, scope, functions, temps);
+            }
         }
     }
     for (index, target) in targets.iter().enumerate() {
@@ -893,6 +897,76 @@ fn lower_assignment(
     }
     code.push(Insn::StackUnwind);
     let _ = nout;
+}
+
+/// Lowers a call-like expression with an explicit output count (multi-output
+/// assignment `[a, b] = f(...)` / `[m, i] = obj.method(...)`). Returns false
+/// when `value` is not a call form.
+fn lower_call_nout(
+    value: &Expr,
+    nout: usize,
+    code: &mut Vec<Insn>,
+    scope: &Scope,
+    functions: &mut Vec<FunctionCode>,
+    temps: &mut Temps,
+) -> bool {
+    let ExprKind::Index {
+        target,
+        args,
+        brace: false,
+    } = &value.kind
+    else {
+        return false;
+    };
+    // Plain function call `f(args)` (name not bound as a variable).
+    if let ExprKind::Ident(name) = &target.kind {
+        if !scope.assigned.contains(name) {
+            for arg in args {
+                lower_expandable_arg(arg, code, scope, functions, temps);
+            }
+            code.push(Insn::Call {
+                name: name.clone(),
+                nargs: args.len(),
+                nout,
+            });
+            return true;
+        }
+    }
+    // Dotted package function call `pkg.f(args)`.
+    if let Some(dotted) = dotted_call_name(target, scope) {
+        for arg in args {
+            lower_expandable_arg(arg, code, scope, functions, temps);
+        }
+        code.push(Insn::Call {
+            name: dotted,
+            nargs: args.len(),
+            nout,
+        });
+        return true;
+    }
+    // Method call `obj.m(args)` / `s.f.m(args)`: FieldRead yields a bound
+    // method handle, then CallOrIndex invokes it with `nout` outputs.
+    if matches!(target.kind, ExprKind::Field { .. }) {
+        lower_expr(target, code, scope, functions, temps);
+        let linear = args.len() == 1;
+        code.push(Insn::EndPush);
+        for (index, arg) in args.iter().enumerate() {
+            lower_index_arg(
+                arg,
+                if linear { usize::MAX } else { index },
+                code,
+                scope,
+                functions,
+                temps,
+            );
+        }
+        code.push(Insn::CallOrIndex {
+            nargs: args.len(),
+            nout,
+        });
+        return true;
+    }
+    false
 }
 
 /// Emits code assigning the top-of-stack value into the lvalue `target`,

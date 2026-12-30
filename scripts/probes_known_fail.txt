@@ -1,6 +1,5 @@
 # Probes known to fail at the current HEAD (ratchet: FAIL listed here is OK;
 # a listed probe that PASSES must be removed from this file).
-P07
 P08
 P09
 P10

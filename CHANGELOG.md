@@ -64,6 +64,8 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-05b: superclass class files auto-load from the path (`ensure_class_loaded`),
   missing-parent (`ClassNotFound`) and cycle (`ClassCycle`) errors, default parent
   construction when no explicit constructor exists.
+- RT-05c: multi-output method calls `[m,i]=obj.method(...)` lower with the real
+  `nout` (fixes value stack underflow); varargout methods honor requested outputs.
 
 ### Added
 

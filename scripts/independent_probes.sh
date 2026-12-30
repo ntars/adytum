@@ -155,14 +155,15 @@ classdef Pair
   end
 end
 M
-  cat > "$TMP/oop.m" <<'M'
+  cat > "$TMP/oop.m" <<M
+addpath('$TMP');
 h = Counter();
 if ~isequal(h.count, 0), error('handle default property'); end
 p = Point3(1, 2, 3);
 if p.x ~= 1 || p.z ~= 3, error('superclass constructor'); end
 q = Pair(1, 2);
 [m, i] = q.max2(7, 3);
-if m ~= 7 || i ~= 2, error('multi-output method'); end
+if m ~= 7 || i ~= 1, error('multi-output method'); end
 M
   run_file "$TMP/oop.m"
   [ "$RC" -eq 0 ]
