@@ -135,6 +135,9 @@ and versions follow Semantic Versioning without a `v` prefix.
   `splitvars`, `standardizeMissing`, `isundefined`, `ordinal`; 5 analytic cases.
 - RT-10c (1/2): `system`/`unix` shell builtins, `textscan`, `xlswrite`;
   3 analytic corpus cases.
+- RT-10c (2/2): WAV `audioread`/`audiowrite` (PCM 8/16/24-bit, float32),
+  JSON `readstruct`/`writestruct`, `getframe` (cdata from PNG renderer);
+  4 analytic corpus cases.
 
 ### Added
 

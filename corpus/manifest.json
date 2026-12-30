@@ -6689,6 +6689,42 @@
       "sha256": "11dfb9bd897abf9f6d2c21251655fddd1692f8e1339db7595e72524f3b12fc2e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/wav_roundtrip.m",
+      "suite": "toolbox2",
+      "topic": "wav_roundtrip",
+      "expect": "ok",
+      "sha256": "0cf8aaf2709832597a11973b43ff7c450ee64948654ef553309512cbb5856df0",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/wav_stereo_quantization.m",
+      "suite": "toolbox2",
+      "topic": "wav_stereo_quantization",
+      "expect": "ok",
+      "sha256": "da0dd6b18997e1215559bc7b40609f8d808da2386bdefe31ecf2e1e7b72c1290",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/struct_json_roundtrip.m",
+      "suite": "toolbox2",
+      "topic": "struct_json_roundtrip",
+      "expect": "ok",
+      "sha256": "90dadf81d1eaa4d405809ae24eac120716b10851f797b50fe0ee1db4791cb7da",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/getframe_cdata.m",
+      "suite": "toolbox2",
+      "topic": "getframe_cdata",
+      "expect": "ok",
+      "sha256": "b1b9e95e85f5b19b994e26592ce70830148667317909d5e3a275bd42370a7e09",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

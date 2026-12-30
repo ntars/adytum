@@ -49,3 +49,7 @@ toolbox2/ordinal_compare
 toolbox2/system_status_and_output
 toolbox2/textscan_columns
 toolbox2/xlswrite_roundtrip
+toolbox2/wav_roundtrip
+toolbox2/wav_stereo_quantization
+toolbox2/struct_json_roundtrip
+toolbox2/getframe_cdata

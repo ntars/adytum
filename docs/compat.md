@@ -533,3 +533,15 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   `Adytum:InvalidArgument`. Fids read from the current position to EOF.
 - `xlswrite(filename, A, sheet)`: writes a single-sheet numeric `.xlsx`
   through the same engine as `xlsxwrite`; the optional sheet name is ignored.
+
+## Sound / frame / struct IO (RT-10c-2, 2026-12-30)
+
+- `audioread(file)` / `[y, Fs] = audioread(file)`: WAV RIFF only (PCM 8/16/24-bit
+  and IEEE float32; PCM 32-bit and non-WAV raise `Adytum:Unsupported`).
+  Samples are normalized to [-1, 1]; channels are columns (interleaved WAV).
+- `audiowrite(file, y, Fs, 'BitsPerSample', 16|24)`: writes PCM WAV (default 16).
+- `readstruct(file, 'FileType', 'json')` / `writestruct(S, file, ...)`: JSON only
+  (`jsondecode`/`jsonencode` mapping); XML is declared non-target (add to RT-10d
+  N list) and raises `Adytum:Unsupported`.
+- `getframe(gcf)`: struct with `cdata` (uint8 h x w x 3 RGB from the PNG
+  renderer, top-down rows) and empty `colormap` (truecolor).

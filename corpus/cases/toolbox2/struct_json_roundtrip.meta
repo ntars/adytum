@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "closed form: JSON object roundtrip preserves a=1, b=hi, c=[1 2 3]"}}

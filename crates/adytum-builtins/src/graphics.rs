@@ -4668,6 +4668,39 @@ fn format_of(path: &str) -> Result<Format, AdytumError> {
 }
 
 /// Builtin `saveas` / `print`: saves the figure to `.svg` or `.png`.
+
+/// Builtin `getframe(gcf)`: current figure rendered as a struct with
+/// `cdata` (uint8 h x w x 3 RGB, row-major top-down like PNG) and an empty
+/// `colormap` (truecolor image; no colormap entries).
+pub fn getframe(args: &[Value]) -> R {
+    let _ = args;
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let cur = st.current;
+    let fig = st
+        .figures
+        .iter()
+        .find(|(i, _)| *i == cur)
+        .map(|(_, f)| f)
+        .ok_or_else(|| rt_error("Adytum:InvalidArgument", "getframe: no current figure"))?;
+    let (w, h, rgb) = render_png_rgb(fig);
+    let data: Vec<i64> = rgb.iter().map(|&b| b as i64).collect();
+    let cdata = Value::Int(adytum_core::IntArray::from_column_major_saturating(
+        adytum_core::IntKind::U8,
+        adytum_core::Dims::new(vec![h, w, 3]),
+        data,
+    ));
+    let cmap = Value::Double(adytum_core::NumericArray::from_column_major(
+        adytum_core::Dims::new(vec![0, 0]),
+        Vec::new(),
+    ));
+    Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+        adytum_core::Dims::scalar(),
+        vec!["cdata".to_string(), "colormap".to_string()],
+        vec![cdata, cmap],
+    )))
+}
+
 pub fn saveas(args: &[Value]) -> R {
     let mut device: Option<String> = None;
     let path_arg = args.iter().rev().find_map(|v| {

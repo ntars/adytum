@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "closed form: 16-bit PCM quantisation error <= 1/32768; mono 1000 samples at Fs 8000 read back"}}

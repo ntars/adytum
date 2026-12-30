@@ -10,6 +10,7 @@ use adytum_core::{
     NumericArray, Promoted, SingleArray, StructArray, Value, promote_binary, rt_error,
 };
 
+pub mod audio;
 pub mod display;
 pub mod extra;
 pub mod fft;
@@ -289,6 +290,9 @@ pub fn builtin_names() -> &'static [&'static str] {
         "strtrim",
         "system",
         "unix",
+        "audioread",
+        "audiowrite",
+        "getframe",
         "strtok",
         "strjust",
         "isvarname",
@@ -973,6 +977,12 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             values: extra::system_fn(args, nout)?,
             text: String::new(),
         }),
+        "audioread" => Ok(BuiltinResult {
+            values: audio::audioread(args, nout)?,
+            text: String::new(),
+        }),
+        "audiowrite" => single(audio::audiowrite(args)?),
+        "getframe" => single(graphics::getframe(args)?),
         "strtok" => {
             let (token, remain) = extra::strtok_fn(args)?;
             Ok(BuiltinResult {

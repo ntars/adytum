@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "closed form: interleaved 2-channel 16-bit PCM roundtrip; per-channel error <= 1/32768"}}
