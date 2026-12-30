@@ -39,10 +39,14 @@ struct LoopCtx {
 /// Lowers a parsed program into an executable [`Unit`].
 pub fn lower(program: &Program, unit_name: &str) -> Unit {
     let mut functions: Vec<FunctionCode> = Vec::new();
+    let has_non_function_stmt = program
+        .body
+        .iter()
+        .any(|s| !matches!(s.kind, StmtKind::Function(_)));
     let main_is_function = matches!(
         program.body.first().map(|s| &s.kind),
         Some(StmtKind::Function(_))
-    );
+    ) && !has_non_function_stmt;
     if main_is_function {
         let mut defs = Vec::new();
         for stmt in &program.body {

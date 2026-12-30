@@ -381,7 +381,7 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
             "more than 64 scalar variables".into(),
         ));
     }
-    if !vars.iter().any(|v| v == out_var) {
+    if !out_var.is_empty() && !vars.iter().any(|v| v == out_var) {
         return Ok(JitResult::NotEligible(format!(
             "output variable '{out_var}' is not assigned in the straight-line body"
         )));
@@ -834,8 +834,12 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                 }
             }
         }
-        let out_var = var_of(out_var, &decls)?;
-        let out: CValue = bcx.use_var(out_var);
+        let out: CValue = if out_var.is_empty() {
+            bcx.ins().f64const(0.0)
+        } else {
+            let ov = var_of(out_var, &decls)?;
+            bcx.use_var(ov)
+        };
         bcx.ins().return_(&[out]);
         bcx.seal_all_blocks();
         bcx.finalize(frontend_config);
@@ -849,6 +853,20 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
         ptr,
         nparams: func.params.len(),
     }))
+}
+
+/// Compiles a top-level script body in the scalar/control-flow subset.
+/// Returns `None` when any instruction is outside the subset (calls, arrays,
+/// commands, classdef, disp, try, global, ...); callers must fall back to
+/// the VM in that case.
+pub fn compile_script(main: &FunctionCode) -> Option<JitFunction> {
+    if !main.outputs.is_empty() || !main.params.is_empty() {
+        return None;
+    }
+    match compile(main, "") {
+        Ok(JitResult::Compiled(f)) => Some(f),
+        _ => None,
+    }
 }
 
 fn jit_err<E: std::fmt::Display>(e: E) -> AdytumError {

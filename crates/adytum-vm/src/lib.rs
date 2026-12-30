@@ -211,8 +211,50 @@ pub fn run(source: &str, unit_name: &str) -> Result<RunResult, AdytumError> {
         });
     }
     let unit = lower(&parsed.program, unit_name);
+    if unit.kind == FileKind::Script && try_jit_script(&unit.main) {
+        return Ok(RunResult {
+            value: None,
+            output: String::new(),
+        });
+    }
     let mut vm = Vm::new(unit);
     vm.execute_unit()
+}
+
+fn jit_script_stats(tag: &str) {
+    if std::env::var("ADYTUM_JIT_STATS").ok().as_deref() == Some("1") {
+        eprintln!("jit_script={tag}");
+    }
+}
+
+/// Attempts to run a top-level script body through the whole-script JIT.
+/// Returns true only when the JIT executed it successfully; any refusal or
+/// non-finite result falls back to the VM (errors are never swallowed).
+fn try_jit_script(main: &FunctionCode) -> bool {
+    if !jit_enabled() || !main.outputs.is_empty() || !main.params.is_empty() {
+        return false;
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        false
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let Some(jit) = adytum_jit::compile_script(main) else {
+            jit_script_stats("miss");
+            return false;
+        };
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| jit.run_with(&[]))) {
+            Ok(Some(v)) if v.is_finite() => {
+                jit_script_stats("hit");
+                true
+            }
+            _ => {
+                jit_script_stats("miss");
+                false
+            }
+        }
+    }
 }
 
 /// Interactive session with a persistent base workspace and function table.

@@ -679,3 +679,11 @@ probe turns green and a regression test guards it.
 - 语料：toolbox2 +6 analytic 用例（`regexp_names_struct`、`eval_returns_value`、`sort_cellstr_order`、`pad_sides`、`strcat_cell_and_trim`、`cell_transpose`）；required 16 → 22；policy toolbox2 0.0789 → **0.125**（15/120）；goldens 711 → **717**
 - 红探针：禁用 `'names'` 模式 → `regexp_names_struct` FAIL；`pad` 忽略 side → `pad_sides` FAIL；均还原 → toolbox2 **120/120**
 - 说明：P10 整体仍含 `Map isKey`（RT-04d 待修），故 P10 仍在 known_fail
+
+### 2026-12-30 RT-08a run/eval 顶层脚本复用整脚本 JIT
+- 基线 HEAD：`25af614`；改动：`adytum-jit/src/lib.rs`（`compile` 支持 `out_var=""`：跳过输出变量必须赋值检查、返回常量 0；新增 `compile_script(main) -> Option<JitFunction>`，无 outputs/params 且全在标量子集内才编译）、`adytum-vm/src/lib.rs`（`run()` 在脚本执行前试 `try_jit_script`；`jit_script_stats` 在 `ADYTUM_JIT_STATS=1` 时 stderr 打印 `jit_script=hit|miss`；非有限结果/异常 → 回退 VM；`ADYTUM_JIT=0`/`--jit off` 跳过）、`adytum-ir/src/lower.rs`（文件首语句是 function 但存在非函数语句时按脚本处理——函数成为本地函数，支持 `function y=f(x) ... end; disp(f(2))` 写法）、新测试 `adytum-vm/tests/jit_script.rs`（2 用例）
+- 测量（release）：`run` loop1e7（s=0; for k=1:1e7）**0.013 s**（JIT），`ADYTUM_JIT=0` 时 4.1 s，逐位结果一致；fft16k 0.0006 s；`ADYTUM_JIT_STATS=1` 打印 `jit_script=hit`
+- 回退正确性：`disp` 循环打印 1/2/3；`function y=f(x)...end; disp(f(2))` 输出 3；`try/catch`、命令形式 `figure; hold on;` 回退不崩；未定义变量仍报错（不吞）
+- 验收：`cargo test -p adytum-vm --test jit_script` 2 passed（release 下含 <0.10 s 断言）；`cargo test -p adytum-jit` 通过；探针 **P06 PASS**（已从 `probes_known_fail.txt` 移除，现 known_fail = P07–P15 共 9 项）；`bash scripts/independent_probes.sh --ci` exit 0
+- 红探针：注释 `try_jit_script` 调用 → P06 FAIL（loop >0.5 s）→ 还原后 PASS
+- 关联：`docs/testing.md` 337 → 339（vm 85）

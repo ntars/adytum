@@ -47,6 +47,9 @@ and versions follow Semantic Versioning without a `v` prefix.
   0.125 linalg analytic-policy ratchet; P01-P03 and P16 probes green.
 - RT-02f: `regexp` `'names'` struct output, `eval` return values, cellstr
   `sort`, `pad` sides/padchar, `strcat` cellstr broadcasting, cell transpose.
+- RT-08a: top-level `run` uses the whole-script JIT (`compile_script`,
+  `ADYTUM_JIT_STATS`), falls back to the VM on refusal/error; function-first
+  files with trailing statements lower as scripts with local functions.
 
 ### Added
 
