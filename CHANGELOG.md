@@ -69,6 +69,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-05d: typed `MException` objects in try/catch (identifier/message/stack),
   `MException(...)` builtin, `isprop`, multi-line `getReport`, `throw/rethrow`
   keep identifiers; `stdlib/MException.m` with `getReport` method.
+- RT-04d: `containers.Map` API completed (keys/values/isKey/remove/Count
+  property/length/isempty), shadowing scripts removed, method dispatch for
+  `method(obj, ...)` call syntax, strcmp/strcmpi accept cellstr.
 
 ### Added
 

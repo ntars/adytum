@@ -53,5 +53,14 @@ classdef dictionary
         end
       end
     end
+    function k = keys(obj)
+      k = obj.ks;
+    end
+    function v = values(obj)
+      v = obj.vals;
+    end
+    function tf = isKey(obj, key)
+      tf = obj.findKey(key) ~= 0;
+    end
   end
 end

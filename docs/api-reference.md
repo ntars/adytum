@@ -1564,7 +1564,7 @@ Builtin function `zeros` implemented in `adytum-builtins`.
 
 Builtin function `zlabel` implemented in `adytum-builtins`.
 
-## Standard library functions (309)
+## Standard library functions (306)
 
 ### MException
 
@@ -2452,12 +2452,6 @@ INTLINPROG  Small mixed-integer LP: enumerate the integer variables in
 
 IQR  Interquartile range (p75 - p25).
 
-### isKey
-
-`function tf = isKey(d, key)`
-
-ISKEY  True when the dictionary contains the key.
-
 ### iscategorical
 
 `function tf = iscategorical(x)`
@@ -2523,12 +2517,6 @@ ISTRIL  True when A is lower triangular (no nonzero above the diagonal).
 `function tf = istriu(A)`
 
 ISTRUI  True when A is upper triangular (no nonzero below the diagonal).
-
-### keys
-
-`function k = keys(d)`
-
-KEYS  Keys of a dictionary object (cell array).
 
 ### kmeans
 
@@ -3331,12 +3319,6 @@ UNIFPDF  Continuous uniform density on [a, b].
 `function c = uniquetol(a, tol)`
 
 UNIQUETOL  Unique values within tolerance (sorted).
-
-### values
-
-`function v = values(d)`
-
-VALUES  Values of a dictionary object (cell array).
 
 ### vander
 

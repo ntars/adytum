@@ -1,7 +1,8 @@
 classdef Map < handle
   properties
-    keys = {}
-    vals = {}
+    ks = {}
+    vs = {}
+    Count = 0
   end
   methods
     function obj = Map(ks, vs)
@@ -9,26 +10,31 @@ classdef Map < handle
         return;
       end
       if iscell(ks)
-        obj.keys = ks;
+        obj.ks = ks;
       else
-        obj.keys = num2cell(ks);
+        obj.ks = num2cell(ks);
       end
       if nargin < 2
-        obj.vals = cell(size(obj.keys));
+        obj.vs = cell(size(obj.ks));
       elseif iscell(vs)
-        obj.vals = vs;
+        obj.vs = vs;
       else
-        obj.vals = num2cell(vs);
+        obj.vs = num2cell(vs);
       end
+      obj.Count = numel(obj.ks);
     end
     function r = subsref(obj, s)
       if strcmp(s.type, '()')
+        if numel(s.subs) == 0
+          r = obj.Count;
+          return;
+        end
         key = s.subs{1};
         idx = obj.findKey(key);
         if idx == 0
           error('MATLAB:Containers:Map:NoKey', 'The specified key is not present in this container.');
         end
-        r = obj.vals{idx};
+        r = obj.vs{idx};
       else
         error('Adytum:MapUnsupported', 'dot indexing on containers.Map is not supported');
       end
@@ -37,39 +43,57 @@ classdef Map < handle
       key = s.subs{1};
       idx = obj.findKey(key);
       if idx == 0
-        obj.keys{end+1} = key;
-        obj.vals{end+1} = v;
+        obj.ks{end+1} = key;
+        obj.vs{end+1} = v;
+        obj.Count = obj.Count + 1;
       else
-        obj.vals{idx} = v;
+        obj.vs{idx} = v;
       end
     end
     function idx = findKey(obj, key)
       idx = 0;
-      for k = 1:numel(obj.keys)
-        if isequal(obj.keys{k}, key)
+      for k = 1:numel(obj.ks)
+        if isequal(obj.ks{k}, key)
           idx = k;
           return;
         end
       end
     end
-    function c = Count(obj)
-      c = numel(obj.keys);
+    function k = keys(obj)
+      k = obj.ks;
+    end
+    function v = values(obj)
+      v = obj.vs;
     end
     function tf = isKey(obj, key)
       tf = obj.findKey(key) ~= 0;
     end
-    function k = KeyList(obj)
-      k = obj.keys;
-    end
-    function v = ValueList(obj)
-      v = obj.vals;
+    function obj = remove(obj, key)
+      idx = obj.findKey(key);
+      if idx == 0
+        error('MATLAB:Containers:Map:NoKey', 'The specified key is not present in this container.');
+      end
+      obj.ks(idx) = [];
+      obj.vs(idx) = [];
+      obj.Count = obj.Count - 1;
     end
     function obj = removeKey(obj, key)
-      idx = obj.findKey(key);
-      if idx ~= 0
-        obj.keys(idx) = [];
-        obj.vals(idx) = [];
-      end
+      obj = obj.remove(key);
+    end
+    function n = numEntries(obj)
+      n = obj.Count;
+    end
+    function n = length(obj)
+      n = obj.Count;
+    end
+    function tf = isempty(obj)
+      tf = obj.Count == 0;
+    end
+    function k = KeyList(obj)
+      k = obj.ks;
+    end
+    function v = ValueList(obj)
+      v = obj.vs;
     end
   end
 end

@@ -1224,14 +1224,87 @@ pub fn ndgrid(args: &[Value], nout: usize) -> Result<Vec<Value>, AdytumError> {
 
 /// Builtin `strcmp_fn`.
 pub fn strcmp_fn(args: &[Value], ignore_case: bool) -> R {
-    let a = as_text(first(args)?, "strcmp")?;
-    let b = as_text(second(args)?, "strcmp")?;
-    let eq = if ignore_case {
-        a.eq_ignore_ascii_case(&b)
-    } else {
-        a == b
+    let pieces = |v: &Value| -> Result<(Dims, Vec<String>, bool), AdytumError> {
+        match v {
+            Value::Cell(c) => {
+                let mut out = Vec::with_capacity(c.numel());
+                for item in c.data() {
+                    out.push(match item {
+                        Value::Char(ch) => ch.as_string(),
+                        Value::String(sa) => sa.data().first().cloned().unwrap_or_default(),
+                        _ => {
+                            return Err(rt_error(
+                                "Adytum:InvalidArgument",
+                                "strcmp: expected a char value",
+                            ));
+                        }
+                    });
+                }
+                Ok((c.dims().clone(), out, true))
+            }
+            Value::String(sa) => Ok((sa.dims().clone(), sa.data().to_vec(), true)),
+            Value::Char(_) => {
+                let t = as_text(v, "strcmp")?;
+                Ok((Dims::scalar(), vec![t], false))
+            }
+            _ => Err(rt_error(
+                "Adytum:InvalidArgument",
+                "strcmp: expected a char value",
+            )),
+        }
     };
-    Ok(Value::logical_scalar(eq))
+    let a = first(args)?;
+    let b = second(args)?;
+    let (da, va, arr_a) = pieces(a)?;
+    let (db, vb, arr_b) = pieces(b)?;
+    if !arr_a && !arr_b {
+        let eq = if ignore_case {
+            va[0].eq_ignore_ascii_case(&vb[0])
+        } else {
+            va[0] == vb[0]
+        };
+        return Ok(Value::logical_scalar(eq));
+    }
+    let (dims, n) = if arr_a && arr_b {
+        if va.len() != vb.len() {
+            return Err(rt_error(
+                "Adytum:DimensionMismatch",
+                "strcmp: array sizes do not match",
+            ));
+        }
+        (da, va.len())
+    } else if arr_a {
+        (da, va.len())
+    } else {
+        (db, vb.len())
+    };
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let x = if arr_a {
+            if va.len() == 1 && n != 1 {
+                &va[0]
+            } else {
+                &va[i]
+            }
+        } else {
+            &va[0]
+        };
+        let y = if arr_b {
+            if vb.len() == 1 && n != 1 {
+                &vb[0]
+            } else {
+                &vb[i]
+            }
+        } else {
+            &vb[0]
+        };
+        out.push(if ignore_case {
+            x.eq_ignore_ascii_case(y)
+        } else {
+            x == y
+        });
+    }
+    Ok(Value::Logical(LogicalArray::from_column_major(dims, out)))
 }
 
 /// Builtin `strncmp_fn`.

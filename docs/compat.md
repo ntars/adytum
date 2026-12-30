@@ -120,6 +120,7 @@ and checked by `adytum oracle run --suite <name>`.
 | `sqrtm(A)` general | ‖S²−A‖_F ≤ 1e-8·‖A‖_F，主分支（负实特征值给复主根） | 已修（RT-01d）：Higham 缩放复 Denman–Beavers + 残差校验 + 特征分解回退；奇异/亏损 → `Adytum:NumericalFailure` | match | linalg/31 |
 | `eig(A,B)` generalized / `nargout>=3` | unsupported | clear error `Adytum:Unsupported` (no silent single-arg fallback) | deliberate | RT-01b |
 | `sqrtm` general | principal square root; singular/defective input (e.g. `[0 1;0 0]`) | throws `Adytum:NumericalFailure` (no silent wrong value) | deliberate | RT-01d |
+| `containers.Map` | `keys`/`values`/`isKey`/`remove`/`removeKey`/`Count`/`length`/`isempty`/subsref/subsasgn | `KeyType`/`ValueType` 属性不支持（未实现）；`isprop` 对 struct 返回 false（仅类对象查属性） | deliberate | RT-04d |
 | complex into `single` target | promoted to complex double | `single` array becomes `Value::Complex` on complex assignment; int targets raise `Adytum:InvalidArgument` | deliberate | RT-02e |
 | `svd` values/reconstruction | descending singular values | Same (one-sided Jacobi) | match | linalg/27, 28 |
 

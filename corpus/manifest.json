@@ -6446,6 +6446,15 @@
       "sha256": "7644253358763e4cea6ea312f81dd8b4781e286d7775b42300731199836ecd7b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/map_methods.m",
+      "suite": "toolbox2",
+      "topic": "map_methods",
+      "expect": "ok",
+      "sha256": "d5f22fb1270d0a744d7c216c05a036c8bce4a24e4b2586edd5d0e1cab8150581",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

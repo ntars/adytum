@@ -1569,6 +1569,15 @@ impl<'a> Vm<'a> {
         if let Some(func) = self.find_function(name) {
             return self.call_user(&func, args, nout, Vec::new());
         }
+        // Method invocation with function syntax: `method(obj, ...)` where the
+        // first argument is a class instance (`keys(m)`, `isKey(m, k)`, ...).
+        if let Some(Value::ClassObject(obj)) = args.first() {
+            if let Some(method) = self.resolve_method(&obj.class, name) {
+                if method != name {
+                    return self.call_named(&method, args, nout);
+                }
+            }
+        }
         // A dotted call such as `pt.add(...)` can refer to a static method
         // declared in a standalone classdef file (`pt.m`) that has not been
         // loaded yet. Load the root class first so its methods are registered.
