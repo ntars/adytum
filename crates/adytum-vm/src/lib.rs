@@ -6788,6 +6788,11 @@ fn to_f64_data(target: &Value) -> Option<(Dims, Vec<f64>, bool)> {
             a.data().iter().map(|z| z.re).collect(),
             true,
         )),
+        Value::Single(a) => Some((
+            a.dims().clone(),
+            a.data().iter().map(|&x| x as f64).collect(),
+            false,
+        )),
         _ => None,
     }
 }
@@ -6802,6 +6807,10 @@ fn wrap_like(original: &Value, dims: Dims, data: Vec<f64>) -> Value {
             let flags: Vec<bool> = data.iter().map(|&x| x != 0.0).collect();
             Value::Logical(LogicalArray::from_column_major(dims, flags))
         }
+        Value::Single(_) => Value::Single(SingleArray::from_column_major(
+            dims,
+            data.iter().map(|&x| x as f32).collect(),
+        )),
         Value::Complex(a) => {
             // Preserve existing imaginary parts when only real data changed.
             let im: Vec<f64> = a.data().iter().take(data.len()).map(|z| z.im).collect();
@@ -6842,18 +6851,24 @@ fn write_plan(arg: &Value, dim_size: usize) -> Result<Vec<usize>, AdytumError> {
 
 /// Merges an imaginary vector into a numeric value, producing a complex
 /// array when any imaginary part is nonzero.
-fn merge_imag(value: Value, imag: Vec<f64>) -> Value {
-    if !imag.iter().any(|&x| x != 0.0) {
+fn merge_imag(value: Value, imag: Vec<f64>, force_complex: bool) -> Value {
+    if !force_complex && !imag.iter().any(|&x| x != 0.0) {
         return value;
     }
     let (dims, re) = match value {
         Value::Double(a) => (a.dims().clone(), a.data().to_vec()),
         Value::Complex(a) => (a.dims().clone(), a.data().iter().map(|z| z.re).collect()),
+        Value::Single(a) => (
+            a.dims().clone(),
+            a.data().iter().map(|&x| x as f64).collect(),
+        ),
         other => return other,
     };
+    let mut ims = imag;
+    ims.resize(re.len(), 0.0);
     let data: Vec<Complex> = re
         .into_iter()
-        .zip(imag)
+        .zip(ims)
         .map(|(r, i)| Complex::new(r, i))
         .collect();
     Value::Complex(ComplexArray::from_column_major(dims, data))
@@ -7185,6 +7200,12 @@ fn index_write(
             return sparse_index_write(sp, args, &value);
         }
     }
+    if matches!(&target, Value::Int(_)) && matches!(&value, Value::Complex(_)) {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "cannot assign complex values into an integer array",
+        ));
+    }
     let Some((dims, mut data, _is_complex)) = to_f64_data(&target) else {
         return Err(rt_error(
             "Adytum:Unsupported",
@@ -7256,7 +7277,7 @@ fn index_write(
                                 imag[q - 1] = rhs_im.first().copied().unwrap_or(0.0);
                             }
                             let out = wrap_like(&original_class(&target, &dims), new_dims, data);
-                            return Ok(merge_imag(out, imag));
+                            return Ok(merge_imag(out, imag, matches!(&value, Value::Complex(_))));
                         }
                         for &q in &positions {
                             check_bound(q, n)?;
@@ -7281,7 +7302,7 @@ fn index_write(
                         }
                     }
                     let out = wrap_like(&original_class(&target, &dims), dims, data);
-                    return Ok(merge_imag(out, imag));
+                    return Ok(merge_imag(out, imag, matches!(&value, Value::Complex(_))));
                 }
             }
         }
@@ -7392,7 +7413,11 @@ fn index_write(
             }
             let new_dims = Dims::matrix(new_rows, new_cols);
             let out = wrap_like(&original_class(&target, &dims), new_dims, data);
-            return Ok(merge_imag(out, outer_imag));
+            return Ok(merge_imag(
+                out,
+                outer_imag,
+                matches!(&value, Value::Complex(_)),
+            ));
         }
         nargs => {
             // N-D indexed assignment: parse each index against its dimension.
@@ -7497,7 +7522,11 @@ fn index_write(
 
             let nd = Dims::new(new_dims);
             let out = wrap_like(&original_class(&target, &dims), nd, data);
-            return Ok(merge_imag(out, outer_imag));
+            return Ok(merge_imag(
+                out,
+                outer_imag,
+                matches!(&value, Value::Complex(_)),
+            ));
         }
     }
 }

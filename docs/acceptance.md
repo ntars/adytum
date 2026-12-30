@@ -591,3 +591,11 @@ probe turns green and a regression test guards it.
 - 语料：`fft2_roundtrip`、`fftn_roundtrip` 加入 toolbox2（110 → 112，goldens 700 → 702）
 - 红探针：fft2 只沿 dim1 → `fft2_ones_sparse_energy`、`fft2_vector_matches_fft` FAIL → 已还原（10 passed）
 - 关联：§0.0.6 探针 #5（fft 形状/多维）；`docs/builtins.md` 389 builtins / 308 stdlib；`docs/testing.md` 328 → 332
+
+### 2026-12-30 RT-02e 复数写入实数组提升与复数显示
+- 基线 HEAD：`cbd9369`；改动：`crates/adytum-vm/src/lib.rs`（`to_f64_data` 加 Single、`wrap_like` 加 Single、`merge_imag` 加 `force_complex` 与 Single→Complex、Int 目标存复数报 `Adytum:InvalidArgument`）、`builtins/display.rs`（`format_complex` 用 `%.4f` + 符号规范化 + `-0.0` 归零；`format_complex_matrix` 去掉「全实则按实数显示」捷径）、测试 `display::complex_display_short_format` + `adytum-vm/tests/complex_assign.rs`（2 用例）
+- 红测先行：改前 `single(1); a(1)=1+2i` 与 `int32(1); k(1)=1+2i` 都报 `Unsupported`（Single 目标根本不支持索引赋值），`disp(1+2i)` 输出 `1 + 2i`
+- 实现要点：赋值目标 `Double`/`Single` + 右值 `Complex` → 目标提升为同形 `Complex`（虚部 0 也保持实例；`merge_imag(force)`）；`Single` 提升为 `Complex`（记 `docs/compat.md`）；整型目标存复数 → `Adytum:InvalidArgument`；未定义变量/切片 `z(2:3)=[1i 2]`/扩容 `z(2)=1+2i` 同规则；显示：`1.0000 + 2.0000i`、负虚部 `1.0000 - 2.0000i`、复存储纯实 `0.0000 + 0.0000i`、矩阵列对齐
+- 验收命令：`disp(1+2i)` → `1.0000 + 2.0000i`；`z=zeros(2,1); z(1)=1+2i; disp(z(1))` → `1.0000 + 2.0000i`；`z(2)=3; disp(z(2))` → `3.0000 + 0.0000i`；`disp([1-2i 3+4i])` 含 `1.0000 - 2.0000i`/`3.0000 + 4.0000i`；`a=zeros(2); a(1,2)=1i; disp(a(1,1))` → `0.0000 + 0.0000i`；`cargo test -p adytum-builtins display` 6 passed；`cargo test -p adytum-vm --test complex_assign` 2 passed；`make ci` → exit 0
+- 红探针：`%.4f` → `%.2f` → `complex_display_short_format` FAIL（`1.00 + 2.00i`）→ 已还原
+- 关联：§0.0.6 探针 #4/#10；`docs/testing.md` 332 → 335（builtins 41、vm 83）

@@ -56,9 +56,13 @@ fn trim_zeros(s: &str) -> String {
 }
 
 fn format_complex(z: Complex, format: Format) -> String {
-    let re = format_scalar(z.re, format);
-    let im_abs = format_scalar(z.im.abs(), format);
-    let sign = if z.im < 0.0 { '-' } else { '+' };
+    let norm = |x: f64| if x == 0.0 { 0.0 } else { x };
+    let (re_v, im_v) = (norm(z.re), norm(z.im));
+    let (re, im_abs) = match format {
+        Format::Short => (format!("{:.4}", re_v), format!("{:.4}", im_v.abs())),
+        Format::Long => (format!("{:.15}", re_v), format!("{:.15}", im_v.abs())),
+    };
+    let sign = if im_v < 0.0 { '-' } else { '+' };
     format!("{re} {sign} {im_abs}i")
 }
 
@@ -219,11 +223,6 @@ fn format_complex_matrix(data: &[Complex], dims: &Dims, format: Format) -> Strin
     if dims.numel() == 0 {
         return "[]".into();
     }
-    let all_real = data.iter().all(|z| z.im == 0.0);
-    if all_real {
-        let re: Vec<f64> = data.iter().map(|z| z.re).collect();
-        return format_real_matrix(&re, dims, format);
-    }
     let cells: Vec<String> = data.iter().map(|&z| format_complex(z, format)).collect();
     let width = max_width(&cells);
     let rows = dims.rows();
@@ -363,11 +362,31 @@ mod tests {
     #[test]
     fn complex_scalar_and_char() {
         let z = Value::complex_scalar(Complex::new(1.0, -2.0));
-        assert_eq!(format_value(&z, Format::Short), "1 - 2i");
+        assert_eq!(format_value(&z, Format::Short), "1.0000 - 2.0000i");
         let s = Value::Char(CharArray::row("hi"));
         assert_eq!(format_value(&s, Format::Short), "hi");
         let e = Value::empty_double();
         assert_eq!(format_value(&e, Format::Short), "[]");
+    }
+
+    #[test]
+    fn complex_display_short_format() {
+        let z = Value::complex_scalar(Complex::new(1.0, 2.0));
+        assert_eq!(format_value(&z, Format::Short), "1.0000 + 2.0000i");
+        let z = Value::complex_scalar(Complex::new(1.0, -2.0));
+        assert_eq!(format_value(&z, Format::Short), "1.0000 - 2.0000i");
+        // complex storage with zero imaginary part still shows + 0.0000i
+        let z = Value::complex_scalar(Complex::new(0.0, 0.0));
+        assert_eq!(format_value(&z, Format::Short), "0.0000 + 0.0000i");
+        let z = Value::complex_scalar(Complex::new(-0.0, -0.0));
+        assert_eq!(format_value(&z, Format::Short), "0.0000 + 0.0000i");
+        let m = Value::Complex(adytum_core::ComplexArray::from_column_major(
+            Dims::matrix(1, 2),
+            vec![Complex::new(1.0, -2.0), Complex::new(3.0, 4.0)],
+        ));
+        let text = format_value(&m, Format::Short);
+        assert!(text.contains("1.0000 - 2.0000i"), "{text}");
+        assert!(text.contains("3.0000 + 4.0000i"), "{text}");
     }
 
     #[test]

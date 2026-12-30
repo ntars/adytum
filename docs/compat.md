@@ -117,6 +117,7 @@ and checked by `adytum oracle run --suite <name>`.
 | `eig` general 2x2 rotation | `±i` | Same (Hessenberg + shifted QR) | match | linalg/25 |
 | `eig(A,B)` generalized / `nargout>=3` | unsupported | clear error `Adytum:Unsupported` (no silent single-arg fallback) | deliberate | RT-01b |
 | `sqrtm` general | principal square root; singular/defective input (e.g. `[0 1;0 0]`) | throws `Adytum:NumericalFailure` (no silent wrong value) | deliberate | RT-01d |
+| complex into `single` target | promoted to complex double | `single` array becomes `Value::Complex` on complex assignment; int targets raise `Adytum:InvalidArgument` | deliberate | RT-02e |
 | `svd` values/reconstruction | descending singular values | Same (one-sided Jacobi) | match | linalg/27, 28 |
 
 ### Documented differences (outside golden corpus)

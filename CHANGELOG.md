@@ -26,6 +26,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   `n`/`dim` arguments, shape-preserving, `ifft` scaled by 1/n).
 - RT-02c: builtins `fft2`/`ifft2`/`fftn`/`ifftn` with `m,n`/`sz`
   arguments and per-dimension normalisation.
+- RT-02e: complex assignment promotes Double/Single targets to complex
+  storage; int targets reject complex; complex display is `a + bi` with 4 decimals.
 
 ### Added
 
