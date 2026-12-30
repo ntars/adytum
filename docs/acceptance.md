@@ -573,3 +573,13 @@ probe turns green and a regression test guards it.
 - 红探针：`reduction` 复数分支禁掉 → `complex_reductions_sum_prod_mean` FAIL（`expected a real numeric array`）→ 已还原
 - 说明：用例 `std([1i -1i])==1` 与 MATLAB 语义不符——按 `Σ|x−mean|²/(n−1)` 得 `sqrt(2)`（N 归一化才为 1）；实现按 MATLAB 语义，测试断言 √2
 - 关联：§0.0.6 探针 #10（复数归约部分）；`docs/testing.md` 320 → 322
+
+### 2026-12-30 RT-02b fft/ifft Rust 内核（radix-2 / 混合基 / Bluestein，按 dim，形状保持）
+- 基线 HEAD：`849d474`；改动：新 `crates/adytum-builtins/src/fft.rs`（~330 行 + 6 单测）、`lib.rs`（`mod fft` + `"fft"/"ifft"` 分发 + 名称）、删除 `stdlib/fft.m` / `stdlib/ifft.m`、`stdlib/hilbert.m` 与 `stdlib/periodogram.m` 传入行向量以保持旧行输出、5 个 toolbox2 语料 + 黄金
+- 红测先行：旧 `stdlib/fft.m` 对非 2 幂走 O(n²) 朴素 DFT 且 `x(:).'` 丢失形状（列/矩阵被拉平）
+- 实现要点：`fft_radix2`（位反转 + 迭代蝶形）、`fft_rec`（混合基 2/3/5 递归 Cooley–Tukey）、`bluestein`（chirp z + 2 的幂卷积）、`fft1d`（按 2/3/5 因子选择路径，其余 Bluestein）、`fft_impl`（`fft(x[,n[,dim]])`：dim 默认首个非单元素维、n 截断/补零、n<0 或非整报错、输出 dims 保持、`ifft` 除 n、实数输入输出 Complex、NaN/Inf 传播）
+- 验收命令：`cargo test -p adytum-builtins fft` → 6 passed（含 release 性能断言 `fft(16384) ≤20 ms`、`fft(1e6) ≤500 ms`，实测 5 个测试 0.25 s 内通过）；`oracle run --suite toolbox2` → 110/110；`make ci` → exit 0
+- 单测：n=1..40/64/100/256/105/125/121 对朴素 DFT 最大误差 <1e-9·n；Parseval；往返 <1e-12；形状 32×1/1×32/4×4 列；`fft(x,8)`/`fft(x,64)`；`fft(x,4)` 截断；非法 n/dim 报错
+- 语料：toolbox2 新增 `fft_shape_column`、`fft_shape_row`、`fft_matrix_cols`、`fft_roundtrip`、`fft_truncate_pad`（goldens 695 → 700，toolbox2 105 → 110）；另 `14_polyfit_roots` / `45_poly` 重录为 RT-01c 抛光后的精确 `2.0`
+- 红探针：去掉 `ifft` 的 1/n 缩放 → `ifft_roundtrip_scaled` FAIL → 已还原（6 passed）
+- 关联：§0.0.6 探针 #5；`docs/builtins.md` 385 builtins / 312 stdlib；`docs/testing.md` 322 → 328

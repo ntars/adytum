@@ -383,6 +383,22 @@ mod tests {
     }
 
     #[test]
+    fn ifft_roundtrip_scaled() {
+        let x = [1.0f64, -1.0, 2.0, 0.5, 3.0];
+        let v = Value::Double(adytum_core::NumericArray::from_column_major(
+            Dims::matrix(1, 5),
+            x.to_vec(),
+        ));
+        let f = fft(&[v.clone()]).unwrap();
+        let b = ifft(&[f]).unwrap();
+        let (dims, data) = cval(&b);
+        assert_eq!(dims, vec![1, 5]);
+        for (i, xi) in x.iter().enumerate() {
+            assert!((data[i] - Complex::new(*xi, 0.0)).abs() < 1e-12);
+        }
+    }
+
+    #[test]
     fn fft_shapes_column_row_matrix() {
         // 32x1 column stays 32x1
         let col: Vec<f64> = (0..32).map(|k| (k as f64).sin()).collect();

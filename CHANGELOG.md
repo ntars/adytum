@@ -22,6 +22,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   residual check, eigendecomposition fallback, `Adytum:NumericalFailure`).
 - RT-02a: complex-aware reductions `sum`/`prod`/`cumsum`/`cumprod`/`mean`/
   `median`/`var`/`std`/`min`/`max` (Complex storage kept; real path unchanged).
+- RT-02b: builtin `fft`/`ifft` (radix-2, mixed-radix 3/5, Bluestein;
+  `n`/`dim` arguments, shape-preserving, `ifft` scaled by 1/n).
 
 ### Added
 
