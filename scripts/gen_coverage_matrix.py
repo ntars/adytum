@@ -14,10 +14,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXTRA = [
     "imread", "imwrite", "imshow", "surf3", "slice", "quiver", "contour3",
     "boxplot", "histogram", "histogram2", "scatter3", "pie3", "fimplicit",
-    "fplot", "xlabel3", "rectangle", "annotation", "imwarp", "imrotate",
+    "fplot", "xlabel", "rectangle", "annotation", "imwarp", "imrotate",
     "imresize", "rgb2gray", "edge", "bwlabel", "regionprops", "histeq",
     "wiener2", "medfilt2", "imfilter", "videoinput", "audioread", "audiowrite",
-    "sound", "sgtitle3", "parfeval", "gcp", "batch", "distributed", "datastore",
+    "sound", "sgtitle", "parfeval", "gcp", "batch", "distributed", "datastore",
     "tall", "mapreduce", "table2array", "array2table", "cell2table", "struct2table",
     "table2struct", "outerjoin3", "pivot", "unstack", "stack", "rowfun2",
     "readlines", "writelines", "websave", "webread", "urlread", "urlwrite",
@@ -50,13 +50,10 @@ def implemented():
 
 def main() -> int:
     impl = implemented()
-    names = sorted(impl)
-    for extra in EXTRA:
-        if len(names) >= 800:
-            break
-        if extra not in impl:
-            names.append(extra)
-    names = sorted(set(names))[:800]
+    # Implemented names plus every curated common function that is still
+    # missing; the implemented set has grown past 800, so keep every
+    # implemented name visible instead of truncating the list.
+    names = sorted(set(impl) | {e for e in EXTRA if e and e[0].isalpha()})
     have = sum(1 for n in names if n in impl)
     lines = [
         "# Function coverage matrix (MB-01)",

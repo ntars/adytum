@@ -60,6 +60,24 @@ Status tags: `match` â€” agrees with the self-developed golden corpus; `diff` â€
 | GUI / IDE | Out of scope | unsupported |
 | `#` comment dialect | Avoids accepting code MATLAB rejects | diff |
 
+
+## Unsupported (non-target, 1.x)
+
+Declared non-target by RT-10a (`scripts/api_gap.py`, N class). Each entry lists
+the reason and the supported alternative; the runtime keeps returning
+`Adytum:Undefined` (or `exist() == 0`) for these names.
+
+| Name | Reason | Alternative |
+|---|---|---|
+| `uifigure`, `appdesigner`, `uibutton`, `uidropdown`, `uitable` | interactive GUI toolkit is out of scope | scripts + `saveas` figures |
+| `batch`, `distributed`, `gcp`, `parfeval` | no distributed/parallel runtime (parfor is sequential) | ordinary loops / `parfor` (sequential) |
+| `datastore`, `tall`, `mapreduce` | no out-of-core data engine | `readtable` / `readcell` on files that fit in memory |
+| `webread`, `websave`, `urlread`, `urlwrite`, `xmlread`, `xmlwrite` | web/XML connectivity is out of scope | local file IO (`fileread`, `jsondecode`) |
+| `sym`, `syms`, `vpa`, `latex`, `matlabFunction` | symbolic math toolbox is out of scope | numeric methods (`fzero`, `integral`, `ode45` absent) |
+| `ga`, `particleswarm`, `sim`, `open_system`, `set_param`, `get_param`, `compile`, `delay`, `transfer`, `matlabFunction` | Simulink / optimization toolbox models | `fminsearch`, `fmincon`, pure scripts |
+| `videoinput`, `wiener2` | image/video acquisition and Wiener denoise not targeted in 1.x | `imread`/`imfilter` / user code |
+| `readlines`, `writelines`, `readstruct`, `writestruct` | deferred to RT-10c | `fileread` / `fscanf` / `jsondecode` |
+
 ## How to add a row
 
 1. Write a minimal self-authored `.m` case under `corpus/cases/<suite>/`.

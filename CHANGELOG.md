@@ -126,6 +126,9 @@ and versions follow Semantic Versioning without a `v` prefix.
   `peaks`, `sphere`/`cylinder` grids, `plotmatrix`, no-op `shading`/`lighting`/`view`.
 - RT-07g: pure-stdlib `png_probe.py`, `plot_pixel_checks.sh` pixel/PDF/SVG
   assertions, 6 new plot corpus cases; P12 probe and `gate:png_title` now pass.
+- RT-10a: `corpus/api_285.txt` API sample, `scripts/api_gap.py` ledger with
+  P/N grading and `--check` matrix consistency gate, `docs/api-gap.md`,
+  `xlabel/sgtitle` matrix fix, 1 analytic corpus case (builtins 192).
 
 ### Added
 

@@ -127,6 +127,15 @@ if [ -f docs/coverage-matrix.md ]; then
     [ "$cm_have" -ge 400 ] || fail "docs/coverage-matrix.md has $cm_have implemented rows (<400)"
 fi
 
+# RT-10a: API matrix / gap ledger consistency (matrix 有 => exist>0 + corpus
+# usage; matrix 无 => compat N list or 待补 marker; api-gap gap count fresh).
+if [ -f scripts/api_gap.py ]; then
+    if ! python3 scripts/api_gap.py --check >/dev/null 2>&1; then
+        fail "scripts/api_gap.py --check failed (coverage-matrix / api-gap.md out of sync)"
+    fi
+    grep -q 'P-class gaps' docs/api-gap.md || fail "docs/api-gap.md lacks the P-class gap count"
+fi
+
 if [ -f scripts/test_counts.py ]; then
     if ! python3 scripts/test_counts.py >/dev/null 2>&1; then
         fail "docs/testing.md test count snapshot is out of sync; run the count"

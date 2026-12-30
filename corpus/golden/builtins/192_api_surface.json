@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/builtins/192_api_surface.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,1],"value":{"kind":"numeric","re":[203.0],"im":[0.0]},"source":{"kind":"analytic","note":"closed form: all 203 listed API names exist (exist()>0 count == list length)"}}

@@ -6581,6 +6581,15 @@
       "sha256": "c3a74fada531ad795bbb143a7cebedc2d3ef95eabbc546375a9e006f6b9f94a3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/192_api_surface.m",
+      "suite": "builtins",
+      "topic": "api_surface",
+      "expect": "ok",
+      "sha256": "7a2dbe7b3ab04e061e61e6985e528a1f13f4c7ce38f2fafe7e54c99114bc1e4a",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
