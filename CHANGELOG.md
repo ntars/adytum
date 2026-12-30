@@ -124,6 +124,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   with PNG/SVG/PDF rendering.
 - RT-07f (2/2): `fill`/`patch` polygons (PNG/SVG/PDF), `quiver3`, analytic
   `peaks`, `sphere`/`cylinder` grids, `plotmatrix`, no-op `shading`/`lighting`/`view`.
+- RT-07g: pure-stdlib `png_probe.py`, `plot_pixel_checks.sh` pixel/PDF/SVG
+  assertions, 6 new plot corpus cases; P12 probe and `gate:png_title` now pass.
 
 ### Added
 

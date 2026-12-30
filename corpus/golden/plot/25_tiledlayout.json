@@ -1,0 +1,11 @@
+{
+  "schema": "adytum.plot/v1",
+  "case": "corpus/plot/25_tiledlayout.m",
+  "sha256": "29a6dbd4ac5a4d78cfdc48977db273a89f96372d67bb0c14cddb515bd1a14722",
+  "bytes": 2616,
+  "value": true,
+  "source": {
+    "kind": "analytic",
+    "note": "deterministic SVG rendering of a 2x2 tiled layout"
+  }
+}
