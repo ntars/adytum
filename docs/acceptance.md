@@ -599,3 +599,12 @@ probe turns green and a regression test guards it.
 - 验收命令：`disp(1+2i)` → `1.0000 + 2.0000i`；`z=zeros(2,1); z(1)=1+2i; disp(z(1))` → `1.0000 + 2.0000i`；`z(2)=3; disp(z(2))` → `3.0000 + 0.0000i`；`disp([1-2i 3+4i])` 含 `1.0000 - 2.0000i`/`3.0000 + 4.0000i`；`a=zeros(2); a(1,2)=1i; disp(a(1,1))` → `0.0000 + 0.0000i`；`cargo test -p adytum-builtins display` 6 passed；`cargo test -p adytum-vm --test complex_assign` 2 passed；`make ci` → exit 0
 - 红探针：`%.4f` → `%.2f` → `complex_display_short_format` FAIL（`1.00 + 2.00i`）→ 已还原
 - 关联：§0.0.6 探针 #4/#10；`docs/testing.md` 332 → 335（builtins 41、vm 83）
+
+### 2026-12-30 RT-02d omitnan/includenan/all 统一解析与全归约生效
+- 基线 HEAD：`e2663c8`；改动：`builtins/lib.rs`（`ReduceOpts`/`parse_reduce_opts`/`apply_reduce_flag`/`isnan_c`、`reduction`/`reduction_complex`/`mean`/`mean_complex`/`minmax`/`minmax_complex`/`pick_minmax`、`cumsum` 拒绝标志）、`builtins/extra.rs`（`median`/`var_std` + `parse_var_args`、`cumprod` 拒绝标志）、2 个 `omitnan_*` 单测、toolbox2 语料 +2
+- 红测先行：改前 `mean([1 NaN 3],'omitnan')` 报错（标志串被当 dim）→ 现语义统一
+- 实现要点：`parse_reduce_opts(args,start)` 扫描 `dim` 标量 / `'all'`/`'omitnan'`/`'includenan'`（小写匹配、未知→`InvalidArgument`、dim 与 'all' 同现报错、后写覆盖）；`sum`(全 NaN→0)/`prod`(→1)/`mean`(全 NaN→NaN，计数=有效数)/`median`(全 NaN→NaN)/`std|var`(0 有效→NaN、1 有效→0、分母 n−1)/`min|max`(默认忽略 NaN，`includenan` 时 NaN；空→[]，支持两参 elementwise 且不误把标志当 elementwise)；`'all'` 返回标量；实/复两路径同一语义（复 NaN 判定 `re.is_nan()||im.is_nan()`）；`cumsum`/`cumprod` 遇标志串明确报错
+- 验收命令：`mean([1 NaN 3],'omitnan')=2`、`median=2`、`sum=4`、`sum([NaN NaN],'omitnan')=0`、`mean([NaN NaN],'omitnan')=NaN`、`std([1 NaN 3],'omitnan')=√2`、`var=2`、`std([5 NaN],'omitnan')=0`、`min([NaN 2 1],'omitnan')=1`、`mean([1 NaN;3 5],'omitnan')=[2 5]`、`mean([1 NaN;3 5],2,'omitnan')=[1;4]`、`mean([1 NaN 3],'includenan')=NaN`、`mean([1 2],'bogus')`→InvalidArgument、`cumsum([1 NaN],'omitnan')`→InvalidArgument；`cargo test -p adytum-builtins omitnan` → 2 passed；oracle 各套件全过；`make ci` → exit 0
+- 红探针：`'omitnan'` 标志不再生效 → `omitnan_reductions_basic`/`omitnan_reductions_2d_and_all` FAIL → 已还原
+- 语料：toolbox2 +`omitnan_reductions`、`includenan_and_all`（112 → 114，goldens 702 → 704）
+- 关联：§0.0.6 探针 #10（omitnan 行）；`docs/testing.md` 335 → 337（builtins 43）

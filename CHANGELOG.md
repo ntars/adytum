@@ -28,6 +28,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   arguments and per-dimension normalisation.
 - RT-02e: complex assignment promotes Double/Single targets to complex
   storage; int targets reject complex; complex display is `a + bi` with 4 decimals.
+- RT-02d: unified `'omitnan'`/`'includenan'`/`'all'` options for
+  sum/prod/mean/median/var/std/min/max (real and complex); cumsum/cumprod reject flags.
 
 ### Added
 
