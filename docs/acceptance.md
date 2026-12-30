@@ -545,3 +545,13 @@ probe turns green and a regression test guards it.
 - 验收命令：`cargo test -p adytum-linalg eig_vectors` → 7 passed；`cargo test -p adytum-linalg` → 25 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 695 goldens）
 - 红探针：D 非对角置 0.1 → `eig_vectors_b1_similarity_3` FAIL → 已还原（另：V 乘 2 探针因残差 ~1e-15 仍 <1e-10 未触发，改用 D 探针）
 - 关联：§0.0.6 探针 #1/#2（eig 向量）；docs/testing.md 测试 293 → 300
+
+### 2026-12-30 RT-01c roots 与 poly(A)
+- 基线 HEAD：`8df26ce`；改动：`stdlib/roots.m`（Newton 抛光 + 共轭配对）、`stdlib/poly.m`（方阵 → charpoly）、`decomp.rs`（`charpoly` + 4 个 charpoly_* 单测）、`builtins/lib.rs`（charpoly 分发/名称）、VM 测试 `roots_poly.rs`（C1–C10）、两处旧黄金修正
+- 红测先行：旧 `roots` 依赖 RT-01a 前的坏 eig（golden 58 旧值即错值）
+- 实现要点：`roots.m`（去前导 0 / 全 0 → zeros(0,1) / NaN-Inf → NaN(n−1,1) / n==2 直接 −c / companion → eig → ≤3 步 Horner-Newton 抛光 / 实系数共轭配对）；`poly(A)` → `poly` 调新 builtin `charpoly`（hessenberg 后 Hessenberg 特征多项式递推 `P_k=(x−h_kk)P_{k−1}−Σ h_{k−i,k}·(Π h_{j+1,j})·P_{k−i−1}`，返回 1×(n+1) 行向量、首项 1）
+- **黄金旧值修正（红线要求说明）**：`toolbox/58_poly_roundtrip` 旧值 `[0, 1.350781, −1.850781]` 是 Rt-01a 前坏 eig 自录的错值；新真值推导 `poly([1 −2 0.5])=(x−1)(x+2)(x−0.5)=x³+0.5x²−2.5x+1`，根恰为 `{0.5, 1, −2}` → 新黄金 `[0.5, 1, −2]`；`toolbox/89_roots_quadratic` 由 `[1.0, 2.0000000000000004]` 经抛光变为精确 `[1.0, 2.0]`（x²−3x+2 真根）
+- 小偏差说明：清单 C3 `roots([0 1 -3 2])→{0,1,2}` 与「保留去前导 0」矛盾；按 MATLAB 语义去前导 0 后为 x²−3x+2→{1,2}（负号断言已测）；零根场景用 `[1 -3 2 0]`→{0,1,2}
+- 验收命令：`cargo test -p adytum-linalg charpoly` → 4 passed；`cargo test -p adytum-vm --test roots_poly` → 10 passed；`oracle run --suite linalg/toolbox/toolbox2` 41/41、97/97、105/105；`make ci` → exit 0
+- 红探针：companion 首行符号反（`A(1,:)=c`）→ `roots_c1_cubic` FAIL → 已还原
+- 关联：§0.0.6 探针 #3（roots）；docs/builtins.md 382 builtins；docs/testing.md 测试 300 → 314

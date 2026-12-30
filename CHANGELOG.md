@@ -15,6 +15,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-01b: `eig` eigenvectors via inverse iteration with SVD fallback,
   Rayleigh correction and residual check (`Adytum:NumericalFailure`);
   `eig(A,B)` and `nargout>=3` report `Adytum:Unsupported`.
+- RT-01c: `roots` Newton polishing + conjugate pairing; `poly(A)` via the
+  new `charpoly` builtin (Hessenberg recurrence) instead of `poly(eig(A))`;
+  corrected wrong recorded golden for `poly` round-trip.
 
 ### Added
 
