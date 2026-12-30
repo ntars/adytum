@@ -15,7 +15,9 @@ use adytum_core::{AdytumError, Complex, ComplexArray, Dims, NumericArray, Value,
 mod decomp;
 mod ops;
 
-pub use decomp::{charpoly, chol, det, eig, inv, kron, lu, null_space, orth, pinv, qr, rank, svd};
+pub use decomp::{
+    charpoly, chol, det, eig, inv, kron, lu, null_space, orth, pinv, qr, rank, sqrtm, svd,
+};
 pub use ops::{cond, matrix_power, mldivide, mrdivide, norm, solve, trace};
 
 /// Internal dense complex matrix in column-major order.

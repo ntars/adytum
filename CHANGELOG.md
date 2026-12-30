@@ -18,6 +18,8 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-01c: `roots` Newton polishing + conjugate pairing; `poly(A)` via the
   new `charpoly` builtin (Hessenberg recurrence) instead of `poly(eig(A))`;
   corrected wrong recorded golden for `poly` round-trip.
+- RT-01d: builtin `sqrtm` (Higham-scaled complex Denman-Beavers with
+  residual check, eigendecomposition fallback, `Adytum:NumericalFailure`).
 
 ### Added
 

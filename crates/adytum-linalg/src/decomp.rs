@@ -1225,6 +1225,133 @@ pub fn charpoly(a: &Value) -> Result<Value, AdytumError> {
     }))
 }
 
+fn mat_inv(a: &Mat) -> Result<Mat, AdytumError> {
+    let n = a.rows;
+    let lu = lu_factor(a);
+    lu_solve_mat(&lu, &Mat::identity(n))
+}
+
+fn sqrtm_residual(s: &Mat, a: &Mat) -> f64 {
+    let ss = mat_mul(s, s);
+    let mut d2 = 0.0f64;
+    for idx in 0..ss.data.len() {
+        d2 += (ss.data[idx] - a.data[idx]).abs().powi(2);
+    }
+    let fro = a.data.iter().map(|z| z.abs().powi(2)).sum::<f64>().sqrt();
+    d2.sqrt() / fro.max(1.0)
+}
+
+/// Higham-scaled complex Denman-Beavers iteration.
+fn sqrtm_db(a: &Mat, max_iter: usize) -> Result<Mat, AdytumError> {
+    let n = a.rows;
+    let fro = a.data.iter().map(|z| z.abs().powi(2)).sum::<f64>().sqrt();
+    let s = if fro > 0.0 {
+        (fro.log2().ceil() as i32).max(0)
+    } else {
+        0
+    };
+    let scale = 2f64.powi(s);
+    let mut y = a.clone();
+    for z in y.data.iter_mut() {
+        *z = z.scale(1.0 / scale);
+    }
+    let mut z = Mat::identity(n);
+    for _ in 0..max_iter {
+        let zinv = mat_inv(&z)?;
+        let yinv = mat_inv(&y)?;
+        let mut yn = vec![Complex::default(); n * n];
+        let mut zn = vec![Complex::default(); n * n];
+        for idx in 0..n * n {
+            yn[idx] = (y.data[idx] + zinv.data[idx]).scale(0.5);
+            zn[idx] = (z.data[idx] + yinv.data[idx]).scale(0.5);
+        }
+        let mut d2 = 0.0f64;
+        for idx in 0..n * n {
+            d2 += (yn[idx] - y.data[idx]).abs().powi(2);
+        }
+        let delta = d2.sqrt();
+        let nrm = yn.iter().map(|w| w.abs().powi(2)).sum::<f64>().sqrt();
+        y.data = yn;
+        z.data = zn;
+        if delta <= 100.0 * f64::EPSILON * nrm {
+            break;
+        }
+    }
+    let fac = 2f64.powf(s as f64 / 2.0);
+    for v in y.data.iter_mut() {
+        *v = v.scale(fac);
+    }
+    Ok(y)
+}
+
+fn sqrtm_matrix_iter(a: &Mat, max_iter: usize) -> Result<Mat, AdytumError> {
+    let n = a.rows;
+    if n == 0 {
+        return Ok(Mat::zeros(0, 0));
+    }
+    if n == 1 {
+        return Ok(Mat {
+            rows: 1,
+            cols: 1,
+            data: vec![a.get(0, 0).sqrt()],
+        });
+    }
+    if max_iter == 0 {
+        return Err(numerical_failure("sqrtm: iteration budget is zero"));
+    }
+    if let Ok(s) = sqrtm_db(a, max_iter) {
+        if sqrtm_residual(&s, a) <= 1e-8 {
+            return Ok(s);
+        }
+    }
+    // Fallback for matrices with eigenvalues on the negative real axis:
+    // principal square root through the eigendecomposition.
+    if let Ok(vals) = eig_general_values(a) {
+        if let Ok(v) = eig_general_vectors(a, &vals) {
+            if let Ok(vinv) = mat_inv(&v) {
+                let mut d = Mat::zeros(n, n);
+                for i in 0..n {
+                    d.set(i, i, vals[i].sqrt());
+                }
+                let s = mat_mul(&mat_mul(&v, &d), &vinv);
+                if sqrtm_residual(&s, a) <= 1e-8 {
+                    return Ok(s);
+                }
+            }
+        }
+    }
+    Err(numerical_failure(
+        "sqrtm: no square root converged within residual 1e-8",
+    ))
+}
+
+/// Matrix square root (principal branch) of a square matrix.
+pub(crate) fn sqrtm_matrix(a: &Mat) -> Result<Mat, AdytumError> {
+    sqrtm_matrix_iter(a, 100)
+}
+
+/// Linear-algebra builtin `sqrtm`.
+pub fn sqrtm(a: &Value) -> Result<Value, AdytumError> {
+    let m = to_mat(a)?;
+    if !m.is_square() {
+        return Err(rt_error(
+            "Adytum:DimensionMismatch",
+            "sqrtm: matrix must be square",
+        ));
+    }
+    let mut s = sqrtm_matrix(&m)?;
+    let small = s
+        .data
+        .iter()
+        .all(|z| z.im.abs() <= 1e-12 * z.re.abs().max(1.0));
+    if small {
+        for z in s.data.iter_mut() {
+            z.im = 0.0;
+        }
+    }
+    Ok(from_mat(s))
+}
+
 /// Linear-algebra builtin `kron`.
 pub fn kron(a: &Value, b: &Value) -> Result<Value, AdytumError> {
     let x = to_mat(a)?;
@@ -1676,6 +1803,14 @@ mod tests {
         let det_val = det(&from_mat(a.clone())).unwrap().as_f64().unwrap();
         let sign = if n % 2 == 0 { 1.0 } else { -1.0 };
         assert!((cp[n] - sign * det_val).abs() / det_val.abs().max(1.0) < 1e-6);
+    }
+
+    #[test]
+    fn sqrtm_d6_zero_iter() {
+        let a = mat_rows(2, 2, &[4.0, 0.0, 0.0, 9.0]);
+        assert!(sqrtm_matrix_iter(&a, 0).is_err());
+        let ok = sqrtm_matrix(&a).unwrap();
+        assert!((ok.get(0, 0).re - 2.0).abs() < 1e-10 && (ok.get(1, 1).re - 3.0).abs() < 1e-10);
     }
 
     #[test]

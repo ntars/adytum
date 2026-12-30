@@ -555,3 +555,12 @@ probe turns green and a regression test guards it.
 - 验收命令：`cargo test -p adytum-linalg charpoly` → 4 passed；`cargo test -p adytum-vm --test roots_poly` → 10 passed；`oracle run --suite linalg/toolbox/toolbox2` 41/41、97/97、105/105；`make ci` → exit 0
 - 红探针：companion 首行符号反（`A(1,:)=c`）→ `roots_c1_cubic` FAIL → 已还原
 - 关联：§0.0.6 探针 #3（roots）；docs/builtins.md 382 builtins；docs/testing.md 测试 300 → 314
+
+### 2026-12-30 RT-01d sqrtm 一般矩阵（复 Denman–Beavers + 残差校验）
+- 基线 HEAD：`a72ba57`；改动：`decomp.rs`（`sqrtm_db` Higham 缩放迭代、`sqrtm_matrix_iter`、`sqrtm` Value 包装、`mat_inv` 辅助）、`lib.rs` 导出、`builtins`（注册 `sqrtm` 名称/分发）、删除 `stdlib/sqrtm.m`、`docs/compat.md`
+- 红测先行：旧 `stdlib/sqrtm.m` 为实 DB，无残差检查、负实特征值/奇异矩阵不收敛且静默返回；`sqrtm([0 1;0 0])` 旧实现不报错
+- 实现要点：按 `||A||_F` 取 `s=max(0,ceil(log2||A||_F))` → `Y=A/2^s, Z=I` → 每步 `Y←(Y+Z⁻¹)/2`、`Z←(Z+Y⁻¹)/2`（`mat_inv` 用 LU）→ 停止 `||Y_next−Y||_F ≤ 100·eps·||Y_next||_F`（≤100 步）→ `S=Y·2^{s/2}`；残余 `||S²−A||_F/max(1,||A||_F) ≤ 1e-8`；DB 不收敛/残差超限 → 回退特征分解主平方根（`eig_general_values`+`eig_general_vectors`+`V·diag(√λ)·V⁻¹` 再验残差）；仍失败 → `Adytum:NumericalFailure`；全虚部 ≤1e-12·max(1,|re|) → `Double`
+- 验收命令：`cargo test -p adytum-linalg sqrtm` → 1 passed（D6 `max_iter=0` Err）；`cargo test -p adytum-vm --test sqrtm_cases` → 5 passed（D1 30×30 残差<1e-8、D2 SPD 残差<1e-12 且实数、D3 diag、D4 sqrtm(-1)≈i、D5 奇异可 try/catch）；oracle linalg 41/41、toolbox 97/97、toolbox2 105/105；`make ci` → exit 0
+- 红探针：临时令 `sqrtm` 返回单位阵 → D1/D2/D3/D4 FAIL → 已还原
+- 关联：§0.0.6 探针 #2/#3 转绿部分；`docs/builtins.md` 383 builtins/314 stdlib；`docs/testing.md` 314 → 320
+- 新发现（未排卡，不扩面）：`stdlib/logm.m` 对奇异/负特征值矩阵同样可能不收敛
