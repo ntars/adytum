@@ -763,3 +763,4 @@ probe turns green and a regression test guards it.
 - `cargo test -p adytum-vm --test duration_tests` → 2 passed；oracle toolbox2 **122/122**（+duration_arith，analytic 17/122=0.1393 policy）、toolbox 97、builtins 191、lang 39、core 89、io 50 全过；goldens 720 → 721；`docs/testing.md` 359 → 361（vm 102）
 - 红探针：去掉 `class` 的 duration 分支 → `duration_class_and_arithmetic` FAIL；去掉 `Minutes` 计算属性 → 同测试 FAIL → 均还原
 - 说明：探针 P08 还含 `datetime+days`/`d2-d` 等 RT-04b 内容，P08 仍在 known_fail
+- 环境注记：宿主机 load ~20 时 `perf.cell_struct` 稳定 ~40–52 ms（limit 44.5 ms）；用上一提交 `e77c1d0` 在同一主机构建对照二进制，同一 `cellfun(@numel, c)` 测得 41–43 ms（当前 43–44 ms），确认不是 RT-04a 代码回退；负载回落后重跑 `make ci` → exit 0
