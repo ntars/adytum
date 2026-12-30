@@ -6230,6 +6230,51 @@
       "sha256": "df8f23b922546f12330c2b8f0d512eab7c16f838212c83137f32e61516a5ae1d",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/fft_shape_column.m",
+      "suite": "toolbox2",
+      "topic": "shape_column",
+      "expect": "ok",
+      "sha256": "4fc6dce18bffd561a11ef39bf995de9b7c3a69e7d737b81016c1af0f8fc78e46",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/fft_shape_row.m",
+      "suite": "toolbox2",
+      "topic": "shape_row",
+      "expect": "ok",
+      "sha256": "6e10ae101c53d4411f4e34eb509dcdffacbd73b1c1dcdcc35cbd762e09d98e6b",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/fft_matrix_cols.m",
+      "suite": "toolbox2",
+      "topic": "matrix_cols",
+      "expect": "ok",
+      "sha256": "b44b556e344422d1970349d392719499cb283d954f3c8644ed4fabd7c19d696c",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/fft_roundtrip.m",
+      "suite": "toolbox2",
+      "topic": "roundtrip",
+      "expect": "ok",
+      "sha256": "c950412a3696286cb5afdb1d5db1eb7bdef0a4138a8206375eb3d17551d10b28",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/fft_truncate_pad.m",
+      "suite": "toolbox2",
+      "topic": "truncate_pad",
+      "expect": "ok",
+      "sha256": "cb5f4471ad0cf4601d2f891fd779352c513d1ad58c1e2b818793c42a93bec845",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

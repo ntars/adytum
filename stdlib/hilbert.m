@@ -2,7 +2,7 @@ function z = hilbert(x)
 % HILBERT  Analytic signal of a real vector via the FFT.
 x = x(:);
 n = numel(x);
-X = fft(x);
+X = fft(x.');
 h = zeros(1, n);
 if rem(n, 2) == 0
   h(1) = 1;

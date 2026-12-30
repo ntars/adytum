@@ -12,6 +12,7 @@ use adytum_core::{
 
 pub mod display;
 pub mod extra;
+pub mod fft;
 pub mod graphics;
 pub mod json;
 pub mod strings;
@@ -419,6 +420,8 @@ pub fn builtin_names() -> &'static [&'static str] {
         "kron",
         "charpoly",
         "sqrtm",
+        "fft",
+        "ifft",
     ]
 }
 
@@ -1074,6 +1077,8 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 text: String::new(),
             })
         }
+        "fft" => single(fft::fft(args)?),
+        "ifft" => single(fft::ifft(args)?),
         "charpoly" => single(adytum_linalg::charpoly(first_arg(args)?)?),
         "sqrtm" => single(adytum_linalg::sqrtm(first_arg(args)?)?),
         "eig" => {
