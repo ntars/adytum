@@ -837,3 +837,16 @@ probe turns green and a regression test guards it.
 - oracle：toolbox2 **131/131**（+2 analytic，policy 27/131=0.2061）、toolbox 97（173/20 旧黄金不变）、builtins 191、lang 39、core 89、table 15 全过；goldens 732 → 734；`docs/testing.md` 380 → 382（vm 120）
 - 探针：**P11（优化与统计）PASS** → 从 `probes_known_fail.txt` 移除（现 known_fail = P12、P15 共 2 项）
 - 红探针：`anova1` 改回单参签名 → `anova1_groups_columns_and_table` FAIL；`p = 1 - F` → 同测试 FAIL → 均还原
+
+### 2026-12-30 RT-07a PNG 文字管线与自研 8×8 ASCII 点阵
+- 基线 HEAD：`d8636f5`；改动：`crates/adytum-builtins/src/graphics.rs`：
+  - 新 `pub(crate) fn render_png_rgb(fig) -> (usize, usize, Vec<u8>)`（`Figure` 改 `pub(crate)`），`render_png` 仅调用 `png_encode`；`axes_box` 默认边距改为 `LEFT=64, RIGHT=16, TOP=36, BOTTOM=48`
+  - 自研 `const FONT8X8: [[u8; 8]; 95]`（5×7 点阵置于 8×8 格，ASCII 0x20–0x7E；以笔画定义+光栅化生成，全部自创作）
+  - `TextLayout`（记录已绘文字包围盒）、`TextAlign`、`glyph_index`、`draw_text(rgb, &mut layout, x, y, text, scale, color, align)`（scale 1→8px、2→16px，支持 `\n`，非 ASCII 画 `?`）、`draw_text_vertical`（ylabel 逆时针 90°）、`format_tick`（|v|≥1e5 或 <1e-3 用 `{:.2e}` 3 位有效数字，否则最多 4 位小数去尾 0、`-0`→`0`）
+  - `render_png_rgb` 每轴末尾绘制：x/y 各 5 个均匀刻度（含刻度短线；末位与框线对齐；x 在下居中、y 在左右对齐）、标题（scale 2 居中于框上沿上方 10px）、xlabel（框下 26px 居中）、ylabel（框左 14px 旋转）、图例（框内右上角，每项 18px 色线+文本+白底）、sgtitle（页面顶端居中，**scale 1 / y=2**：因 TOP=36 放不下两行 16px，避免与标题重叠）
+  - 测试（graphics.rs）：`png_text_title_and_sgtitle_ink`、`png_text_legend_and_ticks`、`font8x8_glyphs_have_ink`、`format_tick_compact_and_scientific`、`draw_text_records_layout_boxes_and_ascii_fallback`（5 个新测试）
+- 验收：`cargo test -p adytum-builtins --lib graphics` → **10 passed**；`cargo test -p adytum-builtins png_text` 相关断言通过；CLI 生成 `figure; plot([1 2 3],[1 4 9]); title('Demo Plot'); xlabel('x axis'); ylabel('y axis'); legend('series one'); sgtitle('Overall'); saveas(gcf,...)` 的 PNG（4039B）用图像工具查看：标题、旋转 ylabel、xlabel、刻度数字（0.9/1.45/2/2.55/3.1 与 0.6/2.8/5/7.2/9.4）、图例「series one」、sgtitle 均可见
+- **黄金重录**：`axes_box` 边距变化改变 SVG 坐标 → `corpus/golden/plot/` 19 个 SVG sha256 黄金重录（plot 套件 20/20；`bytes` 同步）；goldens 总数 734 不变
+- oracle：plot 20/20、gpu 6/6、builtins 191、toolbox 97、toolbox2 131、lang 39、core 89、table 15、io 50 全过；`docs/testing.md` 382 → **387**（builtins 52）
+- 红探针：标题绘制分支置 false → `png_text_title_and_sgtitle_ink` FAIL；删除 x 刻度数字绘制 → `png_text_legend_and_ticks` FAIL → 均还原
+- 说明：探针 P12 依赖 `plot_pixel_checks.sh`/`png_probe.py`（RT-07g），仍在 known_fail；中文渲染（07b）、imagesc 热图（07c）、线型/线宽（07d）等后续子卡

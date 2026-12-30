@@ -103,6 +103,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-06e: `anova1`/`anova2` rewritten with analytic p-values via `betainc`,
   ANOVA table cells and stats structs, group/cellstr handling and NoResidual
   errors.
+- RT-07a: PNG text pipeline: self-authored 8x8 dot-matrix ASCII font, layout
+  margins, title/axis labels (rotated ylabel)/tick labels/legend/sgtitle
+  drawing, `format_tick`, `render_png_rgb`; plot SVG goldens re-recorded.
 
 ### Added
 

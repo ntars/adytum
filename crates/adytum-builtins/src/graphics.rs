@@ -22,6 +22,105 @@ const PALETTE: &[&str] = &[
 const WIDTH: usize = 640;
 const HEIGHT: usize = 480;
 
+/// Self-authored 5x7 ASCII dot-matrix font (95 glyphs, 0x20..=0x7E), each in an 8x8 cell.
+const FONT8X8: [[u8; 8]; 95] = [
+    [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], // space
+    [0x20, 0x20, 0x20, 0x20, 0x20, 0x00, 0x20, 0x00], // !
+    [0x50, 0x50, 0x50, 0x00, 0x00, 0x00, 0x00, 0x00], // "
+    [0x50, 0x50, 0xF8, 0x50, 0xF8, 0x50, 0x50, 0x00], // #
+    [0x70, 0xA0, 0x70, 0x28, 0x70, 0xA0, 0x70, 0x00], // $
+    [0xC8, 0xD0, 0x10, 0x20, 0x40, 0x58, 0x98, 0x00], // %
+    [0x60, 0x90, 0xA0, 0x40, 0xA8, 0x90, 0x68, 0x00], // &
+    [0x20, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], // '
+    [0x10, 0x20, 0x40, 0x40, 0x40, 0x20, 0x10, 0x00], // (
+    [0x40, 0x20, 0x10, 0x10, 0x10, 0x20, 0x40, 0x00], // )
+    [0x00, 0x20, 0xF8, 0xF8, 0x20, 0x00, 0x00, 0x00], // *
+    [0x00, 0x20, 0x20, 0xF8, 0x20, 0x20, 0x00, 0x00], // +
+    [0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x40, 0x00], // ,
+    [0x00, 0x00, 0x00, 0xF8, 0x00, 0x00, 0x00, 0x00], // -
+    [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00], // .
+    [0x08, 0x10, 0x10, 0x20, 0x40, 0x40, 0x80, 0x00], // /
+    [0x70, 0x88, 0x88, 0x88, 0x88, 0x88, 0x70, 0x00], // 0
+    [0x20, 0x60, 0x20, 0x20, 0x20, 0x20, 0x70, 0x00], // 1
+    [0x70, 0x88, 0x08, 0x10, 0x20, 0x40, 0xF8, 0x00], // 2
+    [0x70, 0x88, 0x18, 0x20, 0x18, 0x88, 0x70, 0x00], // 3
+    [0x10, 0x30, 0x30, 0x50, 0xF8, 0x10, 0x10, 0x00], // 4
+    [0xF8, 0x80, 0x80, 0xF0, 0x08, 0x08, 0xF0, 0x00], // 5
+    [0x70, 0x80, 0x80, 0xF0, 0x88, 0x88, 0x70, 0x00], // 6
+    [0xF8, 0x08, 0x10, 0x10, 0x10, 0x20, 0x20, 0x00], // 7
+    [0x70, 0x88, 0x88, 0x70, 0x88, 0x88, 0x70, 0x00], // 8
+    [0x70, 0x88, 0x88, 0x78, 0x08, 0x08, 0x70, 0x00], // 9
+    [0x00, 0x00, 0x20, 0x00, 0x00, 0x20, 0x00, 0x00], // :
+    [0x00, 0x00, 0x20, 0x00, 0x00, 0x20, 0x40, 0x00], // ;
+    [0x00, 0x08, 0x70, 0x80, 0x70, 0x08, 0x00, 0x00], // <
+    [0x00, 0x00, 0xF8, 0x00, 0xF8, 0x00, 0x00, 0x00], // =
+    [0x00, 0x80, 0x70, 0x08, 0x70, 0x80, 0x00, 0x00], // >
+    [0x70, 0x88, 0x18, 0x20, 0x20, 0x00, 0x20, 0x00], // ?
+    [0x70, 0x88, 0xB8, 0xA8, 0x78, 0x00, 0x00, 0x00], // @
+    [0x20, 0x20, 0x50, 0x50, 0x70, 0x88, 0x88, 0x00], // A
+    [0xF0, 0x88, 0x88, 0xF0, 0x88, 0x88, 0xF0, 0x00], // B
+    [0x70, 0x88, 0x80, 0x80, 0x80, 0x88, 0x70, 0x00], // C
+    [0xE0, 0x90, 0x88, 0x88, 0x88, 0x90, 0xE0, 0x00], // D
+    [0xF8, 0x80, 0x80, 0xF0, 0x80, 0x80, 0xF8, 0x00], // E
+    [0xF8, 0x80, 0x80, 0xF0, 0x80, 0x80, 0x80, 0x00], // F
+    [0x70, 0x88, 0x80, 0xB8, 0x88, 0x88, 0x70, 0x00], // G
+    [0x88, 0x88, 0x88, 0xF8, 0x88, 0x88, 0x88, 0x00], // H
+    [0x70, 0x20, 0x20, 0x20, 0x20, 0x20, 0x70, 0x00], // I
+    [0x08, 0x08, 0x08, 0x08, 0x08, 0x88, 0x70, 0x00], // J
+    [0x88, 0x90, 0xA0, 0xC0, 0xA0, 0x90, 0x88, 0x00], // K
+    [0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0xF8, 0x00], // L
+    [0x88, 0xD8, 0xD8, 0xA8, 0x88, 0x88, 0x88, 0x00], // M
+    [0x88, 0xC8, 0xC8, 0xA8, 0x98, 0x98, 0x88, 0x00], // N
+    [0x70, 0x88, 0x88, 0x88, 0x88, 0x88, 0x70, 0x00], // O
+    [0xF0, 0x88, 0x88, 0xF0, 0x80, 0x80, 0x80, 0x00], // P
+    [0x70, 0x88, 0x88, 0x88, 0xA8, 0x98, 0x78, 0x00], // Q
+    [0xF0, 0x88, 0x88, 0xF0, 0x90, 0x90, 0x88, 0x00], // R
+    [0x70, 0x88, 0x80, 0x70, 0x08, 0x88, 0x70, 0x00], // S
+    [0xF8, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x00], // T
+    [0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x70, 0x00], // U
+    [0x88, 0x88, 0x50, 0x50, 0x50, 0x20, 0x20, 0x00], // V
+    [0x88, 0x88, 0x88, 0xA8, 0x70, 0x50, 0x50, 0x00], // W
+    [0x88, 0x50, 0x50, 0x20, 0x50, 0x50, 0x88, 0x00], // X
+    [0x88, 0x50, 0x50, 0x20, 0x20, 0x20, 0x20, 0x00], // Y
+    [0xF8, 0x10, 0x10, 0x20, 0x40, 0x40, 0xF8, 0x00], // Z
+    [0x70, 0x40, 0x40, 0x40, 0x40, 0x40, 0x70, 0x00], // [
+    [0x80, 0x40, 0x40, 0x20, 0x10, 0x10, 0x08, 0x00], // \
+    [0x70, 0x10, 0x10, 0x10, 0x10, 0x10, 0x70, 0x00], // ]
+    [0x20, 0x50, 0x88, 0x00, 0x00, 0x00, 0x00, 0x00], // ^
+    [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xF8, 0x00], // _
+    [0x40, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], // `
+    [0x00, 0x00, 0x30, 0x48, 0x38, 0x28, 0x18, 0x00], // a
+    [0x80, 0x80, 0x80, 0xF0, 0x88, 0x88, 0xF0, 0x00], // b
+    [0x00, 0x00, 0x70, 0x88, 0x80, 0x88, 0x70, 0x00], // c
+    [0x08, 0x08, 0x08, 0x78, 0x88, 0x88, 0x78, 0x00], // d
+    [0x00, 0x00, 0x70, 0x88, 0xF8, 0x88, 0x70, 0x00], // e
+    [0x30, 0x40, 0x40, 0xF0, 0x40, 0x40, 0x40, 0x00], // f
+    [0x00, 0x00, 0x78, 0x88, 0x88, 0x88, 0x78, 0x00], // g
+    [0x80, 0x80, 0x80, 0xF0, 0x88, 0x88, 0x88, 0x00], // h
+    [0x00, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x00], // i
+    [0x00, 0x20, 0x20, 0x20, 0x20, 0x20, 0x40, 0x00], // j
+    [0x80, 0x80, 0x98, 0xE0, 0xE0, 0x90, 0x88, 0x00], // k
+    [0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x00], // l
+    [0x00, 0x00, 0xD0, 0xA8, 0xA8, 0xA8, 0xA8, 0x00], // m
+    [0x00, 0x00, 0xF0, 0x88, 0x88, 0x88, 0x88, 0x00], // n
+    [0x00, 0x00, 0x70, 0x88, 0x88, 0x88, 0x70, 0x00], // o
+    [0x00, 0x00, 0xF0, 0x88, 0x88, 0x88, 0xF0, 0x00], // p
+    [0x00, 0x00, 0x78, 0x88, 0x88, 0x88, 0x78, 0x00], // q
+    [0x00, 0x00, 0xF0, 0x80, 0x80, 0x80, 0x80, 0x00], // r
+    [0x00, 0x00, 0x78, 0x80, 0x70, 0x08, 0xF0, 0x00], // s
+    [0x20, 0x20, 0xF8, 0x20, 0x20, 0x20, 0x10, 0x00], // t
+    [0x00, 0x00, 0x88, 0x88, 0x88, 0x88, 0x70, 0x00], // u
+    [0x00, 0x00, 0x88, 0x88, 0x50, 0x20, 0x20, 0x00], // v
+    [0x00, 0x00, 0x88, 0x88, 0xA8, 0x70, 0x50, 0x00], // w
+    [0x00, 0x00, 0x88, 0x50, 0x20, 0x50, 0x88, 0x00], // x
+    [0x00, 0x00, 0x88, 0x50, 0x50, 0x20, 0x40, 0x00], // y
+    [0x00, 0x00, 0xF8, 0x10, 0x20, 0x40, 0xF8, 0x00], // z
+    [0x10, 0x20, 0x20, 0x40, 0x20, 0x20, 0x10, 0x00], // {
+    [0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x00], // |
+    [0x40, 0x20, 0x20, 0x10, 0x20, 0x20, 0x40, 0x00], // }
+    [0x00, 0x00, 0x40, 0xA8, 0x10, 0x00, 0x00, 0x00], // ~
+];
+
 #[derive(Clone)]
 struct Line {
     xs: Vec<f64>,
@@ -79,7 +178,7 @@ impl Axes {
 }
 
 #[derive(Clone)]
-struct Figure {
+pub(crate) struct Figure {
     axes: Vec<Axes>,
     current: usize,
     hold: bool,
@@ -1071,7 +1170,7 @@ fn axes_box(fig: &Figure, index: usize) -> [f64; 4] {
             let y1 = 15.0 + (row + 1) as f64 * ch - pad;
             [x0, x1, y0, y1]
         }
-        _ => [70.0, (WIDTH - 30) as f64, 40.0, (HEIGHT - 50) as f64],
+        _ => [64.0, (WIDTH - 16) as f64, 36.0, (HEIGHT - 48) as f64],
     }
 }
 
@@ -1320,8 +1419,137 @@ fn draw_line(rgb: &mut [u8], mut x0: i32, mut y0: i32, x1: i32, y1: i32, c: (u8,
 }
 
 /// Renders a figure as a pixel RGB PNG (axes, grid, lines, points, bars).
-fn render_png(fig: &Figure) -> Vec<u8> {
+/// Layout boxes of drawn text (for tests and diagnostics).
+#[derive(Default)]
+struct TextLayout {
+    boxes: Vec<[i32; 4]>,
+}
+
+#[derive(Clone, Copy)]
+enum TextAlign {
+    Left,
+    Center,
+    Right,
+}
+
+fn glyph_index(ch: char) -> usize {
+    let code = ch as u32;
+    if (0x20..=0x7E).contains(&code) {
+        (code - 0x20) as usize
+    } else {
+        (0x3F - 0x20) as usize
+    }
+}
+
+/// Draws text with the 8x8 cell dot-matrix font. `scale` 1 -> 8 px tall
+/// glyphs, 2 -> 16 px. Supports `\n`; non-ASCII characters draw as '?'.
+#[allow(clippy::too_many_arguments)]
+fn draw_text(
+    rgb: &mut [u8],
+    layout: &mut TextLayout,
+    x: i32,
+    y: i32,
+    text: &str,
+    scale: usize,
+    color: (u8, u8, u8),
+    align: TextAlign,
+) {
+    if text.is_empty() {
+        return;
+    }
+    let scale = scale.max(1) as i32;
+    let advance = 6 * scale;
+    let line_h = 10 * scale;
+    let lines: Vec<&str> = text.split('\n').collect();
+    let max_chars = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as i32;
+    let width = (max_chars * advance - scale).max(0);
+    let start_x = match align {
+        TextAlign::Left => x,
+        TextAlign::Center => x - width / 2,
+        TextAlign::Right => x - width,
+    };
+    let mut cursor_y = y;
+    for line in lines {
+        let mut cursor_x = start_x;
+        for ch in line.chars() {
+            let glyph = FONT8X8[glyph_index(ch)];
+            for (row_idx, row) in glyph.iter().enumerate() {
+                for col in 0..5 {
+                    if row & (0x80 >> col) != 0 {
+                        let px = cursor_x + col * scale;
+                        let py = cursor_y + row_idx as i32 * scale;
+                        for dy in 0..scale {
+                            for dx in 0..scale {
+                                put_pixel(rgb, px + dx, py + dy, color);
+                            }
+                        }
+                    }
+                }
+            }
+            cursor_x += advance;
+        }
+        layout
+            .boxes
+            .push([start_x, cursor_y, start_x + width, cursor_y + 8 * scale]);
+        cursor_y += line_h;
+    }
+}
+
+/// Draws text rotated 90 degrees counter-clockwise (y label), reading upwards.
+fn draw_text_vertical(
+    rgb: &mut [u8],
+    layout: &mut TextLayout,
+    x: i32,
+    y_bottom: i32,
+    text: &str,
+    color: (u8, u8, u8),
+) {
+    let n = text.chars().count() as i32;
+    if n == 0 {
+        return;
+    }
+    let total_h = n * 6 - 1;
+    for (ci, ch) in text.chars().enumerate() {
+        let glyph = FONT8X8[glyph_index(ch)];
+        for (row_idx, row) in glyph.iter().enumerate() {
+            for col in 0..5 {
+                if row & (0x80 >> col) != 0 {
+                    let px = x + row_idx as i32;
+                    let py = y_bottom - (ci as i32 * 6 + (4 - col));
+                    put_pixel(rgb, px, py, color);
+                }
+            }
+        }
+    }
+    layout
+        .boxes
+        .push([x, y_bottom - total_h, x + 8, y_bottom + 1]);
+}
+
+/// Compact tick label: 3 significant digits scientific for very large or
+/// small magnitudes, otherwise up to 4 decimals with trailing zeros trimmed.
+fn format_tick(v: f64) -> String {
+    if !v.is_finite() {
+        return format!("{v}");
+    }
+    let a = v.abs();
+    if a != 0.0 && (a >= 1e5 || a < 1e-3) {
+        return format!("{v:.2e}");
+    }
+    let s = format!("{v:.4}");
+    let t = s.trim_end_matches('0').trim_end_matches('.').to_string();
+    if t == "-0" || t.is_empty() {
+        "0".to_string()
+    } else {
+        t
+    }
+}
+
+/// Renders a figure to an RGB buffer (640x480) including title, axis labels,
+/// tick labels, legend and sgtitle text.
+pub(crate) fn render_png_rgb(fig: &Figure) -> (usize, usize, Vec<u8>) {
     let mut rgb = vec![255u8; WIDTH * HEIGHT * 3];
+    let mut layout = TextLayout::default();
     let dark = (34, 34, 34);
     let light = (221, 221, 221);
     let naxes = fig.axes.len().max(1);
@@ -1402,8 +1630,121 @@ fn render_png(fig: &Figure) -> Vec<u8> {
                 fill_rect(&mut rgb, px0, py0, px1, py1, color);
             }
         }
+        // --- text: tick labels, title, axis labels, legend ---
+        for k in 0..5 {
+            let frac = k as f64 / 4.0;
+            let tx = (box_px[0] + frac * (box_px[1] - box_px[0])).round() as i32;
+            let xv = data[0] + frac * (data[1] - data[0]);
+            draw_line(&mut rgb, tx, y1 + 1, tx, y1 + 4, dark);
+            draw_text(
+                &mut rgb,
+                &mut layout,
+                tx,
+                y1 + 6,
+                &format_tick(xv),
+                1,
+                dark,
+                TextAlign::Center,
+            );
+            let ty = (box_px[3] - frac * (box_px[3] - box_px[2])).round() as i32;
+            let yv = data[2] + frac * (data[3] - data[2]);
+            draw_line(&mut rgb, x0 - 4, ty, x0 - 1, ty, dark);
+            draw_text(
+                &mut rgb,
+                &mut layout,
+                x0 - 6,
+                ty - 4,
+                &format_tick(yv),
+                1,
+                dark,
+                TextAlign::Right,
+            );
+        }
+        let cx = ((box_px[0] + box_px[1]) / 2.0) as i32;
+        if !axes.title.is_empty() {
+            draw_text(
+                &mut rgb,
+                &mut layout,
+                cx,
+                y0 - 10 - 16,
+                &axes.title,
+                2,
+                dark,
+                TextAlign::Center,
+            );
+        }
+        if !axes.xlabel.is_empty() {
+            draw_text(
+                &mut rgb,
+                &mut layout,
+                cx,
+                y1 + 26,
+                &axes.xlabel,
+                1,
+                dark,
+                TextAlign::Center,
+            );
+        }
+        if !axes.ylabel.is_empty() {
+            let cy = ((box_px[2] + box_px[3]) / 2.0) as i32;
+            let n = axes.ylabel.chars().count() as i32;
+            let total_h = n * 6 - 1;
+            let y_bottom = cy + total_h / 2;
+            draw_text_vertical(&mut rgb, &mut layout, x0 - 14, y_bottom, &axes.ylabel, dark);
+        }
+        if !axes.legend.is_empty() {
+            let max_chars = axes
+                .legend
+                .iter()
+                .map(|l| l.chars().count())
+                .max()
+                .unwrap_or(0) as i32;
+            let item_w = 18 + 6 * max_chars + 10;
+            let item_h = 18;
+            let lx0 = x1 - 8 - item_w;
+            let ly0 = y0 + 8;
+            for (i, label) in axes.legend.iter().enumerate() {
+                let ty = ly0 + i as i32 * item_h;
+                fill_rect(&mut rgb, lx0, ty, lx0 + item_w, ty + 16, (255, 255, 255));
+                draw_line(
+                    &mut rgb,
+                    lx0 + 4,
+                    ty + 8,
+                    lx0 + 4 + 18,
+                    ty + 8,
+                    hex_color(PALETTE[i % PALETTE.len()]),
+                );
+                draw_text(
+                    &mut rgb,
+                    &mut layout,
+                    lx0 + 26,
+                    ty + 4,
+                    label,
+                    1,
+                    dark,
+                    TextAlign::Left,
+                );
+            }
+        }
     }
-    png_encode(WIDTH, HEIGHT, &rgb)
+    if !fig.sgtitle.is_empty() {
+        draw_text(
+            &mut rgb,
+            &mut layout,
+            (WIDTH / 2) as i32,
+            2,
+            &fig.sgtitle,
+            1,
+            dark,
+            TextAlign::Center,
+        );
+    }
+    (WIDTH, HEIGHT, rgb)
+}
+
+fn render_png(fig: &Figure) -> Vec<u8> {
+    let (w, h, rgb) = render_png_rgb(fig);
+    png_encode(w, h, &rgb)
 }
 
 fn pdf_escape(text: &str) -> String {
@@ -1775,6 +2116,120 @@ mod tests {
             });
         }
         f
+    }
+
+    fn ink(rgb: &[u8]) -> usize {
+        rgb.chunks(3).filter(|p| *p != [255u8, 255, 255]).count()
+    }
+
+    #[test]
+    fn png_text_title_and_sgtitle_ink() {
+        let with_title = sample_figure();
+        let mut without_title = sample_figure();
+        without_title.cur_mut().title = String::new();
+        let (w, h, a) = render_png_rgb(&with_title);
+        let (_, _, b) = render_png_rgb(&without_title);
+        assert_eq!((w, h), (WIDTH, HEIGHT));
+        let diff = a.chunks(3).zip(b.chunks(3)).filter(|(x, y)| x != y).count();
+        assert!(diff > 20, "title pixels diff = {diff}");
+        // sgtitle draws ink near the top of the page
+        let mut f = sample_figure();
+        f.sgtitle = "Top".into();
+        let (_, _, c) = render_png_rgb(&f);
+        let top_rows = WIDTH * 24 * 3;
+        assert!(ink(&c[..top_rows]) > 0, "sgtitle should draw at the top");
+    }
+
+    #[test]
+    fn png_text_legend_and_ticks() {
+        let one = sample_figure();
+        let mut two = sample_figure();
+        two.cur_mut().legend = vec!["line".into(), "second".into()];
+        let (_, _, a) = render_png_rgb(&one);
+        let (_, _, b) = render_png_rgb(&two);
+        assert!(ink(&b) > ink(&a), "two legend items should add ink");
+        // tick labels below the axes box are non-blank for non-empty data
+        let box_px = axes_box(&one, 0);
+        let y1 = box_px[3] as usize;
+        let (_, _, c) = render_png_rgb(&one);
+        let mut tick_ink = 0usize;
+        for y in (y1 + 6)..(y1 + 16).min(HEIGHT) {
+            for x in 0..WIDTH {
+                let i = (y * WIDTH + x) * 3;
+                if c[i] != 255 || c[i + 1] != 255 || c[i + 2] != 255 {
+                    tick_ink += 1;
+                }
+            }
+        }
+        assert!(tick_ink > 0, "tick labels should draw pixels");
+    }
+
+    #[test]
+    fn draw_text_records_layout_boxes_and_ascii_fallback() {
+        let mut rgb = vec![255u8; WIDTH * HEIGHT * 3];
+        let mut layout = TextLayout::default();
+        draw_text(
+            &mut rgb,
+            &mut layout,
+            10,
+            10,
+            "Hi\nThere",
+            1,
+            (0, 0, 0),
+            TextAlign::Left,
+        );
+        assert_eq!(layout.boxes.len(), 2);
+        assert!(ink(&rgb) > 0);
+        // non-ASCII characters fall back to '?' (same ink as "?")
+        let mut a = vec![255u8; WIDTH * HEIGHT * 3];
+        let mut la = TextLayout::default();
+        draw_text(
+            &mut a,
+            &mut la,
+            10,
+            10,
+            "\u{4e2d}",
+            1,
+            (0, 0, 0),
+            TextAlign::Left,
+        );
+        let mut b = vec![255u8; WIDTH * HEIGHT * 3];
+        let mut lb = TextLayout::default();
+        draw_text(&mut b, &mut lb, 10, 10, "?", 1, (0, 0, 0), TextAlign::Left);
+        assert_eq!(ink(&a), ink(&b));
+        assert_eq!(
+            la.boxes[0][2] - la.boxes[0][0],
+            lb.boxes[0][2] - lb.boxes[0][0]
+        );
+    }
+
+    #[test]
+    fn font8x8_glyphs_have_ink() {
+        for (i, glyph) in FONT8X8.iter().enumerate() {
+            let code = 0x20 + i;
+            let ink: u32 = glyph.iter().map(|r| r.count_ones()).sum();
+            if code == 0x20 {
+                assert_eq!(ink, 0, "space should be empty");
+            } else {
+                assert!(
+                    ink > 0,
+                    "glyph {:?} has no pixels",
+                    char::from_u32(code as u32)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn format_tick_compact_and_scientific() {
+        assert_eq!(format_tick(0.0), "0");
+        assert_eq!(format_tick(-0.0), "0");
+        assert_eq!(format_tick(-0.00001), "-1.00e-5");
+        assert_eq!(format_tick(1.5), "1.5");
+        assert_eq!(format_tick(2.0), "2");
+        assert_eq!(format_tick(0.12345), "0.1235");
+        assert!(format_tick(123456.0).contains('e'));
+        assert!(format_tick(1e-5).contains('e'));
     }
 
     #[test]
