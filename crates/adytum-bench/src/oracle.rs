@@ -768,7 +768,9 @@ fn validate_source(kind: &str, note: &str) -> Result<(), AdytumError> {
         other => {
             return Err(rt_error(
                 "Adytum:OracleGolden",
-                format!("unknown golden source kind '{other}' (expected analytic or self-recorded)"),
+                format!(
+                    "unknown golden source kind '{other}' (expected analytic or self-recorded)"
+                ),
             ));
         }
     }
@@ -888,7 +890,10 @@ pub fn record_self_golden_with(
             ("self-recorded".to_string(), DEFAULT_SELF_NOTE.to_string())
         };
         if let Err(e) = validate_source(&kind, &note) {
-            return Err(rt_error("Adytum:OracleGolden", format!("{suite}/{name}: {e}")));
+            return Err(rt_error(
+                "Adytum:OracleGolden",
+                format!("{suite}/{name}: {e}"),
+            ));
         }
         let doc = serde_json::json!({
             "schema": GOLDEN_SCHEMA_V2,
