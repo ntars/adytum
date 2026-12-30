@@ -6725,6 +6725,15 @@
       "sha256": "b1b9e95e85f5b19b994e26592ce70830148667317909d5e3a275bd42370a7e09",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/calendar_duration_between.m",
+      "suite": "toolbox2",
+      "topic": "calendar_duration_between",
+      "expect": "ok",
+      "sha256": "aa1c28ca088911ec32074758637901475d95d74e734dd581e1cf7a923666a1fe",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
