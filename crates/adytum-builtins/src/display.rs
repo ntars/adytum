@@ -319,8 +319,7 @@ fn compact_number(x: f64) -> String {
         return format!("{x:.0}");
     }
     let s = format!("{x:.6}");
-    let s = s.trim_end_matches('0').trim_end_matches('.').to_string();
-    s
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
 /// Duration display rules (custom; see docs/compat.md):
