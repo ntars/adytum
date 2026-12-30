@@ -812,4 +812,6 @@ probe turns green and a regression test guards it.
 - 偏差记录：清单用例 `fzero(@(x)1,1)==1` 与同卡「找不到异号区间 → 报错」要求冲突，且 MATLAB 对常数函数同样报错；本实现按 MATLAB/报错要求抛 `Adytum:fzero:NoBracket`（不录错误值为黄金）
 - oracle：toolbox2 **125/125**（+2 analytic，policy 21/125=0.1680）、toolbox 97、builtins 191、lang 39、core 89、table 15、io 50 全过；goldens 726 → 728；`docs/testing.md` 374 → 376（vm 114）；builtins 390/308/108
 - 红探针：`fzero` 区间分支条件改 `if true`（删标量猜测分支）→ `fzero_brent_and_bracket_expansion` FAIL；`fsolve` 加 `J = diag(diag(J))`（模拟逐分量差商）→ `fsolve_newton_linesearch` FAIL → 均还原
+- 门禁棘轮：`gate:fzero_basic`（usability_gate 的 `fzero(@(x) x^2-2, 1)` 检查）随本卡转绿，从 `scripts/gate_known_fail.txt` 移除（余 gate:png_title）
+- 环境注记：宿主机负载导致 bench-gate `perf.cell_struct` 44.9–49.9 ms 抖动；负载回落后重跑 `make ci` → exit 0
 - 说明：探针 P11 还含 fminsearch/linprog/anova1（RT-06b/06c/06e），仍在 known_fail

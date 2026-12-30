@@ -1,4 +1,3 @@
 # Known failures for usability_gate.sh standard-syntax checks (RT-11c).
 # Prefix gate:<id>; a listed check that passes is a stale entry (gate fails).
-gate:fzero_basic
 gate:png_title
