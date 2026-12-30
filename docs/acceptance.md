@@ -1002,3 +1002,12 @@ probe turns green and a regression test guards it.
 - 验收：`python3 scripts/gen_perf_table.py --check` → 0；`bash scripts/doc_claims_check.sh` → ok；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 758 goldens)；`grep -rn "table('" docs README*` 仅剩 compat #16 / acceptance 历史反例 / `readtable('` 正常调用
 - 红探针：usability 追加旧 `~7 ms` 表行 → `gen_perf_table.py --check` FAIL（stale capture-path）且 `doc_claims_check` FAIL；manual 写入 `table('A',[1;2])` → `doc_claims_check` FAIL（旧方言）→ 均还原
 - 说明：RT-12b、RT-12c 完成标 ✅（doc_claims_check 已接入 Makefile ci 与 CI job）
+
+### 2026-12-30 RT-08c1 parfor 口径诚实化（顺序执行）
+- 基线 HEAD：`7579aa6`；改动：
+  - `adytum-vm/src/lib.rs`：`help parfor` 增加关键字类别 `keyword (sequential loop, ADR 0017)` 与说明（「parfor k = 1:n ... end — 顺序循环（不提供并行加速）；1.x 按顺序执行（ADR 0017），迭代顺序与 for 相同；maxNumCompThreads() 返回 1」）；`help_zh("parfor")` 增中文一行
+  - `docs/compat.md` 将「Parallel execution (MB-02)」标题改为「Single-threaded execution (parfor sequential; MB-02 decision, 2026-12-28)」，正文已声明单线程/无并行线程池/`maxNumCompThreads()`=1
+  - `scripts/verify_claims.sh` 增反向断言：README/docs 出现 `并行执行|parallel execution` 且同行无否定词（不/not/顺序/sequential/无/非/no）→ FAIL
+- 验收：`adytum eval "help parfor"`（经 `run`）输出含「顺序」；`grep -rn "并行执行|parallel execution"` 无未限定命中；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 758 goldens)；`bash scripts/doc_claims_check.sh` ok；未改 parfor 运行语义（仍是顺序循环）
+- 红探针：README 追加「parfor 并行执行」→ verify_claims FAIL（"docs/README claim parallel execution without a negation"）→ 还原
+- 说明：RT-08c1 完成标 ✅；探针 #18 parfor 语义条目在 compat 已有记录

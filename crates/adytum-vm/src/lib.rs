@@ -4075,6 +4075,8 @@ impl<'a> Vm<'a> {
                     || VM_BUILTIN_NAMES.contains(&target_name.as_str())
                 {
                     "built-in function"
+                } else if target_name == "parfor" {
+                    "keyword (sequential loop, ADR 0017)"
                 } else {
                     "not found"
                 };
@@ -9211,6 +9213,9 @@ fn vertcat(rows: &[Value]) -> Result<Value, AdytumError> {
 /// Longer help text for a few builtins (parameter lists).
 fn builtin_help_detail(name: &str) -> Option<&'static str> {
     match name {
+        "parfor" => Some(
+            "parfor k = 1:n ... end — 顺序循环（不提供并行加速）\n  说明：1.x 按顺序执行（ADR 0017），迭代顺序与 for 相同；maxNumCompThreads() 返回 1。\n  示例：parfor k = 1:3; disp(k); end\n  参见：for, maxNumCompThreads\n",
+        ),
         "calllib" => Some(
             "calllib(libname, funcname, arg1, ...)\n  Calls the C function `funcname` from the shared library loaded with `loadlibrary`.\n  Returns the function result as a double scalar (0 when the function returns void).\n  Example: calllib('libm', 'cos', 0)\n",
         ),
@@ -9229,6 +9234,7 @@ fn builtin_help_detail(name: &str) -> Option<&'static str> {
 
 fn help_zh(name: &str) -> Option<&'static str> {
     match name {
+        "parfor" => Some("parfor：顺序循环（1.x 不提供并行加速，见 ADR 0017）"),
         "plot" => Some("plot：绘制二维曲线（plot(y) 或 plot(x,y)）"),
         "disp" => Some("disp：显示变量或文本的值"),
         "figure" => Some("figure：创建或切换图形窗口"),

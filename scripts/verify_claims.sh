@@ -235,6 +235,11 @@ else
     :
 fi
 
+# RT-08c1: no unqualified parallel-execution claims for parfor.
+if grep -rniE '并行执行|parallel execution' README.md README.zh-CN.md docs/*.md docs/manual docs/zh/manual 2>/dev/null | grep -viE '不|not|顺序|sequential|无|非|no ' ; then
+    fail "docs/README claim parallel execution without a negation (parfor is sequential; ADR 0017)"
+fi
+
 if [ "$status" -eq 0 ]; then
     echo "verify_claims: consistent (version $version, $members crates, $goldens goldens)"
 fi

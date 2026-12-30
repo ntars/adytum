@@ -143,6 +143,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in
   usability.md, manual/quickstart `table('A')` dialect removed, doc_claims_check
   extended (perf table + dialect) and closed out.
+- RT-08c1: honest `parfor` documentation — `help parfor` says sequential
+  (ADR 0017), compat heading renamed to single-threaded, verify_claims rejects
+  unqualified parallel-execution claims.
 
 ### Added
 
