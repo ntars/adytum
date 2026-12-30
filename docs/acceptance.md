@@ -583,3 +583,11 @@ probe turns green and a regression test guards it.
 - 语料：toolbox2 新增 `fft_shape_column`、`fft_shape_row`、`fft_matrix_cols`、`fft_roundtrip`、`fft_truncate_pad`（goldens 695 → 702，toolbox2 105 → 110）；另 `14_polyfit_roots` / `45_poly` 重录为 RT-01c 抛光后的精确 `2.0`
 - 红探针：去掉 `ifft` 的 1/n 缩放 → `ifft_roundtrip_scaled` FAIL → 已还原（6 passed）
 - 关联：§0.0.6 探针 #5；`docs/builtins.md` 385 builtins / 312 stdlib；`docs/testing.md` 322 → 328
+
+### 2026-12-30 RT-02c fft2/ifft2/fftn/ifftn 与 n/sz 形参
+- 基线 HEAD：`3681bc2`；改动：`builtins/fft.rs`（`fft_along_dim` 抽取、`resize_to`、`parse_nonneg_int`、`fft2_impl`/`fftn_impl` + `fft2/ifft2/fftn/ifftn` 公开函数 + 4 单测）、`lib.rs`（分发/名称 +4）、删除 `stdlib/{fft2,ifft2,fftn,ifftn}.m`、toolbox2 语料 +2
+- 实现要点：`fft2(x[,m,n])` 沿 dim1/dim2 各一次（向量按一维、标量不变），m/n 先截断/补零到 m×n（`resize_to` 通用降维拷贝）；`fftn(x[,sz])` 沿所有维（sz 向量先重设各维长度）；`ifft2/ifftn` 每维除该维长度（总 1/(m·n)）
+- 验收命令：`cargo test -p adytum-builtins fft` → 10 passed（含 fft2 ones(4)→仅(1,1)=16、ones(2,3)→6、4×4/8×8 往返 <1e-12、fft2(x,8,8)→8×8、fftn 2×3×4 往返、fftn sz）；`oracle run --suite toolbox2` → 112/112；core 89/89、builtins 191/191、toolbox 97/97、linalg 41/41；`make ci` → exit 0
+- 语料：`fft2_roundtrip`、`fftn_roundtrip` 加入 toolbox2（110 → 112，goldens 700 → 702）
+- 红探针：fft2 只沿 dim1 → `fft2_ones_sparse_energy`、`fft2_vector_matches_fft` FAIL → 已还原（10 passed）
+- 关联：§0.0.6 探针 #5（fft 形状/多维）；`docs/builtins.md` 389 builtins / 308 stdlib；`docs/testing.md` 328 → 332

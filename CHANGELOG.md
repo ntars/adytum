@@ -24,6 +24,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   `median`/`var`/`std`/`min`/`max` (Complex storage kept; real path unchanged).
 - RT-02b: builtin `fft`/`ifft` (radix-2, mixed-radix 3/5, Bluestein;
   `n`/`dim` arguments, shape-preserving, `ifft` scaled by 1/n).
+- RT-02c: builtins `fft2`/`ifft2`/`fftn`/`ifftn` with `m,n`/`sz`
+  arguments and per-dimension normalisation.
 
 ### Added
 
