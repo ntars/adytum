@@ -884,3 +884,4 @@ probe turns green and a regression test guards it.
 - 红探针：`imagesc` 改回 `surf` → 3 测试全 FAIL；行序反置（读 `hm.rows-1-r` 行）→ FAIL；`clim_range` 忽略 clim → `imagesc_clim_and_colormap` FAIL → 均还原
 - 黄金重录：`corpus/golden/plot/19_imagesc.json`（该用例此前走 surf 别名，现按 heatmap/SVG `<rect>` 重录；其余 19 个 plot 黄金不变，plot 20/20）
 - 备注：`bounds()` 现把 `Heatmap.x_range/y_range` 计入热图数据范围（修复 clippy 未用字段并让热图刻度落在数据区间）
+- **旧黄金修正**：`io/45_graphics_new3d_svg` 旧黄金为 4（`contour` 后调用 `imagesc` 时旧实现走 `surf` 别名未清空坐标轴，SVG 保留 4 条 `<polyline>`）→ 新真值 0（无 hold 时 `imagesc` 依 MATLAB 语义替换坐标轴内容，坐标轴只剩热图 `<rect>`）；已重录（io 50/50）
