@@ -30,3 +30,5 @@ table/12_variable_names
 table/13_size_types
 table/14_properties
 table/15_conversions
+toolbox2/fzero_brent
+toolbox2/fsolve_newton

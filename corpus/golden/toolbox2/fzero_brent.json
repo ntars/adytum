@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/toolbox2/fzero_brent.m","source":{"kind":"analytic","note":"closed form: sqrt(2), pi/2, -sqrt(2), 2.0945514815 rounded at 1e8"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,4],"value":{"kind":"numeric","re":[141421356.0,157079633.0,-141421356.0,209455148.0],"im":[0.0,0.0,0.0,0.0]}}

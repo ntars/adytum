@@ -91,6 +91,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-03d: table `disp` shows header, dashed rule and data rows (RowNames
   column, >20-row truncation); typed struct2table/cell2table/array2table columns;
   table2array rejects mixed types; ismember handles text sets.
+- RT-06a: `fzero` rewritten with bracket expansion and Brent's method (IQI/
+  secant/bisection, outputs); `fsolve` rewritten with central-difference
+  Jacobian, pinv fallback, backtracking line search and outputs; new `optimset`.
 
 ### Added
 

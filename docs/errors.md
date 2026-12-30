@@ -84,6 +84,8 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:InvalidTableVariableName` | table 变量名非法（空/首字符/字符集/超 63 字符/保留字） | 改用合法标识符 |
 | `Adytum:InvalidRowNames` | RowNames 长度与行数不符或重复/空串 | 提供 nrows 个唯一非空名字 |
 | `Adytum:InvalidTableArgument` | table 构造参数不合法（名字与列数不符、无变量仅有选项等） | 检查 table(...) 参数 |
+| `Adytum:fzero` | fzero 找不到变号区间（区间端点同号或标量猜测扩展 40 次失败），具体 id 为 `Adytum:fzero:NoBracket` | 给 [a b] 区间或换初值 |
+| `Adytum:fsolve` | fsolve 未收敛（warning，id `Adytum:fsolve:NotConverged`），exitflag=0 | 检查初值/迭代上限 |
 | `Adytum:TooManyInputs` | 输入参数过多 | 检查函数签名 |
 | `Adytum:TooManyOutputs` | 输出参数过多 | 检查调用形式 |
 | `Adytum:UnassignedOutput` | 输出未赋值 | 检查函数输出变量 |

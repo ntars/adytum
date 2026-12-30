@@ -6509,6 +6509,24 @@
       "sha256": "e1628a8536941d00c8c779e0119c0d34e3ee00b13466a768fa311540710076dc",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/fzero_brent.m",
+      "suite": "toolbox2",
+      "topic": "fzero_brent",
+      "expect": "ok",
+      "sha256": "c0032c328235ea0811b4c238f41e2af548aeb70342cca597dab1d61f2079aaa2",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/fsolve_newton.m",
+      "suite": "toolbox2",
+      "topic": "fsolve_newton",
+      "expect": "ok",
+      "sha256": "1100f491d8a350070658b8fb12b926ba4ca4ff261b0611fcc67d4123848a32d5",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

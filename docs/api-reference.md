@@ -1564,7 +1564,7 @@ Builtin function `zeros` implemented in `adytum-builtins`.
 
 Builtin function `zlabel` implemented in `adytum-builtins`.
 
-## Standard library functions (307)
+## Standard library functions (308)
 
 ### MException
 
@@ -2198,9 +2198,9 @@ FREQZ  Frequency response of a digital filter on n points in [0, pi].
 
 ### fsolve
 
-`function [x, fval] = fsolve(fun, x0)`
+`function [x, fval, exitflag, output] = fsolve(fun, x0, options)`
 
-Newton-ish secant iteration for fun(x) = 0.
+FSOLVE  Solve fun(x) = 0: Newton's method with a central-difference
 
 ### fspecial
 
@@ -2210,9 +2210,9 @@ FSPECIAL  Create a predefined 2-D filter ('average' or 'gaussian').
 
 ### fzero
 
-`function x = fzero(fun, a, b)`
+`function [x, fval, exitflag, output] = fzero(fun, x0, options)`
 
-Bisection on [a b]; also accepts a two-element interval vector x0 = [a b].
+FZERO  Root of a scalar function of one variable.
 
 ### gamma
 
@@ -2791,6 +2791,12 @@ ODE23  Adaptive Bogacki-Shampine 3(2) Runge-Kutta solver for y' = f(t, y).
 `function [t, y] = ode45(f, tspan, y0, varargin)`
 
 ODE45  Adaptive Dormand-Prince 5(4) Runge-Kutta solver for y' = f(t, y).
+
+### optimset
+
+`function o = optimset(varargin)`
+
+OPTIMSET  Solver options struct (TolX, TolFun, MaxIter, MaxFunEvals, Display).
 
 ### padarray
 
