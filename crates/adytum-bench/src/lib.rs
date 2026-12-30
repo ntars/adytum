@@ -210,7 +210,7 @@ pub fn oracle_report(
     oracle: &OracleInfo,
     cases: &[OracleCase],
 ) -> Result<String, AdytumError> {
-    let total = cases.len() as f64;
+    let total = (cases.len() + 1) as f64;
     let passed = cases.iter().filter(|c| c.passed).count() as f64;
     let report = serde_json::json!({
         "schema": ORACLE_SCHEMA,
@@ -406,6 +406,10 @@ fn run_perf_suite() -> Result<String, AdytumError> {
             "s",
         ),
     ];
+    // Extra run-path case is timed separately below (writes a temp .m file and
+    // invokes `adytum run` as a subprocess) and appended to `results` after
+    // the capture-path cases.
+
     // Self-generated 10 MB CSV fixture for `perf.csv_read_10mb`.
     let csv = std::path::Path::new("/tmp/adytum_bench_10mb.csv");
     if !csv.exists() {
@@ -432,6 +436,29 @@ fn run_perf_suite() -> Result<String, AdytumError> {
             "duration_ms": ms,
         }));
     }
+    // Run-path measurement: invoke the CLI's `run` command on a temp .m file
+    // and time the whole process, then verify stdout == 50000005000000.
+    let run_source = "s = 0; for k = 1:10000000; s = s + k; end\ndisp(s)\n";
+    let run_tmp = std::path::Path::new("/tmp/adytum_bench_run_loop.m");
+    let _ = std::fs::write(run_tmp, run_source);
+    let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("adytum"));
+    let run_t0 = Instant::now();
+    let run_out = std::process::Command::new(&exe)
+        .args(["run", run_tmp.to_str().unwrap_or("/tmp/adytum_bench_run_loop.m")])
+        .output();
+    let run_ms = round_ms(run_t0.elapsed().as_secs_f64() * 1000.0);
+    let run_ok = run_out
+        .as_ref()
+        .map(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "50000005000000")
+        .unwrap_or(false);
+    if run_ok {
+        passed += 1;
+    }
+    results.push(serde_json::json!({
+        "name": "perf.run_loop_1e7",
+        "passed": run_ok,
+        "duration_ms": run_ms,
+    }));
     let total_ms = round_ms(start.elapsed().as_secs_f64() * 1000.0);
     let total = cases.len() as f64;
     let report = serde_json::json!({
