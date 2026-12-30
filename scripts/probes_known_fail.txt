@@ -1,0 +1,14 @@
+# Probes known to fail at the current HEAD (ratchet: FAIL listed here is OK;
+# a listed probe that PASSES must be removed from this file).
+P06
+P07
+P08
+P09
+P10
+P11
+P12
+P13
+P14
+P15
+P16
+P17

@@ -33,6 +33,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-11a: golden schema v2 with `source {kind, note}`, `oracle record
   --source/--note` + per-case `.meta`, `analytic_required.txt` and per-suite
   `analytic_policy.json` ratchet in `golden_gate.py`; 669 legacy goldens migrated.
+- RT-11b: `scripts/independent_probes.sh` with 18 probes, manifest and
+  known-fail ratchet (`scripts/probe_manifest.txt`, `scripts/probes_known_fail.txt`),
+  plus `make probes`.
 
 ### Added
 

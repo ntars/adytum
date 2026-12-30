@@ -1,0 +1,18 @@
+P01|特征值一般矩阵|3x3 similarity eigenvalues {1,2,3} and 80x80 eigenvector residual <= 1e-8
+P02|roots 与多项式残差|roots([1 -6 11 -6]) = {1,2,3} and max|polyval(p,r)| <= 1e-10
+P03|sqrtm 一般矩阵|norm(S*S-A,'fro')/norm(A,'fro') <= 1e-8 for a fixed 30x30 matrix
+P04|复数归约|sum([1+2i 3]) == 4+2i and prod([1i 1i]) == -1
+P05|fft 形状与往返|fft(32x1) stays 32x1 and max|ifft(fft(x))-x| <= 1e-12
+P06|性能路径|run loop 1e7 < 0.5 s and fft(16384) < 0.1 s (release build)
+P07|OOP 三项|handle default property 0, superclass constructor call, multi-output method
+P08|日期类型|days is duration, datetime+days, difference is duration of 10 days
+P09|table 构造与显示|table([1;2],[3;4]), T.Properties, disp rows, struct2table
+P10|容器/文本/标志|Map isKey, regexp names, eval, omitnan, sort cellstr, pad, strcat, cell transpose
+P11|优化与统计|fzero, fsolve, fminsearch, linprog, anova1
+P12|绘图像素|scripts/plot_pixel_checks.sh (title/labels/legend/ticks/imagesc/dashed/colors)
+P13|显示与错误流|stdout before error, disp(1234567), disp(999999), warning message text
+P14|help 内容|help sin/plot/mean/eig each >= 3 lines
+P15|缺失函数|optimset/set/fplot/system/integral2/bessely/isprop/lastwarn/groupcounts all exist
+P16|黄金盲区|analytic_required mentions eig/roots/sqrtm, 25_eig_general has 3x3 similarity, gate prints analytic ratios
+P17|门禁方言|usability_gate has no table('A', ...) and uses standard table([1;2])
+P18|headless/parfor|figure; plot exits 0 headless; parfor prints 1 2 3; compat notes ordered semantics

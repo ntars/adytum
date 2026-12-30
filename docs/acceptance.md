@@ -617,3 +617,10 @@ probe turns green and a regression test guards it.
 - 验收：`python3 scripts/golden_gate.py` exit 0 并打印 11 套件比例（toolbox2 9/114=0.0789）；`make ci` → exit 0；`oracle run --suite toolbox2` 114/114、linalg 41/41
 - 红探针：把 `toolbox2/fft_shape_column` 改 self-recorded → gate FAIL（`listed in analytic_required but source.kind is self-recorded` + `analytic ratio 0.0702 below policy 0.0789`）→ 已还原
 - 关联：docs/testing.md 349?（待 11b/11c 补），`docs/testing.md` 测试数不变 337
+
+### 2026-12-30 RT-11b 18 组独立探针 + manifest + known-fail 棘轮
+- 基线 HEAD：`666c457`；改动：新 `scripts/probe_manifest.txt`（18 行 P01–P18）、`scripts/independent_probes.sh`（18 组探针函数 + `--report`/`--ci` + 棘轮）、`scripts/probes_known_fail.txt`（当前失败 12 项：P06–P17）、`Makefile` `probes` 目标（release build + `independent_probes.sh --ci`）
+- 实现要点：`set -u`；`A=./target/release/adytum`（缺失则 `cargo build --release -p adytum-cli`，仍不可用→exit 2）；`run_eval`/`run_file` 捕获 stdout+stderr 与退出码；数值断言用内嵌 `python3 -c` 容差比较；P01 eig 相似/80×80 残差、P02 roots、P03 sqrtm、P04 复 sum/prod、P05 fft 形状/往返、P06 loop 1e7 <0.5s + fft16k <0.1s（release）、P07 OOP 三项（临时 classdef 文件）、P08 日期五项、P09 table 构造/Properties/disp/struct2table、P10 Map/regexp names/eval/omitnan/sort cellstr/pad/strcat/cell'、P11 fzero/fsolve/fminsearch/linprog/anova1、P12 调 `plot_pixel_checks.sh`+`png_probe.py`（缺失即 FAIL）、P13 显示/错误/警告、P14 help 四项 ≥3 行、P15 缺失函数 exist、P16 黄金盲区、P17 门禁方言、P18 headless/parfor；棘轮：FAIL 不在 known_fail → exit 1；PASS 在 known_fail → exit 1 并提示删除；`--report` 只打印矩阵
+- 当前探针结果（release）：PASS P01–P05、P18；FAIL P06–P17（均在 known_fail）→ `bash scripts/independent_probes.sh --ci` exit 0；`make probes` exit 0；`--report` 打印 18 行矩阵
+- 红探针：删 manifest 一行 → `FAIL independent_probes: manifest 数量 ≠ 18 (found 17)`（exit 1）；从 known_fail 去掉 P06 → `P06 FAIL` 真失败即 exit 1；把 PASS 的 P01 加入 known_fail → `FAIL stale known-fail entry: P01 now PASSES`（exit 1）；均还原后 exit 0
+- 关联：§0.0.6 探针表 18 行；P01–P05 与 P18 已转绿（RT-01/02 修复），P06–P17 待后续 RT 卡逐张清出 known_fail
