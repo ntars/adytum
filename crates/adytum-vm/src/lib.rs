@@ -21,11 +21,11 @@ use adytum_core::{
 };
 use adytum_ir::{BinOp, FileKind, FunctionCode, Insn, UnOp, Unit, lower};
 
-/// Result of running a source fragment.
-#[derive(Debug, Clone, PartialEq)]
 /// Streaming sink for console output produced by `disp`/`fprintf`.
 type OutputSink<'a> = Box<dyn FnMut(&str) + 'a>;
 
+/// Result of running a source fragment.
+#[derive(Debug, Clone, PartialEq)]
 pub struct RunResult {
     /// Value of the last `ans` (None when nothing was displayed).
     pub value: Option<Value>,
