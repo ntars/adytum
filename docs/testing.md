@@ -22,7 +22,7 @@
 
 Track T suites (self-developed corpus): `core` (89), `builtins` (191),
 `linalg` (41), `program` (6), `sparse` (27), `lang` (37), `toolbox` (97),
-`io` (50), `table` (11), `formats` (15), `plot` (20), `gpu` (6), `toolbox2` (110) — all cases and goldens are authored/recorded in this
+`io` (50), `table` (11), `formats` (15), `plot` (20), `gpu` (6), `toolbox2` (112) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).
 
 ## Oracle report fields (A-40)
@@ -69,7 +69,7 @@ per crate (checked by `python3 scripts/test_counts.py`):
 | Crate | `#[test]` count |
 |---|---|
 | `adytum-bench` | 10 |
-| `adytum-builtins` | 36 |
+| `adytum-builtins` | 40 |
 | `adytum-capi` | 3 |
 | `adytum-cli` | 44 |
 | `adytum-core` | 21 |
@@ -86,9 +86,9 @@ per crate (checked by `python3 scripts/test_counts.py`):
 | `adytum-vm` | 81 |
 | `adytum-wasm` | 2 |
 
-Total `#[test]`: **328** across 17 crates.
+Total `#[test]`: **332** across 17 crates.
 
-The Track T golden suite adds 700 corpus cases across 12 suites (above).
+The Track T golden suite adds 702 corpus cases across 12 suites (above).
 
 ### Syntax suite (no goldens)
 

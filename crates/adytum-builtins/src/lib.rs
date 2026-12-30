@@ -422,6 +422,10 @@ pub fn builtin_names() -> &'static [&'static str] {
         "sqrtm",
         "fft",
         "ifft",
+        "fft2",
+        "ifft2",
+        "fftn",
+        "ifftn",
     ]
 }
 
@@ -1079,6 +1083,10 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         }
         "fft" => single(fft::fft(args)?),
         "ifft" => single(fft::ifft(args)?),
+        "fft2" => single(fft::fft2(args)?),
+        "ifft2" => single(fft::ifft2(args)?),
+        "fftn" => single(fft::fftn(args)?),
+        "ifftn" => single(fft::ifftn(args)?),
         "charpoly" => single(adytum_linalg::charpoly(first_arg(args)?)?),
         "sqrtm" => single(adytum_linalg::sqrtm(first_arg(args)?)?),
         "eig" => {

@@ -6275,6 +6275,24 @@
       "sha256": "cb5f4471ad0cf4601d2f891fd779352c513d1ad58c1e2b818793c42a93bec845",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/fft2_roundtrip.m",
+      "suite": "toolbox2",
+      "topic": "roundtrip",
+      "expect": "ok",
+      "sha256": "12508aeaab7b563aca020e6b4075e57bc370b4992e606ee5bebd6456e05e54f6",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/fftn_roundtrip.m",
+      "suite": "toolbox2",
+      "topic": "roundtrip",
+      "expect": "ok",
+      "sha256": "4940755bbe5ac0627f855fb7822d0817f2acbb5121b05d9b78e2b098b47921ef",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

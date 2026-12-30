@@ -208,66 +208,19 @@ fn to_complex(value: &Value) -> Result<(Dims, Vec<Complex>), AdytumError> {
     }
 }
 
-fn fft_impl(args: &[Value], inverse: bool) -> Result<Value, AdytumError> {
-    let name = if inverse { "ifft" } else { "fft" };
-    let Some(x) = args.first() else {
-        return Err(rt_error(
-            "Adytum:InvalidCall",
-            format!("{name}: not enough input arguments"),
-        ));
-    };
-    let (dims, data) = to_complex(x)?;
-    let mut shape: Vec<usize> = dims.as_slice().to_vec();
-    if shape.len() < 2 {
-        shape.resize(2, 1);
-    }
-    // Optional n (args[1]): empty [] means default.
-    let mut n_opt: Option<usize> = None;
-    match args.get(1) {
-        None => {}
-        Some(Value::Double(a)) if a.numel() == 0 => {}
-        Some(v) => {
-            let Some(fv) = v.as_f64() else {
-                return Err(rt_error(
-                    "Adytum:InvalidArgument",
-                    format!("{name}: n must be a numeric scalar"),
-                ));
-            };
-            if !fv.is_finite() || fv < 0.0 || (fv - fv.round()).abs() > 1e-12 {
-                return Err(rt_error(
-                    "Adytum:InvalidArgument",
-                    format!("{name}: n must be a non-negative integer"),
-                ));
-            }
-            n_opt = Some(fv.round() as usize);
-        }
-    }
-    // Optional dim (args[2]).
-    let dim = match args.get(2).and_then(|v| v.as_f64()) {
-        Some(d) => {
-            if !d.is_finite() || d < 1.0 || (d - d.round()).abs() > 1e-12 {
-                return Err(rt_error(
-                    "Adytum:InvalidArgument",
-                    format!("{name}: dim must be a positive integer"),
-                ));
-            }
-            d.round() as usize
-        }
-        None => shape
-            .iter()
-            .position(|&s| s != 1)
-            .map(|i| i + 1)
-            .unwrap_or(1),
-    };
-    if dim > shape.len() {
-        shape.resize(dim, 1);
-    }
+fn fft_along_dim(
+    data: &[Complex],
+    shape: &[usize],
+    dim: usize,
+    n_opt: Option<usize>,
+    inverse: bool,
+) -> (Vec<usize>, Vec<Complex>) {
     let d = dim - 1;
     let cur = shape[d];
     let n = n_opt.unwrap_or(cur);
     let stride: usize = shape[..d].iter().product::<usize>();
     let outer: usize = shape[d + 1..].iter().product::<usize>();
-    let mut out_shape = shape.clone();
+    let mut out_shape = shape.to_vec();
     out_shape[d] = n;
     let mut out = vec![Complex::default(); stride * outer * n];
     for o in 0..outer {
@@ -288,10 +241,224 @@ fn fft_impl(args: &[Value], inverse: bool) -> Result<Value, AdytumError> {
             }
         }
     }
+    (out_shape, out)
+}
+
+fn parse_nonneg_int(v: &Value, what: &str) -> Result<Option<usize>, AdytumError> {
+    match v {
+        Value::Double(a) if a.numel() == 0 => Ok(None),
+        _ => {
+            let Some(fv) = v.as_f64() else {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    format!("{what} must be a numeric scalar"),
+                ));
+            };
+            if !fv.is_finite() || fv < 0.0 || (fv - fv.round()).abs() > 1e-12 {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    format!("{what} must be a non-negative integer"),
+                ));
+            }
+            Ok(Some(fv.round() as usize))
+        }
+    }
+}
+
+fn fft_impl(args: &[Value], inverse: bool) -> Result<Value, AdytumError> {
+    let name = if inverse { "ifft" } else { "fft" };
+    let Some(x) = args.first() else {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            format!("{name}: not enough input arguments"),
+        ));
+    };
+    let (dims, data) = to_complex(x)?;
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    if shape.len() < 2 {
+        shape.resize(2, 1);
+    }
+    let n_opt = match args.get(1) {
+        None => None,
+        Some(v) => parse_nonneg_int(v, name)?,
+    };
+    let dim = match args.get(2).and_then(|v| v.as_f64()) {
+        Some(d) => {
+            if !d.is_finite() || d < 1.0 || (d - d.round()).abs() > 1e-12 {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    format!("{name}: dim must be a positive integer"),
+                ));
+            }
+            d.round() as usize
+        }
+        None => shape
+            .iter()
+            .position(|&s| s != 1)
+            .map(|i| i + 1)
+            .unwrap_or(1),
+    };
+    if dim > shape.len() {
+        shape.resize(dim, 1);
+    }
+    let (out_shape, out) = fft_along_dim(&data, &shape, dim, n_opt, inverse);
     Ok(Value::Complex(ComplexArray::from_column_major(
         Dims::new(out_shape),
         out,
     )))
+}
+
+fn resize_to(data: &[Complex], shape: &[usize], new_shape: &[usize]) -> Vec<Complex> {
+    let total: usize = new_shape.iter().product();
+    let mut out = vec![Complex::default(); total];
+    if total == 0 || data.is_empty() {
+        return out;
+    }
+    let nd = shape.len();
+    let mut new_stride = vec![1usize; nd];
+    for i in 1..nd {
+        new_stride[i] = new_stride[i - 1] * new_shape[i - 1];
+    }
+    for (oi, z) in data.iter().enumerate() {
+        let mut rem = oi;
+        let mut ni = 0usize;
+        let mut ok = true;
+        for d in 0..nd {
+            let c = rem % shape[d];
+            rem /= shape[d];
+            if c >= new_shape[d] {
+                ok = false;
+                break;
+            }
+            ni += c * new_stride[d];
+        }
+        if ok {
+            out[ni] = *z;
+        }
+    }
+    out
+}
+
+fn fft2_impl(args: &[Value], inverse: bool) -> Result<Value, AdytumError> {
+    let name = if inverse { "ifft2" } else { "fft2" };
+    let Some(x) = args.first() else {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            format!("{name}: not enough input arguments"),
+        ));
+    };
+    let (dims, data) = to_complex(x)?;
+    let mut shape = dims.as_slice().to_vec();
+    if shape.len() < 2 {
+        shape.resize(2, 1);
+    }
+    let mut target = shape.clone();
+    if let Some(v) = args.get(1) {
+        if let Some(m) = parse_nonneg_int(v, name)? {
+            target[0] = m;
+        }
+    }
+    if let Some(v) = args.get(2) {
+        if let Some(n) = parse_nonneg_int(v, name)? {
+            target[1] = n;
+        }
+    }
+    let mut cur_data = if target != shape {
+        resize_to(&data, &shape, &target)
+    } else {
+        data
+    };
+    let mut cur_shape = target;
+    for dim in 1..=2 {
+        let (s2, d2) = fft_along_dim(&cur_data, &cur_shape, dim, None, inverse);
+        cur_shape = s2;
+        cur_data = d2;
+    }
+    Ok(Value::Complex(ComplexArray::from_column_major(
+        Dims::new(cur_shape),
+        cur_data,
+    )))
+}
+
+fn fftn_impl(args: &[Value], inverse: bool) -> Result<Value, AdytumError> {
+    let name = if inverse { "ifftn" } else { "fftn" };
+    let Some(x) = args.first() else {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            format!("{name}: not enough input arguments"),
+        ));
+    };
+    let (dims, mut data) = to_complex(x)?;
+    let mut shape = dims.as_slice().to_vec();
+    if shape.is_empty() {
+        shape = vec![1, 1];
+    }
+    if let Some(v) = args.get(1) {
+        let sz: Vec<usize> = match v {
+            Value::Double(a) => {
+                let mut out = Vec::with_capacity(a.numel());
+                for &z in a.data() {
+                    if !z.is_finite() || z < 0.0 || (z - z.round()).abs() > 1e-12 {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            format!("{name}: sz must contain non-negative integers"),
+                        ));
+                    }
+                    out.push(z.round() as usize);
+                }
+                out
+            }
+            _ => {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    format!("{name}: sz must be a numeric vector"),
+                ));
+            }
+        };
+        if !sz.is_empty() {
+            let nd = sz.len().max(shape.len());
+            shape.resize(nd, 1);
+            let mut target = shape.clone();
+            for (i, &s) in sz.iter().enumerate() {
+                target[i] = s;
+            }
+            if target != shape {
+                data = resize_to(&data, &shape, &target);
+            }
+            shape = target;
+        }
+    }
+    let mut cur_shape = shape;
+    let mut cur_data = data;
+    for dim in 1..=cur_shape.len() {
+        let (s2, d2) = fft_along_dim(&cur_data, &cur_shape, dim, None, inverse);
+        cur_shape = s2;
+        cur_data = d2;
+    }
+    Ok(Value::Complex(ComplexArray::from_column_major(
+        Dims::new(cur_shape),
+        cur_data,
+    )))
+}
+
+/// Builtin `fft2(x [, m [, n]])`.
+pub fn fft2(args: &[Value]) -> Result<Value, AdytumError> {
+    fft2_impl(args, false)
+}
+
+/// Builtin `ifft2(x [, m [, n]])`.
+pub fn ifft2(args: &[Value]) -> Result<Value, AdytumError> {
+    fft2_impl(args, true)
+}
+
+/// Builtin `fftn(x [, sz])`.
+pub fn fftn(args: &[Value]) -> Result<Value, AdytumError> {
+    fftn_impl(args, false)
+}
+
+/// Builtin `ifftn(x [, sz])`.
+pub fn ifftn(args: &[Value]) -> Result<Value, AdytumError> {
+    fftn_impl(args, true)
 }
 
 /// Builtin `fft(x [, n [, dim]])`.
@@ -463,6 +630,93 @@ mod tests {
         assert!(fft(&[row.clone(), Value::scalar(-1.0)]).is_err());
         assert!(fft(&[row.clone(), Value::scalar(2.5)]).is_err());
         assert!(fft(&[row, Value::scalar(4.0), Value::scalar(0.0)]).is_err());
+    }
+
+    fn dmat(rows: usize, cols: usize, data: Vec<f64>) -> Value {
+        Value::Double(adytum_core::NumericArray::from_column_major(
+            Dims::matrix(rows, cols),
+            data,
+        ))
+    }
+
+    fn d3(dims: Vec<usize>, data: Vec<f64>) -> Value {
+        Value::Double(adytum_core::NumericArray::from_column_major(
+            Dims::new(dims),
+            data,
+        ))
+    }
+
+    #[test]
+    fn fft2_ones_sparse_energy() {
+        let v = dmat(4, 4, vec![1.0; 16]);
+        let (dims, d) = cval(&fft2(&[v]).unwrap());
+        assert_eq!(dims, vec![4, 4]);
+        assert!((d[0].re - 16.0).abs() < 1e-9 && d[0].im.abs() < 1e-9);
+        for z in d.iter().skip(1) {
+            assert!(z.abs() < 1e-9, "unexpected energy {:?}", z);
+        }
+        let v = dmat(2, 3, vec![1.0; 6]);
+        let (_, d) = cval(&fft2(&[v]).unwrap());
+        assert!((d[0].re - 6.0).abs() < 1e-9);
+        for z in d.iter().skip(1) {
+            assert!(z.abs() < 1e-9);
+        }
+    }
+
+    #[test]
+    fn fft2_roundtrip_and_shape() {
+        for n in [4usize, 8] {
+            let data: Vec<f64> = (0..n * n).map(|k| ((k % 7) as f64) - 2.0).collect();
+            let v = dmat(n, n, data.clone());
+            let f = fft2(&[v.clone()]).unwrap();
+            let (dims, _) = cval(&f);
+            assert_eq!(dims, vec![n, n]);
+            let b = ifft2(&[f]).unwrap();
+            let (bdims, bd) = cval(&b);
+            assert_eq!(bdims, vec![n, n]);
+            for (i, x) in data.iter().enumerate() {
+                assert!((bd[i] - Complex::new(*x, 0.0)).abs() < 1e-12, "n={n} i={i}");
+            }
+        }
+        // fft2(x, 8, 8) pads to 8x8
+        let v = dmat(2, 2, vec![1.0, 2.0, 3.0, 4.0]);
+        let (dims, _) = cval(&fft2(&[v, Value::scalar(8.0), Value::scalar(8.0)]).unwrap());
+        assert_eq!(dims, vec![8, 8]);
+    }
+
+    #[test]
+    fn fftn_roundtrip_3d_and_sz() {
+        let n = 2 * 3 * 4;
+        let data: Vec<f64> = (0..n).map(|k| (k as f64) * 0.25 - 1.5).collect();
+        let v = d3(vec![2, 3, 4], data.clone());
+        let f = fftn(&[v.clone()]).unwrap();
+        let (dims, _) = cval(&f);
+        assert_eq!(dims, vec![2, 3, 4]);
+        let b = ifftn(&[f]).unwrap();
+        let (bdims, bd) = cval(&b);
+        assert_eq!(bdims, vec![2, 3, 4]);
+        for (i, x) in data.iter().enumerate() {
+            assert!((bd[i] - Complex::new(*x, 0.0)).abs() < 1e-12, "i={i}");
+        }
+        // fftn with sz vector resizes
+        let v2 = dmat(2, 2, vec![1.0, 2.0, 3.0, 4.0]);
+        let sz = Value::Double(adytum_core::NumericArray::from_column_major(
+            Dims::matrix(1, 3),
+            vec![2.0, 3.0, 4.0],
+        ));
+        let (dims2, _) = cval(&fftn(&[v2, sz]).unwrap());
+        assert_eq!(dims2, vec![2, 3, 4]);
+    }
+
+    #[test]
+    fn fft2_vector_matches_fft() {
+        let v = dmat(1, 4, vec![1.0, 2.0, 3.0, 4.0]);
+        let (d1, a) = cval(&fft(&[v.clone()]).unwrap());
+        let (d2, b) = cval(&fft2(&[v]).unwrap());
+        assert_eq!(d1, d2);
+        for i in 0..4 {
+            assert!((a[i] - b[i]).abs() < 1e-10);
+        }
     }
 
     #[test]

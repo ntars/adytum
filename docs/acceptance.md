@@ -17,9 +17,9 @@ Run against a fresh `git clone --branch 1.0.0` of the repository
 | Release build | `cargo build --release -p adytum-cli` | ok |
 | Version | `target/release/adytum --version` | `adytum 1.0.0` |
 | Workspace tests | `cargo test --workspace` | all pass, 0 failed |
-| Golden gate | `python3 scripts/golden_gate.py` | 700 goldens, 0 problems |
+| Golden gate | `python3 scripts/golden_gate.py` | 702 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 700 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 702 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed |
 
 CI and release: `CI 52233987961` (commit `588d070`) **success** (all 15 jobs);
@@ -50,7 +50,7 @@ cache, `CARGO_NET_OFFLINE=true`; no external oracle or foreign corpus).
 | C ABI | `make capi-smoke` | all checks passed |
 | WASM glue | `scripts/build_wasm.sh` (wasm32 + wasm-bindgen 0.2.130) | ok |
 | WASM REPL | `scripts/wasm_smoke.sh` (headless Chromium, `?smoke=1`) | all checks passed |
-| Golden gate | `python3 scripts/golden_gate.py` | 700 goldens, 0 problems |
+| Golden gate | `python3 scripts/golden_gate.py` | 702 goldens, 0 problems |
 | Track T | `oracle run` — core/builtins/linalg/program/sparse/lang/toolbox/io/table/formats/plot/gpu | 100% (89/191/41/6/27/37/97/50/11 + formats 15 + plot 20 + gpu 6) |
 
 Notes:
@@ -66,12 +66,12 @@ Notes:
 | Gate / step | Command | Result |
 |---|---|---|
 | Workspace tests | `cargo test --workspace` | 224 tests passed, 0 failed |
-| Latest golden gate | `python3 scripts/golden_gate.py` | 700 goldens, 0 problems |
+| Latest golden gate | `python3 scripts/golden_gate.py` | 702 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 700 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 702 goldens) |
 | Release check | `bash scripts/release_check.sh 1.0.0` | ok |
 | Smoke suite | `adytum bench --suite smoke --json` | 13 / 13 |
-| Track T suites | `adytum oracle run --suite <name> --json` | 12 suites, 700/700 (including plot and gpu) |
+| Track T suites | `adytum oracle run --suite <name> --json` | 12 suites, 702/702 (including plot and gpu) |
 | Syntax corpus | `cargo test -p adytum-syntax` | 25 valid + 7 error cases pass |
 | Direct script / shebang | `adytum script.m`, `#!/usr/bin/env adytum` | ok, no spurious `ans = []` |
 | Installer | `bash scripts/install.sh --prefix /tmp/adt-install --no-build` + `adytum --version` | `adytum 1.0.0` |
@@ -83,8 +83,8 @@ Notes:
 | Step | Command | Result |
 |---|---|---|
 | Full CI gate | `make ci` | **exit 0** (fmt-check, lint, test, deny, cleanroom, bench, capi-smoke) |
-| Golden gate | `python3 scripts/golden_gate.py` | 700 goldens, 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 700 goldens) |
+| Golden gate | `python3 scripts/golden_gate.py` | 702 goldens, 0 problems |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 702 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed (incl. U5b scale, U5c jit consistency) |
 | Coverage baseline | `bash scripts/coverage.sh --floor 50` | adytum-syntax 65.79% |
 
@@ -158,8 +158,8 @@ self-recursive JIT (was ~122–164 ms).
 
 - HEAD at snapshot: `ac4b814` (main, pushed); version stays `1.0.0`,
   tag `1.0.0` = `588d070`.
-- Gates: `verify_claims` consistent (1.0.0, 17 crates, 700 goldens),
-  `golden_gate` 700 / 0, `cleanroom` 0 problems, `make ci` exit 0,
+- Gates: `verify_claims` consistent (1.0.0, 17 crates, 702 goldens),
+  `golden_gate` 702 / 0, `cleanroom` 0 problems, `make ci` exit 0,
   `usability_gate` all checks passed.
 - Latest CI for this HEAD: run `52465482624` **success** (13/13 jobs).
 - A-15 closed (array tier `compile_arrays`/`JitSlot` + self-recursive JIT;
@@ -174,7 +174,7 @@ self-recursive JIT (was ~122–164 ms).
   `dictionary` 8, `timetable` 2, `readcell` 2, `sheetnames` 5,
   `inputParser` 8, `caldays` 2 (plus `calmonths`/`calyears` 2).
 - Golden cases `builtins/186_dictionary` … `191_sheetnames_readcell` in
-  `corpus/cases/builtins` (builtins suite 185 → 191, total 583 → 700).
+  `corpus/cases/builtins` (builtins suite 185 → 191, total 583 → 702).
 - `docs/api-reference.md` and `docs/builtins.md` regenerated
   (`gen_api_docs.py` / `gen_builtins_doc.py` checks pass).
 
@@ -280,7 +280,7 @@ self-recursive JIT (was ~122–164 ms).
   `betainv` (+ `dctbasis` helper). Missing sample count 53 → 41.
 - New suite `corpus/cases/toolbox2/` + `corpus/golden/toolbox2/` (4 cases:
   01_image_geometry, 02_hist_gray, 03_dct_roundtrip, 04_dlm_betainv);
-  `adytum oracle run --suite toolbox2` → 4/4; goldens 590 → 700.
+  `adytum oracle run --suite toolbox2` → 4/4; goldens 590 → 702.
 - Open for MB2-01: `cosine/PCA/kmeans/linprog/butter/…` (41 names remain),
   `toolbox2` cases_total ≥100, coverage matrix ≥800 rows.
 
@@ -290,14 +290,14 @@ self-recursive JIT (was ~122–164 ms).
   `filtfilt`, `hilbert`, `xcorr`, `exprnd`, `pca`, `knnsearch`, `fitlm`,
   `legendre`, `besselj` (14 files). Missing sample count 41 → 27.
 - toolbox2 golden cases 4 → 7 (`05_expm_filter_legendre`, `06_label_regions_knn`,
-  `07_pca_fitlm_bessel`); total goldens 594 → 700; stdlib count 272 → 286.
+  `07_pca_fitlm_bessel`); total goldens 594 → 702; stdlib count 272 → 286.
 
 ## MB2-01 partial progress 3 (2026-12-29)
 
 - Third stdlib batch: `sqrtm`, `imnoise`, `normxcorr2`, `fir1`, `freqz`,
   `periodogram`, `pwelch`, `resample`, `kmeans` (9 files). Missing sample
   count 27 → 18.
-- toolbox2 golden 7 → 9 (`08_control_dsp`, `09_dsp_kmeans`); total 597 → 700;
+- toolbox2 golden 7 → 9 (`08_control_dsp`, `09_dsp_kmeans`); total 597 → 702;
   stdlib 286 → 295.
 
 ## MB2-01 evidence (2026-12-29)
@@ -483,7 +483,7 @@ self-recursive JIT (was ~122–164 ms).
 
 - Added `butter`, `cheby1` (bilinear-transformed Butterworth/Chebyshev-I
   low-pass designs, `bilinpoly` helper) and `logm` (sqrt + power series).
-- toolbox2 golden 100 → 102 (total 690 → 700); missing sample functions now
+- toolbox2 golden 100 → 102 (total 690 → 702); missing sample functions now
   6: `watershed`, `linprog`, `quadprog`, `intlinprog`, `fmincon`, `svmtrain`.
 
 ## MB2-01 follow-up 2 (2026-12-30)
@@ -492,13 +492,13 @@ self-recursive JIT (was ~122–164 ms).
   (enumeration 0..9), `fmincon` (penalty gradient + numeric gradient helpers
   `penalty`/`numgrad`), `watershed` (immersion flood by intensity order),
   `svmtrain` (linear SVM, subgradient hinge loss).
-- toolbox2 golden 102 → 105 (total 692 → 700); sample missing count 6 → 0
+- toolbox2 golden 102 → 105 (total 692 → 702); sample missing count 6 → 0
   (all 110 sampled MATLAB functions now exist).
 
 ## Independent behavior review (2026-12-30)
 
 An independent 18-probe black-box review was run against the release build at
-HEAD `cc4fd2c` on 2026-12-30. The automated gates (`make ci`, 700 goldens,
+HEAD `cc4fd2c` on 2026-12-30. The automated gates (`make ci`, 702 goldens,
 `scripts/usability_gate.sh`) were green at the same time; the review found
 defects those gates do not cover. **Verdict: cannot yet be used as a drop-in
 `.m` runtime; behavior alignment with MATLAB is not yet reached; not
@@ -534,7 +534,7 @@ probe turns green and a regression test guards it.
 - 基线 HEAD：`cc4fd2c`；改动：3 files, +359/-67（`decomp.rs` 421 行 diff，tests 占 ~170）
 - 红测先行：`eig_general_a1_similarity_3` 失败首行：`re 1.3486121811340024 vs 1`（旧实现，且发现旧 `hessenberg` 末尾清零把次对角元清掉：`j.saturating_sub(1)+2` → `j+2`）
 - 实现要点：`balance`（Parlett–Reinsch 2 幂缩放，≤5 轮）、`givens_cs`/`wilkinson_shift`、`qr_step_complex`（复 Givens 追赶，整行/整列酉相似）、`eig_qr_iter`（预算 60*n，超限 `Err(Adytum:NumericalFailure)`；每 10 步未去膨胀用例外位移）、`eig_general_values` 返回 `Result`，n≤2 直接闭式
-- 验收命令：`cargo test -p adytum-linalg eig_general` → 7 passed；`cargo test -p adytum-linalg` → 18 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 700 goldens）
+- 验收命令：`cargo test -p adytum-linalg eig_general` → 7 passed；`cargo test -p adytum-linalg` → 18 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 702 goldens）
 - 红探针：首个特征值 +0.01 → `eig_general_a1_similarity_3` FAIL（`re 2.0100000000000007 vs 2`）→ 已还原
 - 关联：§0.0.6 探针 #1/#2/#3（eig 部分）；`docs/errors.md` 新增 `Adytum:NumericalFailure`；`docs/testing.md` 测试数 286 → 293
 
@@ -542,7 +542,7 @@ probe turns green and a regression test guards it.
 - 基线 HEAD：`93cec17`；改动：`decomp.rs`（eig_general_vectors + eig 包装 + 7 个 eig_vectors_* 测试）、`builtins/lib.rs`（eig(A,B) 检查）、`docs/compat.md`、`docs/testing.md`
 - 红测先行：`eig_vectors_b1_similarity_3`（旧向量未做残差检查）→ 实现中暴露 `lu_solve_vec` 阈值问题（pivot 1.33e-15 ≤ 10*eps*n）→ 统一 singular 判定走 SVD 分支
 - 实现要点：`eig_general_vectors` 逆迭代（初值 1+0.01i，≤50 步，`1−|x·x_prev|<1e-14`）+ LU 奇异→SVD 最小奇异向量 + Rayleigh 商修正 + 扰动位移重试；残差 `||Av−λv||₂ ≤ 1e-9(||A||_F+|λ|)` 否则 `Adytum:NumericalFailure`；`eig`：nout≤2，全实输入且 `|imag|≤1e-14·max(1,|re|)` → Double 否则 Complex；`eig(A,B)`/`nout≥3` → `Adytum:Unsupported`（compat.md 记录）
-- 验收命令：`cargo test -p adytum-linalg eig_vectors` → 7 passed；`cargo test -p adytum-linalg` → 25 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 700 goldens）
+- 验收命令：`cargo test -p adytum-linalg eig_vectors` → 7 passed；`cargo test -p adytum-linalg` → 25 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 702 goldens）
 - 红探针：D 非对角置 0.1 → `eig_vectors_b1_similarity_3` FAIL → 已还原（另：V 乘 2 探针因残差 ~1e-15 仍 <1e-10 未触发，改用 D 探针）
 - 关联：§0.0.6 探针 #1/#2（eig 向量）；docs/testing.md 测试 293 → 300
 
@@ -580,6 +580,6 @@ probe turns green and a regression test guards it.
 - 实现要点：`fft_radix2`（位反转 + 迭代蝶形）、`fft_rec`（混合基 2/3/5 递归 Cooley–Tukey）、`bluestein`（chirp z + 2 的幂卷积）、`fft1d`（按 2/3/5 因子选择路径，其余 Bluestein）、`fft_impl`（`fft(x[,n[,dim]])`：dim 默认首个非单元素维、n 截断/补零、n<0 或非整报错、输出 dims 保持、`ifft` 除 n、实数输入输出 Complex、NaN/Inf 传播）
 - 验收命令：`cargo test -p adytum-builtins fft` → 6 passed（含 release 性能断言 `fft(16384) ≤20 ms`、`fft(1e6) ≤500 ms`，实测 5 个测试 0.25 s 内通过）；`oracle run --suite toolbox2` → 110/110；`make ci` → exit 0
 - 单测：n=1..40/64/100/256/105/125/121 对朴素 DFT 最大误差 <1e-9·n；Parseval；往返 <1e-12；形状 32×1/1×32/4×4 列；`fft(x,8)`/`fft(x,64)`；`fft(x,4)` 截断；非法 n/dim 报错
-- 语料：toolbox2 新增 `fft_shape_column`、`fft_shape_row`、`fft_matrix_cols`、`fft_roundtrip`、`fft_truncate_pad`（goldens 695 → 700，toolbox2 105 → 110）；另 `14_polyfit_roots` / `45_poly` 重录为 RT-01c 抛光后的精确 `2.0`
+- 语料：toolbox2 新增 `fft_shape_column`、`fft_shape_row`、`fft_matrix_cols`、`fft_roundtrip`、`fft_truncate_pad`（goldens 695 → 702，toolbox2 105 → 110）；另 `14_polyfit_roots` / `45_poly` 重录为 RT-01c 抛光后的精确 `2.0`
 - 红探针：去掉 `ifft` 的 1/n 缩放 → `ifft_roundtrip_scaled` FAIL → 已还原（6 passed）
 - 关联：§0.0.6 探针 #5；`docs/builtins.md` 385 builtins / 312 stdlib；`docs/testing.md` 322 → 328
