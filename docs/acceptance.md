@@ -733,3 +733,4 @@ probe turns green and a regression test guards it.
 - `cargo test -p adytum-vm --test inherit` → 4 passed；`cargo test --workspace` 无失败；`docs/testing.md` 351 → 355（vm 96）
 - 红探针：把 `ensure_class_loaded` 变成空实现 → `inherit_point3_chain_and_methods`、`inherit_both_parent_ctor_forms`、`inherit_handle_parent_defaults`、`inherit_missing_parent_and_cycle_errors` 全部 FAIL → 已还原（4 passed）
 - 说明：探针 P07 仍需 RT-05c（多输出方法），P07 仍在 known_fail
+- 环境注记：首次 `make ci` 的 bench-gate 因宿主机负载（load avg ~18，无关进程占用 CPU）出现计时抖动（perf.cell_struct 45.2 ms > limit 44.5 ms，matmul 127→470 ms）；负载回落后重跑 bench-gate 通过，`make ci` → exit 0
