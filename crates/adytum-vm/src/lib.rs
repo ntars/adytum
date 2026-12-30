@@ -485,6 +485,7 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "varfun",
     "ver",
     "version",
+    "lastwarn",
     "warning",
     "which",
     "whos",
@@ -513,6 +514,8 @@ struct Vm<'a> {
     loaded_class_files: std::collections::HashSet<String>,
     imported_pkgs: Vec<String>,
     last_error: Option<String>,
+    /// Message and identifier from the most recent `warning` call.
+    last_warning: Option<(String, String)>,
     classes: HashMap<String, adytum_ir::ClassInfo>,
     #[cfg(not(target_arch = "wasm32"))]
     jit_counts: HashMap<String, usize>,
@@ -564,6 +567,7 @@ impl<'a> Vm<'a> {
             loaded_class_files: std::collections::HashSet::new(),
             imported_pkgs: Vec::new(),
             last_error: None,
+            last_warning: None,
             classes,
             #[cfg(not(target_arch = "wasm32"))]
             jit_counts: HashMap::new(),
@@ -1530,10 +1534,52 @@ impl<'a> Vm<'a> {
                 return Ok(values);
             }
         }
+        let fn_names: Vec<String> = self
+            .unit
+            .functions
+            .iter()
+            .map(|f| f.name.clone())
+            .chain(self.loaded_files.keys().cloned())
+            .chain(self.classes.keys().cloned())
+            .chain(self.globals.keys().cloned())
+            .chain(self.base_workspace.keys().cloned())
+            .collect();
+        let suggestion = suggest_name(
+            name,
+            adytum_builtins::builtin_names()
+                .iter()
+                .copied()
+                .chain(fn_names.iter().map(|s| s.as_str())),
+        );
         Err(rt_error(
             "Adytum:UndefinedFunction",
-            format!("undefined function or variable '{name}'"),
+            undefined_message(name, suggestion),
         ))
+    }
+
+    /// Builds an UndefinedFunction error with a workspace-aware suggestion.
+    fn undefined_error_with_frame(&self, name: &str, frame: &Frame) -> AdytumError {
+        let names: Vec<String> = frame
+            .locals
+            .keys()
+            .cloned()
+            .chain(self.base_workspace.keys().cloned())
+            .chain(self.globals.keys().cloned())
+            .chain(self.unit.functions.iter().map(|f| f.name.clone()))
+            .chain(self.loaded_files.keys().cloned())
+            .chain(self.classes.keys().cloned())
+            .collect();
+        let suggestion = suggest_name(
+            name,
+            names
+                .iter()
+                .map(|s| s.as_str())
+                .chain(adytum_builtins::builtin_names().iter().copied()),
+        );
+        rt_error(
+            "Adytum:UndefinedFunction",
+            undefined_message(name, suggestion),
+        )
     }
 
     fn call_user(
@@ -1912,9 +1958,24 @@ impl<'a> Vm<'a> {
                             format!("not enough input arguments ('{name}' missing)"),
                         ));
                     }
+                    let local_names: Vec<String> = frame
+                        .locals
+                        .keys()
+                        .cloned()
+                        .chain(self.base_workspace.keys().cloned())
+                        .chain(self.globals.keys().cloned())
+                        .chain(self.unit.functions.iter().map(|f| f.name.clone()))
+                        .collect();
+                    let suggestion = suggest_name(
+                        name,
+                        local_names
+                            .iter()
+                            .map(|s| s.as_str())
+                            .chain(adytum_builtins::builtin_names().iter().copied()),
+                    );
                     return Err(rt_error(
                         "Adytum:UndefinedVariable",
-                        format!("undefined function or variable '{name}'"),
+                        undefined_message(name, suggestion),
                     ));
                 }
             }
@@ -2344,7 +2405,13 @@ impl<'a> Vm<'a> {
                         return Ok(false);
                     }
                 }
-                let values = self.call_named(name, args, *nout)?;
+                let values = match self.call_named(name, args, *nout) {
+                    Ok(v) => v,
+                    Err(err) if is_undefined_error(&err) => {
+                        return Err(self.undefined_error_with_frame(name, frame));
+                    }
+                    Err(err) => return Err(err),
+                };
                 stack.extend(values);
             }
             Insn::CallOrIndex { nargs, nout } => {
@@ -2762,12 +2829,39 @@ impl<'a> Vm<'a> {
                 Ok(Some(Vec::new()))
             }
             "warning" => {
-                let text = args
-                    .first()
-                    .map(char_value_text)
-                    .unwrap_or_else(|| "warning".to_string());
-                self.emit(&format!("warning: {text}\n"));
+                let a0 = args.first().map(char_value_text).unwrap_or_default();
+                let a1 = args.get(1).map(char_value_text);
+                let lower = a0.trim().to_ascii_lowercase();
+                if matches!(lower.as_str(), "on" | "off" | "query") {
+                    // Minimal state control: accepted, not an error.
+                    return Ok(Some(Vec::new()));
+                }
+                let (id, message) = match a1 {
+                    Some(msg) => (a0.clone(), msg),
+                    None => (String::new(), a0.clone()),
+                };
+                self.last_warning = Some((message.clone(), id.clone()));
+                let text = if message.is_empty() {
+                    format!("warning: {id}\n")
+                } else {
+                    format!("warning: {message}\n")
+                };
+                self.emit(&text);
                 Ok(Some(Vec::new()))
+            }
+            "lastwarn" => {
+                if let Some(first) = args.first() {
+                    let text = char_value_text(first);
+                    if text.is_empty() {
+                        self.last_warning = None;
+                    }
+                    return Ok(Some(vec![Value::Char(CharArray::row(""))]));
+                }
+                let (msg, id) = self.last_warning.clone().unwrap_or_default();
+                Ok(Some(vec![
+                    Value::Char(CharArray::row(&msg)),
+                    Value::Char(CharArray::row(&id)),
+                ]))
             }
             "assert" => {
                 let cond = args.first().and_then(Value::as_bool).unwrap_or(false);
@@ -6290,6 +6384,69 @@ fn last_assignment_target(code: &str) -> Option<String> {
         }
     }
     None
+}
+
+fn is_undefined_error(err: &AdytumError) -> bool {
+    matches!(
+        err,
+        AdytumError::Runtime { id, .. } | AdytumError::RuntimeAt { id, .. }
+            if id == "Adytum:UndefinedFunction" || id == "Adytum:UndefinedVariable"
+    )
+}
+
+/// Levenshtein edit distance (character level).
+fn edit_distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.iter().enumerate() {
+        let mut cur = vec![i + 1; b.len() + 1];
+        for (j, cb) in b.iter().enumerate() {
+            let cost = if ca == cb { 0 } else { 1 };
+            cur[j + 1] = (prev[j + 1] + 1).min(cur[j] + 1).min(prev[j] + cost);
+        }
+        prev = cur;
+    }
+    prev[b.len()]
+}
+
+/// Picks the closest candidate name (edit distance <= 2 or prefix match).
+fn suggest_name<'c>(name: &str, candidates: impl Iterator<Item = &'c str>) -> Option<String> {
+    let target = name.to_ascii_lowercase();
+    if target.is_empty() {
+        return None;
+    }
+    let mut best: Option<((usize, usize), String)> = None;
+    for cand in candidates {
+        if cand.is_empty() || cand == name {
+            continue;
+        }
+        let lower = cand.to_ascii_lowercase();
+        let d = edit_distance(&target, &lower);
+        let prefix =
+            target.len() >= 2 && (lower.starts_with(&target) || target.starts_with(&lower));
+        if d > 2 && !prefix {
+            continue;
+        }
+        let score = (d, if prefix { 0 } else { 1 });
+        let better = match &best {
+            None => true,
+            Some((bs, bn)) => score < *bs || (score == *bs && cand < bn.as_str()),
+        };
+        if better {
+            best = Some((score, cand.to_string()));
+        }
+    }
+    best.map(|(_, s)| s)
+}
+
+/// Message for an undefined name, with a "Did you mean ...?" hint.
+fn undefined_message(name: &str, suggestion: Option<String>) -> String {
+    let mut msg = format!("undefined function or variable '{name}'");
+    if let Some(s) = suggestion {
+        msg.push_str(&format!(". Did you mean '{s}'?"));
+    }
+    msg
 }
 
 fn transpose(value: &Value, conjugate: bool) -> Result<Value, AdytumError> {

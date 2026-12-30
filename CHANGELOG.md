@@ -55,6 +55,8 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-09b: integer-valued doubles display as plain integers up to 2^53
   (`disp(1234567)`, `disp(999999)`), non-integers keep float/scientific rules;
   `-0.0` prints `0`.
+- RT-09c: `warning` prints the full message, `lastwarn` returns/clears
+  `[msg,id]`, undefined function/variable errors add `Did you mean ...?` hints.
 
 ### Added
 

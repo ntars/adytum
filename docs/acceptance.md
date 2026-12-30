@@ -701,3 +701,11 @@ probe turns green and a regression test guards it.
 - `cargo test -p adytum-builtins display` → 7 passed；oracle core/builtins/toolbox/toolbox2/linalg/lang 全过；`docs/testing.md` 341 → 342（builtins 44）
 - 红探针：`all_integer` 阈值改回 `<1e5` → `display_integer_values_plain` FAIL（`1.2346e+06`）→ 已还原
 - 说明：探针 P13 还需 RT-09c（warning 完整消息），P13 仍在 known_fail
+
+### 2026-12-30 RT-09c `warning` 完整消息 + `lastwarn` + `Did you mean`
+- 基线 HEAD：`6d48c67`；改动：`adytum-vm/src/lib.rs`（`warning` 支持 `warning(id,msg)` → 输出 `warning: <msg>`（空消息回退 id）；接受 `warning('on'|'off'|'query', id)` 不报错；`Vm.last_warning` 记录最近 (msg,id)；新增 `lastwarn` VM 内建（无参返回 `[msg,id]`，`lastwarn('')` 清空）；新增 `edit_distance`/`suggest_name`（Levenshtein ≤2 或前缀匹配，按 (距离, 非前缀, 名字) 排序）、`undefined_message`、`undefined_error_with_frame`——`call_named` 尾与 Load 错误、Call 分支都会附上 `Did you mean 'X'?`；错误码仍为 `Adytum:UndefinedFunction`/`UndefinedVariable`）、`docs/builtins.md` 重新生成（vm-level 108）；新测试 `adytum-vm/tests/warnings_suggest.rs`（2 用例）
+- 验收：`warning('my:id','watch out')` 输出含 `watch out`；`[m,i]=lastwarn` → `watch out` / `my:id`；`lastwarn('')` 后两输出为空；`sinn(1)` 报 `... 'sinn'. Did you mean 'sin'?`；`x=1; disp(xx)` 报 `... 'xx'. Did you mean 'x'?`
+- `cargo test -p adytum-vm --test warnings_suggest` → 2 passed；`cargo test --workspace` 无失败；oracle core/builtins/toolbox/toolbox2/linalg/lang/io/table 全过
+- 探针：**P13（显示与错误流）PASS** → 从 `scripts/probes_known_fail.txt` 移除（现 known_fail = P07–P12、P14–P15 共 8 项）；`independent_probes.sh --ci` exit 0
+- 红探针：warning 输出改回只打 id → `warning_message_and_lastwarn` FAIL；去掉 `Did you mean` 拼接 → `did_you_mean_suggestions` FAIL → 均还原
+- 关联：`docs/testing.md` 342 → 344（vm 87）；docs/builtins.md 389 builtin / 308 stdlib / 108 vm-level
