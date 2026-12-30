@@ -210,7 +210,7 @@ pub fn oracle_report(
     oracle: &OracleInfo,
     cases: &[OracleCase],
 ) -> Result<String, AdytumError> {
-    let total = (cases.len() + 1) as f64;
+    let total = cases.len() as f64;
     let passed = cases.iter().filter(|c| c.passed).count() as f64;
     let report = serde_json::json!({
         "schema": ORACLE_SCHEMA,
