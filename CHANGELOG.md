@@ -116,6 +116,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-07d: `imagesc`/`pcolor` heatmaps with self-authored colormaps
   (`adytum`/`gray`/`hot`/`jet`, `parula` alias), `clim`/`caxis`, `colorbar`
   rendering in PNG/SVG/PDF.
+- RT-07e: plot styling: `LineStyle`/`LineWidth`/`Marker`/`MarkerSize`/`Color`,
+  format strings (`'r--'`, `'b-o'`), multi-series with Name-Value parsing, styled
+  PNG/SVG/PDF line and marker rendering; plot SVG goldens re-recorded.
 
 ### Added
 

@@ -266,11 +266,170 @@ pub(crate) const FONT8X8: [[u8; 8]; 95] = [
     [0x00, 0x00, 0x40, 0xA8, 0x10, 0x00, 0x00, 0x00], // ~
 ];
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum LineStyle {
+    Solid,
+    Dashed,
+    Dotted,
+    DashDot,
+}
+
+impl LineStyle {
+    fn dash_pattern(self) -> Option<&'static [f64]> {
+        match self {
+            LineStyle::Solid => None,
+            LineStyle::Dashed => Some(&[8.0, 4.0]),
+            LineStyle::Dotted => Some(&[2.0, 3.0]),
+            LineStyle::DashDot => Some(&[8.0, 3.0, 2.0, 3.0]),
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Marker {
+    None,
+    Circle,
+    Square,
+    Diamond,
+    Plus,
+}
+
+fn marker_from_char(ch: char) -> Option<Marker> {
+    Some(match ch {
+        'o' | '.' => Marker::Circle,
+        's' => Marker::Square,
+        'd' | '^' | 'v' | '>' | '<' => Marker::Diamond,
+        '+' | '*' | 'p' | 'h' | 'x' => Marker::Plus,
+        _ => return None,
+    })
+}
+
+fn marker_from_name(name: &str) -> Option<Marker> {
+    let n = name.trim();
+    if n.is_empty() || n.eq_ignore_ascii_case("none") {
+        return Some(Marker::None);
+    }
+    let mut chars = n.chars();
+    let ch = chars.next()?;
+    if chars.next().is_some() {
+        return None;
+    }
+    marker_from_char(ch)
+}
+
+fn color_from_char(ch: char) -> Option<[u8; 3]> {
+    Some(match ch {
+        'r' => [255, 0, 0],
+        'g' => [0, 160, 0],
+        'b' => [0, 0, 255],
+        'c' => [0, 200, 220],
+        'm' => [200, 0, 200],
+        'y' => [220, 200, 0],
+        'k' => [0, 0, 0],
+        'w' => [255, 255, 255],
+        _ => return None,
+    })
+}
+
+fn parse_hex_color(s: &str) -> Option<[u8; 3]> {
+    if s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit()) {
+        let r = u8::from_str_radix(&s[1..3], 16).ok()?;
+        let g = u8::from_str_radix(&s[3..5], 16).ok()?;
+        let b = u8::from_str_radix(&s[5..7], 16).ok()?;
+        Some([r, g, b])
+    } else {
+        None
+    }
+}
+
+/// Parses a format string such as `'r--'`, `'b-o'` or `'#ff8800:'`.
+fn parse_plot_format(spec: &str) -> Option<(Option<[u8; 3]>, Option<LineStyle>, Option<Marker>)> {
+    if spec.is_empty() {
+        return None;
+    }
+    let chars: Vec<char> = spec.chars().collect();
+    let mut color = None;
+    let mut style = None;
+    let mut marker = None;
+    let mut i = 0usize;
+    while i < chars.len() {
+        let ch = chars[i];
+        if ch == '#' {
+            if i + 7 > chars.len() {
+                return None;
+            }
+            let hex: String = chars[i..i + 7].iter().collect();
+            color = Some(parse_hex_color(&hex)?);
+            i += 7;
+            continue;
+        }
+        if let Some(c) = color_from_char(ch) {
+            color = Some(c);
+            i += 1;
+            continue;
+        }
+        match ch {
+            '-' => {
+                if chars.get(i + 1) == Some(&'-') {
+                    style = Some(LineStyle::Dashed);
+                    i += 2;
+                } else if chars.get(i + 1) == Some(&'.') {
+                    style = Some(LineStyle::DashDot);
+                    i += 2;
+                } else {
+                    style = Some(LineStyle::Solid);
+                    i += 1;
+                }
+            }
+            ':' => {
+                style = Some(LineStyle::Dotted);
+                i += 1;
+            }
+            other => {
+                marker = Some(marker_from_char(other)?);
+                i += 1;
+            }
+        }
+    }
+    Some((color, style, marker))
+}
+
+fn rgb_hex(c: [u8; 3]) -> String {
+    format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])
+}
+
+fn palette_rgb(i: usize) -> [u8; 3] {
+    let (r, g, b) = hex_color(PALETTE[i % PALETTE.len()]);
+    [r, g, b]
+}
+
 #[derive(Clone)]
 struct Line {
     xs: Vec<f64>,
     ys: Vec<f64>,
+    /// Palette index used when no explicit colour was given.
     color: usize,
+    /// Concrete RGB colour used for drawing.
+    color_rgb: [u8; 3],
+    style: LineStyle,
+    width: f64,
+    marker: Marker,
+    marker_size: f64,
+}
+
+impl Line {
+    fn new(xs: Vec<f64>, ys: Vec<f64>, color: usize) -> Self {
+        Line {
+            xs,
+            ys,
+            color,
+            color_rgb: palette_rgb(color),
+            style: LineStyle::Solid,
+            width: 1.0,
+            marker: Marker::None,
+            marker_size: 6.0,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -278,6 +437,22 @@ struct Points {
     xs: Vec<f64>,
     ys: Vec<f64>,
     color: usize,
+    color_rgb: [u8; 3],
+    marker: Marker,
+    marker_size: f64,
+}
+
+impl Points {
+    fn new(xs: Vec<f64>, ys: Vec<f64>, color: usize) -> Self {
+        Points {
+            xs,
+            ys,
+            color,
+            color_rgb: palette_rgb(color),
+            marker: Marker::Circle,
+            marker_size: 6.0,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -455,29 +630,226 @@ fn ensure_figure(st: &mut State) {
 }
 
 /// Builtin `plot`: adds a line (or replaces lines when `hold` is off).
+fn plot_prop_name(text: &str) -> Option<&'static str> {
+    match text.to_ascii_lowercase().as_str() {
+        "linewidth" => Some("LineWidth"),
+        "color" => Some("Color"),
+        "linestyle" => Some("LineStyle"),
+        "marker" => Some("Marker"),
+        "markersize" => Some("MarkerSize"),
+        _ => None,
+    }
+}
+
+fn parse_color_value(v: &Value) -> Option<[u8; 3]> {
+    match v {
+        Value::Char(a) => {
+            let s = a.as_string();
+            if let Some(c) = parse_hex_color(&s) {
+                Some(c)
+            } else {
+                let mut ch = s.chars();
+                let c = ch.next()?;
+                if ch.next().is_some() {
+                    return None;
+                }
+                color_from_char(c)
+            }
+        }
+        Value::String(a) => parse_hex_color(&a.data().first().cloned().unwrap_or_default()),
+        Value::Double(a) if a.data().len() == 3 => {
+            let d = a.data();
+            if d.iter().all(|x| (0.0..=1.0).contains(x)) {
+                Some([
+                    (d[0] * 255.0).round() as u8,
+                    (d[1] * 255.0).round() as u8,
+                    (d[2] * 255.0).round() as u8,
+                ])
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+fn parse_style_value(v: &Value) -> Option<LineStyle> {
+    let s = match v {
+        Value::Char(a) => a.as_string(),
+        Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+        _ => return None,
+    };
+    match s.as_str() {
+        "-" => Some(LineStyle::Solid),
+        "--" => Some(LineStyle::Dashed),
+        ":" => Some(LineStyle::Dotted),
+        "-." => Some(LineStyle::DashDot),
+        _ => None,
+    }
+}
+
+/// Builtin `plot`: line plots with format strings and Name-Value styling.
+/// Supports `plot(y)`, `plot(x, y)`, multiple series and per-series format
+/// strings (`'r--'`, `'b-o'`) plus `LineWidth`, `Color`, `LineStyle`, `Marker`,
+/// `MarkerSize`.
 pub fn plot(args: &[Value]) -> R {
-    let (xs, ys) = match args.len() {
-        0 => {
-            return Err(rt_error(
-                "Adytum:InvalidCall",
-                "plot: not enough input arguments",
-            ));
-        }
-        1 => {
-            let ys = real_vec(&args[0])?;
-            let xs = (1..=ys.len()).map(|i| i as f64).collect();
-            (xs, ys)
-        }
-        _ => {
-            let xs = real_vec(&args[0])?;
-            let ys = real_vec(&args[1])?;
-            (xs, ys)
+    if args.is_empty() {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            "plot: not enough input arguments",
+        ));
+    }
+    let is_text = |v: &Value| matches!(v, Value::Char(_) | Value::String(_));
+    let text_of_v = |v: &Value| -> String {
+        match v {
+            Value::Char(a) => a.as_string(),
+            Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+            _ => String::new(),
         }
     };
-    if xs.len() != ys.len() {
+    let mut series: Vec<Line> = Vec::new();
+    let mut explicit_colors: Vec<bool> = Vec::new();
+    let mut pending: Option<Vec<f64>> = None;
+    let push_y = |px: Vec<f64>, series: &mut Vec<Line>, explicit_colors: &mut Vec<bool>| {
+        let n = px.len();
+        let xs: Vec<f64> = (1..=n).map(|k| k as f64).collect();
+        series.push(Line::new(xs, px, 0));
+        explicit_colors.push(false);
+    };
+    let mut i = 0usize;
+    while i < args.len() {
+        let arg = &args[i];
+        if is_text(arg) {
+            if let Some(px) = pending.take() {
+                push_y(px, &mut series, &mut explicit_colors);
+            }
+            let text = text_of_v(arg);
+            if let Some(prop) = plot_prop_name(&text) {
+                if i + 1 >= args.len() {
+                    return Err(rt_error(
+                        "Adytum:InvalidCall",
+                        format!("plot: property '{prop}' requires a value"),
+                    ));
+                }
+                let val = &args[i + 1];
+                let Some(last) = series.last_mut() else {
+                    return Err(rt_error(
+                        "Adytum:InvalidCall",
+                        format!("plot: property '{prop}' given before any data"),
+                    ));
+                };
+                match prop {
+                    "LineWidth" => {
+                        let w = val.as_f64().ok_or_else(|| {
+                            rt_error("Adytum:InvalidArgument", "plot: LineWidth must be a number")
+                        })?;
+                        if !(w > 0.0) || !w.is_finite() {
+                            return Err(rt_error(
+                                "Adytum:InvalidArgument",
+                                "plot: LineWidth must be positive",
+                            ));
+                        }
+                        last.width = w;
+                    }
+                    "MarkerSize" => {
+                        let ms = val.as_f64().ok_or_else(|| {
+                            rt_error(
+                                "Adytum:InvalidArgument",
+                                "plot: MarkerSize must be a number",
+                            )
+                        })?;
+                        if !(ms > 0.0) || !ms.is_finite() {
+                            return Err(rt_error(
+                                "Adytum:InvalidArgument",
+                                "plot: MarkerSize must be positive",
+                            ));
+                        }
+                        last.marker_size = ms;
+                    }
+                    "Color" => {
+                        let c = parse_color_value(val).ok_or_else(|| {
+                            rt_error(
+                                "Adytum:InvalidArgument",
+                                "plot: Color must be an RGB triplet in [0,1] or a hex string",
+                            )
+                        })?;
+                        last.color_rgb = c;
+                        if let Some(flag) = explicit_colors.last_mut() {
+                            *flag = true;
+                        }
+                    }
+                    "LineStyle" => {
+                        last.style = parse_style_value(val).ok_or_else(|| {
+                            rt_error(
+                                "Adytum:InvalidArgument",
+                                "plot: LineStyle must be '-', '--', ':' or '-.'",
+                            )
+                        })?;
+                    }
+                    "Marker" => {
+                        let name = text_of_v(val);
+                        last.marker = marker_from_name(&name).ok_or_else(|| {
+                            rt_error("Adytum:InvalidArgument", "plot: unknown Marker value")
+                        })?;
+                    }
+                    _ => {}
+                }
+                i += 2;
+                continue;
+            }
+            match parse_plot_format(&text) {
+                Some((c, st, m)) => {
+                    let Some(last) = series.last_mut() else {
+                        return Err(rt_error(
+                            "Adytum:InvalidCall",
+                            format!("plot: format string '{text}' given before any data"),
+                        ));
+                    };
+                    if let Some(c) = c {
+                        last.color_rgb = c;
+                        if let Some(flag) = explicit_colors.last_mut() {
+                            *flag = true;
+                        }
+                    }
+                    if let Some(st) = st {
+                        last.style = st;
+                    }
+                    if let Some(m) = m {
+                        last.marker = m;
+                    }
+                }
+                None => {
+                    return Err(rt_error(
+                        "Adytum:InvalidProperty",
+                        format!("plot: unknown property or format string '{text}'"),
+                    ));
+                }
+            }
+            i += 1;
+            continue;
+        }
+        let vec = real_vec(arg)?;
+        if let Some(y) = pending.take() {
+            if y.len() != vec.len() {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    "plot: x and y must have the same number of elements",
+                ));
+            }
+            series.push(Line::new(y, vec, 0));
+            explicit_colors.push(false);
+        } else {
+            pending = Some(vec);
+        }
+        i += 1;
+    }
+    if let Some(px) = pending.take() {
+        push_y(px, &mut series, &mut explicit_colors);
+    }
+    if series.is_empty() {
         return Err(rt_error(
-            "Adytum:InvalidArgument",
-            "plot: x and y must have the same number of elements",
+            "Adytum:InvalidCall",
+            "plot: not enough input arguments",
         ));
     }
     let mut st = state().lock().unwrap();
@@ -488,8 +860,15 @@ pub fn plot(args: &[Value]) -> R {
         if !hold {
             axes.clear_series();
         }
-        let color = (axes.lines.len() + axes.points.len() + axes.bars.len()) % PALETTE.len();
-        axes.lines.push(Line { xs, ys, color });
+        let base = axes.lines.len() + axes.points.len() + axes.bars.len();
+        for (k, (mut line, explicit)) in series.into_iter().zip(explicit_colors).enumerate() {
+            let idx = (base + k) % PALETTE.len();
+            line.color = idx;
+            if !explicit {
+                line.color_rgb = palette_rgb(idx);
+            }
+            axes.lines.push(line);
+        }
     }
     Ok(Value::empty_double())
 }
@@ -529,7 +908,7 @@ pub fn scatter(args: &[Value]) -> R {
             axes.clear_series();
         }
         let color = (axes.lines.len() + axes.points.len() + axes.bars.len()) % PALETTE.len();
-        axes.points.push(Points { xs, ys, color });
+        axes.points.push(Points::new(xs, ys, color));
     }
     Ok(Value::empty_double())
 }
@@ -1550,26 +1929,37 @@ fn render_svg(fig: &Figure) -> String {
                 ));
             }
         }
-        // Lines.
+        // Lines (styled: colour, width, dash pattern, markers).
         for line in &axes.lines {
-            let points: Vec<String> = line
-                .xs
-                .iter()
-                .zip(line.ys.iter())
-                .filter(|(x, y)| x.is_finite() && y.is_finite())
-                .map(|(x, y)| {
-                    let (sx, sy) = map_point(*x, *y, &data, &box_px);
-                    format!("{sx},{sy}")
-                })
-                .collect();
-            if points.is_empty() {
+            let mut coords: Vec<(i32, i32)> = Vec::new();
+            for (&x, &y) in line.xs.iter().zip(line.ys.iter()) {
+                if !x.is_finite() || !y.is_finite() {
+                    continue;
+                }
+                coords.push(map_point(x, y, &data, &box_px));
+            }
+            if coords.is_empty() {
                 continue;
             }
+            let points: Vec<String> = coords.iter().map(|(x, y)| format!("{x},{y}")).collect();
+            let col = rgb_hex(line.color_rgb);
+            let dash = match line.style.dash_pattern() {
+                Some(pat) => {
+                    let parts: Vec<String> = pat.iter().map(|v| format!("{v:.0}")).collect();
+                    format!(" stroke-dasharray=\"{}\"", parts.join(","))
+                }
+                None => String::new(),
+            };
             out.push_str(&format!(
-                "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"2\" points=\"{}\"/>\n",
-                PALETTE[line.color % PALETTE.len()],
+                "<polyline fill=\"none\" stroke=\"{col}\" stroke-width=\"{:.1}\"{dash} points=\"{}\"/>\n",
+                line.width,
                 points.join(" ")
             ));
+            if line.marker != Marker::None {
+                for &(sx, sy) in &coords {
+                    out.push_str(&svg_marker(line.marker, sx, sy, line.marker_size, &col));
+                }
+            }
         }
         // 3D lines (projected onto the 2D axes).
         for line3 in &axes.lines3d {
@@ -1594,15 +1984,13 @@ fn render_svg(fig: &Figure) -> String {
         }
         // Scatter points.
         for p in &axes.points {
-            let color = PALETTE[p.color % PALETTE.len()];
+            let color = rgb_hex(p.color_rgb);
             for (&x, &y) in p.xs.iter().zip(p.ys.iter()) {
                 if !x.is_finite() || !y.is_finite() {
                     continue;
                 }
                 let (sx, sy) = map_point(x, y, &data, &box_px);
-                out.push_str(&format!(
-                    "<circle cx=\"{sx}\" cy=\"{sy}\" r=\"3\" fill=\"{color}\"/>\n"
-                ));
+                out.push_str(&svg_marker(p.marker, sx, sy, p.marker_size, &color));
             }
         }
         // Bars.
@@ -1778,6 +2166,151 @@ fn fill_rect(rgb: &mut [u8], x0: i32, y0: i32, x1: i32, y1: i32, c: (u8, u8, u8)
         for x in xa..=xb {
             put_pixel(rgb, x, y, c);
         }
+    }
+}
+
+fn dash_on(pat: &[f64], dist: f64) -> bool {
+    let total: f64 = pat.iter().sum();
+    if total <= 0.0 {
+        return true;
+    }
+    let mut d = dist.rem_euclid(total);
+    for (i, seg) in pat.iter().enumerate() {
+        if d < *seg {
+            return i % 2 == 0;
+        }
+        d -= *seg;
+    }
+    false
+}
+
+fn stamp_block(rgb: &mut [u8], x: i32, y: i32, w: i32, c: [u8; 3]) {
+    let half = (w - 1) / 2;
+    fill_rect(
+        rgb,
+        x - half,
+        y - half,
+        x - half + w - 1,
+        y - half + w - 1,
+        (c[0], c[1], c[2]),
+    );
+}
+
+/// Draws one styled polyline segment; returns the arc length consumed.
+#[allow(clippy::too_many_arguments)]
+fn draw_segment_styled(
+    rgb: &mut [u8],
+    p0: (i32, i32),
+    p1: (i32, i32),
+    c: [u8; 3],
+    w: i32,
+    style: LineStyle,
+    dist0: f64,
+) -> f64 {
+    let dx = (p1.0 - p0.0) as f64;
+    let dy = (p1.1 - p0.1) as f64;
+    let len = (dx * dx + dy * dy).sqrt();
+    if style == LineStyle::Solid && w == 1 {
+        draw_line(rgb, p0.0, p0.1, p1.0, p1.1, (c[0], c[1], c[2]));
+        return len;
+    }
+    let steps = len.ceil().max(1.0) as i32;
+    let pattern = style.dash_pattern();
+    for k in 0..=steps {
+        let t = k as f64 / steps.max(1) as f64;
+        let x = p0.0 + (dx * t).round() as i32;
+        let y = p0.1 + (dy * t).round() as i32;
+        let on = match pattern {
+            None => true,
+            Some(pat) => dash_on(pat, dist0 + len * t),
+        };
+        if on {
+            stamp_block(rgb, x, y, w, c);
+        }
+    }
+    len
+}
+
+fn draw_styled_polyline(
+    rgb: &mut [u8],
+    pts: &[(i32, i32)],
+    c: [u8; 3],
+    width: f64,
+    style: LineStyle,
+) {
+    let w = width.round().clamp(1.0, 20.0) as i32;
+    if pts.is_empty() {
+        return;
+    }
+    if pts.len() == 1 {
+        stamp_block(rgb, pts[0].0, pts[0].1, w, c);
+        return;
+    }
+    let mut dist = 0.0f64;
+    for pair in pts.windows(2) {
+        dist += draw_segment_styled(rgb, pair[0], pair[1], c, w, style, dist);
+    }
+}
+
+fn draw_marker(rgb: &mut [u8], x: i32, y: i32, marker: Marker, size: f64, c: [u8; 3]) {
+    let r = (size / 2.0).round().max(1.0) as i32;
+    let col = (c[0], c[1], c[2]);
+    match marker {
+        Marker::None => {}
+        Marker::Circle => {
+            for dy in -r..=r {
+                for dx in -r..=r {
+                    if dx * dx + dy * dy <= r * r {
+                        put_pixel(rgb, x + dx, y + dy, col);
+                    }
+                }
+            }
+        }
+        Marker::Square => fill_rect(rgb, x - r, y - r, x + r, y + r, col),
+        Marker::Diamond => {
+            for dy in -r..=r {
+                for dx in -r..=r {
+                    if dx.abs() + dy.abs() <= r {
+                        put_pixel(rgb, x + dx, y + dy, col);
+                    }
+                }
+            }
+        }
+        Marker::Plus => {
+            for k in -r..=r {
+                put_pixel(rgb, x + k, y, col);
+                put_pixel(rgb, x, y + k, col);
+            }
+        }
+    }
+}
+
+fn svg_marker(marker: Marker, sx: i32, sy: i32, size: f64, col: &str) -> String {
+    let r = (size / 2.0).round().max(1.0) as i32;
+    match marker {
+        Marker::None => String::new(),
+        Marker::Circle => format!("<circle cx=\"{sx}\" cy=\"{sy}\" r=\"{r}\" fill=\"{col}\"/>\n"),
+        Marker::Square => format!(
+            "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{col}\"/>\n",
+            sx - r,
+            sy - r,
+            2 * r,
+            2 * r
+        ),
+        Marker::Diamond => format!(
+            "<polygon points=\"{sx},{} {} ,{sy} {sx},{} {} ,{sy}\" fill=\"{col}\"/>\n",
+            sy - r,
+            sx + r,
+            sy + r,
+            sx - r
+        ),
+        Marker::Plus => format!(
+            "<line x1=\"{}\" y1=\"{sy}\" x2=\"{}\" y2=\"{sy}\" stroke=\"{col}\" stroke-width=\"1\"/>\n<line x1=\"{sx}\" y1=\"{}\" x2=\"{sx}\" y2=\"{}\" stroke=\"{col}\" stroke-width=\"1\"/>\n",
+            sx - r,
+            sx + r,
+            sy - r,
+            sy + r
+        ),
     }
 }
 
@@ -2060,18 +2593,40 @@ pub(crate) fn render_png_rgb(fig: &Figure) -> (usize, usize, Vec<u8>) {
         draw_line(&mut rgb, x0, y1, x1, y1, dark);
         draw_line(&mut rgb, x1, y0, x1, y1, dark);
         for line in &axes.lines {
-            let color = hex_color(PALETTE[line.color % PALETTE.len()]);
-            let mut prev: Option<(i32, i32)> = None;
+            let mut run: Vec<(i32, i32)> = Vec::new();
+            let mut all_pts: Vec<(i32, i32)> = Vec::new();
             for (&x, &y) in line.xs.iter().zip(line.ys.iter()) {
                 if !x.is_finite() || !y.is_finite() {
-                    prev = None;
+                    if !run.is_empty() {
+                        draw_styled_polyline(
+                            &mut rgb,
+                            &run,
+                            line.color_rgb,
+                            line.width,
+                            line.style,
+                        );
+                    }
+                    run.clear();
                     continue;
                 }
                 let p = map_point(x, y, &data, &box_px);
-                if let Some(q) = prev {
-                    draw_line(&mut rgb, q.0, q.1, p.0, p.1, color);
+                run.push(p);
+                all_pts.push(p);
+            }
+            if !run.is_empty() {
+                draw_styled_polyline(&mut rgb, &run, line.color_rgb, line.width, line.style);
+            }
+            if line.marker != Marker::None {
+                for &(sx, sy) in &all_pts {
+                    draw_marker(
+                        &mut rgb,
+                        sx,
+                        sy,
+                        line.marker,
+                        line.marker_size,
+                        line.color_rgb,
+                    );
                 }
-                prev = Some(p);
             }
         }
         for line3 in &axes.lines3d {
@@ -2091,13 +2646,12 @@ pub(crate) fn render_png_rgb(fig: &Figure) -> (usize, usize, Vec<u8>) {
             }
         }
         for p in &axes.points {
-            let color = hex_color(PALETTE[p.color % PALETTE.len()]);
             for (&x, &y) in p.xs.iter().zip(p.ys.iter()) {
                 if !x.is_finite() || !y.is_finite() {
                     continue;
                 }
                 let (sx, sy) = map_point(x, y, &data, &box_px);
-                fill_rect(&mut rgb, sx - 2, sy - 2, sx + 2, sy + 2, color);
+                draw_marker(&mut rgb, sx, sy, p.marker, p.marker_size, p.color_rgb);
             }
         }
         for b in &axes.bars {
@@ -2294,18 +2848,31 @@ fn pdf_content(fig: &Figure) -> String {
                 ));
             }
         }
-        // 2D lines
+        // 2D lines (styled: colour, width, dash pattern, markers)
         for line in &axes.lines {
+            let col = line.color_rgb;
+            let dash = match line.style.dash_pattern() {
+                Some(pat) => {
+                    let parts: Vec<String> = pat.iter().map(|v| format!("{v:.0}")).collect();
+                    format!("[{}] 0 d\n", parts.join(" "))
+                }
+                None => "[] 0 d\n".to_string(),
+            };
             c.push_str(&format!(
-                "{} RG 2 w\n",
-                pdf_rgb(PALETTE[line.color % PALETTE.len()])
+                "{:.3} {:.3} {:.3} RG {:.1} w\n{dash}",
+                col[0] as f64 / 255.0,
+                col[1] as f64 / 255.0,
+                col[2] as f64 / 255.0,
+                line.width
             ));
             let mut started = false;
+            let mut pts_pdf: Vec<(i32, i32)> = Vec::new();
             for (&x, &y) in line.xs.iter().zip(line.ys.iter()) {
                 if !x.is_finite() || !y.is_finite() {
                     continue;
                 }
                 let (sx, sy) = map_point(x, y, &data, &box_px);
+                pts_pdf.push((sx, sy));
                 if started {
                     c.push_str(&format!("{sx} {:.2} l\n", h - sy as f64));
                 } else {
@@ -2315,6 +2882,22 @@ fn pdf_content(fig: &Figure) -> String {
             }
             if started {
                 c.push_str("S\n");
+            }
+            c.push_str("[] 0 d\n");
+            if line.marker != Marker::None {
+                let mr = ((line.marker_size / 2.0).round().max(1.0)) as f64;
+                for &(sx, sy) in &pts_pdf {
+                    c.push_str(&format!(
+                        "{:.3} {:.3} {:.3} rg\n{:.2} {:.2} {:.2} {:.2} re f\n",
+                        col[0] as f64 / 255.0,
+                        col[1] as f64 / 255.0,
+                        col[2] as f64 / 255.0,
+                        sx as f64 - mr,
+                        h - sy as f64 - mr,
+                        2.0 * mr,
+                        2.0 * mr
+                    ));
+                }
             }
         }
         // 3D lines (projected)
@@ -2343,7 +2926,13 @@ fn pdf_content(fig: &Figure) -> String {
         }
         // scatter points as small filled squares
         for pt in &axes.points {
-            let color = pdf_rgb(PALETTE[pt.color % PALETTE.len()]);
+            let pc = pt.color_rgb;
+            let color = format!(
+                "{:.3} {:.3} {:.3}",
+                pc[0] as f64 / 255.0,
+                pc[1] as f64 / 255.0,
+                pc[2] as f64 / 255.0
+            );
             c.push_str(&format!("{color} rg\n"));
             for (&x, &y) in pt.xs.iter().zip(pt.ys.iter()) {
                 if !x.is_finite() || !y.is_finite() {
@@ -2650,11 +3239,8 @@ mod tests {
             ax.ylabel = "y".into();
             ax.grid = true;
             ax.legend = vec!["line".into()];
-            ax.lines.push(Line {
-                xs: vec![0.0, 1.0, 2.0],
-                ys: vec![0.0, 1.0, 0.0],
-                color: 0,
-            });
+            ax.lines
+                .push(Line::new(vec![0.0, 1.0, 2.0], vec![0.0, 1.0, 0.0], 0));
         }
         f
     }
@@ -2806,6 +3392,216 @@ mod tests {
 
     fn magic_value(n: usize) -> Value {
         crate::extra::magic(&[Value::scalar(n as f64)]).unwrap()
+    }
+
+    fn row_vec(xs: &[f64]) -> Value {
+        Value::Double(adytum_core::NumericArray::from_column_major(
+            Dims::matrix(1, xs.len()),
+            xs.to_vec(),
+        ))
+    }
+
+    fn render_current_png() -> Vec<u8> {
+        let st = state().lock().unwrap();
+        render_png_rgb(&st.figures[0].1).2
+    }
+
+    fn render_current_svg() -> String {
+        let st = state().lock().unwrap();
+        render_svg(&st.figures[0].1)
+    }
+
+    #[test]
+    fn line_style_dashes_and_color() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[]);
+        let xs: Vec<f64> = (1..=20).map(|i| i as f64).collect();
+        let ys = vec![5.0; 20];
+        plot(&[row_vec(&xs), row_vec(&ys), c("r--")]).unwrap();
+        let (row_y, x_start, x_end) = {
+            let st = state().lock().unwrap();
+            let fig = &st.figures[0].1;
+            let data = bounds(&fig.axes[0]);
+            let box_px = axes_box(fig, 0);
+            let (sx0, sy) = map_point(1.0, 5.0, &data, &box_px);
+            let (sx1, _) = map_point(20.0, 5.0, &data, &box_px);
+            (sy as usize, sx0.min(sx1) as usize, sx0.max(sx1) as usize)
+        };
+        let rgb = render_current_png();
+        assert_eq!(rgb.len(), WIDTH * HEIGHT * 3);
+        let mut reds = 0usize;
+        let mut gaps = 0usize;
+        let mut white_run = 0usize;
+        for x in x_start..=x_end {
+            let p = pix(&rgb, x, row_y);
+            let is_red = p[0] > 200 && p[1] < 80 && p[2] < 80;
+            if is_red {
+                if white_run >= 2 {
+                    gaps += 1;
+                }
+                white_run = 0;
+                reds += 1;
+            } else if p == [255, 255, 255] {
+                white_run += 1;
+            }
+        }
+        assert!(reds > 50, "dashes should paint red pixels: {reds}");
+        assert!(gaps >= 10, "dashed line should leave >=10 gaps, got {gaps}");
+    }
+
+    #[test]
+    fn line_width_scales_ink() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[]);
+        let xs: Vec<f64> = (1..=10).map(|i| i as f64).collect();
+        let ys: Vec<f64> = (1..=10).map(|i| i as f64).collect();
+        plot(&[
+            row_vec(&xs),
+            row_vec(&ys),
+            c("b"),
+            c("LineWidth"),
+            Value::scalar(1.0),
+        ])
+        .unwrap();
+        let ink1 = ink(&render_current_png());
+        reset_state();
+        let _ = figure(&[]);
+        plot(&[
+            row_vec(&xs),
+            row_vec(&ys),
+            c("b"),
+            c("LineWidth"),
+            Value::scalar(3.0),
+        ])
+        .unwrap();
+        let ink3 = ink(&render_current_png());
+        assert!(
+            incl3_exceeds(ink3, ink1),
+            "LineWidth=3 ink {ink3} should exceed 1.5x LineWidth=1 ink {ink1}"
+        );
+    }
+
+    fn incl3_exceeds(ink3: usize, ink1: usize) -> bool {
+        ink3 as f64 > 1.5 * ink1 as f64
+    }
+
+    #[test]
+    fn markers_add_ink_and_svg_tags() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[]);
+        let xs = vec![1.0, 2.0, 3.0];
+        let ys = vec![2.0, 3.0, 1.0];
+        plot(&[row_vec(&xs), row_vec(&ys)]).unwrap();
+        let plain = ink(&render_current_png());
+        reset_state();
+        let _ = figure(&[]);
+        plot(&[row_vec(&xs), row_vec(&ys), c("bo")]).unwrap();
+        let with_marker = ink(&render_current_png());
+        assert!(with_marker > plain, "circle markers should add ink");
+        let svg = render_current_svg();
+        assert!(svg.contains("<circle"), "circle marker in SVG");
+        reset_state();
+        let _ = figure(&[]);
+        plot(&[row_vec(&xs), row_vec(&ys), c("rs")]).unwrap();
+        let svg = render_current_svg();
+        assert!(svg.matches("<rect ").count() >= 4, "square markers in SVG");
+        reset_state();
+        let _ = figure(&[]);
+        plot(&[row_vec(&xs), row_vec(&ys), c("gd")]).unwrap();
+        assert!(
+            render_current_svg().contains("<polygon"),
+            "diamond marker in SVG"
+        );
+        reset_state();
+        let _ = figure(&[]);
+        plot(&[row_vec(&xs), row_vec(&ys), c("k+")]).unwrap();
+        assert!(
+            render_current_svg().matches("<line ").count() >= 6,
+            "plus marker in SVG"
+        );
+    }
+
+    #[test]
+    fn unknown_property_and_bad_values_error() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[]);
+        let xs = vec![1.0, 2.0];
+        let ys = vec![1.0, 2.0];
+        let err = plot(&[row_vec(&xs), row_vec(&ys), c("Bogus")]).unwrap_err();
+        assert!(
+            err.to_string().contains("Adytum:InvalidProperty"),
+            "unexpected error: {err}"
+        );
+        let err = plot(&[
+            row_vec(&xs),
+            row_vec(&ys),
+            c("LineWidth"),
+            Value::scalar(0.0),
+        ])
+        .unwrap_err();
+        assert!(err.to_string().contains("InvalidArgument"), "{err}");
+        let err = plot(&[row_vec(&xs), row_vec(&ys), c("LineStyle"), c("nope")]).unwrap_err();
+        assert!(err.to_string().contains("InvalidArgument"), "{err}");
+    }
+
+    #[test]
+    fn plot_style_orders_equivalent() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[]);
+        let xs = vec![1.0, 2.0, 3.0];
+        let ys = vec![3.0, 1.0, 2.0];
+        plot(&[
+            row_vec(&xs),
+            row_vec(&ys),
+            c("--"),
+            c("LineWidth"),
+            Value::scalar(3.0),
+        ])
+        .unwrap();
+        let png_a = render_current_png();
+        let svg_a = render_current_svg();
+        reset_state();
+        let _ = figure(&[]);
+        plot(&[
+            row_vec(&xs),
+            row_vec(&ys),
+            c("LineWidth"),
+            Value::scalar(3.0),
+            c("LineStyle"),
+            c("--"),
+        ])
+        .unwrap();
+        let png_b = render_current_png();
+        let svg_b = render_current_svg();
+        assert_eq!(png_a, png_b, "format vs property order must match");
+        assert_eq!(svg_a, svg_b);
+        assert!(svg_a.contains("stroke-dasharray=\"8,4\""));
+        assert!(svg_a.contains("stroke-width=\"3.0\""));
+    }
+
+    #[test]
+    fn plot_format_parser_variants() {
+        assert_eq!(
+            parse_plot_format("r--"),
+            Some((Some([255, 0, 0]), Some(LineStyle::Dashed), None))
+        );
+        let (col, style, marker) = parse_plot_format("b-o").unwrap();
+        assert_eq!(col, Some([0, 0, 255]));
+        assert_eq!(style, Some(LineStyle::Solid));
+        assert_eq!(marker, Some(Marker::Circle));
+        let (col, style, marker) = parse_plot_format("#ff8800:").unwrap();
+        assert_eq!(col, Some([0xff, 0x88, 0x00]));
+        assert_eq!(style, Some(LineStyle::Dotted));
+        assert_eq!(marker, None);
+        assert!(parse_plot_format("Bogus").is_none());
+        let (_, style, marker) = parse_plot_format("-.d").unwrap();
+        assert_eq!(style, Some(LineStyle::DashDot));
+        assert_eq!(marker, Some(Marker::Diamond));
     }
 
     #[test]

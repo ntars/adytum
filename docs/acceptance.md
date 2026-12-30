@@ -885,3 +885,14 @@ probe turns green and a regression test guards it.
 - 黄金重录：`corpus/golden/plot/19_imagesc.json`（该用例此前走 surf 别名，现按 heatmap/SVG `<rect>` 重录；其余 19 个 plot 黄金不变，plot 20/20）
 - 备注：`bounds()` 现把 `Heatmap.x_range/y_range` 计入热图数据范围（修复 clippy 未用字段并让热图刻度落在数据区间）
 - **旧黄金修正**：`io/45_graphics_new3d_svg` 旧黄金为 4（`contour` 后调用 `imagesc` 时旧实现走 `surf` 别名未清空坐标轴，SVG 保留 4 条 `<polyline>`）→ 新真值 0（无 hold 时 `imagesc` 依 MATLAB 语义替换坐标轴内容，坐标轴只剩热图 `<rect>`）；已重录（io 50/50）
+
+### 2026-12-30 RT-07e 线型/线宽/标记/颜色与 plot 参数解析
+- 基线 HEAD：`8a78e17`；改动：`graphics.rs`：
+  - 结构：`LineStyle {Solid,Dashed,Dotted,DashDot}`、`Marker {None,Circle,Square,Diamond,Plus}`；`Line { xs, ys, color, color_rgb, style, width, marker, marker_size }`（`Line::new` 默认 Solid/LineWidth 1/无标记/MarkerSize 6）、`Points { xs, ys, color, color_rgb, marker, marker_size }`（`Points::new` 默认 Circle/6）；`parse_plot_format(&str)`：颜色字母 `r g b c m y k w` 与 `#rrggbb`、线型 `- -- : -.`、标记 `o . s d ^ v > < + * p h x` 就近映射 5 类；非法字符返回 None
+  - `plot` 重写参数扫描：`plot(y)`、`plot(x,y)`、多组 `plot(x1,y1,s1,x2,y2,s2,…)`；每组可跟格式串与 Name-Value：`LineWidth`(>0)、`Color`(3 元 0–1 或 hex/颜色字母)、`LineStyle`、`Marker`、`MarkerSize`(>0)；未知属性/格式串 → `Adytum:InvalidProperty`；显式颜色不参与调色板轮转
+  - 绘制：PNG `draw_styled_polyline`（弧长累计虚线 `Dashed=[8,4]`、`Dotted=[2,3]`、`DashDot=[8,3,2,3]`；线宽方形笔刷 `w=round(width).clamp(1,20)`；Solid+width1 仍走 `draw_line` 保持原像素）、`draw_marker`（圆盘/方/菱形/加号）；SVG `<polyline>` 增 `stroke`(rgb hex)、`stroke-width`、`stroke-dasharray`，标记 `<circle>/<rect>/<polygon>`（Plus 用两条 `<line>`）；PDF `rg/w` 设色宽、`[d] 0 d` 虚线、`S` 描边、标记小方块 `re f`；散点(color_rgb/marker)在 PNG/SVG/PDF 同步
+  - `docs/errors.md` 增 `Adytum:InvalidProperty` 行
+- 验收：`plot(x, ones, 'r--')` 水平线中段红色像素 >50 且白色空隙 ≥10 段；`LineWidth=3` 墨迹 > 1.5×`LineWidth=1`；`'bo'` 标记增加墨迹且 SVG 含 `<circle`；`'rs'`→`<rect`、`'gd'`→`<polygon`、`'k+'`→`<line`；`plot(x,y,'Bogus')` → `Adytum:InvalidProperty` 可捕获；`LineWidth=0`/`LineStyle='nope'` 报错；`plot(x,y,'--','LineWidth',3)` 与 `plot(x,y,'LineWidth',3,'LineStyle','--')` 的 PNG/SVG 字节完全相同且含 `stroke-dasharray="8,4"`、`stroke-width="3.0"`；`parse_plot_format` 组合串（`'b-o'`、`'#ff8800:'`、`'-.d'`）断言；CLI 渲染 `'r--'` + `'b-o','MarkerSize',8` PNG 目检正确
+- 测试：新增 `line_style_dashes_and_color`、`line_width_scales_ink`、`markers_add_ink_and_svg_tags`、`unknown_property_and_bad_values_error`、`plot_style_orders_equivalent`、`plot_format_parser_variants` → graphics **22 passed**、builtins **69 passed**；`docs/testing.md` 398 → **404**
+- **黄金重录**：SVG `<polyline>` 属性（stroke-width 由固定 2 改为 `{width}`、新增 dasharray）改变 11 个带线条的 plot SVG → 重录（plot 20/20）；goldens 总数 734 不变
+- 红探针：`draw_styled_polyline` 强制 Solid → 虚线测试 FAIL；线宽固定 1 → `line_width_scales_ink` FAIL；fmt 分支忽略线型/标记 → 虚线测试 FAIL → 均还原
