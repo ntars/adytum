@@ -485,3 +485,12 @@ self-recursive JIT (was ~122–164 ms).
   low-pass designs, `bilinpoly` helper) and `logm` (sqrt + power series).
 - toolbox2 golden 100 → 102 (total 690 → 695); missing sample functions now
   6: `watershed`, `linprog`, `quadprog`, `intlinprog`, `fmincon`, `svmtrain`.
+
+## MB2-01 follow-up 2 (2026-12-30)
+
+- Added `linprog` (simplex), `quadprog` (penalty/Newton), `intlinprog`
+  (enumeration 0..9), `fmincon` (penalty gradient + numeric gradient helpers
+  `penalty`/`numgrad`), `watershed` (immersion flood by intensity order),
+  `svmtrain` (linear SVM, subgradient hinge loss).
+- toolbox2 golden 102 → 105 (total 692 → 695); sample missing count 6 → 0
+  (all 110 sampled MATLAB functions now exist).
