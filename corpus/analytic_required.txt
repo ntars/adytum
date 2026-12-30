@@ -64,3 +64,6 @@ toolbox2/optim_quadprog_qp23
 toolbox2/optim_fmincon_nonlin
 toolbox2/optim_fmincon_linear
 toolbox2/optim_options_quad
+builtins/193_jit_multi_output
+builtins/194_jit_array_sum
+builtins/195_jit_numel

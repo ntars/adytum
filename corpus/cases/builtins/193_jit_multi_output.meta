@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "closed form: divmod(17,5) via JIT multi-output [q,r]=[3,2]"}}

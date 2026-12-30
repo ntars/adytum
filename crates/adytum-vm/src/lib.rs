@@ -524,7 +524,7 @@ struct Vm<'a> {
     #[cfg(not(target_arch = "wasm32"))]
     jit_counts: HashMap<String, usize>,
     #[cfg(not(target_arch = "wasm32"))]
-    jit_cache: HashMap<String, Option<JitCompiled>>,
+    jit_cache: HashMap<(String, String), Option<JitCompiled>>,
     output: String,
     /// Optional streaming sink receiving console output as it is produced.
     sink: Option<OutputSink<'a>>,
@@ -652,11 +652,20 @@ impl<'a> Vm<'a> {
         args: &[Value],
         nout: usize,
         captured: &[(String, Value)],
-    ) -> Option<Value> {
+    ) -> Option<Vec<Value>> {
         if !jit_enabled() {
             return None;
         }
         if func.name == "anonymous" || func.params.iter().any(|p| p == "~") {
+            return None;
+        }
+        if !captured.is_empty()
+            || args.len() != func.params.len()
+            || func.outputs.len() > 8
+            || nout == 0
+            || nout > func.outputs.len()
+            || func.outputs.iter().any(|o| o == "varargout")
+        {
             return None;
         }
         let count = self.jit_counts.entry(func.name.clone()).or_insert(0);
@@ -664,12 +673,16 @@ impl<'a> Vm<'a> {
         if *count < 3 {
             return None;
         }
-        if !self.jit_cache.contains_key(&func.name) {
-            let compiled = match func.outputs.first() {
-                Some(out) => match adytum_jit::compile(func, out) {
+        // Compile (or reuse) one compiled body per requested output variable.
+        let mut outputs = Vec::with_capacity(nout);
+        for idx in 0..nout {
+            let out = func.outputs[idx].clone();
+            let key = (func.name.clone(), out.clone());
+            if !self.jit_cache.contains_key(&key) {
+                let compiled = match adytum_jit::compile(func, &out) {
                     Ok(adytum_jit::JitResult::Compiled(j)) => Some(JitCompiled::Scalar(j)),
                     Ok(adytum_jit::JitResult::NotEligible(_)) => {
-                        match adytum_jit::compile_arrays(func, out) {
+                        match adytum_jit::compile_arrays(func, &out) {
                             Ok(adytum_jit::JitResult::CompiledArrays(j)) => {
                                 Some(JitCompiled::Arrays(j))
                             }
@@ -677,35 +690,27 @@ impl<'a> Vm<'a> {
                         }
                     }
                     _ => None,
-                },
-                None => None,
-            };
-            self.jit_cache.insert(func.name.clone(), compiled);
-        }
-        let jit = self
-            .jit_cache
-            .get(&func.name)
-            .and_then(|entry| entry.as_ref())?;
-        if func.outputs.len() != 1
-            || nout > 1
-            || args.len() != func.params.len()
-            || !captured.is_empty()
-        {
-            return None;
-        }
-        match jit {
-            JitCompiled::Scalar(jit) => {
-                let mut values = Vec::with_capacity(args.len());
-                for arg in args {
-                    if !arg.dims().is_scalar() {
-                        return None;
-                    }
-                    values.push(arg.as_f64()?);
-                }
-                jit.run_with(&values).map(Value::scalar)
+                };
+                self.jit_cache.insert(key.clone(), compiled);
             }
-            JitCompiled::Arrays(jit) => Self::run_array_jit(jit, args),
+            let jit = self.jit_cache.get(&key).and_then(|entry| entry.as_ref())?;
+            match jit {
+                JitCompiled::Scalar(jit) => {
+                    let mut values = Vec::with_capacity(args.len());
+                    for arg in args {
+                        if !arg.dims().is_scalar() {
+                            return None;
+                        }
+                        values.push(arg.as_f64()?);
+                    }
+                    outputs.push(jit.run_with(&values).map(Value::scalar)?);
+                }
+                JitCompiled::Arrays(jit) => {
+                    outputs.push(Self::run_array_jit(jit, args)?);
+                }
+            }
         }
+        Some(outputs)
     }
 
     /// Runs the array-capable JIT tier over `args` (one `JitSlot` per
@@ -1764,12 +1769,8 @@ impl<'a> Vm<'a> {
         }
         // Function-level JIT fast path (host targets only; wasm runs the VM).
         #[cfg(not(target_arch = "wasm32"))]
-        if let Some(result) = self.jit_try_call(func, &args, nout, &captured) {
-            let mut outputs = vec![result];
-            if nout == 0 {
-                outputs.clear();
-            }
-            return Ok(outputs);
+        if let Some(results) = self.jit_try_call(func, &args, nout, &captured) {
+            return Ok(results);
         }
         #[cfg(target_arch = "wasm32")]
         let _ = &func;

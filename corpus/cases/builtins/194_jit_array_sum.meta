@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "closed form: sum of column-wise a.*b for [[1 2 3],[4 5 6]] and [[2 2 2],[3 3 3]] = [14 19 24]"}}

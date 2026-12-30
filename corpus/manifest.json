@@ -6824,6 +6824,33 @@
       "sha256": "e598bbfa6b8652dedd6103ae3ee20e07e530826642e7c81bd27e4cd939c6dc7c",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/193_jit_multi_output.m",
+      "suite": "builtins",
+      "topic": "193_jit_multi_output",
+      "expect": "ok",
+      "sha256": "788cc6f2dc9b46cc03f8f5e6f15c34ec9d25c76538db7902e521c28f2c1588df",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/194_jit_array_sum.m",
+      "suite": "builtins",
+      "topic": "194_jit_array_sum",
+      "expect": "ok",
+      "sha256": "e8f6cf505655f913891dfdc93e5fd28a6e9e8a19af695a6980e98748df08e616",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/195_jit_numel.m",
+      "suite": "builtins",
+      "topic": "195_jit_numel",
+      "expect": "ok",
+      "sha256": "a0aec2a05b5ce1fd3f865f3b88a47a95ab217756e8a74d77f889dc3c921c9336",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

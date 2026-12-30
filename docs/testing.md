@@ -20,7 +20,7 @@
 | `adytum-bench` | smoke/perf suite self-tests, manifest validation, oracle report schema |
 | `adytum-cli` | CLI contract tests (version/help/exit codes/eval/run/repl/parse/oracle/mlx) |
 
-Track T suites (self-developed corpus): `core` (89), `builtins` (192),
+Track T suites (self-developed corpus): `core` (89), `builtins` (195),
 `linalg` (48), `program` (6), `sparse` (27), `lang` (39), `toolbox` (97),
 `io` (50), `table` (20), `formats` (15), `plot` (28), `gpu` (6), `toolbox2` (152) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).
@@ -76,7 +76,7 @@ per crate (checked by `python3 scripts/test_counts.py`):
 | `adytum-ffi` | 1 |
 | `adytum-formats` | 9 |
 | `adytum-ir` | 10 |
-| `adytum-jit` | 25 |
+| `adytum-jit` | 26 |
 | `adytum-linalg` | 30 |
 | `adytum-lsp` | 2 |
 | `adytum-mat` | 8 |
@@ -86,9 +86,9 @@ per crate (checked by `python3 scripts/test_counts.py`):
 | `adytum-vm` | 123 |
 | `adytum-wasm` | 2 |
 
-Total `#[test]`: **417** across 17 crates.
+Total `#[test]`: **418** across 17 crates.
 
-The Track T golden suite adds 769 corpus cases across 12 suites (above).
+The Track T golden suite adds 772 corpus cases across 12 suites (above).
 
 ### Syntax suite (no goldens)
 
@@ -198,6 +198,20 @@ functions **71.75%**, lines **70.49%** (line gate `--fail-under-lines 70`).
 - `make ci` 包含 `probes` 与 `usability_gate`；`.github/workflows/ci.yml` 有独立 `probes` 步骤（`bash scripts/independent_probes.sh --ci`，不得带 `if:`/`continue-on-error`），由 `scripts/verify_claims.sh` 断言防回潮。
 - 黄金来源与解析真值：`corpus/analytic_required.txt`、`corpus/analytic_policy.json` 由 `scripts/golden_gate.py` 校验并打印各套件 analytic 比例（RT-11a）。
 
+
+## JIT 覆盖矩阵（RT-08b）
+
+函数级 JIT 在函数被调用第 3 次后尝试编译；`ADYTUM_JIT=0` 强制 VM 解释路径；不支持的指令返回 `NotEligible` 并由 VM 执行（不产生半执行副作用）。
+
+| 类别 | 标量 JIT（`compile`） | 数组 JIT（`compile_arrays`） |
+|---|---|---|
+| 参数 | f64 标量，最多 4 个 | 标量 + Double 数组参数（≤2 维，索引/`end` 识别为数组变量） |
+| 输出 | 单输出与多输出（`[a,b]=f(...)` 每输出独立编译，最多 8 输出） | 数组输出或标量输出（标量槽） |
+| 算术 | `+ - * /`、比较、`&& ||`、一元 `- + ~` | 同上（标量运算）+ 数组单索引读写 |
+| 循环 | 标量范围 `for`（`a:b`/`a:step:b`）、`while`、分支 | 标量范围 `for`、分支 |
+| 内建 | 标量数学/取整/`sum/prod/mean/min/max/numel/length` 等（`scalar_builtin_eligible`） | `numel`/`length` 与标量内建；数组逐元素表达式（如 `sum(a.*b)`）当前 deopt 回 VM |
+| 回退 | 未支持指令/非标量实参→`NotEligible`，VM 解释 | 非 double/越界/非 2 维数组→deopt 回 VM |
+| 一致性 | `scripts/jit_consistency.sh` 比较 perf/oracle 判定与 jit 语料 stdout 字节 | 同左 |
 
 ## 完成定义 v2（RT-11d）
 

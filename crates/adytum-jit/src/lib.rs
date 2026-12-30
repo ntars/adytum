@@ -924,6 +924,33 @@ mod tests {
     }
 
     #[test]
+    fn compiles_each_output_of_multi_output_function() {
+        // function [q, r] = f(a, b): q = a + b; r = a - b
+        let f = func(
+            vec!["a", "b"],
+            vec![
+                Insn::Load("a".into()),
+                Insn::Load("b".into()),
+                Insn::Bin(BinOp::Add),
+                Insn::Store("q".into()),
+                Insn::Load("a".into()),
+                Insn::Load("b".into()),
+                Insn::Bin(BinOp::Sub),
+                Insn::Store("r".into()),
+                Insn::Halt,
+            ],
+            vec!["q", "r"],
+        );
+        for (out, expected) in [("q", 7.0), ("r", 3.0)] {
+            match compile(&f, out).unwrap() {
+                JitResult::Compiled(jf) => assert_eq!(jf.run_with(&[5.0, 2.0]), Some(expected)),
+                JitResult::NotEligible(why) => panic!("unexpected fallback: {why}"),
+                JitResult::CompiledArrays(_) => panic!("unexpected array tier"),
+            }
+        }
+    }
+
+    #[test]
     fn compiles_with_parameters() {
         // function y = f(a, b): y = (a + b) * a
         let f = func(

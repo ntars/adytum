@@ -19,6 +19,21 @@ def run(args, env=None):
     return json.loads(p.stdout)
 
 ok = True
+# jit corpus cases: stdout must be byte-identical with and without the JIT
+for rel in [
+    "corpus/cases/builtins/193_jit_multi_output.m",
+    "corpus/cases/builtins/194_jit_array_sum.m",
+    "corpus/cases/builtins/195_jit_numel.m",
+]:
+    e = dict(os.environ); e["ADYTUM_JIT"] = "0"
+    on = subprocess.run([binary, "run", rel], capture_output=True)
+    off = subprocess.run([binary, "run", rel], capture_output=True, env=e)
+    if on.returncode != 0 or off.returncode != 0 or on.stdout != off.stdout:
+        print(f"FAIL jit corpus {rel}: rc on={on.returncode} off={off.returncode} stdout differs")
+        ok = False
+    else:
+        print(f"ok jit corpus {rel} identical")
+
 # bench perf: compare passed flags per case
 a = run(["bench", "--suite", "perf", "--json"])
 b = run(["bench", "--suite", "perf", "--json"], {"ADYTUM_JIT": "0"})

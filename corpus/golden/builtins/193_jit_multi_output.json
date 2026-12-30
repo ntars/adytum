@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/builtins/193_jit_multi_output.m","source":{"kind":"analytic","note":"closed form: divmod(17,5) via JIT multi-output [q,r]=[3,2]"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,2],"value":{"kind":"numeric","re":[3.0,2.0],"im":[0.0,0.0]}}
