@@ -9554,7 +9554,7 @@ mod tests {
     fn table_mixed_column_types_and_mat() {
         // A cell column and a numeric column coexist; table saves as a struct.
         let v = eval_capture(
-            "t = table('name', {'a','b'}, 'score', [1;2]);\nfile = [tempname '.mat'];\nsave(file, 't');\nloaded = load(file);\nresult = [strcmp(t.name{2}, 'b'), t.score(2), strcmp(loaded.t.name{1}, 'a')];\n",
+            "t = table('name', {'a';'b'}, 'score', [1;2]);\nfile = [tempname '.mat'];\nsave(file, 't');\nloaded = load(file);\nresult = [strcmp(t.name{2}, 'b'), t.score(2), strcmp(loaded.t.name{1}, 'a')];\n",
             "table_mixed",
             "result",
         );
