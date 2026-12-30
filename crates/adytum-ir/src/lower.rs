@@ -117,16 +117,7 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
         let property_defaults: Vec<Option<Value>> = class
             .properties
             .iter()
-            .map(|p| {
-                p.default.as_ref().and_then(|expr| match &expr.kind {
-                    ExprKind::Number(n) if !n.imaginary => Some(Value::scalar(n.value)),
-                    ExprKind::String(text) => Some(Value::Char(adytum_core::CharArray::row(text))),
-                    ExprKind::DqString(text) => Some(Value::String(
-                        adytum_core::StringArray::scalar(text.clone()),
-                    )),
-                    _ => None,
-                })
-            })
+            .map(|p| p.default.as_ref().and_then(const_literal))
             .collect();
         let mut methods = Vec::new();
         let mut constructor = None;
@@ -199,6 +190,60 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             set_protected_properties: class.set_protected_properties.clone(),
             dependent_properties: class.dependent_properties.clone(),
         });
+    }
+}
+
+/// Extracts a literal default value from a property initialiser expression.
+/// Supports numbers (with optional unary sign), char/double-quoted strings,
+/// logicals, `[]` and numeric row-vector literals. Anything else returns
+/// `None` so the `__props__` initialiser evaluates it at construction time.
+fn const_literal(expr: &Expr) -> Option<Value> {
+    let numeric = |e: &Expr| -> Option<f64> {
+        match &e.kind {
+            ExprKind::Number(n) if !n.imaginary => Some(n.value),
+            ExprKind::Unary {
+                op: Op::Minus,
+                expr: inner,
+            } => match &inner.kind {
+                ExprKind::Number(n) if !n.imaginary => Some(-n.value),
+                _ => None,
+            },
+            ExprKind::Unary {
+                op: Op::Plus,
+                expr: inner,
+            } => match &inner.kind {
+                ExprKind::Number(n) if !n.imaginary => Some(n.value),
+                _ => None,
+            },
+            _ => None,
+        }
+    };
+    match &expr.kind {
+        ExprKind::Number(_) | ExprKind::Unary { .. } => numeric(expr).map(Value::scalar),
+        ExprKind::String(text) => Some(Value::Char(adytum_core::CharArray::row(text))),
+        ExprKind::DqString(text) => Some(Value::String(adytum_core::StringArray::scalar(
+            text.clone(),
+        ))),
+        ExprKind::Ident(name) if name == "true" || name == "false" => {
+            Some(Value::logical_scalar(name == "true"))
+        }
+        ExprKind::Matrix { rows, brace: false } => {
+            if rows.is_empty() || (rows.len() == 1 && rows[0].is_empty()) {
+                return Some(Value::empty_double());
+            }
+            if rows.len() == 1 {
+                let mut vals = Vec::with_capacity(rows[0].len());
+                for e in &rows[0] {
+                    vals.push(numeric(e)?);
+                }
+                return Some(Value::Double(adytum_core::NumericArray::from_column_major(
+                    adytum_core::Dims::matrix(1, vals.len()),
+                    vals,
+                )));
+            }
+            None
+        }
+        _ => None,
     }
 }
 

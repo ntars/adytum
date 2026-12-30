@@ -59,6 +59,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   `[msg,id]`, undefined function/variable errors add `Did you mean ...?` hints.
 - RT-09d: built-in help library (`help.rs`) with 4-line entries for 96 core
   builtins (sin/plot/mean/eig etc.); `help <name>` prints them before .m lookup.
+- RT-05a: classdef typed property declarations (`count double = 0`) parse
+  correctly; literal defaults extended (signs, logicals, `[]`, row vectors).
 
 ### Added
 

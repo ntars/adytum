@@ -6428,6 +6428,15 @@
       "sha256": "c29f0bf7c3a054ab75651c0be7abe41a1c684b87030cd686641dca05d075d30c",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/lang/class_default_props.m",
+      "suite": "lang",
+      "topic": "class_default_props",
+      "expect": "ok",
+      "sha256": "38fbcf3f72392292ef199e4e1ad4c7cd6daac33746d8f961794a7a48afdd9937",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

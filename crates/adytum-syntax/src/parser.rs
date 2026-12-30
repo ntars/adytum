@@ -1095,6 +1095,32 @@ impl<'a> Parser<'a> {
                         }
                         if let TokenKind::Ident(pname) = self.cur_kind() {
                             self.bump();
+                            // Optional per-property attributes `(Access = private)`:
+                            // skip the balanced parenthesis group.
+                            if matches!(self.cur().kind, TokenKind::LParen) {
+                                self.bump();
+                                let mut depth = 1usize;
+                                while !self.at_eof() && depth > 0 {
+                                    match self.cur_kind() {
+                                        TokenKind::LParen => depth += 1,
+                                        TokenKind::RParen => depth -= 1,
+                                        _ => {}
+                                    }
+                                    self.bump();
+                                }
+                            }
+                            // Optional type annotation (`double`, `string`,
+                            // `pkg.Class`): consume the type name (and dotted
+                            // parts) before an optional `= default`.
+                            if matches!(self.cur_kind(), TokenKind::Ident(_)) {
+                                self.bump();
+                                while self.at_op(Op::Dot) {
+                                    self.bump();
+                                    if matches!(self.cur_kind(), TokenKind::Ident(_)) {
+                                        self.bump();
+                                    }
+                                }
+                            }
                             let default = if self.at_op(Op::Assign) {
                                 self.bump();
                                 Some(self.parse_expr())

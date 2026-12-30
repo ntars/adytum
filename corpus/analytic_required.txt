@@ -20,3 +20,4 @@ toolbox2/sort_cellstr_order
 toolbox2/pad_sides
 toolbox2/strcat_cell_and_trim
 toolbox2/cell_transpose
+lang/class_default_props

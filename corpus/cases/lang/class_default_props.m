@@ -1,0 +1,14 @@
+fid=fopen('/tmp/AdytumDefCounter.m','w');
+fprintf(fid, 'classdef AdytumDefCounter < handle\n  properties\n    count double = 0\n  end\n  methods\n    function obj = AdytumDefCounter()\n    end\n    function inc(obj)\n      obj.count = obj.count + 1;\n    end\n  end\nend\n');
+fclose(fid);
+fid=fopen('/tmp/AdytumDefD.m','w');
+fprintf(fid, 'classdef AdytumDefD\n  properties\n    a = 0\n    b = ''hi''\n    c = [1 2 3]\n  end\nend\n');
+fclose(fid);
+addpath('/tmp');
+h = AdytumDefCounter();
+a = h.count;
+h.inc();
+h.inc();
+b = h.count;
+d = AdytumDefD();
+result = [a, b, d.a, sum(d.c), double(strcmp(d.b, 'hi'))];
