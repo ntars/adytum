@@ -253,7 +253,7 @@ saveas(gcf, '/tmp/square.svg');
 - `subplot(m, n, k)`：按行优先编号的格子。
 - 第 k 个坐标区独立维护自己的 `lines`/`points`/`bars`/标题/标签/网格状态。
 - `sgtitle` 属于整个 figure（不是某个 subplot）。
-- `gca` 返回当前坐标区（可能仅为占位结构）。
+- `gca` 返回当前坐标区的结构（Type/Title/XLim 等字段）。
 - `clf` 清空当前坐标区的数据；不会删除 figure 本身。
 - 导出整张 figure 时包含所有子图。
 

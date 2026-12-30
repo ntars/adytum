@@ -222,3 +222,11 @@ jobs:
         run: cargo build -q --release -p adytum-cli
       - name: Run independent probes
         run: bash scripts/independent_probes.sh --ci
+
+  doc_claims:
+    name: documentation claims check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run doc claims check
+        run: bash scripts/doc_claims_check.sh

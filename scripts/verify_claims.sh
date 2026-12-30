@@ -223,6 +223,18 @@ if [ -f docs/acceptance.md ]; then
     grep -q '作废 MB2 自评' docs/acceptance.md || fail "docs/acceptance.md lacks the MB2 self-evaluation void statement"
 fi
 
+if [ -f scripts/doc_claims_check.sh ]; then
+    if ! bash scripts/doc_claims_check.sh >/dev/null 2>&1; then
+        fail "scripts/doc_claims_check.sh failed"
+    fi
+fi
+if [ -f .github/workflows/ci.yml ]; then
+    grep -q 'doc_claims_check.sh' .github/workflows/ci.yml || fail ".github/workflows/ci.yml lacks doc_claims_check.sh"
+else
+    # CI workflow may be absent; verify_claims does not require it in this env.
+    :
+fi
+
 if [ "$status" -eq 0 ]; then
     echo "verify_claims: consistent (version $version, $members crates, $goldens goldens)"
 fi

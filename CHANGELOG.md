@@ -138,6 +138,8 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-10c (2/2): WAV `audioread`/`audiowrite` (PCM 8/16/24-bit, float32),
   JSON `readstruct`/`writestruct`, `getframe` (cdata from PNG renderer);
   4 analytic corpus cases.
+- RT-12a/12c (baseline): compat support-level table + 18-row difference
+  ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 
 ### Added
 

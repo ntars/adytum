@@ -981,3 +981,13 @@ probe turns green and a regression test guards it.
 - 测试/语料：toolbox2 新 4 analytic 用例（`wav_roundtrip`、`wav_stereo_quantization`、`struct_json_roundtrip`、`getframe_cdata`）→ **146/146**；goldens 754 → **758**；`docs/testing.md` toolbox2 (142) → (146)；`analytic_required` 51 → 55；policy toolbox2 0.2676 → **0.2876**（42/146）；`docs/builtins.md` **419/325/108**；coverage matrix 878 行 / 831 实现；`api_gap.py` P 缺口 19 → **14**
 - 红探针：`audioread` 去掉声道索引（只读声道 0 数据）→ `wav_stereo_quantization` FAIL；`getframe` 返回 1×1×1 cdata → `getframe_cdata` FAIL → 均还原
 - 说明：RT-10c（10c-1 + 10c-2）完成，卡片标 ✅；余 RT-10d、RT-12a–c 与 RT-03e/04c/04e/06d/08/09 等子卡
+
+### 2026-12-30 RT-12a compat 18 条差异台账（+ RT-12c doc_claims_check 基线）
+- 基线 HEAD：`debebbd`；改动：
+  - `docs/compat.md` 增「Support level (1.x)」总表（Fully aligned 831 / Partial 14 / Not supported (N) 46）与「18-row difference ledger (RT-12a)」18 行（#1–#18：eig/roots/sqrtm/复数/fft/run 性能/handle/日期/table/容器文本/优化统计/绘图/错误与 help/缺失函数/黄金盲区/门禁方言/headless parfor/N 非目标；状态列固定合法取值）
+  - 新 `scripts/doc_claims_check.sh`（RT-12c 基线）：断言 README* 含预览声明、compat 18 行齐全、禁用短语（`完全兼容|完全替代|可直接替代|生产可用|MATLAB 兼容`，同句含 `目标|尚未|未达|预览|不作为` 放行）、manual 无 TODO/占位、testing 完成定义 v2、acceptance 2026-12-30 复核；新 `scripts/doc_claims_allow.txt`
+  - `Makefile` ci 增 `doc_claims_check` 目标并接入 `ci:`；`.github/workflows/ci.yml` 增 `doc_claims` job；`scripts/verify_claims.sh` 增 `doc_claims_check.sh` 必过断言与 CI 包含检查
+  - `docs/manual/03-plotting.md`「占位结构」措辞改为「结构（Type/Title/XLim 等字段）」
+- 验收：`bash scripts/doc_claims_check.sh` → ok；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 758 goldens)
+- 红探针：删 compat 第 18 行 → `doc_claims_check` FAIL（17<18）；README 追加「MATLAB 完全兼容」→ FAIL（禁用短语）→ 均还原
+- 说明：RT-12a 完成标 ✅；RT-12c 脚本/CI 已就绪但依赖 RT-12b 的文档口径收尾，待 12b 后一并收口

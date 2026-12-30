@@ -7,6 +7,38 @@ open questions; rows marked **match** have a Track T case; rows marked
 Status tags: `match` — agrees with the self-developed golden corpus; `diff` — deliberate difference;
 `unsupported` — intentionally out of scope; `open` — not yet tested.
 
+
+## Support level (1.x)
+
+| Level | Count | Note |
+|---|---|---|
+| Fully aligned | 831 | implemented names with Track T golden coverage |
+| Partial | 14 | P-class gaps pending RT-10b/c (see api-gap.md) |
+| Not supported (N) | 46 | out of scope; declared below (compat#unsupported) |
+
+## 18-row difference ledger (RT-12a)
+
+| # | Difference / defect | Reproduction (command or value) | Impact | Status | Related card |
+|---|---|---|---|---|---|
+| 1 | eig general matrix | `eig(rand(5))` residual | W1 | 已修(RT-01b) | RT-01b |
+| 2 | roots polynomial | `roots([1 0 -1])` -> [1;-1] | W1 | 已修(RT-01c) | RT-01c |
+| 3 | sqrtm general | `sqrtm(A)*sqrtm(A)` residual | W1 | 已修(RT-01d) | RT-01d |
+| 4 | complex reduction | `sum/prod` complex | W1 | 已修(RT-02a) | RT-02a |
+| 5 | fft shape/roundtrip | `fft/fft2/fftn` shapes | W1 | 已修(RT-02b) | RT-02b |
+| 6 | run path performance gap | `adytum run loop1e7` | W1 | 已修(RT-08a) | RT-08a |
+| 7 | handle default properties / inheritance / multi-output methods | classdef | W2 | 已修(RT-05b) | RT-05 |
+| 8 | date dtype / arithmetic | `datetime+days` | W2 | 已修(RT-04b) | RT-04 |
+| 9 | table construction / Properties / disp / struct2table | `table(...)` | W2 | 已修(RT-03a) | RT-03 |
+| 10 | Map / regexp names / eval / omitnan / sort cellstr / pad / strcat / cell transpose | `containers.Map` | W2 | 已修(RT-10a) | RT-10a |
+| 11 | optimization / root-finding / stats signatures | `fzero/fsolve/fminsearch/linprog/anova1` | W2 | 已修(RT-06) | RT-06 |
+| 12 | plot text / CJK / imagesc / style | `title('正弦')`, `imagesc`, `r--` | W2 | 已修(RT-07) | RT-07 |
+| 13 | error stdout lost / disp integers / help | `disp(int32)` | W1 | 已修(RT-09) | RT-09 |
+| 14 | missing functions | `exist('optimset')` | W3 | 已修(RT-10a) | RT-10a |
+| 15 | golden blind spots | `corpus/analytic_required.txt` | W0 | 已修(RT-11) | RT-11 |
+| 16 | gate dialect | `usability_gate.sh` table('A',...) | W0 | 已修(RT-11c) | RT-11c |
+| 17 | headless / parfor | `figure; plot` headless | W0 | 已修(RT-11b) | RT-11b |
+| 18 | non-target toolboxes (GUI/Simulink/web/xml/symbolic) | `exist('uifigure')` | W3 | 不支持(非目标) | RT-10d |
+
 ## Naming and identifiers
 
 | Topic | MATLAB | Adytum | Status | Date |

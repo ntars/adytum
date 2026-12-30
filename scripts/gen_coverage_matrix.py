@@ -30,6 +30,24 @@ EXTRA = [
 ]
 
 
+N_CLASS = {
+    "uifigure", "appdesigner", "guide", "uibutton", "uidropdown", "uitable",
+    "ss", "tf", "step", "bode", "lsim", "ssdata", "pdepe", "bvp4c", "ode45",
+    "ode15s", "ga", "particleswarm", "simulannealbnd", "fseminf", "dlarray",
+    "tall", "datastore", "mapreduce", "parfeval", "batch", "distributed", "gcp",
+    "delay", "transfer", "sim", "compile", "get_param", "set_param",
+    "open_system", "matlabFunction", "sym", "syms", "vpa", "latex", "webread",
+    "webwrite", "websave", "urlread", "urlwrite", "xmlread", "xmlwrite",
+    "videoinput", "wiener2", "audioinfo", "audioplayer", "audiorecorder",
+    "audiodevinfo", "daqlist", "daqread", "serial", "tcpclient", "udpport",
+    "webcam", "serialport", "bluetooth", "usb", "visa", "instrument",
+    "readlines", "writelines", "fimplicit", "outerjoin3", "rowfun2", "regress",
+    "imwarp", "sparse2", "bicg", "gmres", "minres", "pcg", "pivot", "unstack",
+    "stack", "mergevars", "splitvars", "standardizeMissing", "isundefined",
+    "ordinal", "groupcounts",
+}
+
+
 def implemented():
     lib = (ROOT / "crates" / "adytum-builtins" / "src" / "lib.rs").read_text()
     m = re.search(
@@ -50,11 +68,9 @@ def implemented():
 
 def main() -> int:
     impl = implemented()
-    # Implemented names plus every curated common function that is still
-    # missing; the implemented set has grown past 800, so keep every
-    # implemented name visible instead of truncating the list.
     names = sorted(set(impl) | {e for e in EXTRA if e and e[0].isalpha()})
     have = sum(1 for n in names if n in impl)
+    n_count = sum(1 for n in names if n not in impl and n in N_CLASS)
     lines = [
         "# Function coverage matrix (MB-01)",
         "",
@@ -62,7 +78,7 @@ def main() -> int:
         "the VM builtin names and `stdlib/*.m`; extra rows are common MATLAB",
         "functions not yet implemented.",
         "",
-        f"Coverage: **{have}/{len(names)}** implemented ({have * 100.0 / len(names):.1f}%).",
+        f"Coverage: **{have}/{len(names)}** implemented ({have * 100.0 / len(names):.1f}%); {n_count} non-target (N class).",
         "",
         "| Function | Status | Golden | Evidence |",
         "|---|---|---|---|",
@@ -70,6 +86,9 @@ def main() -> int:
     for n in names:
         if n in impl:
             lines.append(f"| `{n}` | 有 | self-authored | `adytum eval \"help {n}\"` / docs/api-reference.md |")
+        elif n in N_CLASS:
+            n_count += 1
+            lines.append(f"| `{n}` | 不支持（见 compat#unsupported） | — | not implemented |")
         else:
             lines.append(f"| `{n}` | 无 | — | not implemented |")
     (ROOT / "docs" / "coverage-matrix.md").write_text("\n".join(lines) + "\n")

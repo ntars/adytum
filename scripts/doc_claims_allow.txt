@@ -1,0 +1,1 @@
+# example: docs/compat.md#L1  # 理由: compat ledger intentionally lists these phrases as forbidden examples

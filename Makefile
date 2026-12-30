@@ -49,12 +49,15 @@ probes:
 usability_gate:
 	bash scripts/usability_gate.sh
 
+doc_claims_check:
+	bash scripts/doc_claims_check.sh
+
 capi-smoke:
 	$(CARGO) build --release -p adytum-capi
 	$(CC) examples/capi/smoke.c -Iinclude -Ltarget/release -ladytum -o target/capi_smoke -Wl,-rpath,$(CURDIR)/target/release
 	./target/capi_smoke
 
-ci: fmt-check lint test deny cleanroom bench bench-gate capi-smoke probes usability_gate
+ci: fmt-check lint test deny cleanroom bench bench-gate capi-smoke probes usability_gate doc_claims_check
 
 release:
 	$(CARGO) build --release --workspace
