@@ -968,3 +968,5 @@ probe turns green and a regression test guards it.
 - 语料/计数：toolbox2 新 3 analytic 用例（`system_status_and_output`、`textscan_columns`、`xlswrite_roundtrip`）→ **142/142**；goldens 751 → **754**；`docs/testing.md` toolbox2 (139) → (142)； `analytic_required` 48 → 51；policy toolbox2 0.2517 → **0.2676**（38/142）；`docs/builtins.md` **416/323/108**；coverage matrix 877 行 / 826 实现；`api_gap.py` P 缺口 21 → **19**
 - 红探针：`system_fn` 恒返回 status 0 → `system_status_and_output` FAIL；`textscan` 列逆序 → `textscan_columns` FAIL → 均还原
 - 说明：RT-10c 拆 10c-1（本卡完成）与 10c-2（audioread/audiowrite WAV、readstruct/writestruct JSON、getframe 待做），RT-10c 行未标 ✅
+
+- 探针棘轮更新（RT-10c-1 后）：**P15（缺失函数）PASS**（optimset/set/fplot/system/integral2/bessely/isprop/lastwarn/groupcounts 等全部 exist>0）→ 从 `scripts/probes_known_fail.txt` 移除，`known_fail` 现为空；18/18 探针 PASS。
