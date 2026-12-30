@@ -165,8 +165,20 @@ fn format_real_matrix(data: &[f64], dims: &Dims, format: Format) -> String {
     // integers stay integer-formatted, mixed/non-integer values share 4
     // decimals (or scientific notation outside the short range).
     let all_finite = data.iter().all(|x| x.is_finite());
-    let all_int = data.iter().all(|x| x.fract() == 0.0 && x.abs() < 1e5);
-    let cells: Vec<String> = if format == Format::Short && all_finite && !all_int {
+    // Integer-valued matrices print as plain integers up to 2^53 (never in
+    // scientific notation); only non-integers use the float formatting rules.
+    let all_integer = all_finite
+        && data
+            .iter()
+            .all(|x| x.fract() == 0.0 && x.abs() < 9_007_199_254_740_992.0);
+    let cells: Vec<String> = if all_integer {
+        data.iter()
+            .map(|&x| {
+                let v = if x == 0.0 { 0.0 } else { x };
+                format!("{v:.0}")
+            })
+            .collect()
+    } else if format == Format::Short && all_finite {
         let max_abs = data.iter().fold(0.0f64, |m, x| m.max(x.abs()));
         let min_nonzero = data
             .iter()
@@ -387,6 +399,38 @@ mod tests {
         let text = format_value(&m, Format::Short);
         assert!(text.contains("1.0000 - 2.0000i"), "{text}");
         assert!(text.contains("3.0000 + 4.0000i"), "{text}");
+    }
+
+    #[test]
+    fn display_integer_values_plain() {
+        assert_eq!(
+            format_value(&Value::scalar(1234567.0), Format::Short),
+            "1234567"
+        );
+        assert_eq!(
+            format_value(&Value::scalar(999999.0), Format::Short),
+            "999999"
+        );
+        assert_eq!(
+            format_value(&Value::scalar(100000.0), Format::Short),
+            "100000"
+        );
+        assert_eq!(format_value(&Value::scalar(-0.0), Format::Short), "0");
+        let v = Value::Double(NumericArray::from_column_major(
+            Dims::matrix(2, 2),
+            vec![1.0, 3.0, 2.0, 4.0],
+        ));
+        assert_eq!(format_value(&v, Format::Short), "1  2\n3  4");
+        // non-integer outside the short range still uses scientific notation
+        let t = format_value(&Value::scalar(1234567.5), Format::Short);
+        assert!(t.contains('e'), "{t}");
+        // format long prints more digits for non-integers, integers stay plain
+        let lo = format_value(&Value::scalar(std::f64::consts::PI), Format::Long);
+        assert_eq!(lo, "3.141592653589793");
+        assert_eq!(
+            format_value(&Value::scalar(1234567.0), Format::Long),
+            "1234567"
+        );
     }
 
     #[test]

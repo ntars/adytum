@@ -52,6 +52,9 @@ and versions follow Semantic Versioning without a `v` prefix.
   files with trailing statements lower as scripts with local functions.
 - RT-09a: streaming console output (`run_streaming` + `Vm::emit` sink);
   stdout emitted before an error is flushed and preserved; panic hook flushes.
+- RT-09b: integer-valued doubles display as plain integers up to 2^53
+  (`disp(1234567)`, `disp(999999)`), non-integers keep float/scientific rules;
+  `-0.0` prints `0`.
 
 ### Added
 

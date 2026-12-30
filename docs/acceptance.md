@@ -694,3 +694,10 @@ probe turns green and a regression test guards it.
 - `cargo test -p adytum-cli --test streaming` → 2 passed；`cargo test --workspace` 无失败；`docs/testing.md` 339 → 341（cli 46）
 - 红探针：把 CLI 改回 `run()` 且只在 Ok 时 `print!(result.output)` → `stdout_before_error_is_kept`、`run_file_stdout_before_error_and_normal_output` FAIL → 已还原
 - 说明：探针 P13 仍需 RT-09b（`disp(1234567)`/`disp(999999)` 整数显示）与 RT-09c（warning 完整消息），故 P13 仍在 known_fail
+
+### 2026-12-30 RT-09b `disp` 整数/矩阵/format/复数显示规则
+- 基线 HEAD：`3e30cb7`；改动：`adytum-builtins/src/display.rs`（`format_real_matrix`：`all_integer = 有限且 fract==0 且 |x| < 2^53` → 全部 `%.0f` 原样整数显示，不再按 `1e5` 门槛转科学计数；非整数仍按 max_abs/min_nonzero 规则 `{:.4}`/科学计数；`format long` 保持 15 位、整数原样；`-0.0` → `0`；新单测 `display_integer_values_plain`）
+- 验收：`disp(1234567)`→`1234567`；`disp(999999)`→`999999`；`disp(100000)`→`100000`；`disp(-0.0)`→`0`；`disp(1234567.5)`→`1.2346e+06`；`format long; disp(pi)`→`3.141592653589793`；`format short; disp(pi)`→`3.1416`；`disp([1 2;3 4])` → `1  2` / `3  4`（列对齐）；`disp([])` 空
+- `cargo test -p adytum-builtins display` → 7 passed；oracle core/builtins/toolbox/toolbox2/linalg/lang 全过；`docs/testing.md` 341 → 342（builtins 44）
+- 红探针：`all_integer` 阈值改回 `<1e5` → `display_integer_values_plain` FAIL（`1.2346e+06`）→ 已还原
+- 说明：探针 P13 还需 RT-09c（warning 完整消息），P13 仍在 known_fail
