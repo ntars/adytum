@@ -417,6 +417,7 @@ pub fn builtin_names() -> &'static [&'static str] {
         "eig",
         "svd",
         "kron",
+        "charpoly",
     ]
 }
 
@@ -1072,6 +1073,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 text: String::new(),
             })
         }
+        "charpoly" => single(adytum_linalg::charpoly(first_arg(args)?)?),
         "eig" => {
             if args.len() > 1 {
                 return Err(rt_error(

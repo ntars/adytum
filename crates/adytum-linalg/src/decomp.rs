@@ -1160,6 +1160,71 @@ pub fn svd(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
     Ok(vec![from_mat(u), from_mat(smat), from_mat(v)])
 }
 
+fn poly_times_x_minus(p: &[Complex], d: Complex) -> Vec<Complex> {
+    let mut out = vec![Complex::default(); p.len() + 1];
+    out[0] = p[0];
+    for i in 1..p.len() {
+        out[i] = p[i] - d * p[i - 1];
+    }
+    out[p.len()] = -(d * p[p.len() - 1]);
+    out
+}
+
+/// Characteristic polynomial of a square matrix (descending coefficients,
+/// leading coefficient 1) via the Hessenberg leading-principal recurrence.
+pub fn charpoly(a: &Value) -> Result<Value, AdytumError> {
+    let m = to_mat(a)?;
+    if !m.is_square() {
+        return Err(rt_error(
+            "Adytum:DimensionMismatch",
+            "poly: matrix must be square",
+        ));
+    }
+    let n = m.rows;
+    if n == 0 {
+        return Ok(from_mat(Mat {
+            rows: 1,
+            cols: 1,
+            data: vec![Complex::new(1.0, 0.0)],
+        }));
+    }
+    let h = hessenberg(&m);
+    let mut polys: Vec<Vec<Complex>> = Vec::with_capacity(n + 1);
+    polys.push(vec![Complex::new(1.0, 0.0)]);
+    polys.push(vec![Complex::new(1.0, 0.0), -h.get(0, 0)]);
+    for k in 2..=n {
+        let d = h.get(k - 1, k - 1);
+        let mut pk = poly_times_x_minus(&polys[k - 1], d);
+        for i in 1..k {
+            let hi = h.get(k - i - 1, k - 1);
+            if hi.abs() == 0.0 {
+                continue;
+            }
+            let mut prod = Complex::new(1.0, 0.0);
+            for j0 in (k - i - 1)..(k - 1) {
+                prod = prod * h.get(j0 + 1, j0);
+            }
+            let coef = hi * prod;
+            if coef.abs() == 0.0 {
+                continue;
+            }
+            let psmall = &polys[k - i - 1];
+            let off = pk.len() - psmall.len();
+            for (idx, c) in psmall.iter().enumerate() {
+                pk[off + idx] = pk[off + idx] - coef * *c;
+            }
+        }
+        polys.push(pk);
+    }
+    let out = polys.pop().unwrap();
+    let cols = out.len();
+    Ok(from_mat(Mat {
+        rows: 1,
+        cols,
+        data: out,
+    }))
+}
+
 /// Linear-algebra builtin `kron`.
 pub fn kron(a: &Value, b: &Value) -> Result<Value, AdytumError> {
     let x = to_mat(a)?;
@@ -1561,6 +1626,56 @@ mod tests {
         assert!(eig_general_vectors(&a, &bogus).is_err());
         // nargout >= 3 is rejected
         assert!(eig(&from_mat(a), 3).is_err());
+    }
+
+    #[test]
+    fn charpoly_c6_diag_123() {
+        let a = mat_rows(3, 3, &[1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 3.0]);
+        let cp = expect_double(&charpoly(&from_mat(a)).unwrap());
+        let want = [1.0, -6.0, 11.0, -6.0];
+        assert_eq!(cp.len(), 4);
+        for i in 0..4 {
+            assert!((cp[i] - want[i]).abs() < 1e-10, "cp[{}] = {}", i, cp[i]);
+        }
+    }
+
+    #[test]
+    fn charpoly_c7_diag_235() {
+        let a = mat_rows(3, 3, &[2.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 5.0]);
+        let cp = expect_double(&charpoly(&from_mat(a)).unwrap());
+        let want = [1.0, -10.0, 31.0, -30.0];
+        for i in 0..4 {
+            assert!((cp[i] - want[i]).abs() < 1e-10, "cp[{}] = {}", i, cp[i]);
+        }
+    }
+
+    #[test]
+    fn charpoly_similarity_3() {
+        let a = mat_rows(3, 3, &[1.5, 0.5, -0.5, -0.5, 2.5, 0.5, -1.0, 1.0, 2.0]);
+        let cp = expect_double(&charpoly(&from_mat(a)).unwrap());
+        let want = [1.0, -6.0, 11.0, -6.0];
+        for i in 0..4 {
+            assert!((cp[i] - want[i]).abs() < 1e-8, "cp[{}] = {}", i, cp[i]);
+        }
+    }
+
+    #[test]
+    fn charpoly_c8_lcg_identities() {
+        let n = 80usize;
+        let a = lcg_sym(n, 12345);
+        let cp = expect_double(&charpoly(&from_mat(a.clone())).unwrap());
+        assert_eq!(cp.len(), n + 1);
+        assert!((cp[0] - 1.0).abs() < 1e-12);
+        let trace: f64 = (0..n).map(|i| a.get(i, i).re).sum();
+        assert!(
+            (cp[1] + trace).abs() < 1e-6 * trace.abs().max(1.0),
+            "cp1 {} trace {}",
+            cp[1],
+            trace
+        );
+        let det_val = det(&from_mat(a.clone())).unwrap().as_f64().unwrap();
+        let sign = if n % 2 == 0 { 1.0 } else { -1.0 };
+        assert!((cp[n] - sign * det_val).abs() / det_val.abs().max(1.0) < 1e-6);
     }
 
     #[test]
