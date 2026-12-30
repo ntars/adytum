@@ -1354,12 +1354,90 @@ impl<'a> Vm<'a> {
 
     /// Constructs class instances (constructor path shared by in-file classes
     /// and classes loaded from standalone `.m` files).
+    /// Loads the classdef file for `name` when it is not registered yet
+    /// (searching cwd / path dirs, incl. `+pkg/Class.m`) and ensures the
+    /// whole superclass chain is loaded. Returns Ok(false) when the class
+    /// cannot be found; inheritance cycles raise `Adytum:ClassCycle`.
+    fn ensure_class_loaded(&mut self, name: &str) -> Result<bool, AdytumError> {
+        let mut stack = Vec::new();
+        let ok = self.ensure_class_loaded_rec(name, &mut stack)?;
+        if ok {
+            let mut seen = std::collections::HashSet::new();
+            let mut cur = Some(name.to_string());
+            while let Some(c) = cur {
+                if !seen.insert(c.clone()) {
+                    return Err(rt_error(
+                        "Adytum:ClassCycle",
+                        format!("class inheritance cycle involving '{c}'"),
+                    ));
+                }
+                cur = self.classes.get(&c).and_then(|k| k.superclass.clone());
+            }
+        }
+        Ok(ok)
+    }
+
+    fn ensure_class_loaded_rec(
+        &mut self,
+        name: &str,
+        stack: &mut Vec<String>,
+    ) -> Result<bool, AdytumError> {
+        if self.classes.contains_key(name) {
+            if let Some(parent) = self.classes.get(name).and_then(|c| c.superclass.clone()) {
+                if parent == name {
+                    return Err(rt_error(
+                        "Adytum:ClassCycle",
+                        format!("class '{name}' inherits from itself"),
+                    ));
+                }
+                if !self.classes.contains_key(&parent) {
+                    if stack.iter().any(|s| s == &parent) {
+                        return Err(rt_error(
+                            "Adytum:ClassCycle",
+                            format!("class inheritance cycle involving '{parent}'"),
+                        ));
+                    }
+                    stack.push(name.to_string());
+                    let ok = self.ensure_class_loaded_rec(&parent, stack)?;
+                    stack.pop();
+                    if !ok {
+                        return Err(rt_error(
+                            "Adytum:ClassNotFound",
+                            format!(
+                                "superclass '{parent}' of '{name}' not found on path: {}",
+                                self.path_string()
+                            ),
+                        ));
+                    }
+                }
+            }
+            return Ok(true);
+        }
+        if stack.iter().any(|s| s == name) {
+            return Err(rt_error(
+                "Adytum:ClassCycle",
+                format!("class inheritance cycle: {} -> {name}", stack.join(" -> ")),
+            ));
+        }
+        stack.push(name.to_string());
+        let _ = self.load_external_function(name)?;
+        let loaded = self.classes.contains_key(name);
+        stack.pop();
+        if !loaded {
+            return Ok(false);
+        }
+        self.ensure_class_loaded_rec(name, stack)
+    }
+
     fn construct_class(
         &mut self,
         name: &str,
         args: Vec<Value>,
         nout: usize,
     ) -> Result<Option<Vec<Value>>, AdytumError> {
+        if !self.classes.contains_key(name) {
+            let _ = self.ensure_class_loaded(name)?;
+        }
         if let Some(class) = self.classes.get(name).cloned() {
             // Constructor: create an instance with default properties and
             // call the class method with the same name to initialise it.
@@ -1369,6 +1447,15 @@ impl<'a> Vm<'a> {
             while let Some(cname) = current {
                 if !seen.insert(cname.clone()) {
                     break;
+                }
+                if !self.classes.contains_key(&cname) && !self.ensure_class_loaded(&cname)? {
+                    return Err(rt_error(
+                        "Adytum:ClassNotFound",
+                        format!(
+                            "superclass '{cname}' not found on path: {}",
+                            self.path_string()
+                        ),
+                    ));
                 }
                 if let Some(parent) = self.classes.get(&cname) {
                     for prop in &parent.properties {
@@ -1388,6 +1475,15 @@ impl<'a> Vm<'a> {
             while let Some(cname) = chain {
                 if !chain_seen.insert(cname.clone()) {
                     break;
+                }
+                if !self.classes.contains_key(&cname) && !self.ensure_class_loaded(&cname)? {
+                    return Err(rt_error(
+                        "Adytum:ClassNotFound",
+                        format!(
+                            "superclass '{cname}' not found on path: {}",
+                            self.path_string()
+                        ),
+                    ));
                 }
                 if let Some(ci) = self.classes.get(&cname) {
                     for (prop, default) in ci.properties.iter().zip(ci.property_defaults.iter()) {
@@ -2727,11 +2823,26 @@ impl<'a> Vm<'a> {
             Insn::SuperCtor { class, var, nargs } => {
                 let call_args = pop_slots(stack, frame, *nargs)?;
                 let obj = frame.load(var, self).unwrap_or_else(Value::empty_double);
-                let Some(ctor) = self.classes.get(class).and_then(|c| c.constructor.clone()) else {
-                    return Err(rt_error(
-                        "Adytum:UndefinedMethod",
-                        format!("superclass constructor for '{class}' not found"),
-                    ));
+                if !self.classes.contains_key(class) {
+                    let loaded = self.ensure_class_loaded(class)?;
+                    if !loaded {
+                        return Err(rt_error(
+                            "Adytum:ClassNotFound",
+                            format!(
+                                "superclass '{class}' not found on path: {}",
+                                self.path_string()
+                            ),
+                        ));
+                    }
+                }
+                let ctor = self.classes.get(class).and_then(|c| c.constructor.clone());
+                let Some(ctor) = ctor else {
+                    // Parent has no explicit constructor: keep the object with
+                    // the already-applied property defaults.
+                    frame.store(var, obj.clone(), self);
+                    stack.push(obj);
+                    *pc += 1;
+                    return Ok(false);
                 };
                 let func = self.find_function(&ctor).ok_or_else(|| {
                     rt_error(

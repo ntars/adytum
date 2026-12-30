@@ -726,3 +726,10 @@ probe turns green and a regression test guards it.
 - `cargo test -p adytum-vm --test class_default_props` → 3 passed；`oracle run --suite lang` → 38/38（新增 `class_default_props`，analytic，policy lang 0.0263）；goldens 717 → 718
 - 红探针：`parser` 关掉类型名消费 → `class_default_props_handle_counter` FAIL（`h.count` 回退为 `[]`）；`construct_class` 跳过 `__props__` 调用 → `class_default_props_non_literal_via_props` FAIL → 均还原
 - 关联：`docs/testing.md` 348 → 351（vm 92）；探针 P07 仍需 RT-05b（继承构造）与 RT-05c（多输出方法）
+
+### 2026-12-30 RT-05b 继承与父类构造
+- 基线 HEAD：`589aa0d`；改动：`adytum-vm/src/lib.rs`（新增 `ensure_class_loaded`/`ensure_class_loaded_rec`：未注册时经 `load_external_function` 按 cwd/path 找 `{name}.m` 或 `+pkg/Class.m` 并注册，递归加载父类，父类缺失→`Adytum:ClassNotFound`（列搜索路径），继承环→`Adytum:ClassCycle`；`construct_class` 先确保本类与全父链已加载；`Insn::SuperCtor` 先确保父类加载、无显式构造器时走默认构造（保留已应用属性默认的对象）、找不到父类报 `ClassNotFound`）、新测试 `adytum-vm/tests/inherit.rs`（4 用例，运行时写夹具 Point/Point3/Point3b/Base/Child/Orphan/CycA/CycB）
+- 验收：`Point3(1,2,3)` → `isa(q,'Point')=1`、`q.x=1`、`q.norm()=2.2361`、`q.norm3()=3.7417`；`Child().tag='base'`、`isa(r,'Base')=1`；`obj@Point(x,y)`（独立语句）与 `obj = obj@Point(x,y)` 两种写法都成功；`Orphan` → `Adytum:ClassNotFound`；`CycA` → `Adytum:ClassCycle`；`resolve_method` 沿父链查找（`norm` 继承自 Point）
+- `cargo test -p adytum-vm --test inherit` → 4 passed；`cargo test --workspace` 无失败；`docs/testing.md` 351 → 355（vm 96）
+- 红探针：把 `ensure_class_loaded` 变成空实现 → `inherit_point3_chain_and_methods`、`inherit_both_parent_ctor_forms`、`inherit_handle_parent_defaults`、`inherit_missing_parent_and_cycle_errors` 全部 FAIL → 已还原（4 passed）
+- 说明：探针 P07 仍需 RT-05c（多输出方法），P07 仍在 known_fail

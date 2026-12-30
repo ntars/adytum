@@ -83,10 +83,10 @@ per crate (checked by `python3 scripts/test_counts.py`):
 | `adytum-mat73` | 7 |
 | `adytum-mlx` | 3 |
 | `adytum-syntax` | 36 |
-| `adytum-vm` | 92 |
+| `adytum-vm` | 96 |
 | `adytum-wasm` | 2 |
 
-Total `#[test]`: **351** across 17 crates.
+Total `#[test]`: **355** across 17 crates.
 
 The Track T golden suite adds 718 corpus cases across 12 suites (above).
 

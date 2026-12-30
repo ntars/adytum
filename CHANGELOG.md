@@ -61,6 +61,9 @@ and versions follow Semantic Versioning without a `v` prefix.
   builtins (sin/plot/mean/eig etc.); `help <name>` prints them before .m lookup.
 - RT-05a: classdef typed property declarations (`count double = 0`) parse
   correctly; literal defaults extended (signs, logicals, `[]`, row vectors).
+- RT-05b: superclass class files auto-load from the path (`ensure_class_loaded`),
+  missing-parent (`ClassNotFound`) and cycle (`ClassCycle`) errors, default parent
+  construction when no explicit constructor exists.
 
 ### Added
 
