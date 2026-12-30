@@ -4667,8 +4667,6 @@ fn format_of(path: &str) -> Result<Format, AdytumError> {
     }
 }
 
-/// Builtin `saveas` / `print`: saves the figure to `.svg` or `.png`.
-
 /// Builtin `getframe(gcf)`: current figure rendered as a struct with
 /// `cdata` (uint8 h x w x 3 RGB, row-major top-down like PNG) and an empty
 /// `colormap` (truecolor image; no colormap entries).
@@ -4701,6 +4699,7 @@ pub fn getframe(args: &[Value]) -> R {
     )))
 }
 
+/// Builtin `saveas` / `print`: saves the figure to `.svg` or `.png`.
 pub fn saveas(args: &[Value]) -> R {
     let mut device: Option<String> = None;
     let path_arg = args.iter().rev().find_map(|v| {
