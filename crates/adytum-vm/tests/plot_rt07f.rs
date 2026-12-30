@@ -11,7 +11,7 @@ fn fplot_adaptively_samples_sin() {
     let svg_path = std::env::temp_dir().join("adytum_rt07f_fplot.svg");
     let path_str = svg_path.to_string_lossy().replace('\\', "/");
     let src = format!(
-        "figure; fplot(@(x) sin(x), [0 2*pi]); saveas(gcf, '{}');",
+        "close all; figure; fplot(@(x) sin(x), [0 2*pi]); saveas(gcf, '{}');",
         path_str
     );
     adytum_vm::run(&src, "fplot").expect("fplot run");
@@ -33,6 +33,7 @@ fn fplot_adaptively_samples_sin() {
 fn plotting_builtins_work_via_eval() {
     let _guard = LOCK.lock().unwrap();
     let src = r#"
+close all;
 figure;
 plot([0 1], [0 1]);
 line([0 1], [1 0], 'r--', 'LineWidth', 2);
