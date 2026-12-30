@@ -537,3 +537,11 @@ probe turns green and a regression test guards it.
 - 验收命令：`cargo test -p adytum-linalg eig_general` → 7 passed；`cargo test -p adytum-linalg` → 18 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 695 goldens）
 - 红探针：首个特征值 +0.01 → `eig_general_a1_similarity_3` FAIL（`re 2.0100000000000007 vs 2`）→ 已还原
 - 关联：§0.0.6 探针 #1/#2/#3（eig 部分）；`docs/errors.md` 新增 `Adytum:NumericalFailure`；`docs/testing.md` 测试数 286 → 293
+
+### 2026-12-30 RT-01b 特征向量与 eig 输出包装
+- 基线 HEAD：`93cec17`；改动：`decomp.rs`（eig_general_vectors + eig 包装 + 7 个 eig_vectors_* 测试）、`builtins/lib.rs`（eig(A,B) 检查）、`docs/compat.md`、`docs/testing.md`
+- 红测先行：`eig_vectors_b1_similarity_3`（旧向量未做残差检查）→ 实现中暴露 `lu_solve_vec` 阈值问题（pivot 1.33e-15 ≤ 10*eps*n）→ 统一 singular 判定走 SVD 分支
+- 实现要点：`eig_general_vectors` 逆迭代（初值 1+0.01i，≤50 步，`1−|x·x_prev|<1e-14`）+ LU 奇异→SVD 最小奇异向量 + Rayleigh 商修正 + 扰动位移重试；残差 `||Av−λv||₂ ≤ 1e-9(||A||_F+|λ|)` 否则 `Adytum:NumericalFailure`；`eig`：nout≤2，全实输入且 `|imag|≤1e-14·max(1,|re|)` → Double 否则 Complex；`eig(A,B)`/`nout≥3` → `Adytum:Unsupported`（compat.md 记录）
+- 验收命令：`cargo test -p adytum-linalg eig_vectors` → 7 passed；`cargo test -p adytum-linalg` → 25 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 695 goldens）
+- 红探针：D 非对角置 0.1 → `eig_vectors_b1_similarity_3` FAIL → 已还原（另：V 乘 2 探针因残差 ~1e-15 仍 <1e-10 未触发，改用 D 探针）
+- 关联：§0.0.6 探针 #1/#2（eig 向量）；docs/testing.md 测试 293 → 300

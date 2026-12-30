@@ -12,6 +12,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-01a: general `eig` via balanced complex shifted QR (Givens chasing,
   eps*(|d_j|+|d_j-1|) deflation, `Adytum:NumericalFailure` on budget
   exhaustion); fixed `hessenberg` zeroing that wiped the subdiagonal.
+- RT-01b: `eig` eigenvectors via inverse iteration with SVD fallback,
+  Rayleigh correction and residual check (`Adytum:NumericalFailure`);
+  `eig(A,B)` and `nargout>=3` report `Adytum:Unsupported`.
 
 ### Added
 

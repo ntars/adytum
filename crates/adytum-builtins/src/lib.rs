@@ -1073,6 +1073,12 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             })
         }
         "eig" => {
+            if args.len() > 1 {
+                return Err(rt_error(
+                    "Adytum:Unsupported",
+                    "eig(A,B) generalized eigenvalues are not supported",
+                ));
+            }
             let values = adytum_linalg::eig(first_arg(args)?, nout.max(1))?;
             Ok(BuiltinResult {
                 values,

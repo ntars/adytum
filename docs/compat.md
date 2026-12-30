@@ -115,6 +115,7 @@ and checked by `adytum oracle run --suite <name>`.
 | `rank(magic(4))` | `3` | Same (SVD tolerance `eps·max(m,n)·σmax`) | match | linalg/08 |
 | `eig` Hermitian | real eigenvalues, orthonormal vectors | Same (Jacobi) | match | linalg/22, 24 |
 | `eig` general 2x2 rotation | `±i` | Same (Hessenberg + shifted QR) | match | linalg/25 |
+| `eig(A,B)` generalized / `nargout>=3` | unsupported | clear error `Adytum:Unsupported` (no silent single-arg fallback) | deliberate | RT-01b |
 | `svd` values/reconstruction | descending singular values | Same (one-sided Jacobi) | match | linalg/27, 28 |
 
 ### Documented differences (outside golden corpus)

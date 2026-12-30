@@ -796,54 +796,124 @@ fn eig_general_values(a: &Mat) -> Result<Vec<Complex>, AdytumError> {
     eig_qr_iter(&h, 60)
 }
 
-fn eig_general_vectors(a: &Mat, values: &[Complex]) -> Mat {
-    let n = a.rows;
-    let mut v = Mat::zeros(n, n);
-    for (k, &lambda) in values.iter().enumerate() {
-        let shift = lambda.re * 1e-12 + 1e-14;
-        let mut shifted = Mat::zeros(n, n);
-        for c in 0..n {
-            for r in 0..n {
-                let val = a.get(r, c)
-                    - if r == c {
-                        Complex::new(lambda.re + shift, lambda.im)
-                    } else {
-                        Complex::default()
-                    };
-                shifted.set(r, c, val);
-            }
-        }
-        let lu = lu_factor(&shifted);
-        let mut x: Vec<Complex> = (0..n)
-            .map(|i| Complex::new(1.0 + i as f64 * 0.01, 0.0))
-            .collect();
-        for _ in 0..4 {
-            if let Ok(next) = lu_solve_vec(&lu, &x) {
-                let norm = next.iter().map(|z| z.abs().powi(2)).sum::<f64>().sqrt();
-                if norm > 0.0 {
-                    x = next.into_iter().map(|z| z.scale(1.0 / norm)).collect();
-                }
-            } else {
-                for i in 0..n {
-                    x[i] = x[i].scale(1.0 / x[i].abs().max(1.0));
-                }
-            }
-        }
-        // Normalize by largest component (MATLAB normalizes to unit 2-norm).
-        let norm = x.iter().map(|z| z.abs().powi(2)).sum::<f64>().sqrt();
-        for r in 0..n {
-            v.set(
-                r,
-                k,
-                if norm > 0.0 {
-                    x[r].scale(1.0 / norm)
-                } else {
-                    x[r]
-                },
-            );
+fn vec_norm2(x: &[Complex]) -> f64 {
+    x.iter().map(|z| z.abs().powi(2)).sum::<f64>().sqrt()
+}
+
+fn normalize_vec(x: &mut [Complex]) {
+    let nrm = vec_norm2(x);
+    if nrm > 0.0 {
+        for z in x.iter_mut() {
+            *z = z.scale(1.0 / nrm);
         }
     }
-    v
+}
+
+fn eig_general_vectors(a: &Mat, values: &[Complex]) -> Result<Mat, AdytumError> {
+    let n = a.rows;
+    let mut v = Mat::zeros(n, n);
+    if n == 0 {
+        return Ok(v);
+    }
+    let fro = a.data.iter().map(|z| z.abs().powi(2)).sum::<f64>().sqrt();
+    let fro_safe = fro.max(1.0);
+    for (k, &lambda) in values.iter().enumerate() {
+        let bound = 1e-9 * (fro + lambda.abs());
+        let mut lam = lambda;
+        let mut accepted: Option<Vec<Complex>> = None;
+        for attempt in 0..3 {
+            let shift = if attempt < 2 {
+                lam
+            } else {
+                lam + Complex::new(f64::EPSILON.sqrt() * fro_safe, 0.0)
+            };
+            let mut m = Mat::zeros(n, n);
+            for c in 0..n {
+                for r in 0..n {
+                    let d = if r == c { shift } else { Complex::default() };
+                    m.set(r, c, a.get(r, c) - d);
+                }
+            }
+            let lu = lu_factor(&m);
+            let mut dscale = 0.0f64;
+            for i in 0..n {
+                dscale = dscale.max(lu.lu.get(i, i).abs());
+            }
+            let tol = f64::EPSILON * (n.max(1) as f64) * dscale.max(1.0) * 10.0;
+            let mut singular = false;
+            for i in 0..n {
+                if lu.lu.get(i, i).abs() <= tol {
+                    singular = true;
+                    break;
+                }
+            }
+            let mut x: Vec<Complex>;
+            if singular {
+                let (_u, sv, vv) = svd_economy(&m);
+                let idx = sv.len().saturating_sub(1);
+                x = (0..n).map(|r| vv.get(r, idx)).collect();
+                normalize_vec(&mut x);
+            } else {
+                x = (0..n)
+                    .map(|i| Complex::new(1.0 + 0.01 * i as f64, 0.0))
+                    .collect();
+                normalize_vec(&mut x);
+                for _it in 0..50 {
+                    let prev = x.clone();
+                    let Ok(y) = lu_solve_vec(&lu, &x) else { break };
+                    if y.iter().any(|z| !z.is_finite()) {
+                        break;
+                    }
+                    let nrm = vec_norm2(&y);
+                    if nrm == 0.0 || !nrm.is_finite() {
+                        break;
+                    }
+                    x = y.iter().map(|z| z.scale(1.0 / nrm)).collect();
+                    let mut dot = Complex::default();
+                    for i in 0..n {
+                        dot = dot + x[i].conj() * prev[i];
+                    }
+                    if 1.0 - dot.abs() < 1e-14 {
+                        break;
+                    }
+                }
+            }
+            // Residual ||A x - lambda x||_2 (against the original lambda).
+            let mut res2 = 0.0f64;
+            for r in 0..n {
+                let mut acc = Complex::default();
+                for c in 0..n {
+                    acc = acc + a.get(r, c) * x[c];
+                }
+                let d = acc - lambda * x[r];
+                res2 += d.abs().powi(2);
+            }
+            if res2.sqrt() <= bound {
+                accepted = Some(x);
+                break;
+            }
+            // Rayleigh quotient correction for the next attempt.
+            let mut ray = Complex::default();
+            for r in 0..n {
+                let mut acc = Complex::default();
+                for c in 0..n {
+                    acc = acc + a.get(r, c) * x[c];
+                }
+                ray = ray + x[r].conj() * acc;
+            }
+            lam = ray;
+        }
+        let Some(x) = accepted else {
+            return Err(numerical_failure(format!(
+                "eig: no eigenvector converged for λ = {:.6}{:+.6}i (residual bound {:.3e})",
+                lambda.re, lambda.im, bound
+            )));
+        };
+        for r in 0..n {
+            v.set(r, k, x[r]);
+        }
+    }
+    Ok(v)
 }
 
 // ---------------------------------------------------------------------------
@@ -1024,6 +1094,12 @@ pub fn chol(a: &Value) -> Result<Value, AdytumError> {
 
 /// Linear-algebra builtin `eig`.
 pub fn eig(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
+    if nout > 2 {
+        return Err(rt_error(
+            "Adytum:Unsupported",
+            "eig: at most two outputs ([V, D]) are supported",
+        ));
+    }
     let m = to_mat(a)?;
     if !m.is_square() {
         return Err(rt_error(
@@ -1032,10 +1108,10 @@ pub fn eig(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
         ));
     }
     let n = m.rows;
+    let all_real_in = m.data.iter().all(|z| z.im == 0.0);
     if is_hermitian(&m) {
         let (mut vals, vecs) = eig_hermitian(&m);
         if nout >= 2 {
-            // Order eigenvalues in the solver's order (no sort guarantee).
             let mut d = Mat::zeros(n, n);
             for i in 0..n {
                 d.set(i, i, Complex::new(vals[i], 0.0));
@@ -1046,8 +1122,15 @@ pub fn eig(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
         return Ok(vec![crate::vec_to_col(data)]);
     }
     let mut values = eig_general_values(&m)?;
+    if all_real_in {
+        for z in values.iter_mut() {
+            if z.im.abs() <= 1e-14 * z.re.abs().max(1.0) {
+                z.im = 0.0;
+            }
+        }
+    }
     if nout >= 2 {
-        let vecs = eig_general_vectors(&m, &values);
+        let vecs = eig_general_vectors(&m, &values)?;
         let mut d = Mat::zeros(n, n);
         for i in 0..n {
             d.set(i, i, values[i]);
@@ -1382,6 +1465,102 @@ mod tests {
         let h = hessenberg(&balance(&a));
         let err = eig_qr_iter(&h, 0).unwrap_err();
         assert!(err.to_string().contains("eig"), "{}", err);
+    }
+
+    fn fro(m: &Mat) -> f64 {
+        m.data.iter().map(|z| z.abs().powi(2)).sum::<f64>().sqrt()
+    }
+
+    fn rel_eig_residual(a: &Mat) -> f64 {
+        let val = from_mat(a.clone());
+        let out = eig(&val, 2).unwrap();
+        let v = to_mat(&out[0]).unwrap();
+        let d = to_mat(&out[1]).unwrap();
+        let av = mat_mul(a, &v);
+        let vd = mat_mul(&v, &d);
+        let mut res = Mat::zeros(a.rows, a.cols);
+        for idx in 0..res.data.len() {
+            res.data[idx] = av.data[idx] - vd.data[idx];
+        }
+        fro(&res) / fro(a).max(1.0)
+    }
+
+    fn lcg_sym(n: usize, seed: u64) -> Mat {
+        let mut state = seed;
+        let mut raw = vec![0.0f64; n * n];
+        for v in raw.iter_mut() {
+            state = state.wrapping_mul(1103515245).wrapping_add(12345) & 0x7fff_ffff;
+            *v = (state as f64) / (0x7fff_ffff as f64) * 2.0 - 1.0;
+        }
+        let mut a = Mat::zeros(n, n);
+        for c in 0..n {
+            for r in 0..n {
+                let v = 0.5 * (raw[r * n + c] + raw[c * n + r]);
+                a.set(r, c, Complex::new(v, 0.0));
+            }
+        }
+        a
+    }
+
+    #[test]
+    fn eig_vectors_b1_similarity_3() {
+        let a = mat_rows(3, 3, &[1.5, 0.5, -0.5, -0.5, 2.5, 0.5, -1.0, 1.0, 2.0]);
+        assert!(rel_eig_residual(&a) < 1e-10);
+    }
+
+    #[test]
+    fn eig_vectors_b2_lcg_80() {
+        let a = lcg_sym(80, 12345);
+        assert!(rel_eig_residual(&a) < 1e-9);
+    }
+
+    #[test]
+    fn eig_vectors_b3_repeated() {
+        let a = mat_rows(3, 3, &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2.0]);
+        assert!(rel_eig_residual(&a) < 1e-12);
+        let vals = expect_double(&eig(&from_mat(a), 1).unwrap()[0]);
+        let ones = vals.iter().filter(|v| (**v - 1.0).abs() < 1e-12).count();
+        assert_eq!(ones, 2);
+    }
+
+    #[test]
+    fn eig_vectors_b4_jordan() {
+        let a = mat_rows(2, 2, &[1.0, 1.0, 0.0, 1.0]);
+        assert!(rel_eig_residual(&a) < 1e-8);
+    }
+
+    #[test]
+    fn eig_vectors_b5_complex_pair() {
+        let a = mat_rows(2, 2, &[1.0, 1.0, -1.0, 1.0]);
+        let out = eig(&from_mat(a.clone()), 1).unwrap();
+        match &out[0] {
+            Value::Complex(c) => {
+                let mut re: Vec<f64> = c.data().iter().map(|z| z.re).collect();
+                let mut im: Vec<f64> = c.data().iter().map(|z| z.im).collect();
+                re.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                im.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                assert!((re[0] - 1.0).abs() < 1e-10 && (re[1] - 1.0).abs() < 1e-10);
+                assert!((im[0] + 1.0).abs() < 1e-10 && (im[1] - 1.0).abs() < 1e-10);
+            }
+            other => panic!("expected complex, got {:?}", other),
+        }
+        assert!(rel_eig_residual(&a) < 1e-10);
+    }
+
+    #[test]
+    fn eig_vectors_b6_symmetric_real() {
+        let a = mat_rows(2, 2, &[2.0, 1.0, 1.0, 2.0]);
+        let out = eig(&from_mat(a), 1).unwrap();
+        assert!(matches!(out[0], Value::Double(_)));
+    }
+
+    #[test]
+    fn eig_vectors_b7_bad_residual_is_err() {
+        let a = mat_rows(2, 2, &[1.0, 0.0, 0.0, 2.0]);
+        let bogus = [Complex::new(1.0, 0.0), Complex::new(10.0, 0.0)];
+        assert!(eig_general_vectors(&a, &bogus).is_err());
+        // nargout >= 3 is rejected
+        assert!(eig(&from_mat(a), 3).is_err());
     }
 
     #[test]
