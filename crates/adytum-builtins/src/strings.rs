@@ -572,7 +572,7 @@ fn pad_fn(args: &[Value]) -> R {
                 return s.clone();
             }
             let total = width - len;
-            let mk = |n: usize| -> String { std::iter::repeat(padchar).take(n).collect() };
+            let mk = |n: usize| -> String { std::iter::repeat_n(padchar, n).collect() };
             match side.as_str() {
                 "left" => format!("{}{}", mk(total), s),
                 "both" => {
