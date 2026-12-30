@@ -780,4 +780,6 @@ probe turns green and a regression test guards it.
 - 依赖旧广播的语料修正：`table/04_mixed_columns` 的 `{'a','b'}`（1×2 行 cell）与 `[1;2]`（2×1）混用 → 改为 `{'a';'b'}`（列向量）；其余套件无需改动
 - 验收：`cargo test -p adytum-core table` → 4 passed；oracle `table` **11/11**，io 50、toolbox2 123、builtins 191、lang 39、toolbox 97、core 89 全过；`docs/testing.md` 363 → 365（core 23）
 - 红探针：`from_columns` 行数校验置 false → `table_from_columns_semantics` FAIL；重名校验置 false → 同测试 FAIL → 均还原
+- 同步：`corpus/manifest.json` 中 `cases/table/04_mixed_columns.m` 的 sha256 更新；`adytum-vm` 测试 `table_mixed_column_types_and_mat` 的夹具同样改为列向量 `{'a';'b'}`
+- 环境注记：宿主机高负载使 bench-gate 首跑抖动（cell_struct 48.9 ms），重跑 `make ci` → exit 0
 - 说明：本轮为 RT-03b 的前置（位置构造/选项解析仍待 03b）
