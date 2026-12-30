@@ -790,3 +790,4 @@ probe turns green and a regression test guards it.
 - oracle：table **13/13**（+2 analytic，policy 2/13=0.1538）、io 50、builtins 191、toolbox2 123、lang 39、toolbox 97、core 89 全过；goldens 722 → 724；manifest 17 个 hash 同步；`docs/testing.md` 365 → 368（vm 107）
 - 探针/门禁：`gate:table_std` 随本卡转绿 → 从 `gate_known_fail.txt` 移除（余 gate:fzero_basic、gate:png_title）；P09 仍需 T.Properties（03c）与 disp/struct2table 行数据（03d）
 - 红探针：把 `table_ctor` 临时改回 name/value 成对旧逻辑 → `table_positional_and_options`、`table_size_and_variable_types`、`table_positional_error_paths` 全部 FAIL → 已还原
+- 环境注记：bench-gate 首跑因宿主机负载 `perf.cell_struct` 48.4 ms 抖动，重跑 `make ci` → exit 0
