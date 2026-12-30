@@ -197,3 +197,16 @@ functions **71.75%**, lines **70.49%** (line gate `--fail-under-lines 70`).
 - `scripts/usability_gate.sh` 包含标准 MATLAB 语法检查（`check_std`），失败项由 `scripts/gate_known_fail.txt`（`gate:<id>` 前缀）登记；列了但通过 → 判失败（过期条目）。
 - `make ci` 包含 `probes` 与 `usability_gate`；`.github/workflows/ci.yml` 有独立 `probes` 步骤（`bash scripts/independent_probes.sh --ci`，不得带 `if:`/`continue-on-error`），由 `scripts/verify_claims.sh` 断言防回潮。
 - 黄金来源与解析真值：`corpus/analytic_required.txt`、`corpus/analytic_policy.json` 由 `scripts/golden_gate.py` 校验并打印各套件 analytic 比例（RT-11a）。
+
+
+## 完成定义 v2（RT-11d）
+
+一个函数/特性算「完成」必须**同时**满足下列五条（缺一不算完成）：
+
+1. **标准 MATLAB 语法行为用例过**——用标准写法（不是 Adytum 方言）运行并对结果断言；
+2. **黄金 `source.analytic`**——有闭式/构造真值的用例必须标 `analytic`，在 `corpus/analytic_required.txt` 中不得为 `self-recorded`；`self-recorded` 必须有 ≥8 字符理由且不在 required 列表；套件 analytic 比例不得低于 `corpus/analytic_policy.json` 棘轮；
+3. **红探针可反向打红**——把实现改错（或删掉关键分支）时对应测试/探针必须失败，恢复后转绿；
+4. **用户路径性能**（如涉及）——以 `adytum run`/`eval` 的真实路径计时为准，不以 `eval_capture` 等整脚本快捷路径代替；
+5. **文档 / `compat.md` 状态同步**——`docs/compat.md` 差异与限制、`docs/acceptance.md` 证据、`CHANGELOG.md` 同步。
+
+**`exist>0` 不再算完成**：函数只要「存在」（`exist` 返回非 0）不能作为完成判据——必须通过上述 1–5 条。旧 MB2 卡以 `exist=0` 抽样 / 自录黄金判完成的自评一律作废（见 `docs/acceptance.md` 的「2026-12-30 独立复核」小节）。

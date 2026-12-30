@@ -631,3 +631,38 @@ probe turns green and a regression test guards it.
 - 验收：`bash scripts/usability_gate.sh` exit 0（`usability_gate: all checks passed`）；`bash scripts/verify_claims.sh` exit 0；`python3 scripts/golden_gate.py` exit 0
 - 红探针：CI probes 步骤加 `continue-on-error: true` → `verify_claims` FAIL（`CI probes step must not be skipped ...`）；usability_gate 改回 `table('A', ...)` 方言 → FAIL（`uses Adytum-only dialect`）→ 均已还原
 - 关联：探针 P17（门禁方言）因本卡转绿，已从 `scripts/probes_known_fail.txt` 移除（棘轮要求）；现 known_fail = P06–P16 共 11 项
+
+
+## 2026-12-30 独立复核（18 组探针结论 · 作废 MB2 自评 · 引用 RT 卡）
+
+**结论**：此前以「门禁绿 / `exist=0` 抽样 / 自录黄金」判定的 MB2 卡**全部作废**（仅作历史）；有效待办为 v2 清单 §1.5 的 59 张 RT 子卡（RT-01a…RT-12c）。18 组探针脚本见 `scripts/independent_probes.sh`（清单 `scripts/probe_manifest.txt`），状态以 `scripts/probes_known_fail.txt` 棘轮记录。
+
+| 探针 | 主题 | 复核状态（2026-12-30） | 对应 RT 卡 |
+|---|---|---|---|
+| P01 | 特征值一般矩阵 | PASS（RT-01a/01b 修复：相似 3×3 特征值 {1,2,3}、80×80 残差 2.6e-15） | RT-01a/01b |
+| P02 | roots 与多项式残差 | PASS（RT-01c 修复：roots/polyval 残差 <1e-10） | RT-01c |
+| P03 | sqrtm 一般矩阵 | PASS（RT-01d 修复：30×30 残差 4.8e-15） | RT-01d |
+| P04 | 复数归约 | PASS（RT-02a 修复：sum/prod 复数） | RT-02a |
+| P05 | fft 形状与往返 | PASS（RT-02b/02c 修复：列保持 32×1、往返 1e-12） | RT-02b/02c |
+| P06 | 性能路径 | known-fail（loop 1e7 仍 >0.5 s；fft 16k 已 <1 ms） | RT-08 |
+| P07 | OOP 三项 | known-fail（handle 默认属性 / 继承构造 / 多输出方法） | RT-05 |
+| P08 | 日期类型 | known-fail（days 为 struct、datetime 算术） | RT-04 |
+| P09 | table 构造与显示 | known-fail（位置构造、T.Properties、disp） | RT-03 |
+| P10 | 容器/文本/标志 | known-fail（Map isKey / regexp names / sort cellstr / pad / strcat / cell'） | RT-02f/RT-04 |
+| P11 | 优化与统计 | known-fail（fzero/fsolve/fminsearch/linprog/anova1 签名或算法） | RT-06 |
+| P12 | 绘图像素 | known-fail（标题/轴标/图例/刻度像素、imagesc 乱线） | RT-07 |
+| P13 | 显示与错误流 | known-fail（错误前 stdout 全丢、disp(1234567) 科学计数） | RT-09 |
+| P14 | help 内容 | known-fail（help sin/plot/mean/eig 仅一行） | RT-09 |
+| P15 | 缺失函数 | known-fail（optimset/set/fplot/system/integral2/bessely/isprop/lastwarn/groupcounts） | RT-10 |
+| P16 | 黄金盲区 | known-fail（analytic_required 尚无 eig/roots/sqrtm；25_eig_general 仍 2×2） | RT-01e/RT-11 |
+| P17 | 门禁方言 | PASS（RT-11c 修复：usability_gate 改标准 table 写法） | RT-11c |
+| P18 | headless/parfor | PASS（figure; plot headless exit 0；parfor 输出 1 2 3；compat 有序说明） | RT-02d/RT-11 |
+
+**作废 MB2 自评**：旧卡以「110 抽样 `exist=0`」「自录黄金 695/695」「`usability_gate` 全过（但用 Adytum 方言 `table('A',...)`）」判完成的做法不再承认；`exist>0` 不再算完成（定义见 `docs/testing.md`「完成定义 v2」）。
+
+**有效清单**：v2 清单（59 张 RT 子卡 RT-01a…RT-12c）自 2026-12-30 深夜起生效，按 §〇.1 十步流程逐卡验收，证据落在本文件；引用 RT 卡：RT-01（数值线代）、RT-02（复数/FFT/omitnan）、RT-03（table）、RT-04（日期/Map/categorical）、RT-05（OOP/MException）、RT-06（优化/统计）、RT-07（绘图）、RT-08（性能）、RT-09（错误 UX/help）、RT-10（API 台账）、RT-11（黄金/探针/门禁可信化）、RT-12（文档与完成定义）。
+
+### 2026-12-30 RT-11d 完成定义升级与证据记录
+- 改动：`docs/testing.md` 新增「完成定义 v2（RT-11d）」五条判据并明确 `exist>0` 不再算完成；本小节「2026-12-30 独立复核」列出 18 组探针状态、作废 MB2 自评、引用 RT 卡；`scripts/verify_claims.sh` 增对应文字存在性断言（防删除/回潮）
+- 验收：`bash scripts/verify_claims.sh` exit 0；`make ci` → exit 0
+- 红探针：删除「完成定义 v2」中的 `exist>0` 段落后 → `verify_claims` FAIL → 已还原

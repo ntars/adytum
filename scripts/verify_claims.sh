@@ -204,6 +204,16 @@ if [ -f docs/testing.md ] && ! grep -q 'independent_probes' docs/testing.md; the
     fail "docs/testing.md does not document the independent probes / gate relation"
 fi
 
+# RT-11d: completion definition v2 and independent review record must stay.
+if [ -f docs/testing.md ]; then
+    grep -q '完成定义 v2' docs/testing.md || fail "docs/testing.md lacks the completion definition v2 section"
+    grep -q 'exist>0' docs/testing.md || fail "docs/testing.md lacks the 'exist>0 is not completion' statement"
+fi
+if [ -f docs/acceptance.md ]; then
+    grep -q '2026-12-30 独立复核' docs/acceptance.md || fail "docs/acceptance.md lacks the 2026-12-30 independent review section"
+    grep -q '作废 MB2 自评' docs/acceptance.md || fail "docs/acceptance.md lacks the MB2 self-evaluation void statement"
+fi
+
 if [ "$status" -eq 0 ]; then
     echo "verify_claims: consistent (version $version, $members crates, $goldens goldens)"
 fi

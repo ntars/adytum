@@ -39,6 +39,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-11c: `usability_gate.sh` switches to standard MATLAB table syntax,
   adds standard-syntax checks with `gate_known_fail.txt` ratchet, CI probes job
   and `verify_claims.sh` guard assertions.
+- RT-11d: completion definition v2 in docs/testing.md (five criteria,
+  `exist>0` no longer counts), 2026-12-30 independent review record in
+  docs/acceptance.md with 18 probe verdicts and MB2 self-evaluation voided.
 
 ### Added
 
