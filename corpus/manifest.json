@@ -6203,6 +6203,33 @@
       "sha256": "068c80d6a74a4729da7423cd16af5cbf826d944f4128f147577dbaef2e6ec348",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/103_linprog_quadprog.m",
+      "suite": "toolbox2",
+      "topic": "linprog_quadprog",
+      "expect": "ok",
+      "sha256": "8a0f0f479f458c9b835023d1df09529c753c7211a09736d7392721fd010bf5f7",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/104_intlinprog_fmincon.m",
+      "suite": "toolbox2",
+      "topic": "intlinprog_fmincon",
+      "expect": "ok",
+      "sha256": "76d4e132dde762c7519791f00e5d314cf2bf5e47e06ced0f4ecd95f912957a58",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/105_watershed_svm.m",
+      "suite": "toolbox2",
+      "topic": "watershed_svm",
+      "expect": "ok",
+      "sha256": "df8f23b922546f12330c2b8f0d512eab7c16f838212c83137f32e61516a5ae1d",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

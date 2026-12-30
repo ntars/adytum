@@ -1528,7 +1528,7 @@ Builtin function `zeros` implemented in `adytum-builtins`.
 
 Builtin function `zlabel` implemented in `adytum-builtins`.
 
-## Standard library functions (307)
+## Standard library functions (315)
 
 ### accumarray
 
@@ -2144,6 +2144,12 @@ FLIPDIM  Flip A along dimension dim (1 rows, 2 columns).
 
 Golden-section search on [a b].
 
+### fmincon
+
+`function [x, fval] = fmincon(fun, x0, A, b)`
+
+FMINCON  Constrained minimisation by a quadratic penalty and gradient descent.
+
 ### fminsearch
 
 `function [x, fval] = fminsearch(fun, x0)`
@@ -2428,6 +2434,12 @@ INTERP1  1-D interpolation: linear (default), 'spline' or 'pchip'.
 
 INTERP2  Two-dimensional bilinear interpolation.
 
+### intlinprog
+
+`function [x, fval] = intlinprog(f, intcon, A, b)`
+
+INTLINPROG  Small mixed-integer LP: enumerate the integer variables in
+
 ### iqr
 
 `function y = iqr(x)`
@@ -2535,6 +2547,12 @@ KURTOSIS  Sample excess kurtosis (fourth standardized moment - 3).
 `function p = legendre(n, x)`
 
 LEGENDRE  Legendre polynomial P_n(x).
+
+### linprog
+
+`function [x, fval] = linprog(f, A, b)`
+
+LINPROG  Minimise f'*x subject to A*x <= b, x >= 0 (textbook simplex).
 
 ### log1p
 
@@ -2756,6 +2774,12 @@ NTHROOT  Real n-th root (keeps the sign for odd n on negative values).
 
 NUMENTRIES  Number of entries in a dictionary.
 
+### numgrad
+
+`function g = numgrad(f, x)`
+
+NUMGRAD  Central finite-difference gradient of f at row vector x.
+
 ### ode23
 
 `function [t, y] = ode23(f, tspan, y0, varargin)`
@@ -2803,6 +2827,12 @@ PCA  Principal component analysis via SVD of centred data.
 `function yi = pchip(x, y, xi)`
 
 PCHIP  Shape-preserving piecewise cubic Hermite interpolation.
+
+### penalty
+
+`function q = penalty(x, A, b)`
+
+PENALTY  Sum of squared constraint violations max(0, A*x - b)^2.
 
 ### periodogram
 
@@ -2887,6 +2917,12 @@ PRCTILE  Percentiles of a data vector.
 `function P = pwelch(x)`
 
 PWELCH  Windowed periodogram estimate (single Hamming-windowed segment).
+
+### quadprog
+
+`function [x, fval] = quadprog(H, f, A, b)`
+
+QUADPROG  Minimise 0.5*x'*H*x + f'*x subject to A*x <= b (penalty/Newton).
 
 ### quantile
 
@@ -3170,6 +3206,12 @@ STRUCT2TABLE  Convert a struct array into a table (one column per field).
 
 SUBSTR  Substring starting at 1-based offset with length len.
 
+### svmtrain
+
+`function model = svmtrain(X, Y, lambda)`
+
+SVMTRAIN  Linear SVM trained by subgradient descent on the hinge loss.
+
 ### synchronize
 
 `function J = synchronize(A, B)`
@@ -3301,6 +3343,12 @@ VALUES  Values of a dictionary object (cell array).
 `function V = vander(x, n)`
 
 VANDER  Vandermonde matrix (columns x.^(n-1) ... x.^0).
+
+### watershed
+
+`function L = watershed(A)`
+
+WATERSHED  Simplified immersion watershed: flood pixels in increasing
 
 ### wavedec
 
