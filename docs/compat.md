@@ -59,6 +59,7 @@ Status tags: `match` â€” agrees with the self-developed golden corpus; `diff` â€
 | `.fig` / `.p` | `.fig` is inspected as a MAT v5 container (`hgS_070000` figure object, children summary) and line children can be rendered via `adytum formats render`; `.p` is identified (opaque format, metadata only) | file-level inspection |
 | GUI / IDE | Out of scope | unsupported |
 | `#` comment dialect | Avoids accepting code MATLAB rejects | diff |
+| `bessely` non-integer order | Fractional-order Bessel Y is not targeted in 1.x; raises `Adytum:Unsupported` (integer orders use series/asymptotic + recurrence); `x <= 0` raises `Adytum:InvalidArgument` | deliberate | RT-10b |
 
 
 ## Unsupported (non-target, 1.x)

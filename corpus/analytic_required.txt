@@ -38,3 +38,6 @@ toolbox2/linprog_flags_and_bounds
 toolbox2/linprog_bland_cycling
 toolbox2/anova1_oneway
 toolbox2/anova2_twoway
+toolbox2/integral2_analytic
+toolbox2/integral3_analytic
+toolbox2/bessely_values

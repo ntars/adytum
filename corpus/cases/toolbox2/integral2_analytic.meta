@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "closed form: (x^2+y^2) over unit square = 2/3; exp(x*y) = sum_{k>=0} 1/(k!(k+1)) = 1.317902151454404"}}

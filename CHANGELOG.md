@@ -129,6 +129,8 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-10a: `corpus/api_285.txt` API sample, `scripts/api_gap.py` ledger with
   P/N grading and `--check` matrix consistency gate, `docs/api-gap.md`,
   `xlabel/sgtitle` matrix fix, 1 analytic corpus case (builtins 192).
+- RT-10b (1/2): `integral2`/`integral3` (adaptive GK15 + GL10 quad) and
+  integer-order `bessely` (series/asymptotic + recurrence); 3 analytic corpus cases.
 
 ### Added
 

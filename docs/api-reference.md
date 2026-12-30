@@ -1660,7 +1660,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (309)
+## Standard library functions (312)
 
 ### MException
 
@@ -1725,6 +1725,12 @@ BASE2DEC  Convert a base-B digit string to a decimal number.
 `function y = besselj(n, x)`
 
 BESSELJ  Bessel function J_n(x) for non-negative integer n (power series).
+
+### bessely
+
+`function y = bessely(nu, x)`
+
+BESSELY  Bessel function of the second kind Y_nu(x) for integer nu.
 
 ### beta
 
@@ -2529,6 +2535,18 @@ INSERTBEFORE  Insert text before the first occurrence of pat.
 `function q = integral(f, a, b)`
 
 INTEGRAL  Adaptive composite Simpson quadrature of f on [a, b].
+
+### integral2
+
+`function q = integral2(fun, a, b, c, d)`
+
+INTEGRAL2  Adaptive 2-D quadrature over the rectangle [a,b] x [c,d].
+
+### integral3
+
+`function q = integral3(fun, xmin, xmax, ymin, ymax, zmin, zmax)`
+
+INTEGRAL3  Adaptive 3-D quadrature over a box [xmin,xmax]x[ymin,ymax]x[zmin,zmax].
 
 ### interp1
 

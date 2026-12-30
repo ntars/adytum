@@ -6590,6 +6590,33 @@
       "sha256": "7a2dbe7b3ab04e061e61e6985e528a1f13f4c7ce38f2fafe7e54c99114bc1e4a",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/integral2_analytic.m",
+      "suite": "toolbox2",
+      "topic": "integral2_analytic",
+      "expect": "ok",
+      "sha256": "3709854360650633cb1b39a27f8d23c3a1bbdf5775350687c0d3c7115d55b6d7",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/integral3_analytic.m",
+      "suite": "toolbox2",
+      "topic": "integral3_analytic",
+      "expect": "ok",
+      "sha256": "015700930ce14a627257fd5003042a7a8aad9474128e415504a73c63b33082e7",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/bessely_values.m",
+      "suite": "toolbox2",
+      "topic": "bessely_values",
+      "expect": "ok",
+      "sha256": "5d3b4595cca307767b4755d895a0e6aa928b5ae680c51b69551d5503c1ebfb07",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
