@@ -85,6 +85,9 @@ and versions follow Semantic Versioning without a `v` prefix.
   (`VariableNames`/`RowNames`/`DimensionNames`/`VariableDescriptions`/
   `VariableUnits`/`VariableNamingRule`) and `Size`/`VariableTypes` form; name/value
   dialect removed across corpus/examples/stdlib.
+- RT-03c: `T.Properties` snapshot read and atomic write-back (renames, row
+  names, descriptions/units), `T{rows,cols}` brace indexing, column selection by
+  name, subset tables keep properties, unknown-field messages list candidates.
 
 ### Added
 

@@ -6491,6 +6491,15 @@
       "sha256": "6423c96b02ad3b6ddbb11a7a3b5e1e53ab24da6f36c9b862c3154a93cb02efd9",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/14_properties.m",
+      "suite": "table",
+      "topic": "properties",
+      "expect": "ok",
+      "sha256": "21b0f409869401fe139402275821b181b7f2d10eaf81f418e76f87f757db55bc",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

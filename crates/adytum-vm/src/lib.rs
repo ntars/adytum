@@ -2651,10 +2651,9 @@ impl<'a> Vm<'a> {
                         frame.expansions.push(Expansion { start, len });
                     }
                     other => {
-                        return Err(rt_error(
-                            "Adytum:CellIndex",
-                            format!("cannot expand a {} value as a cs-list", other.class_name()),
-                        ));
+                        // Non-cell results (e.g. table brace indexing `T{:,1}`
+                        // lowers through CellExpand) stay as a single value.
+                        stack.push(other);
                     }
                 }
             }
@@ -7214,22 +7213,13 @@ fn index_read(target: &Value, args: &[Value], brace: bool) -> Result<Value, Adyt
     }
     // Table row/column subsetting: t(rows, cols).
     if let Value::Table(t) = target {
-        if args.len() == 2 && !brace {
+        if args.len() == 2 {
             let row_count = t.nrows;
             let col_count = t.names.len();
             let rows = write_plan(&args[0], row_count)?;
-            let cols = match &args[1] {
-                Value::Colon => (1..=col_count).collect::<Vec<_>>(),
-                _ => write_plan(&args[1], col_count)?,
-            };
-            let mut names = Vec::with_capacity(cols.len());
-            let mut columns = Vec::with_capacity(cols.len());
-            for &c in &cols {
-                if c < 1 || c > col_count {
-                    continue;
-                }
-                let col = &t.columns[c - 1];
-                names.push(t.names[c - 1].clone());
+            let cols = table_col_plan(&args[1], t)?;
+            // Slice one column over the selected rows (kept as a column).
+            let slice_col = |col: &Value| -> Result<Value, AdytumError> {
                 let sub = index_read(
                     col,
                     &[Value::Double(NumericArray::from_column_major(
@@ -7238,19 +7228,74 @@ fn index_read(target: &Value, args: &[Value], brace: bool) -> Result<Value, Adyt
                     ))],
                     false,
                 )?;
-                // Row-indexing a column yields a row; reshape back to a column
-                // so the subset table keeps one row per selected row.
-                let sub = if rows.len() > 1
+                if rows.len() > 1
                     && sub.dims().rows() != rows.len()
                     && sub.dims().cols() == rows.len()
                 {
-                    transpose(&sub, false)?
+                    transpose(&sub, false)
                 } else {
-                    sub
-                };
-                columns.push(sub);
+                    Ok(sub)
+                }
+            };
+            if brace {
+                // T{rows, cols}: numeric columns concatenate into a matrix;
+                // a single column returns its value; mixed types error.
+                let mut values: Vec<Value> = Vec::with_capacity(cols.len());
+                for &c in &cols {
+                    if c < 1 || c > col_count {
+                        continue;
+                    }
+                    values.push(slice_col(&t.columns[c - 1])?);
+                }
+                if values.is_empty() {
+                    return Ok(Value::empty_double());
+                }
+                if values.len() == 1 {
+                    return Ok(values.remove(0));
+                }
+                let all_numeric = values
+                    .iter()
+                    .all(|v| matches!(v, Value::Double(_) | Value::Single(_) | Value::Int(_)));
+                if !all_numeric {
+                    return Err(rt_error(
+                        "Adytum:Unsupported",
+                        "table: brace indexing of mixed column types cannot be concatenated",
+                    ));
+                }
+                return horzcat(&values);
             }
-            let table = adytum_core::TableValue::from_columns(names, columns)?;
+            // T(rows, cols): a subset table preserving properties.
+            let mut names = Vec::with_capacity(cols.len());
+            let mut columns = Vec::with_capacity(cols.len());
+            let mut kept: Vec<usize> = Vec::with_capacity(cols.len());
+            for &c in &cols {
+                if c < 1 || c > col_count {
+                    continue;
+                }
+                names.push(t.names[c - 1].clone());
+                columns.push(slice_col(&t.columns[c - 1])?);
+                kept.push(c - 1);
+            }
+            let mut table = adytum_core::TableValue::from_columns(names, columns)?;
+            table.dimension_names = t.dimension_names.clone();
+            if !t.descriptions.is_empty() {
+                table.descriptions = kept
+                    .iter()
+                    .map(|&i| t.descriptions.get(i).cloned().unwrap_or_default())
+                    .collect();
+            }
+            if !t.units.is_empty() {
+                table.units = kept
+                    .iter()
+                    .map(|&i| t.units.get(i).cloned().unwrap_or_default())
+                    .collect();
+            }
+            if !t.row_names.is_empty() {
+                table.row_names = rows
+                    .iter()
+                    .map(|&r| t.row_names.get(r - 1).cloned().unwrap_or_default())
+                    .collect();
+            }
             return Ok(Value::Table(table));
         }
     }
@@ -8498,12 +8543,255 @@ fn cell_assign(target: Value, args: &[Value], value: Value) -> Result<Value, Ady
     }
 }
 
+/// Text list from a cellstr, string array or char row.
+fn value_text_list(v: &Value) -> Option<Vec<String>> {
+    match v {
+        Value::Cell(c) => {
+            let mut out = Vec::with_capacity(c.numel());
+            for item in c.data() {
+                match item {
+                    Value::Char(ch) => out.push(ch.as_string()),
+                    Value::String(sa) => out.push(sa.data().first().cloned().unwrap_or_default()),
+                    _ => return None,
+                }
+            }
+            Some(out)
+        }
+        Value::String(sa) => Some(sa.data().to_vec()),
+        Value::Char(a) => Some(vec![a.as_string()]),
+        _ => None,
+    }
+}
+
+/// Column plan for table indexing: colon, numeric positions, or a list of
+/// variable names (cellstr / string array).
+fn table_col_plan(arg: &Value, t: &adytum_core::TableValue) -> Result<Vec<usize>, AdytumError> {
+    let col_count = t.names.len();
+    match arg {
+        Value::Colon => Ok((1..=col_count).collect()),
+        Value::Cell(_) | Value::String(_) => {
+            let names = value_text_list(arg).ok_or_else(|| {
+                rt_error(
+                    "Adytum:InvalidArgument",
+                    "table: column selector must be a cell array of variable names",
+                )
+            })?;
+            let mut out = Vec::with_capacity(names.len());
+            for name in names {
+                match t.column_index(&name) {
+                    Some(i) => out.push(i + 1),
+                    None => {
+                        return Err(rt_error(
+                            "Adytum:NonExistentField",
+                            format!(
+                                "no such table variable '{name}'; available: {}",
+                                t.names.join(", ")
+                            ),
+                        ));
+                    }
+                }
+            }
+            Ok(out)
+        }
+        _ => write_plan(arg, col_count),
+    }
+}
+
+fn cell_of_rows(items: &[String]) -> Value {
+    let cell_items: Vec<Value> = items
+        .iter()
+        .map(|s| Value::Char(CharArray::row(s)))
+        .collect();
+    Value::Cell(CellArray::from_column_major(
+        Dims::matrix(1, cell_items.len()),
+        cell_items,
+    ))
+}
+
+/// Snapshot of `T.Properties` as a struct.
+fn table_properties_value(t: &adytum_core::TableValue) -> Value {
+    let k = t.names.len();
+    let var_names = cell_of_rows(&t.names);
+    let row_names = if t.row_names.is_empty() {
+        Value::Cell(CellArray::from_column_major(Dims::matrix(0, 0), Vec::new()))
+    } else {
+        cell_of_rows(&t.row_names)
+    };
+    let dim_names = cell_of_rows(&[t.dimension_names[0].clone(), t.dimension_names[1].clone()]);
+    let pad = |vec: &[String]| -> Vec<String> {
+        if vec.is_empty() {
+            vec!["".to_string(); k]
+        } else {
+            vec.to_vec()
+        }
+    };
+    let descs = cell_of_rows(&pad(&t.descriptions));
+    let units = cell_of_rows(&pad(&t.units));
+    let rule = Value::Char(CharArray::row("preserve"));
+    Value::Struct(StructArray::from_column_major(
+        Dims::scalar(),
+        vec![
+            "VariableNames".into(),
+            "RowNames".into(),
+            "DimensionNames".into(),
+            "VariableDescriptions".into(),
+            "VariableUnits".into(),
+            "VariableNamingRule".into(),
+        ],
+        vec![var_names, row_names, dim_names, descs, units, rule],
+    ))
+}
+
+/// Applies a modified `T.Properties` struct back to the table atomically
+/// (validates on a clone first; on error the original table is untouched).
+fn apply_table_properties(
+    t: &mut adytum_core::TableValue,
+    props: &Value,
+) -> Result<(), AdytumError> {
+    let Value::Struct(st) = props else {
+        return Err(rt_error(
+            "Adytum:InvalidTableArgument",
+            "table: Properties must be a struct",
+        ));
+    };
+    if st.numel() != 1 {
+        return Err(rt_error(
+            "Adytum:InvalidTableArgument",
+            "table: Properties must be a scalar struct",
+        ));
+    }
+    let mut next = t.clone();
+    let k = next.names.len();
+    let fields = st.fields().to_vec();
+    for (idx, field) in fields.iter().enumerate() {
+        let value = &st.data()[idx];
+        match field.as_str() {
+            "VariableNames" => {
+                let list = value_text_list(value).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableNames must be a cell array of character vectors",
+                    )
+                })?;
+                if list.len() != k {
+                    return Err(rt_error(
+                        "Adytum:InvalidTableArgument",
+                        format!(
+                            "table: VariableNames has {} entries, expected {}",
+                            list.len(),
+                            k
+                        ),
+                    ));
+                }
+                let mut seen = std::collections::HashSet::new();
+                for name in &list {
+                    if !adytum_core::tables::is_valid_varname(name) {
+                        return Err(rt_error(
+                            "Adytum:InvalidTableVariableName",
+                            format!("table: invalid variable name '{name}'"),
+                        ));
+                    }
+                    if !seen.insert(name.as_str()) {
+                        return Err(rt_error(
+                            "Adytum:TableDuplicateName",
+                            format!("table: duplicate variable name '{name}'"),
+                        ));
+                    }
+                }
+                next.names = list;
+            }
+            "RowNames" => {
+                let list = value_text_list(value).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: RowNames must be a cell array of character vectors",
+                    )
+                })?;
+                next.set_row_names(list)?;
+            }
+            "DimensionNames" => {
+                let list = value_text_list(value).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: DimensionNames must be a 2-element cell array",
+                    )
+                })?;
+                if list.len() != 2 {
+                    return Err(rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: DimensionNames must have 2 entries",
+                    ));
+                }
+                next.dimension_names = [list[0].clone(), list[1].clone()];
+            }
+            "VariableDescriptions" => {
+                let list = value_text_list(value).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableDescriptions must be a cell array",
+                    )
+                })?;
+                if !list.is_empty() && list.len() != k {
+                    return Err(rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableDescriptions must have one entry per variable",
+                    ));
+                }
+                next.descriptions = list;
+            }
+            "VariableUnits" => {
+                let list = value_text_list(value).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableUnits must be a cell array",
+                    )
+                })?;
+                if !list.is_empty() && list.len() != k {
+                    return Err(rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableUnits must have one entry per variable",
+                    ));
+                }
+                next.units = list;
+            }
+            "VariableNamingRule" => {
+                let rule = value_text_list(value)
+                    .and_then(|v| v.first().cloned())
+                    .unwrap_or_default()
+                    .to_ascii_lowercase();
+                if rule != "preserve" && rule != "modified" {
+                    return Err(rt_error(
+                        "Adytum:InvalidTableArgument",
+                        "table: VariableNamingRule must be 'preserve' or 'modified'",
+                    ));
+                }
+            }
+            other => {
+                return Err(rt_error(
+                    "Adytum:NonExistentField",
+                    format!(
+                        "no such table property '{other}'; available: VariableNames, RowNames, DimensionNames, VariableDescriptions, VariableUnits, VariableNamingRule"
+                    ),
+                ));
+            }
+        }
+    }
+    *t = next;
+    Ok(())
+}
+
 fn field_read(target: &Value, name: &str) -> Result<Value, AdytumError> {
     if let Value::Table(t) = target {
+        if name == "Properties" {
+            return Ok(table_properties_value(t));
+        }
         return t.column(name).cloned().ok_or_else(|| {
             rt_error(
                 "Adytum:NonExistentField",
-                format!("no such table variable '{name}'"),
+                format!(
+                    "no such table variable '{name}'; available: {}",
+                    t.names.join(", ")
+                ),
             )
         });
     }
@@ -8536,7 +8824,13 @@ fn field_read(target: &Value, name: &str) -> Result<Value, AdytumError> {
                 }
             }
             let slot = s.slot_of(name).ok_or_else(|| {
-                rt_error("Adytum:NonExistentField", format!("no such field '{name}'"))
+                rt_error(
+                    "Adytum:NonExistentField",
+                    format!(
+                        "no such field '{name}'; available: {}",
+                        s.fields().join(", ")
+                    ),
+                )
             })?;
             if s.numel() == 1 {
                 Ok(s.data()[slot].clone())
@@ -8575,11 +8869,22 @@ fn field_read(target: &Value, name: &str) -> Result<Value, AdytumError> {
 
 fn field_write(target: Value, name: &str, value: Value) -> Result<Value, AdytumError> {
     if let Value::Table(mut t) = target {
+        if name == "Properties" {
+            apply_table_properties(&mut t, &value)?;
+            return Ok(Value::Table(t));
+        }
         if let Some(i) = t.column_index(name) {
             t.columns[i] = value;
         } else {
-            t.names.push(name.to_string());
-            t.columns.push(value);
+            // Adding a variable: names and row counts must be valid.
+            let mut names = t.names.clone();
+            let mut columns = t.columns.clone();
+            names.push(name.to_string());
+            columns.push(value);
+            let table = adytum_core::TableValue::from_columns(names, columns)?;
+            t.names = table.names;
+            t.columns = table.columns;
+            t.nrows = table.nrows;
         }
         return Ok(Value::Table(t));
     }
