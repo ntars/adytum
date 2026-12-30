@@ -2933,7 +2933,7 @@
       "suite": "table",
       "topic": "mixed_columns",
       "expect": "ok",
-      "sha256": "1bcd38ab10c556dc298e211d58e6c4143bb5c2297d713b4a94f274336d6a5a91",
+      "sha256": "b1742744bd81fb628fdc2f0dc3818ceb4524f72c2f2b43abd95f667c212fd69e",
       "license": "MIT",
       "origin": "self-authored"
     },
