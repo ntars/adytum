@@ -709,3 +709,11 @@ probe turns green and a regression test guards it.
 - 探针：**P13（显示与错误流）PASS** → 从 `scripts/probes_known_fail.txt` 移除（现 known_fail = P07–P12、P14–P15 共 8 项）；`independent_probes.sh --ci` exit 0
 - 红探针：warning 输出改回只打 id → `warning_message_and_lastwarn` FAIL；去掉 `Did you mean` 拼接 → `did_you_mean_suggestions` FAIL → 均还原
 - 关联：`docs/testing.md` 342 → 344（vm 87）；docs/builtins.md 389 builtin / 308 stdlib / 108 vm-level
+
+### 2026-12-30 RT-09d 内置 `help` 库（核心内建 96 条）
+- 基线 HEAD：`83d6f2b`；改动：新 `crates/adytum-builtins/src/help.rs`（`HELP_NAMES` 96 个核心内建 + `help_text(name) -> Option<&'static str>`，每条固定 4 行：`signature — 标题` / `  说明：…` / `  示例：…` / `  参见：…`；覆盖数值 33、构造/形状 17、归约 14、图形 8、输出/文本 7、杂项 5、线代/FFT 12，含 P14 要求的 sin/plot/mean/eig）；`adytum-builtins/src/lib.rs` 注册 `pub mod help`；`adytum-vm/src/lib.rs` help 路径在解析 `.m` 前先查 `help_text`（其余顺序保留：`.m` 头注释 → `help_zh` → 占位）；新测试 `adytum-vm/tests/help_lib.rs`（2 用例）+ help.rs 单测（2 用例）
+- 验收：`adytum help sin` 输出 4 行含 `sin(`/`说明：`/`示例：`/`参见：`；`help plot`/`mean`/`eig` 同（各 4 行）；`help` 无参仍列全部名称；`help` 非内建名字仍走 `.m` 注释或占位
+- `cargo test -p adytum-builtins help` 2 passed；`cargo test -p adytum-vm --test help_lib` 2 passed
+- 探针：**P14（help 内容）PASS** → 从 `scripts/probes_known_fail.txt` 移除（现 known_fail = P07–P12、P15 共 7 项）；`independent_probes.sh --ci` exit 0
+- 红探针：摘掉 VM 的 `help_text` 分支 → `core_help_entries_have_four_lines` FAIL（回退为一行占位）→ 已还原
+- 关联：`docs/testing.md` 344 → 348（builtins 46、vm 89）

@@ -14,6 +14,7 @@ pub mod display;
 pub mod extra;
 pub mod fft;
 pub mod graphics;
+pub mod help;
 pub mod json;
 pub mod strings;
 pub mod xlsx;

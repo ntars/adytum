@@ -3894,6 +3894,11 @@ impl<'a> Vm<'a> {
                     .map(str::to_string)
                     .unwrap_or_default(),
                 };
+                // Built-in help library (RT-09d) takes priority.
+                if let Some(text) = adytum_builtins::help::help_text(&target_name) {
+                    self.emit(&format!("{text}\n"));
+                    return Ok(Some(Vec::new()));
+                }
                 if let Some(path) = self.resolve_file(&target_name) {
                     if let Ok(source) = std::fs::read_to_string(&path) {
                         let mut out = String::new();

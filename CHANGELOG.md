@@ -57,6 +57,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   `-0.0` prints `0`.
 - RT-09c: `warning` prints the full message, `lastwarn` returns/clears
   `[msg,id]`, undefined function/variable errors add `Did you mean ...?` hints.
+- RT-09d: built-in help library (`help.rs`) with 4-line entries for 96 core
+  builtins (sin/plot/mean/eig etc.); `help <name>` prints them before .m lookup.
 
 ### Added
 
