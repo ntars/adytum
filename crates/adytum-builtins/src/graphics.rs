@@ -1167,8 +1167,7 @@ pub fn annotation(args: &[Value]) -> R {
     let mut label = String::new();
     let mut size = 10.0f64;
     let mut color = [0u8, 0, 0];
-    let ann: Annotation;
-    match kind.as_str() {
+    let ann = match kind.as_str() {
         "textbox" => {
             let v = vector_f64(&args[1]).ok_or_else(|| {
                 rt_error(
@@ -1200,7 +1199,7 @@ pub fn annotation(args: &[Value]) -> R {
                     }
                 }
             }
-            ann = Annotation::Textbox {
+            Annotation::Textbox {
                 x,
                 y,
                 w,
@@ -1208,7 +1207,7 @@ pub fn annotation(args: &[Value]) -> R {
                 text: label,
                 size,
                 color,
-            };
+            }
         }
         "textarrow" => {
             if args.len() < 3 {
@@ -1249,7 +1248,7 @@ pub fn annotation(args: &[Value]) -> R {
                     }
                 }
             }
-            ann = Annotation::TextArrow {
+            Annotation::TextArrow {
                 x1,
                 y1,
                 x2,
@@ -1257,7 +1256,7 @@ pub fn annotation(args: &[Value]) -> R {
                 text: label,
                 size,
                 color,
-            };
+            }
         }
         other => {
             return Err(rt_error(
@@ -1265,7 +1264,7 @@ pub fn annotation(args: &[Value]) -> R {
                 format!("annotation: unsupported type '{other}'"),
             ));
         }
-    }
+    };
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
     if let Some(fig) = current_figure_mut(&mut st) {
