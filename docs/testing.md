@@ -88,7 +88,7 @@ per crate (checked by `python3 scripts/test_counts.py`):
 
 Total `#[test]`: **374** across 17 crates.
 
-The Track T golden suite adds 725 corpus cases across 12 suites (above).
+The Track T golden suite adds 726 corpus cases across 12 suites (above).
 
 ### Syntax suite (no goldens)
 

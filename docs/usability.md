@@ -30,7 +30,7 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | U3 data and strings | `regexp('a1b22','[0-9]+','match')`, `class("abc") == "string"`, `table('A', [1;2])`, `readmatrix('a.xlsx')` | ok |
 | U4 help, errors and plots | `help plot`, `adytum help disp`, `run` no spurious `ans = []`, `oracle run --suite plot` → 20/20 frozen SVG goldens | ok |
 | U5 performance harness | `adytum bench --suite smoke --json` → 13/13; `--suite perf --json` → 13/13 (see §3; capture-path numbers, not user-path) | ok (capture path only) |
-| U6 regression gate | `adytum oracle run --suite <name>` → 12 suites, 725/725 goldens | ok |
+| U6 regression gate | `adytum oracle run --suite <name>` → 12 suites, 726/726 goldens | ok |
 
 ## 2. Beyond-the-reference capabilities
 
@@ -41,7 +41,7 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | 3 | No license fee, no activation | MIT; the runtime does not phone home or read a license file | yes |
 | 4 | Browser REPL via WASM | `scripts/build_wasm.sh` (release, 1.74 MB raw / 605 KB gzip); `scripts/wasm_smoke.sh` (headless Chromium) | yes |
 | 5 | Embeddable C ABI | `include/adytum.h`, `libadytum` (cdylib/staticlib): eval/get/set/delete/list/clear/run_file, ABI version 2 | yes |
-| 6 | Deterministic self-developed golden corpus | `scripts/golden_gate.py` → 725 goldens, 0 problems; `adytum oracle run` 725/725 | yes |
+| 6 | Deterministic self-developed golden corpus | `scripts/golden_gate.py` → 726 goldens, 0 problems; `adytum oracle run` 726/726 | yes |
 | 7 | Direct script invocation | `adytum file.m`, shebang line accepted by the lexer; `adytum run file.m` prints no spurious `ans =` | yes |
 | 8 | Machine-readable reports | `bench --json`, `oracle run --json`, `parse --json` (`adytum.*/v1` schemas) | yes |
 | 9 | Open, auditable provenance | public repository; `docs/provenance.md` + `scripts/cleanroom_check.sh` | yes |
@@ -111,7 +111,7 @@ any category exceeds the limit or is missing:
 | Category | Case | Baseline (ms) | Limit 2.0× (ms) |
 |---|---|---|---|
 | loop 1e7 | `perf.scalar_loop_1e7` | 7.483 | 15.0 |
-| matmul 1000² | `perf.matmul_1000x1000` | 25.725 | 51.1 |
+| matmul 1000² | `perf.matmul_1000x1000` | 25.726 | 51.1 |
 | FFT 1024 | `perf.fft_1024` | 64.826 | 129.7 |
 | CSV 10 MB | `perf.csv_read_10mb` | 19.070 | 38.1 |
 | string 1e5 | `perf.str_concat_1e5` | 1.138 | 2.3 |
@@ -126,7 +126,7 @@ Maximum resident set size (`/usr/bin/time -l`, release build, 2026-12-27):
 |---|---|
 | `scalar_loop_1e7` | 2.8 MB (2 932 736 bytes) |
 | `matmul_1000x1000` | 72.1 MB (75 612 160 bytes) |
-| `csv_read_10mb` | 97.7 MB (102 465 725 bytes) |
+| `csv_read_10mb` | 97.7 MB (102 465 726 bytes) |
 
 ## 6. Scale suite snapshot (MB-02, 2026-12-28)
 
