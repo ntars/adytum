@@ -742,3 +742,4 @@ probe turns green and a regression test guards it.
 - 探针：**P07（OOP 三项）PASS** → 从 `scripts/probes_known_fail.txt` 移除（现 known_fail = P08–P12、P15 共 6 项）；`independent_probes.sh --ci` exit 0
 - 红探针：`lower_call_nout` 的 `CallOrIndex` 改回 `nout: 1` → `multi_output_methods` 两个测试 FAIL（`Adytum:Internal: value stack underflow`）→ 已还原
 - `cargo test --workspace` 无失败；`docs/testing.md` 355 → 357（vm 98）
+- 环境注记：宿主机 load ~15–18（无关进程）导致 bench-gate 的 `perf.cell_struct` 抖动（49.6/54.6 ms > limit 44.5 ms）并一度使 cargo-deny 抢不到 advisory DB 锁；等待负载回落后重跑 `make ci` → exit 0
