@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/linalg/27_eig_vectors_residual.m","source":{"kind":"analytic","note":"decidable: A*V - V*D residual <= 1e-9*||A||_F by construction"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"logical","size":[1,1],"value":{"kind":"logical","bits":[1]}}

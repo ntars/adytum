@@ -8,3 +8,9 @@ toolbox2/fft2_roundtrip
 toolbox2/fftn_roundtrip
 toolbox2/omitnan_reductions
 toolbox2/includenan_and_all
+linalg/25_eig_general
+linalg/27_eig_vectors_residual
+linalg/28_roots_cubic
+linalg/29_roots_quartic
+linalg/30_poly_char
+linalg/31_sqrtm_general

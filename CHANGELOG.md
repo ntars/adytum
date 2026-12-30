@@ -42,6 +42,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-11d: completion definition v2 in docs/testing.md (five criteria,
   `exist>0` no longer counts), 2026-12-30 independent review record in
   docs/acceptance.md with 18 probe verdicts and MB2 self-evaluation voided.
+- RT-01e: analytic-truth linalg cases (3x3 similarity eig, eigenvector
+  residual, roots cubic/quartic, charpoly, sqrtm) with required-list and
+  0.125 linalg analytic-policy ratchet; P01-P03 and P16 probes green.
 
 ### Added
 

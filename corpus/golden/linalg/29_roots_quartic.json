@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/linalg/29_roots_quartic.m","source":{"kind":"analytic","note":"closed form roots of (x-1)(x-2)(x-3)(x-4) are 1,2,3,4"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"logical","size":[1,1],"value":{"kind":"logical","bits":[1]}}

@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/linalg/30_poly_char.m","source":{"kind":"analytic","note":"closed form: poly([1 2 3])=x^3-6x^2+11x-6, poly(diag(2,3,5))=(x-2)(x-3)(x-5)"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"logical","size":[1,1],"value":{"kind":"logical","bits":[1]}}

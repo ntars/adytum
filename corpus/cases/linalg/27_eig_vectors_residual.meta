@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "decidable: A*V - V*D residual <= 1e-9*||A||_F by construction"}}

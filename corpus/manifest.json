@@ -1961,7 +1961,7 @@
       "suite": "linalg",
       "topic": "eig_general",
       "expect": "ok",
-      "sha256": "d8211a344127ebca12ac313085db2248fc7cfbd73732f07ec249e4def833781c",
+      "sha256": "ce90acd592273c777a781c0b699d2fb7e022cbf278dc8571ce8989fb594bdbee",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -6309,6 +6309,69 @@
       "topic": "and_all",
       "expect": "ok",
       "sha256": "0d56ad12844ceeb0fb430f8bf20574d2cb3f26cf64e82979ed5a2ba088543ede",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/linalg/27_eig_vectors_residual.m",
+      "suite": "linalg",
+      "topic": "eig_vectors_residual",
+      "expect": "ok",
+      "sha256": "065505cd46ab70147e38c4d3368f2a3ca91016402ff08816da03a6f852de43ac",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/linalg/28_roots_cubic.m",
+      "suite": "linalg",
+      "topic": "roots_cubic",
+      "expect": "ok",
+      "sha256": "ea21a6ab721c2090cbad2176a950ea9f999f4fc155d86e032934f9b19b50030b",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/linalg/29_roots_quartic.m",
+      "suite": "linalg",
+      "topic": "roots_quartic",
+      "expect": "ok",
+      "sha256": "4b11930d6d09606ba6497dddcc7f5a475de8a5be3eb039a1a8e2f4e695520797",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/linalg/30_poly_char.m",
+      "suite": "linalg",
+      "topic": "poly_char",
+      "expect": "ok",
+      "sha256": "08f542fa85ccd6cd0600d55dd90c8d688b1d7b0e67728b4473b9fa334fb998c1",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/linalg/31_sqrtm_general.m",
+      "suite": "linalg",
+      "topic": "sqrtm_general",
+      "expect": "ok",
+      "sha256": "2e1be777d9dc9d4cadd340eeb1a77cb4dda0b2399361e631a5cf49528d595fe7",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/linalg/32_eig_rotational_2x2.m",
+      "suite": "linalg",
+      "topic": "eig_rotational_2x2",
+      "expect": "ok",
+      "sha256": "d8211a344127ebca12ac313085db2248fc7cfbd73732f07ec249e4def833781c",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/linalg/33_eig_upper_triangular_2x2.m",
+      "suite": "linalg",
+      "topic": "eig_upper_triangular_2x2",
+      "expect": "ok",
+      "sha256": "78f1ccdef3b2471d2518f8d83e017da707f093151110e5c34af87bcbf18e8fa9",
       "license": "MIT",
       "origin": "self-authored"
     }
