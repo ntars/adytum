@@ -119,6 +119,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-07e: plot styling: `LineStyle`/`LineWidth`/`Marker`/`MarkerSize`/`Color`,
   format strings (`'r--'`, `'b-o'`), multi-series with Name-Value parsing, styled
   PNG/SVG/PDF line and marker rendering; plot SVG goldens re-recorded.
+- RT-07f (1/2): `fplot` adaptive sampling, `text`, `line`, `rectangle`,
+  `annotation`, `set`/`get`/`gco`, `zlim`, `tiledlayout`/`nexttile`, `heatmap`
+  with PNG/SVG/PDF rendering.
 
 ### Added
 
