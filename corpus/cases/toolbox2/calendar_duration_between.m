@@ -7,4 +7,5 @@ r4 = datetime('2026-03-31') + calmonths(-1);
 r5 = datetime('2026-05-31') + caldays(-31);
 cd = calendarDuration(1, 0, 2, 0, 0);
 dur = (datetime('2026-01-01') + caldays(5)) - datetime('2026-01-01');
+cdw = calweeks(2); cdq = calquarters(1);
 result = [b1.Months, b1.Days, b2.Months, b2.Days, r1.Month, r1.Day, r2.Year, r2.Month, r2.Day, r3.Year, r3.Month, r3.Day, r4.Month, r4.Day, r5.Month, r5.Day, cd.Months, dur.Seconds];

@@ -144,6 +144,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   `file`, `name`, `line`, `col` via call-site spans.
 - RT-09e: generic 4-line help fallback for every registered builtin,
   `adytum doc <name>` / `help -full <name>` manual topic lookup; CLI tests.
+- RT-06d: active-set `quadprog` (10 args), SQP `fmincon` (10 args),
+  `optimset`/`optimoptions`/`quad`; 5 analytic toolbox2 cases.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

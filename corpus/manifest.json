@@ -6731,7 +6731,7 @@
       "suite": "toolbox2",
       "topic": "calendar_duration_between",
       "expect": "ok",
-      "sha256": "aa1c28ca088911ec32074758637901475d95d74e734dd581e1cf7a923666a1fe",
+      "sha256": "542fcfab1131b8892f00bd35a9aecfdb3aa4b59b53dc596a8a1d92e986d7b239",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -6777,6 +6777,51 @@
       "topic": "timetable_retime",
       "expect": "ok",
       "sha256": "05b36262f0b31c9a7f376f1f5c16ad5d9736e09cc97b2884936f359fd39ecc06",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/optim_quadprog_qp1.m",
+      "suite": "toolbox2",
+      "topic": "optim_quadprog_qp1",
+      "expect": "ok",
+      "sha256": "5abb1fbcdcbb6e59edbb6e99171e128d1eaed7cd533478fc1dc658f173bb91a3",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/optim_quadprog_qp23.m",
+      "suite": "toolbox2",
+      "topic": "optim_quadprog_qp23",
+      "expect": "ok",
+      "sha256": "aaa6a14485eb79bd3968e74e67b67164d6b73871a7bc9dffb4da13a194504f3a",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/optim_fmincon_nonlin.m",
+      "suite": "toolbox2",
+      "topic": "optim_fmincon_nonlin",
+      "expect": "ok",
+      "sha256": "4238549862d1336f496561c378c4678d6c3dd31a1f1e9a01afc62f4ec3a23a32",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/optim_fmincon_linear.m",
+      "suite": "toolbox2",
+      "topic": "optim_fmincon_linear",
+      "expect": "ok",
+      "sha256": "cef3973db342f9d25eaf4d1ab1e43bd0ce1d056a4793ba4f3dd5eec7c5ee7e5e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/optim_options_quad.m",
+      "suite": "toolbox2",
+      "topic": "optim_options_quad",
+      "expect": "ok",
+      "sha256": "e598bbfa6b8652dedd6103ae3ee20e07e530826642e7c81bd27e4cd939c6dc7c",
       "license": "MIT",
       "origin": "self-authored"
     }

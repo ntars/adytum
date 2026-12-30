@@ -59,3 +59,8 @@ table/readtable_missing
 table/readtable_quoted
 table/writetable_roundtrip
 table/timetable_retime
+toolbox2/optim_quadprog_qp1
+toolbox2/optim_quadprog_qp23
+toolbox2/optim_fmincon_nonlin
+toolbox2/optim_fmincon_linear
+toolbox2/optim_options_quad

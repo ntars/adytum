@@ -1680,7 +1680,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (328)
+## Standard library functions (330)
 
 ### MException
 
@@ -2308,9 +2308,9 @@ Golden-section search on [a b].
 
 ### fmincon
 
-`function [x, fval] = fmincon(fun, x0, A, b)`
+`function [x, fval, exitflag, output] = fmincon(fun, x0, A, b, Aeq, beq, lb, ub, nonlcon, options)`
 
-FMINCON  Constrained minimisation by a quadratic penalty and gradient descent.
+FMINCON  Constrained nonlinear minimisation (SQP).
 
 ### fminsearch
 
@@ -2968,11 +2968,17 @@ ODE23  Adaptive Bogacki-Shampine 3(2) Runge-Kutta solver for y' = f(t, y).
 
 ODE45  Adaptive Dormand-Prince 5(4) Runge-Kutta solver for y' = f(t, y).
 
+### optimoptions
+
+`function o = optimoptions(solver, varargin)`
+
+OPTIMOPTIONS  Solver options struct (with SolverName).
+
 ### optimset
 
 `function o = optimset(varargin)`
 
-OPTIMSET  Solver options struct (TolX, TolFun, MaxIter, MaxFunEvals, Display).
+OPTIMSET  Solver options struct.
 
 ### ordinal
 
@@ -3110,11 +3116,17 @@ PRCTILE  Percentiles of a data vector.
 
 PWELCH  Windowed periodogram estimate (single Hamming-windowed segment).
 
+### quad
+
+`function q = quad(fun, a, b, tol)`
+
+QUAD  Adaptive numerical integration of fun over [a, b].
+
 ### quadprog
 
-`function [x, fval] = quadprog(H, f, A, b)`
+`function [x, fval, exitflag, output] = quadprog(H, f, A, b, Aeq, beq, lb, ub, x0, options)`
 
-QUADPROG  Minimise 0.5*x'*H*x + f'*x subject to A*x <= b (penalty/Newton).
+QUADPROG  Quadratic programming: min 0.5*x'*H*x + f'*x
 
 ### quantile
 
