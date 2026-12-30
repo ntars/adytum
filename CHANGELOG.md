@@ -30,6 +30,9 @@ and versions follow Semantic Versioning without a `v` prefix.
   storage; int targets reject complex; complex display is `a + bi` with 4 decimals.
 - RT-02d: unified `'omitnan'`/`'includenan'`/`'all'` options for
   sum/prod/mean/median/var/std/min/max (real and complex); cumsum/cumprod reject flags.
+- RT-11a: golden schema v2 with `source {kind, note}`, `oracle record
+  --source/--note` + per-case `.meta`, `analytic_required.txt` and per-suite
+  `analytic_policy.json` ratchet in `golden_gate.py`; 669 legacy goldens migrated.
 
 ### Added
 

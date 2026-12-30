@@ -608,3 +608,12 @@ probe turns green and a regression test guards it.
 - 红探针：`'omitnan'` 标志不再生效 → `omitnan_reductions_basic`/`omitnan_reductions_2d_and_all` FAIL → 已还原
 - 语料：toolbox2 +`omitnan_reductions`、`includenan_and_all`（112 → 114，goldens 702 → 704）
 - 关联：§0.0.6 探针 #10（omitnan 行）；`docs/testing.md` 335 → 337（builtins 43）
+
+### 2026-12-30 RT-11a 黄金 schema v2 + source + 必需清单 + 棘轮
+- 基线 HEAD：`8a5ce9c`；改动：`adytum-bench/src/oracle.rs`（`GOLDEN_SCHEMA_V2`、`validate_source`、`read_case_meta`、`existing_source`、`record_self_golden_with`、reader 接受 v1/v2）、`adytum-cli/src/main.rs`（`record --source/--note`）、`scripts/migrate_golden_v2.py`、`corpus/analytic_required.txt`、`corpus/analytic_policy.json`、`scripts/golden_gate.py`（v2 校验/required/比例棘轮/打印比例/`--root`）、`scripts/test_golden_gate.py`（5 场景自测）、`corpus/cases/toolbox2/*.meta`（9 个 analytic）、669 条 v1 黄金迁移 v2
+- 实现要点：v2 schema 增 `source{kind ∈ analytic|self-recorded, note}`，self-recorded note ≥8 字符；`oracle record` 来源优先级 CLI `--source/--note` > `<id>.meta` > 已有 golden 的 source > 默认 self-recorded + 默认 note；v1 视 legacy 仅非核心套件容忍（核心套件即 FAIL）；required 列表必须解析为 analytic；policy 每套件 `min_analytic_ratio` 棘轮（低于则 FAIL 并打印实际/要求两数）
+- 迁移：`scripts/migrate_golden_v2.py` 把 669 条 v1 批量 v2 + legacy self-recorded note（幂等）；原始 704 条仍可读
+- 测试：`python3 scripts/test_golden_gate.py` → all passed（缺 source/required self-recorded/比例跌破/v1 核心套件/短 note 均 FAIL）；CLI 手测 `record --source analytic --note "exact 42"` 写出 v2；`--source self-recorded --note short` 被拒
+- 验收：`python3 scripts/golden_gate.py` exit 0 并打印 11 套件比例（toolbox2 9/114=0.0789）；`make ci` → exit 0；`oracle run --suite toolbox2` 114/114、linalg 41/41
+- 红探针：把 `toolbox2/fft_shape_column` 改 self-recorded → gate FAIL（`listed in analytic_required but source.kind is self-recorded` + `analytic ratio 0.0702 below policy 0.0789`）→ 已还原
+- 关联：docs/testing.md 349?（待 11b/11c 补），`docs/testing.md` 测试数不变 337
