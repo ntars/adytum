@@ -6455,6 +6455,15 @@
       "sha256": "d5f22fb1270d0a744d7c216c05a036c8bce4a24e4b2586edd5d0e1cab8150581",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/duration_arith.m",
+      "suite": "toolbox2",
+      "topic": "duration_arith",
+      "expect": "ok",
+      "sha256": "4becccc6fe4f5f980c606eca278ccd4e63fa6893ea1c70ce84299ef7f02dae72",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

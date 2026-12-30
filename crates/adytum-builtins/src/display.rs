@@ -121,6 +121,7 @@ pub fn format_value(value: &Value, format: Format) -> String {
         Value::Char(a) => format_char(a),
         Value::String(a) => format_string_array(a),
         Value::Cell(a) => format_cell(a, format),
+        Value::Struct(a) if adytum_core::is_duration_struct(a) => format_duration(a),
         Value::Struct(a) => format_struct(a, format),
         Value::Sparse(sp) => {
             let (rows, cols) = (sp.rows(), sp.cols());
@@ -304,6 +305,47 @@ fn format_cell(a: &CellArray, format: Format) -> String {
         parts.push(format_value(value, format));
     }
     format!("{{{}}}", parts.join("  "))
+}
+
+/// Compact numeric formatting for duration display (no trailing zeros).
+fn compact_number(x: f64) -> String {
+    if x.is_nan() {
+        return "NaN".into();
+    }
+    if x == 0.0 {
+        return "0".into();
+    }
+    if x.fract() == 0.0 && x.abs() < 1e15 {
+        return format!("{x:.0}");
+    }
+    let s = format!("{x:.6}");
+    let s = s.trim_end_matches('0').trim_end_matches('.').to_string();
+    s
+}
+
+/// Duration display rules (custom; see docs/compat.md):
+/// <60s -> "N sec", <3600 -> "N min", <86400 -> "N hr", else "N days".
+fn format_duration(a: &StructArray) -> String {
+    let secs = a
+        .slot_of("Seconds")
+        .and_then(|i| a.data().get(i))
+        .and_then(|v| v.as_f64())
+        .unwrap_or(f64::NAN);
+    if secs.is_nan() {
+        return "NaN".into();
+    }
+    let sign = if secs < 0.0 { "-" } else { "" };
+    let abs = secs.abs();
+    let (value, unit) = if abs < 60.0 {
+        (abs, "sec")
+    } else if abs < 3600.0 {
+        (abs / 60.0, "min")
+    } else if abs < 86400.0 {
+        (abs / 3600.0, "hr")
+    } else {
+        (abs / 86400.0, "days")
+    };
+    format!("{sign}{} {unit}", compact_number(value))
 }
 
 fn format_struct(a: &StructArray, format: Format) -> String {

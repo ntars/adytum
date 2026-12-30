@@ -1976,9 +1976,9 @@ DOT  Inner product of two vectors.
 
 ### duration
 
-`function d = duration(h, m, s)`
+`function d = duration(a, b, c, e)`
 
-DURATION  Duration struct with a Seconds field.
+DURATION  Duration (typed struct with a Seconds field).
 
 ### edge
 

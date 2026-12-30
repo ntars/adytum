@@ -72,6 +72,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-04d: `containers.Map` API completed (keys/values/isKey/remove/Count
   property/length/isempty), shadowing scripts removed, method dispatch for
   `method(obj, ...)` call syntax, strcmp/strcmpi accept cellstr.
+- RT-04a: typed `duration` structs (`Seconds` field): class/isa predicates,
+  computed Minutes/Hours/Days, arithmetic/comparison/unary minus in the VM,
+  custom display, rewritten `duration.m` (h,m,s / HH:MM:SS / vectors).
 
 ### Added
 

@@ -47,9 +47,28 @@ pub fn lang_zh() -> bool {
 
 /// True when `st` has the datetime fields (Year/Month/Day/Hour/Minute/Second).
 pub fn is_datetime_struct(st: &StructArray) -> bool {
-    ["Year", "Month", "Day", "Hour", "Minute", "Second"]
-        .iter()
-        .all(|f| st.slot_of(f).is_some())
+    !is_duration_struct(st)
+        && !is_calendar_duration_struct(st)
+        && ["Year", "Month", "Day", "Hour", "Minute", "Second"]
+            .iter()
+            .all(|f| st.slot_of(f).is_some())
+}
+
+/// True for a scalar duration struct: exactly one numeric `Seconds` field.
+pub fn is_duration_struct(st: &StructArray) -> bool {
+    st.numel() == 1
+        && st.nfields() == 1
+        && st.slot_of("Seconds").is_some()
+        && st
+            .data()
+            .first()
+            .map(|v| v.as_f64().is_some())
+            .unwrap_or(false)
+}
+
+/// True for a calendarDuration struct: scalar with `Months` and `Days`.
+pub fn is_calendar_duration_struct(st: &StructArray) -> bool {
+    st.numel() == 1 && st.slot_of("Months").is_some() && st.slot_of("Days").is_some()
 }
 
 /// True when `st` has the categorical fields (Categories + Values).

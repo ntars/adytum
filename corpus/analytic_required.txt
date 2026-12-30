@@ -23,3 +23,4 @@ toolbox2/cell_transpose
 lang/class_default_props
 lang/exception_mexception
 toolbox2/map_methods
+toolbox2/duration_arith

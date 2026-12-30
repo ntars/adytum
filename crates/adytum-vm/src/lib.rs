@@ -4376,6 +4376,12 @@ impl<'a> Vm<'a> {
                     ),
                     "integer" => matches!(value, Value::Int(_)),
                     other => match &value {
+                        Value::Struct(st) if other == "duration" => {
+                            adytum_core::is_duration_struct(st)
+                        }
+                        Value::Struct(st) if other == "calendarDuration" => {
+                            adytum_core::is_calendar_duration_struct(st)
+                        }
                         Value::Struct(st) if other == "datetime" => {
                             adytum_core::is_datetime_struct(st)
                         }
@@ -5696,6 +5702,69 @@ fn datetime_serial(s: &StructArray) -> Option<f64> {
 }
 
 /// Datetime comparison and subtraction operators; `None` falls through.
+/// Builds a scalar duration struct (`{Seconds}`).
+fn make_duration(secs: f64) -> Value {
+    Value::Struct(StructArray::from_column_major(
+        Dims::scalar(),
+        vec!["Seconds".to_string()],
+        vec![Value::scalar(secs)],
+    ))
+}
+
+fn duration_seconds_of(v: &Value) -> Option<f64> {
+    let Value::Struct(st) = v else {
+        return None;
+    };
+    if !adytum_core::is_duration_struct(st) {
+        return None;
+    }
+    st.slot_of("Seconds")
+        .and_then(|i| st.data().get(i))
+        .and_then(|x| x.as_f64())
+}
+
+/// Duration arithmetic: dur±dur, dur*scalar, scalar*dur, dur/scalar,
+/// dur/dur -> double, comparisons -> logical, unary minus.
+fn duration_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
+    if let (Some(x), Some(y)) = (duration_seconds_of(a), duration_seconds_of(b)) {
+        return match op {
+            BinOp::Add => Some(make_duration(x + y)),
+            BinOp::Sub => Some(make_duration(x - y)),
+            BinOp::Div | BinOp::ElemDiv => Some(Value::scalar(x / y)),
+            BinOp::Eq => Some(Value::logical_scalar(x == y)),
+            BinOp::Ne => Some(Value::logical_scalar(x != y)),
+            BinOp::Lt => Some(Value::logical_scalar(x < y)),
+            BinOp::Le => Some(Value::logical_scalar(x <= y)),
+            BinOp::Gt => Some(Value::logical_scalar(x > y)),
+            BinOp::Ge => Some(Value::logical_scalar(x >= y)),
+            _ => None,
+        };
+    }
+    let numeric = |v: &Value| -> Option<f64> {
+        match v {
+            Value::Double(_) | Value::Single(_) | Value::Int(_) | Value::Logical(_) => v.as_f64(),
+            _ => None,
+        }
+    };
+    if let Some(x) = duration_seconds_of(a) {
+        if let Some(s) = numeric(b) {
+            match op {
+                BinOp::Mul | BinOp::ElemMul => return Some(make_duration(x * s)),
+                BinOp::Div | BinOp::ElemDiv => return Some(make_duration(x / s)),
+                _ => {}
+            }
+        }
+    }
+    if let Some(y) = duration_seconds_of(b) {
+        if let Some(s) = numeric(a) {
+            if matches!(op, BinOp::Mul | BinOp::ElemMul) {
+                return Some(make_duration(s * y));
+            }
+        }
+    }
+    None
+}
+
 fn datetime_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
     let (Value::Struct(sa), Value::Struct(sb)) = (a, b) else {
         return None;
@@ -5859,6 +5928,9 @@ fn calendar_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
 fn binary_op(op: BinOp, a: &Value, b: &Value) -> Result<Value, AdytumError> {
     if let Some(result) = sparse_binary_op(op, a, b) {
         return result;
+    }
+    if let Some(result) = duration_binary_op(op, a, b) {
+        return Ok(result);
     }
     if let Some(result) = datetime_binary_op(op, a, b) {
         return Ok(result);
@@ -6493,6 +6565,9 @@ fn unary_op(op: UnOp, value: &Value) -> Result<Value, AdytumError> {
     match op {
         UnOp::Plus => Ok(value.clone()),
         UnOp::Neg => {
+            if let Some(secs) = duration_seconds_of(value) {
+                return Ok(make_duration(-secs));
+            }
             let value = char_as_double(value);
             let (dims, data) = to_complex_parts(&value)
                 .ok_or_else(|| rt_error("Adytum:InvalidOperand", "invalid unary operand"))?;
@@ -8327,6 +8402,21 @@ fn field_read(target: &Value, name: &str) -> Result<Value, AdytumError> {
     }
     match target {
         Value::Struct(s) => {
+            if adytum_core::is_duration_struct(s) {
+                let secs = s
+                    .slot_of("Seconds")
+                    .and_then(|i| s.data().get(i))
+                    .and_then(|v| v.as_f64());
+                if let Some(secs) = secs {
+                    match name {
+                        "Minutes" => return Ok(Value::scalar(secs / 60.0)),
+                        "Hours" => return Ok(Value::scalar(secs / 3600.0)),
+                        "Days" => return Ok(Value::scalar(secs / 86400.0)),
+                        "Milliseconds" => return Ok(Value::scalar(secs * 1000.0)),
+                        _ => {}
+                    }
+                }
+            }
             let slot = s.slot_of(name).ok_or_else(|| {
                 rt_error("Adytum:NonExistentField", format!("no such field '{name}'"))
             })?;

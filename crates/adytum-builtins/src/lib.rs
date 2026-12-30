@@ -573,6 +573,10 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             let value = first_arg(args)?;
             let name = match value {
                 Value::ClassObject(o) => o.class.clone(),
+                Value::Struct(st) if adytum_core::is_duration_struct(st) => "duration".to_string(),
+                Value::Struct(st) if adytum_core::is_calendar_duration_struct(st) => {
+                    "calendarDuration".to_string()
+                }
                 Value::Struct(st) if adytum_core::is_datetime_struct(st) => "datetime".to_string(),
                 Value::Struct(st) if adytum_core::is_categorical_struct(st) => {
                     "categorical".to_string()
