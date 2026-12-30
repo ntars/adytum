@@ -2652,7 +2652,10 @@ impl Vm {
                 match name {
                     "eval" => {
                         let code = char_arg(&args, 0, "eval")?;
+                        let ans_before = frame.locals.get("ans").cloned();
                         self.eval_inline(&code, frame)?;
+                        let value = eval_result_value(&code, frame, ans_before.as_ref());
+                        return Ok(Some(vec![value]));
                     }
                     "evalin" => {
                         let ws = char_arg(&args, 0, "evalin")?;
@@ -6175,6 +6178,52 @@ fn unary_op(op: UnOp, value: &Value) -> Result<Value, AdytumError> {
     }
 }
 
+/// Result value of `eval(code)`: the assigned variable when the last
+/// statement is an assignment, a newly-produced `ans` for expressions, else [].
+fn eval_result_value(code: &str, frame: &Frame, ans_before: Option<&Value>) -> Value {
+    if let Some(var) = last_assignment_target(code) {
+        if let Some(v) = frame.locals.get(&var) {
+            return v.clone();
+        }
+    }
+    if let Some(v) = frame.locals.get("ans") {
+        if ans_before != Some(v) {
+            return v.clone();
+        }
+    }
+    Value::empty_double()
+}
+
+fn last_assignment_target(code: &str) -> Option<String> {
+    let stmt = code
+        .lines()
+        .rev()
+        .map(|l| l.trim())
+        .find(|l| !l.is_empty() && !l.starts_with('%'))?;
+    let stmt = stmt.trim_end_matches(';').trim();
+    let bytes = stmt.as_bytes();
+    for i in 0..bytes.len() {
+        if bytes[i] == b'=' {
+            let prev = if i > 0 { bytes[i - 1] } else { b' ' };
+            let next = if i + 1 < bytes.len() {
+                bytes[i + 1]
+            } else {
+                b' '
+            };
+            if prev == b'=' || prev == b'~' || prev == b'<' || prev == b'>' || next == b'=' {
+                continue;
+            }
+            let lhs = stmt[..i].trim();
+            let name: String = lhs
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
+            return if name.is_empty() { None } else { Some(name) };
+        }
+    }
+    None
+}
+
 fn transpose(value: &Value, conjugate: bool) -> Result<Value, AdytumError> {
     let dims = value.dims();
     if dims.ndims() != 2 {
@@ -6251,6 +6300,17 @@ fn transpose(value: &Value, conjugate: bool) -> Result<Value, AdytumError> {
                 }
             }
             Ok(Value::Char(CharArray::from_column_major(new_dims, out)))
+        }
+        Value::Cell(a) => {
+            let mut out = vec![Value::empty_double(); a.numel()];
+            for c in 0..cols {
+                for r in 0..rows {
+                    out[c + r * cols] = a.data()[r + c * rows].clone();
+                }
+            }
+            Ok(Value::Cell(adytum_core::CellArray::from_column_major(
+                new_dims, out,
+            )))
         }
         other => Err(rt_error(
             "Adytum:InvalidOperand",

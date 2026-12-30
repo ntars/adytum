@@ -553,6 +553,15 @@ fn cellstr_fn(args: &[Value]) -> R {
 fn pad_fn(args: &[Value]) -> R {
     let v = string_arg(args, 0, "pad")?;
     let width = args.get(1).and_then(Value::as_f64).unwrap_or(0.0) as usize;
+    let opt_text = |idx: usize| -> String {
+        args.get(idx)
+            .and_then(strings_of)
+            .and_then(|v| v.first().cloned())
+            .unwrap_or_default()
+    };
+    let side = opt_text(2).to_lowercase();
+    let padchars = opt_text(3);
+    let padchar: char = padchars.chars().next().unwrap_or(' ');
     let items = strings_of(&v)
         .ok_or_else(|| rt_error("Adytum:InvalidArgument", "pad: expected string or char"))?;
     let out: Vec<String> = items
@@ -560,9 +569,18 @@ fn pad_fn(args: &[Value]) -> R {
         .map(|s| {
             let len = s.chars().count();
             if len >= width {
-                s.clone()
-            } else {
-                format!("{s}{}", " ".repeat(width - len))
+                return s.clone();
+            }
+            let total = width - len;
+            let mk = |n: usize| -> String { std::iter::repeat(padchar).take(n).collect() };
+            match side.as_str() {
+                "left" => format!("{}{}", mk(total), s),
+                "both" => {
+                    let left = total - total / 2;
+                    let right = total / 2;
+                    format!("{}{}{}", mk(left), s, mk(right))
+                }
+                _ => format!("{}{}", s, mk(total)),
             }
         })
         .collect();
@@ -645,7 +663,7 @@ fn parse_regexp_opts(args: &[Value], start: usize) -> (bool, String) {
         };
         match text.as_str() {
             "once" => once = true,
-            "match" | "split" | "tokens" | "start" | "end" => mode = text,
+            "match" | "split" | "tokens" | "start" | "end" | "names" => mode = text,
             _ => {}
         }
     }
@@ -725,6 +743,40 @@ fn regexp_fn(name: &str, args: &[Value]) -> R {
                     groups,
                 )))
             }
+        }
+        "names" => {
+            let names: Vec<String> = re
+                .capture_names()
+                .skip(1)
+                .flatten()
+                .map(|s| s.to_string())
+                .collect();
+            let mut rows: Vec<Vec<Value>> = Vec::new();
+            for caps in re.captures_iter(&text) {
+                if once && !rows.is_empty() {
+                    break;
+                }
+                let mut row = Vec::with_capacity(names.len());
+                for n in &names {
+                    let s = caps.name(n).map(|m| m.as_str()).unwrap_or("");
+                    row.push(Value::Char(CharArray::row(s)));
+                }
+                rows.push(row);
+            }
+            if rows.is_empty() {
+                rows.push(vec![Value::Char(CharArray::row("")); names.len()]);
+            }
+            let n = rows.len();
+            let nf = names.len();
+            let mut data: Vec<Value> = Vec::with_capacity(n * nf);
+            for row in rows {
+                data.extend(row);
+            }
+            one(Value::Struct(adytum_core::StructArray::from_column_major(
+                Dims::matrix(1, n),
+                names,
+                data,
+            )))
         }
         "end" => {
             let idx: Vec<f64> = matches.iter().map(|(_, e, _)| (*e + 1) as f64).collect();

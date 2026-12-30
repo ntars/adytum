@@ -14,3 +14,9 @@ linalg/28_roots_cubic
 linalg/29_roots_quartic
 linalg/30_poly_char
 linalg/31_sqrtm_general
+toolbox2/regexp_names_struct
+toolbox2/eval_returns_value
+toolbox2/sort_cellstr_order
+toolbox2/pad_sides
+toolbox2/strcat_cell_and_trim
+toolbox2/cell_transpose

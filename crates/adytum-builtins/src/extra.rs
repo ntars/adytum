@@ -394,6 +394,9 @@ pub fn sort(args: &[Value]) -> R {
             return sort_datetime_struct(st, descend);
         }
     }
+    if let Some(Value::Cell(c)) = args.first() {
+        return sort_cellstr(c, args);
+    }
     let (dims, data) = real_data(first(args)?)?;
     let (dim_opt, descend) = sort_options(args);
     let dim = dim_opt.unwrap_or_else(|| {
@@ -433,6 +436,57 @@ pub fn sort(args: &[Value]) -> R {
         Dims::new(shape),
         out,
     )))
+}
+
+fn sort_cellstr(c: &CellArray, args: &[Value]) -> R {
+    let dims = c.dims().clone();
+    let rows = dims.rows();
+    let cols = dims.cols();
+    let (dim_opt, descend) = sort_options(args);
+    let mut texts: Vec<String> = Vec::with_capacity(c.numel());
+    for item in c.data() {
+        let t = match item {
+            Value::Char(ch) => ch.as_string(),
+            Value::String(sa) => sa.data().first().cloned().unwrap_or_default(),
+            _ => {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    "sort: cell array must contain character vectors",
+                ));
+            }
+        };
+        texts.push(t);
+    }
+    let cmp = |a: &str, b: &str| -> std::cmp::Ordering {
+        let o = a.cmp(b);
+        if descend { o.reverse() } else { o }
+    };
+    if rows == 1 || cols == 1 {
+        let mut idx: Vec<usize> = (0..texts.len()).collect();
+        idx.sort_by(|&i, &j| cmp(&texts[i], &texts[j]));
+        let items: Vec<Value> = idx.iter().map(|&i| c.data()[i].clone()).collect();
+        return Ok(Value::Cell(CellArray::from_column_major(dims, items)));
+    }
+    let dim = dim_opt.unwrap_or(1);
+    let mut out = c.data().to_vec();
+    if dim <= 1 {
+        for col in 0..cols {
+            let mut idx: Vec<usize> = (0..rows).collect();
+            idx.sort_by(|&i, &j| cmp(&texts[i + col * rows], &texts[j + col * rows]));
+            for r in 0..rows {
+                out[r + col * rows] = c.data()[idx[r] + col * rows].clone();
+            }
+        }
+    } else {
+        for row in 0..rows {
+            let mut idx: Vec<usize> = (0..cols).collect();
+            idx.sort_by(|&i, &j| cmp(&texts[row + i * rows], &texts[row + j * rows]));
+            for col in 0..cols {
+                out[row + col * rows] = c.data()[row + idx[col] * rows].clone();
+            }
+        }
+    }
+    Ok(Value::Cell(CellArray::from_column_major(dims, out)))
 }
 
 /// Index output of `sort` (`[sorted, idx] = sort(X, ...)`, 1-based).
@@ -1199,11 +1253,105 @@ pub fn strncmp_fn(args: &[Value], ignore_case: bool) -> R {
 
 /// Builtin `strcat_fn`.
 pub fn strcat_fn(args: &[Value]) -> R {
-    let mut out = String::new();
-    for arg in args {
-        out.push_str(&as_text(arg, "strcat")?);
+    let any_cell = args.iter().any(|a| matches!(a, Value::Cell(_)));
+    let any_string = args.iter().any(|a| matches!(a, Value::String(_)));
+    if !any_cell && !any_string {
+        let mut out = String::new();
+        for arg in args {
+            match arg {
+                Value::Char(ch) => out.push_str(ch.as_string().trim_end()),
+                _ => {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        "strcat: expected char or string",
+                    ));
+                }
+            }
+        }
+        return Ok(Value::Char(CharArray::row(&out)));
     }
-    Ok(Value::Char(CharArray::row(&out)))
+    let piece = |arg: &Value| -> Result<Vec<String>, AdytumError> {
+        match arg {
+            Value::Cell(c) => {
+                let mut out = Vec::with_capacity(c.numel());
+                for item in c.data() {
+                    let t = match item {
+                        Value::Char(ch) => ch.as_string(),
+                        Value::String(sa) => sa.data().first().cloned().unwrap_or_default(),
+                        _ => {
+                            return Err(rt_error(
+                                "Adytum:InvalidArgument",
+                                "strcat: cell elements must be character vectors",
+                            ));
+                        }
+                    };
+                    out.push(t.trim_end().to_string());
+                }
+                Ok(out)
+            }
+            Value::Char(ch) => Ok(vec![ch.as_string().trim_end().to_string()]),
+            Value::String(sa) => Ok(sa.data().iter().map(|t| t.trim_end().to_string()).collect()),
+            _ => Err(rt_error(
+                "Adytum:InvalidArgument",
+                "strcat: expected char or string",
+            )),
+        }
+    };
+    let n = args
+        .iter()
+        .map(|a| match a {
+            Value::Cell(c) => c.numel(),
+            Value::String(sa) => sa.numel(),
+            _ => 1,
+        })
+        .filter(|&k| k > 1)
+        .max()
+        .unwrap_or(1);
+    let mut per_arg: Vec<Vec<String>> = Vec::with_capacity(args.len());
+    for a in args {
+        let vals = piece(a)?;
+        if vals.len() > 1 && vals.len() != n {
+            return Err(rt_error(
+                "Adytum:DimensionMismatch",
+                "strcat: array sizes do not match",
+            ));
+        }
+        per_arg.push(vals);
+    }
+    let mut out: Vec<String> = Vec::with_capacity(n);
+    for i in 0..n {
+        let mut s = String::new();
+        for vals in &per_arg {
+            let part = if vals.len() == 1 { &vals[0] } else { &vals[i] };
+            s.push_str(part);
+        }
+        out.push(s);
+    }
+    let mut dims = Dims::matrix(1, n);
+    for a in args {
+        match a {
+            Value::Cell(c) if c.numel() == n => {
+                dims = c.dims().clone();
+                break;
+            }
+            Value::String(sa) if sa.numel() == n => {
+                dims = sa.dims().clone();
+                break;
+            }
+            _ => {}
+        }
+    }
+    if any_cell {
+        let items: Vec<Value> = out
+            .into_iter()
+            .map(|t| Value::Char(CharArray::row(&t)))
+            .collect();
+        Ok(Value::Cell(CellArray::from_column_major(dims, items)))
+    } else {
+        Ok(Value::String(adytum_core::StringArray::from_column_major(
+            dims, out,
+        )))
+    }
 }
 
 /// Builtin `strrep`.

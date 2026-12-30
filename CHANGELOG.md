@@ -45,6 +45,8 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-01e: analytic-truth linalg cases (3x3 similarity eig, eigenvector
   residual, roots cubic/quartic, charpoly, sqrtm) with required-list and
   0.125 linalg analytic-policy ratchet; P01-P03 and P16 probes green.
+- RT-02f: `regexp` `'names'` struct output, `eval` return values, cellstr
+  `sort`, `pad` sides/padchar, `strcat` cellstr broadcasting, cell transpose.
 
 ### Added
 

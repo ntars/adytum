@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "decidable: strcat trims trailing spaces and broadcasts scalars over cells"}}
