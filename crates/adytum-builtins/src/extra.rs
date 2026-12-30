@@ -631,9 +631,49 @@ pub fn unique_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
 }
 
 /// Multi-output `ismember`: returns `[tf, loc]`.
+/// Text list from char/string/cellstr (for set operations on text).
+fn text_set_items(v: &Value) -> Option<(Dims, Vec<String>)> {
+    match v {
+        Value::Cell(c) => {
+            let mut out = Vec::with_capacity(c.numel());
+            for item in c.data() {
+                match item {
+                    Value::Char(ch) => out.push(ch.as_string()),
+                    Value::String(sa) => out.push(sa.data().first().cloned().unwrap_or_default()),
+                    _ => return None,
+                }
+            }
+            Some((c.dims().clone(), out))
+        }
+        Value::String(sa) => Some((sa.dims().clone(), sa.data().to_vec())),
+        Value::Char(a) => Some((Dims::scalar(), vec![a.as_string()])),
+        _ => None,
+    }
+}
+
 pub fn ismember_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
     let a = first(args)?;
     let b = second(args)?;
+    if matches!(b, Value::Cell(_) | Value::String(_)) {
+        if let Some((_, list)) = text_set_items(b) {
+            if let Some((dims, items)) = text_set_items(a) {
+                let flags: Vec<bool> = items.iter().map(|s| list.contains(s)).collect();
+                let loc: Vec<f64> = items
+                    .iter()
+                    .map(|s| {
+                        list.iter()
+                            .position(|x| x == s)
+                            .map(|k| (k + 1) as f64)
+                            .unwrap_or(0.0)
+                    })
+                    .collect();
+                return Ok(vec![
+                    Value::Logical(LogicalArray::from_column_major(dims.clone(), flags)),
+                    Value::Double(NumericArray::from_column_major(dims, loc)),
+                ]);
+            }
+        }
+    }
     let (dims, da) = real_data(a)?;
     let (db, _) = element_set(b)?;
     let flags: Vec<bool> = da
@@ -659,6 +699,14 @@ pub fn ismember_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
 pub fn ismember(args: &[Value]) -> R {
     let a = first(args)?;
     let b = second(args)?;
+    if matches!(b, Value::Cell(_) | Value::String(_)) {
+        if let Some((_, list)) = text_set_items(b) {
+            if let Some((dims, items)) = text_set_items(a) {
+                let flags: Vec<bool> = items.iter().map(|s| list.contains(s)).collect();
+                return Ok(Value::Logical(LogicalArray::from_column_major(dims, flags)));
+            }
+        }
+    }
     let (dims, da) = real_data(a)?;
     let (db, _) = element_set(b)?;
     let flags: Vec<bool> = da.iter().map(|&x| db.contains(&x)).collect();
@@ -4319,6 +4367,18 @@ pub fn table2array(args: &[Value]) -> R {
     if table.columns.is_empty() {
         return Ok(Value::empty_double());
     }
+    let all_numeric = table.columns.iter().all(|c| {
+        matches!(
+            c,
+            Value::Double(_) | Value::Single(_) | Value::Int(_) | Value::Logical(_)
+        )
+    });
+    if !all_numeric {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "table2array: all table variables must be numeric",
+        ));
+    }
     cat_along(2, &table.columns)
 }
 
@@ -4326,19 +4386,77 @@ pub fn table2array(args: &[Value]) -> R {
 pub fn array2table(args: &[Value]) -> R {
     let (dims, data) = real_data(first(args)?)?;
     let (rows, cols) = (dims.rows(), dims.cols());
-    let mut pairs = Vec::with_capacity(cols);
+    let mut names: Vec<String> = (1..=cols).map(|c| format!("Var{c}")).collect();
+    let mut row_names: Option<Vec<String>> = None;
+    let mut i = 1usize;
+    while i + 1 < args.len() + 1 && i + 1 <= args.len() {
+        let key = as_text(&args[i], "array2table")?.to_ascii_lowercase();
+        let val = &args[i + 1];
+        match key.as_str() {
+            "variablenames" => {
+                names = list_of_text(val, "array2table").ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidArgument",
+                        "array2table: VariableNames must be a cell array of names",
+                    )
+                })?;
+            }
+            "rownames" => {
+                row_names = Some(list_of_text(val, "array2table").ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidArgument",
+                        "array2table: RowNames must be a cell array of names",
+                    )
+                })?);
+            }
+            other => {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    format!("array2table: unsupported option '{other}'"),
+                ));
+            }
+        }
+        i += 2;
+    }
+    let mut columns = Vec::with_capacity(cols);
     for c in 0..cols {
         let mut col = Vec::with_capacity(rows);
         for r in 0..rows {
             col.push(data[c * rows + r]);
         }
-        pairs.push((
-            format!("Var{}", c + 1),
-            Value::Double(NumericArray::from_column_major(Dims::matrix(rows, 1), col)),
-        ));
+        columns.push(Value::Double(NumericArray::from_column_major(
+            Dims::matrix(rows, 1),
+            col,
+        )));
     }
-    let table = adytum_core::TableValue::new(pairs)?;
+    let mut table = adytum_core::TableValue::from_columns(names, columns)?;
+    if let Some(rn) = row_names {
+        table.set_row_names(rn)?;
+    }
     Ok(Value::Table(table))
+}
+
+/// Text list from a cellstr, string array or char row.
+fn list_of_text(v: &Value, who: &str) -> Option<Vec<String>> {
+    match v {
+        Value::Cell(c) => {
+            let mut out = Vec::with_capacity(c.numel());
+            for item in c.data() {
+                match item {
+                    Value::Char(ch) => out.push(ch.as_string()),
+                    Value::String(sa) => out.push(sa.data().first().cloned().unwrap_or_default()),
+                    _ => return None,
+                }
+            }
+            Some(out)
+        }
+        Value::String(sa) => Some(sa.data().to_vec()),
+        Value::Char(a) => Some(vec![a.as_string()]),
+        _ => {
+            let _ = who;
+            None
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

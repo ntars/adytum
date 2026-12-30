@@ -88,6 +88,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-03c: `T.Properties` snapshot read and atomic write-back (renames, row
   names, descriptions/units), `T{rows,cols}` brace indexing, column selection by
   name, subset tables keep properties, unknown-field messages list candidates.
+- RT-03d: table `disp` shows header, dashed rule and data rows (RowNames
+  column, >20-row truncation); typed struct2table/cell2table/array2table columns;
+  table2array rejects mixed types; ismember handles text sets.
 
 ### Added
 

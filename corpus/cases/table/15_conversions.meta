@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "decidable: struct2table double column, array2table/cell2table names, table2array roundtrip"}}

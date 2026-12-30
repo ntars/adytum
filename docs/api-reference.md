@@ -1746,9 +1746,9 @@ CATEGORIES  Category names of a categorical array (cell array of strings).
 
 ### cell2table
 
-`function T = cell2table(C)`
+`function T = cell2table(C, varargin)`
 
-CELL2TABLE  Convert a cell array into a table (columns Var1..Varn).
+CELL2TABLE  Convert a cell array into a table (one column per cell column).
 
 ### cheby1
 
@@ -3192,7 +3192,7 @@ STRIP  Remove leading and trailing whitespace (same as strtrim).
 
 `function T = struct2table(S)`
 
-STRUCT2TABLE  Convert a struct array into a table (one column per field).
+STRUCT2TABLE  Convert a struct array into a table (one typed column per field).
 
 ### substr
 

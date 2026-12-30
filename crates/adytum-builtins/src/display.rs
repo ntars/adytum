@@ -137,16 +137,7 @@ pub fn format_value(value: &Value, format: Format) -> String {
                 cols
             )
         }
-        Value::Table(t) => {
-            if t.names.is_empty() {
-                "[]".into()
-            } else {
-                let mut out = String::from("    ");
-                out.push_str(&t.names.join("    "));
-                out.push_str(&format!("\n    {} rows", t.nrows));
-                out
-            }
-        }
+        Value::Table(t) => format_table_value(t, format),
         Value::ClassObject(a) => format!(
             "{} with properties: {}",
             a.class,
@@ -260,6 +251,186 @@ fn format_complex_matrix(data: &[Complex], dims: &Dims, format: Format) -> Strin
         out.push(line);
     }
     out.join("\n")
+}
+
+fn char_row_at(a: &CharArray, r: usize) -> String {
+    let rows = a.dims().rows();
+    let cols = a.dims().cols();
+    let mut out = String::new();
+    for c in 0..cols {
+        if let Some(u) = a.data().get(r + c * rows) {
+            out.push(char::from_u32(*u as u32).unwrap_or('?'));
+        }
+    }
+    out
+}
+
+/// Formats one element of a table cell (text + is-numeric flag).
+fn table_elem_text(v: &Value, format: Format) -> (String, bool) {
+    match v {
+        Value::Double(a) if a.numel() == 1 => (format_scalar(a.data()[0], format), true),
+        Value::Single(a) if a.numel() == 1 => (format_scalar(a.data()[0] as f64, format), true),
+        Value::Int(a) if a.numel() == 1 => (format!("{}", a.data()[0]), true),
+        Value::Logical(a) if a.numel() == 1 => (
+            if a.data()[0] {
+                "true".into()
+            } else {
+                "false".into()
+            },
+            false,
+        ),
+        Value::Char(a) => (a.as_string(), false),
+        Value::String(a) => (a.data().first().cloned().unwrap_or_default(), false),
+        other => (format_value(other, format), false),
+    }
+}
+
+/// Per-row cell texts (and numeric flags) for one table column.
+fn table_column_cells(col: &Value, nrows: usize, format: Format) -> Vec<(String, bool)> {
+    match col {
+        Value::Double(a) if a.dims().rows() == nrows => (0..nrows)
+            .map(|r| (format_scalar(a.data()[r], format), true))
+            .collect(),
+        Value::Single(a) if a.dims().rows() == nrows => (0..nrows)
+            .map(|r| (format_scalar(a.data()[r] as f64, format), true))
+            .collect(),
+        Value::Int(a) if a.dims().rows() == nrows => (0..nrows)
+            .map(|r| (format!("{}", a.data()[r]), true))
+            .collect(),
+        Value::Logical(a) if a.data().len() == nrows => (0..nrows)
+            .map(|r| {
+                (
+                    if a.data()[r] {
+                        "true".into()
+                    } else {
+                        "false".into()
+                    },
+                    false,
+                )
+            })
+            .collect(),
+        Value::Char(a) if a.dims().rows() == nrows && nrows > 1 => (0..nrows)
+            .map(|r| (char_row_at(a, r).trim_end().to_string(), false))
+            .collect(),
+        Value::String(a) if a.numel() == nrows => {
+            (0..nrows).map(|r| (a.data()[r].clone(), false)).collect()
+        }
+        Value::Cell(c) if c.numel() == nrows => c
+            .data()
+            .iter()
+            .map(|item| table_elem_text(item, format))
+            .collect(),
+        other => (0..nrows)
+            .map(|r| {
+                if r == 0 {
+                    table_elem_text(other, format)
+                } else {
+                    (String::new(), false)
+                }
+            })
+            .collect(),
+    }
+}
+
+/// `disp(T)` for tables: header, dashed separator, data rows (with RowNames
+/// column when present); more than 20 rows shows first 10 + last 3.
+fn format_table_value(t: &adytum_core::TableValue, format: Format) -> String {
+    if t.names.is_empty() && t.nrows == 0 {
+        return "0x0 table".into();
+    }
+    if t.names.is_empty() {
+        return format!("{}x0 table", t.nrows);
+    }
+    let has_row_names = !t.row_names.is_empty();
+    let mut headers: Vec<String> = Vec::new();
+    let mut numeric: Vec<bool> = Vec::new();
+    let mut columns: Vec<Vec<(String, bool)>> = Vec::new();
+    if has_row_names {
+        headers.push(String::new());
+        numeric.push(false);
+        columns.push(
+            (0..t.nrows)
+                .map(|r| (t.row_names.get(r).cloned().unwrap_or_default(), false))
+                .collect(),
+        );
+    }
+    for (ci, name) in t.names.iter().enumerate() {
+        headers.push(name.clone());
+        let cells = table_column_cells(&t.columns[ci], t.nrows, format);
+        let all_num = !cells.is_empty() && cells.iter().all(|(_, n)| *n);
+        numeric.push(all_num);
+        columns.push(cells);
+    }
+    let widths: Vec<usize> = headers
+        .iter()
+        .enumerate()
+        .map(|(c, h)| {
+            let mut w = display_width(h);
+            for (text, _) in &columns[c] {
+                w = w.max(display_width(text));
+            }
+            w.max(1)
+        })
+        .collect();
+    let pad_cell = |text: &str, c: usize| -> String {
+        let w = widths[c];
+        let tw = display_width(text);
+        let fill = w.saturating_sub(tw);
+        if numeric[c] {
+            format!("{}{}", " ".repeat(fill), text)
+        } else {
+            format!("{}{}", text, " ".repeat(fill))
+        }
+    };
+    let mut out = String::new();
+    // header
+    let head_line: Vec<String> = headers
+        .iter()
+        .enumerate()
+        .map(|(c, h)| pad_cell(h, c))
+        .collect();
+    out.push_str(&head_line.join("   "));
+    out.push('\n');
+    // separator
+    let sep: Vec<String> = widths.iter().map(|w| "-".repeat(*w)).collect();
+    out.push_str(&sep.join("   "));
+    out.push('\n');
+    // data rows
+    let mut rows_to_show: Vec<Option<usize>> = Vec::new();
+    if t.nrows > 20 {
+        for r in 0..10 {
+            rows_to_show.push(Some(r));
+        }
+        rows_to_show.push(None);
+        for r in (t.nrows - 3)..t.nrows {
+            rows_to_show.push(Some(r));
+        }
+    } else {
+        for r in 0..t.nrows {
+            rows_to_show.push(Some(r));
+        }
+    }
+    for row in rows_to_show {
+        match row {
+            Some(r) => {
+                let line: Vec<String> = columns
+                    .iter()
+                    .enumerate()
+                    .map(|(c, col)| {
+                        let text = col.get(r).map(|(t, _)| t.as_str()).unwrap_or("");
+                        pad_cell(text, c)
+                    })
+                    .collect();
+                out.push_str(&line.join("   "));
+                out.push('\n');
+            }
+            None => {
+                let omitted = t.nrows - 13;
+                out.push_str(&format!("... ({omitted} rows omitted) ...\n"));
+            }
+        }
+    }
+    out.trim_end_matches('\n').to_string()
 }
 
 fn format_char(a: &CharArray) -> String {
@@ -486,6 +657,22 @@ mod tests {
             format_value(&Value::scalar(1234567.0), Format::Long),
             "1234567"
         );
+    }
+
+    #[test]
+    fn table_display_rows_and_truncation() {
+        use adytum_core::{NumericArray, TableValue};
+        let mut columns = Vec::new();
+        let vals: Vec<f64> = (1..=25).map(|i| i as f64).collect();
+        columns.push(Value::Double(NumericArray::from_column_major(
+            Dims::matrix(25, 1),
+            vals,
+        )));
+        let t = TableValue::from_columns(vec!["x".into()], columns).unwrap();
+        let text = format_value(&Value::Table(t), Format::Short);
+        assert!(text.contains("x\n"), "{text}");
+        assert!(text.contains("1\n") && text.contains("25"), "{text}");
+        assert!(text.contains("(12 rows omitted)"), "{text}");
     }
 
     #[test]

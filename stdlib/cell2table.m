@@ -1,15 +1,44 @@
-function T = cell2table(C)
-% CELL2TABLE  Convert a cell array into a table (columns Var1..Varn).
+function T = cell2table(C, varargin)
+% CELL2TABLE  Convert a cell array into a table (one column per cell column).
+%   Numeric-scalar columns become double columns; others stay cellstr/cells.
+%   T = cell2table(C, 'VariableNames', {...})
+names = {};
+k = 1;
+while k + 1 <= numel(varargin)
+    if ischar(varargin{k}) && strcmpi(varargin{k}, 'VariableNames')
+        names = varargin{k + 1};
+    end
+    k = k + 2;
+end
 [n, m] = size(C);
 cols = cell(1, m);
-names = cell(1, m);
-for k = 1:m
-    col = cell(n, 1);
+colnames = cell(1, m);
+for c = 1:m
+    isnum = true;
     for r = 1:n
-        col{r} = C{r, k};
+        v = C{r, c};
+        if ~(isnumeric(v) && isscalar(v))
+            isnum = false;
+        end
     end
-    cols{k} = col;
-    names{k} = sprintf('Var%d', k);
+    if isnum
+        v = zeros(n, 1);
+        for r = 1:n
+            v(r) = C{r, c};
+        end
+        cols{c} = v;
+    else
+        col = cell(n, 1);
+        for r = 1:n
+            col{r} = C{r, c};
+        end
+        cols{c} = col;
+    end
+    if numel(names) >= c
+        colnames{c} = names{c};
+    else
+        colnames{c} = sprintf('Var%d', c);
+    end
 end
-T = table(cols{:}, 'VariableNames', names);
+T = table(cols{:}, 'VariableNames', colnames);
 end
