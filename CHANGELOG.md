@@ -78,6 +78,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-04b: `datetime` arithmetic rewritten: `datetime ± duration`, `datetime −
   datetime` → duration (ms precision), NaT propagation, `isnat`, `NaT` parse and
   display, `days()/hours()/...` accept durations, cross-timezone subtraction errors.
+- RT-03a: `TableValue` gains row names/dimension names/descriptions/units/
+  user data; `from_columns` with strict row-count, duplicate-name and
+  valid-var-name checks (no scalar broadcasting).
 
 ### Added
 

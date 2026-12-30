@@ -80,6 +80,10 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:SingularMatrix` | 矩阵奇异 | 检查可逆性/条件数 |
 | `Adytum:StepLimit` | 执行步数超限 | 检查循环终止条件 |
 | `Adytum:TableDimensionMismatch` | 表列长度不一致 | 检查各列行数 |
+| `Adytum:TableDuplicateName` | table 变量重名 | 变量名须唯一（`from_columns` 校验） |
+| `Adytum:InvalidTableVariableName` | table 变量名非法（空/首字符/字符集/超 63 字符/保留字） | 改用合法标识符 |
+| `Adytum:InvalidRowNames` | RowNames 长度与行数不符或重复/空串 | 提供 nrows 个唯一非空名字 |
+| `Adytum:InvalidTableArgument` | table 构造参数不合法（名字与列数不符、无变量仅有选项等） | 检查 table(...) 参数 |
 | `Adytum:TooManyInputs` | 输入参数过多 | 检查函数签名 |
 | `Adytum:TooManyOutputs` | 输出参数过多 | 检查调用形式 |
 | `Adytum:UnassignedOutput` | 输出未赋值 | 检查函数输出变量 |

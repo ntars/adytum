@@ -774,3 +774,10 @@ probe turns green and a regression test guards it.
 - 红探针：删 `datetime ± duration` 分支 → `datetime_duration_arithmetic` FAIL；`datetime_is_nat` 恒 false → `datetime_nat_and_errors` FAIL → 均还原
 - 门禁棘轮：`gate:datetime_days`（usability_gate 的 `datetime+days` 检查）随本卡转绿，从 `scripts/gate_known_fail.txt` 移除（余 gate:table_std、gate:fzero_basic、gate:png_title）
 - 环境注记：宿主机高负载期间 bench-gate 多次抖动（`perf.cell_struct` 45–62 ms、甚至 `csv_read_10mb` 57.7 ms > 38.2）；负载回落后重跑 `make ci` → exit 0
+
+### 2026-12-30 RT-03a TableValue 扩展属性与构造器
+- 基线 HEAD：`69f7774`；改动：`adytum-core/src/tables.rs` 重写（`TableValue` 新增 `row_names`、`dimension_names: [String;2]`（默认 `["Rows","Variables"]`）、`descriptions`、`units`、`user_data`；`TableValue::empty()`；`from_columns(names, columns)`：`nrows = columns[0].dims().rows()`（列向量 N×1→N 行、行向量 1×N→1 行、标量→1 行），每列 `dims.rows()==nrows` 否则 `Adytum:TableDimensionMismatch`（**取消标量广播**）；重名 → `Adytum:TableDuplicateName`；`is_valid_varname`（非空、首字符 Unicode 字母/`_`、其余字母数字/`_`、≤63、非保留字）→ `Adytum:InvalidTableVariableName`；`set_row_names` 校验长度==nrows 且唯一非空 → `Adytum:InvalidRowNames`；旧 `new(pairs)` 委托 `from_columns`）；4 处结构体字面量（vm varfun、vm 表索引子集、extra groupsummary、extra join）改走 `from_columns`（表索引子集列结果用 transpose 恢复成列）；`docs/errors.md` 新增 4 个错误码；2 个新单测（`table_from_columns_semantics`、`table_row_names_validation`）
+- 依赖旧广播的语料修正：`table/04_mixed_columns` 的 `{'a','b'}`（1×2 行 cell）与 `[1;2]`（2×1）混用 → 改为 `{'a';'b'}`（列向量）；其余套件无需改动
+- 验收：`cargo test -p adytum-core table` → 4 passed；oracle `table` **11/11**，io 50、toolbox2 123、builtins 191、lang 39、toolbox 97、core 89 全过；`docs/testing.md` 363 → 365（core 23）
+- 红探针：`from_columns` 行数校验置 false → `table_from_columns_semantics` FAIL；重名校验置 false → 同测试 FAIL → 均还原
+- 说明：本轮为 RT-03b 的前置（位置构造/选项解析仍待 03b）

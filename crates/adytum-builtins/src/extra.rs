@@ -3821,11 +3821,9 @@ pub fn groupsummary(args: &[Value]) -> R {
             agg,
         )));
     }
-    Ok(Value::Table(adytum_core::TableValue {
-        names,
-        columns,
-        nrows: ngroups,
-    }))
+    Ok(Value::Table(adytum_core::TableValue::from_columns(
+        names, columns,
+    )?))
 }
 
 // ---------------------------------------------------------------------------
@@ -4009,11 +4007,9 @@ fn join_tables(args: &[Value], outer: bool) -> R {
         names.push(out_name);
         columns.push(gather_column(&b.columns[ci], &b_idx));
     }
-    Ok(Value::Table(adytum_core::TableValue {
-        names,
-        columns,
-        nrows: n,
-    }))
+    Ok(Value::Table(adytum_core::TableValue::from_columns(
+        names, columns,
+    )?))
 }
 
 /// Builtin `innerjoin(A, B)`: rows whose key exists in both tables.

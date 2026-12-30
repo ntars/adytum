@@ -3104,12 +3104,9 @@ impl<'a> Vm<'a> {
                             .unwrap_or_else(Value::empty_double),
                     );
                 }
-                let nrows = columns.first().map(|c| c.numel()).unwrap_or(0);
-                Ok(Some(vec![Value::Table(adytum_core::TableValue {
-                    names,
-                    columns,
-                    nrows,
-                })]))
+                Ok(Some(vec![Value::Table(
+                    adytum_core::TableValue::from_columns(names, columns)?,
+                )]))
             }
             "cellfun" => {
                 let func = args
@@ -7241,13 +7238,19 @@ fn index_read(target: &Value, args: &[Value], brace: bool) -> Result<Value, Adyt
                     ))],
                     false,
                 )?;
+                // Row-indexing a column yields a row; reshape back to a column
+                // so the subset table keeps one row per selected row.
+                let sub = if rows.len() > 1
+                    && sub.dims().rows() != rows.len()
+                    && sub.dims().cols() == rows.len()
+                {
+                    transpose(&sub, false)?
+                } else {
+                    sub
+                };
                 columns.push(sub);
             }
-            let table = adytum_core::TableValue {
-                names,
-                columns,
-                nrows: rows.len(),
-            };
+            let table = adytum_core::TableValue::from_columns(names, columns)?;
             return Ok(Value::Table(table));
         }
     }
