@@ -1141,7 +1141,7 @@ pub fn caxis(args: &[Value]) -> R {
         ));
     }
     let (lo, hi) = (limits[0], limits[1]);
-    if !(lo.is_finite() && hi.is_finite()) || !(lo < hi) {
+    if !(lo.is_finite() && hi.is_finite()) || lo >= hi {
         return Err(rt_error(
             "Adytum:InvalidArgument",
             "clim: limits must be finite and satisfy lo < hi",
@@ -1373,6 +1373,12 @@ fn bounds(axes: &Axes) -> [f64; 4] {
     let mut xmax = f64::NEG_INFINITY;
     let mut ymin = f64::INFINITY;
     let mut ymax = f64::NEG_INFINITY;
+    if let Some(hm) = &axes.heatmap {
+        xmin = xmin.min(hm.x_range.0);
+        xmax = xmax.max(hm.x_range.1);
+        ymin = ymin.min(hm.y_range.0);
+        ymax = ymax.max(hm.y_range.1);
+    }
     for line in &axes.lines {
         for &x in &line.xs {
             if x.is_finite() {
@@ -2804,7 +2810,7 @@ mod tests {
         reset_state();
         let _ = figure(&[]);
         let m = magic_value(8);
-        imagesc(&[m.clone()]).unwrap();
+        imagesc(std::slice::from_ref(&m)).unwrap();
         let cmap = Cmap::default();
         let (hm, box_px, rgb) = {
             let st = state().lock().unwrap();
@@ -2921,7 +2927,7 @@ mod tests {
         reset_state();
         let _ = figure(&[]);
         let m = magic_value(8);
-        pcolor(&[m.clone()]).unwrap();
+        pcolor(std::slice::from_ref(&m)).unwrap();
         let _ = colorbar(&[]);
         let (box_px, rgb) = {
             let st = state().lock().unwrap();
