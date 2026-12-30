@@ -19,6 +19,151 @@ type R = Result<Value, AdytumError>;
 const PALETTE: &[&str] = &[
     "#1f77b4", "#d62728", "#2ca02c", "#ff7f0e", "#9467bd", "#8c564b",
 ];
+const CMAP_LEVELS: usize = 64;
+
+fn clamp01(x: f64) -> f64 {
+    x.clamp(0.0, 1.0)
+}
+
+fn lerp_rgb(a: [u8; 3], b: [u8; 3], t: f64) -> [u8; 3] {
+    let t = clamp01(t);
+    [
+        (a[0] as f64 + (b[0] as f64 - a[0] as f64) * t).round() as u8,
+        (a[1] as f64 + (b[1] as f64 - a[1] as f64) * t).round() as u8,
+        (a[2] as f64 + (b[2] as f64 - a[2] as f64) * t).round() as u8,
+    ]
+}
+
+/// Self-authored colour map: 64-entry RGB lookup table.
+#[derive(Clone)]
+struct Cmap {
+    lut: [[u8; 3]; CMAP_LEVELS],
+}
+
+impl Cmap {
+    fn by_name(name: &str) -> Option<Self> {
+        let lower = name.to_ascii_lowercase();
+        let mut lut = [[0u8; 3]; CMAP_LEVELS];
+        match lower.as_str() {
+            "adytum" | "parula" => {
+                let stops: [(f64, [u8; 3]); 5] = [
+                    (0.0, [0x1f, 0x3b, 0x8c]),
+                    (0.25, [0x1f, 0x9b, 0xd1]),
+                    (0.5, [0x3f, 0xbf, 0x7f]),
+                    (0.75, [0xf2, 0xd1, 0x3a]),
+                    (1.0, [0xc9, 0x2a, 0x2a]),
+                ];
+                for (i, slot) in lut.iter_mut().enumerate() {
+                    let t = i as f64 / (CMAP_LEVELS - 1) as f64;
+                    let mut seg = 0usize;
+                    while seg + 2 < stops.len() && t > stops[seg + 1].0 {
+                        seg += 1;
+                    }
+                    let (t0, c0) = stops[seg];
+                    let (t1, c1) = stops[seg + 1];
+                    *slot = lerp_rgb(c0, c1, (t - t0) / (t1 - t0));
+                }
+            }
+            "gray" | "grey" => {
+                for (i, slot) in lut.iter_mut().enumerate() {
+                    let v = (i as f64 / (CMAP_LEVELS - 1) as f64 * 255.0).round() as u8;
+                    *slot = [v, v, v];
+                }
+            }
+            "hot" => {
+                for (i, slot) in lut.iter_mut().enumerate() {
+                    let t = i as f64 / (CMAP_LEVELS - 1) as f64;
+                    let (r, g, b) = if t < 0.375 {
+                        (t / 0.375, 0.0, 0.0)
+                    } else if t < 0.75 {
+                        (1.0, (t - 0.375) / 0.375, 0.0)
+                    } else {
+                        (1.0, 1.0, (t - 0.75) / 0.25)
+                    };
+                    *slot = [
+                        (clamp01(r) * 255.0).round() as u8,
+                        (clamp01(g) * 255.0).round() as u8,
+                        (clamp01(b) * 255.0).round() as u8,
+                    ];
+                }
+            }
+            "jet" => {
+                for (i, slot) in lut.iter_mut().enumerate() {
+                    let t = i as f64 / (CMAP_LEVELS - 1) as f64;
+                    let r = clamp01(1.5 - (4.0 * t - 3.0).abs());
+                    let g = clamp01(1.5 - (4.0 * t - 2.0).abs());
+                    let b = clamp01(1.5 - (4.0 * t - 1.0).abs());
+                    *slot = [
+                        (r * 255.0).round() as u8,
+                        (g * 255.0).round() as u8,
+                        (b * 255.0).round() as u8,
+                    ];
+                }
+            }
+            _ => return None,
+        }
+        Some(Cmap { lut })
+    }
+}
+
+impl Default for Cmap {
+    fn default() -> Self {
+        Cmap::by_name("adytum").unwrap_or(Cmap {
+            lut: [[0u8; 3]; CMAP_LEVELS],
+        })
+    }
+}
+
+/// A heatmap image attached to axes (`imagesc`/`pcolor`).
+#[derive(Clone)]
+struct Heatmap {
+    /// Row-major element values (`rows * cols`).
+    z: Vec<f64>,
+    rows: usize,
+    cols: usize,
+    x_range: (f64, f64),
+    y_range: (f64, f64),
+}
+
+impl Heatmap {
+    /// Colour limits: explicit `clim` or the finite data range (equal values
+    /// expand to `v ± 1`).
+    fn clim_range(&self, clim: Option<(f64, f64)>) -> (f64, f64) {
+        if let Some(c) = clim {
+            return c;
+        }
+        let mut lo = f64::INFINITY;
+        let mut hi = f64::NEG_INFINITY;
+        for &v in &self.z {
+            if v.is_finite() {
+                lo = lo.min(v);
+                hi = hi.max(v);
+            }
+        }
+        if !lo.is_finite() || !hi.is_finite() {
+            return (0.0, 1.0);
+        }
+        if (hi - lo).abs() < f64::EPSILON {
+            return (lo - 1.0, hi + 1.0);
+        }
+        (lo, hi)
+    }
+
+    /// LUT index for a value (None for NaN/missing cells).
+    fn color_index(&self, v: f64, clim: Option<(f64, f64)>) -> Option<usize> {
+        if !v.is_finite() {
+            return None;
+        }
+        let (lo, hi) = self.clim_range(clim);
+        let t = if hi > lo {
+            ((v - lo) / (hi - lo)).clamp(0.0, 1.0)
+        } else {
+            0.5
+        };
+        Some(((t * (CMAP_LEVELS - 1) as f64).round() as usize).min(CMAP_LEVELS - 1))
+    }
+}
+
 const WIDTH: usize = 640;
 const HEIGHT: usize = 480;
 
@@ -166,6 +311,10 @@ struct Axes {
     legend: Vec<String>,
     xlim: Option<(f64, f64)>,
     ylim: Option<(f64, f64)>,
+    heatmap: Option<Heatmap>,
+    cmap: Cmap,
+    clim: Option<(f64, f64)>,
+    show_colorbar: bool,
 }
 
 impl Axes {
@@ -174,6 +323,7 @@ impl Axes {
         self.points.clear();
         self.bars.clear();
         self.lines3d.clear();
+        self.heatmap = None;
     }
 }
 
@@ -822,17 +972,185 @@ pub fn contourf(args: &[Value]) -> R {
 }
 
 /// Builtin `imagesc(Z)`: scaled image plot (wireframe grid).
-pub fn imagesc(args: &[Value]) -> R {
-    surf(args)
+fn vector_f64(v: &Value) -> Option<Vec<f64>> {
+    match v {
+        Value::Double(a) => Some(a.data().to_vec()),
+        Value::Single(a) => Some(a.data().iter().map(|&x| x as f64).collect()),
+        Value::Int(a) => Some(a.data().iter().map(|&x| x as f64).collect()),
+        Value::Logical(a) => Some(
+            a.data()
+                .iter()
+                .map(|&b| if b { 1.0 } else { 0.0 })
+                .collect(),
+        ),
+        _ => None,
+    }
 }
 
-/// Builtin `colormap(name)`: accepted for compatibility (no colour map state).
-pub fn colormap(_args: &[Value]) -> R {
+fn vector_range(v: &Value) -> Option<(f64, f64)> {
+    let data = vector_f64(v)?;
+    if data.is_empty() {
+        return None;
+    }
+    let lo = data.iter().cloned().fold(f64::INFINITY, f64::min);
+    let hi = data.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+    Some(if hi > lo {
+        (lo, hi)
+    } else {
+        (lo - 0.5, hi + 0.5)
+    })
+}
+
+fn matrix_row_major(v: &Value, who: &str) -> Result<(Vec<f64>, usize, usize), AdytumError> {
+    let dims = v.dims();
+    let (rows, cols) = (dims.rows(), dims.cols());
+    let data = vector_f64(v).ok_or_else(|| {
+        rt_error(
+            "Adytum:InvalidArgument",
+            format!("{who}: expected a numeric matrix, got {}", v.class_name()),
+        )
+    })?;
+    let mut z = vec![0.0; rows * cols];
+    for r in 0..rows {
+        for c in 0..cols {
+            z[r * cols + c] = data[c * rows + r];
+        }
+    }
+    Ok((z, rows, cols))
+}
+
+fn imagesc_impl(who: &str, args: &[Value]) -> R {
+    if args.is_empty() {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            format!("{who}: expected a matrix"),
+        ));
+    }
+    let (c_val, xr, yr) = if args.len() == 1 {
+        let dims = args[0].dims();
+        (
+            &args[0],
+            (0.5, dims.cols() as f64 + 0.5),
+            (0.5, dims.rows() as f64 + 0.5),
+        )
+    } else if args.len() >= 3 {
+        let xr = vector_range(&args[0]).ok_or_else(|| {
+            rt_error(
+                "Adytum:InvalidArgument",
+                format!("{who}: x must be a numeric vector"),
+            )
+        })?;
+        let yr = vector_range(&args[1]).ok_or_else(|| {
+            rt_error(
+                "Adytum:InvalidArgument",
+                format!("{who}: y must be a numeric vector"),
+            )
+        })?;
+        (&args[2], xr, yr)
+    } else {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            format!("{who}: expected {who}(C) or {who}(x, y, C)"),
+        ));
+    };
+    let (z, rows, cols) = matrix_row_major(c_val, who)?;
+    if rows == 0 || cols == 0 {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            format!("{who}: matrix must not be empty"),
+        ));
+    }
+    let mut st = state().lock().unwrap();
+    let fig = current_figure_mut(&mut st)
+        .ok_or_else(|| rt_error("Adytum:InvalidCall", format!("{who}: no current figure")))?;
+    let hold = fig.hold;
+    let ax = fig.cur_mut();
+    if !hold {
+        ax.clear_series();
+    }
+    ax.heatmap = Some(Heatmap {
+        z,
+        rows,
+        cols,
+        x_range: xr,
+        y_range: yr,
+    });
     Ok(Value::empty_double())
 }
 
-/// Builtin `colorbar`: accepted for compatibility (no colour bar drawn).
-pub fn colorbar(_args: &[Value]) -> R {
+/// Builtin `imagesc(C)` / `imagesc(x, y, C)`: scalar-mapped heatmap (NaN cells
+/// stay blank). Row 0 is drawn at the top.
+pub fn imagesc(args: &[Value]) -> R {
+    imagesc_impl("imagesc", args)
+}
+
+/// Builtin `pcolor(...)`: same heatmap implementation as `imagesc`.
+pub fn pcolor(args: &[Value]) -> R {
+    imagesc_impl("pcolor", args)
+}
+
+/// Builtin `colormap(name)`: sets the colour map for the current axes.
+pub fn colormap(args: &[Value]) -> R {
+    let name = match args.first() {
+        Some(Value::Char(a)) => a.as_string(),
+        Some(Value::String(a)) => a.data().first().cloned().unwrap_or_default(),
+        _ => {
+            return Err(rt_error(
+                "Adytum:InvalidCall",
+                "colormap: expected a colormap name",
+            ));
+        }
+    };
+    let cmap = Cmap::by_name(&name).ok_or_else(|| {
+        rt_error(
+            "Adytum:InvalidArgument",
+            format!("colormap: unknown colormap '{name}' (adytum, gray, hot, jet, parula)"),
+        )
+    })?;
+    let mut st = state().lock().unwrap();
+    let fig = current_figure_mut(&mut st)
+        .ok_or_else(|| rt_error("Adytum:InvalidCall", "colormap: no current figure"))?;
+    fig.cur_mut().cmap = cmap;
+    Ok(Value::empty_double())
+}
+
+/// Builtin `colorbar` / `colorbar('off')`: toggles the colour bar.
+pub fn colorbar(args: &[Value]) -> R {
+    let on = match args.first() {
+        Some(Value::Char(a)) => !a.as_string().eq_ignore_ascii_case("off"),
+        _ => true,
+    };
+    let mut st = state().lock().unwrap();
+    let fig = current_figure_mut(&mut st)
+        .ok_or_else(|| rt_error("Adytum:InvalidCall", "colorbar: no current figure"))?;
+    fig.cur_mut().show_colorbar = on;
+    Ok(Value::empty_double())
+}
+
+/// Builtin `clim([lo hi])` / `caxis([lo hi])`: sets the colour limits.
+pub fn caxis(args: &[Value]) -> R {
+    let v = args
+        .first()
+        .ok_or_else(|| rt_error("Adytum:InvalidCall", "clim: expected [lo hi]"))?;
+    let limits = vector_f64(v)
+        .ok_or_else(|| rt_error("Adytum:InvalidArgument", "clim: limits must be numeric"))?;
+    if limits.len() != 2 {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "clim: expected a two-element vector [lo hi]",
+        ));
+    }
+    let (lo, hi) = (limits[0], limits[1]);
+    if !(lo.is_finite() && hi.is_finite()) || !(lo < hi) {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "clim: limits must be finite and satisfy lo < hi",
+        ));
+    }
+    let mut st = state().lock().unwrap();
+    let fig = current_figure_mut(&mut st)
+        .ok_or_else(|| rt_error("Adytum:InvalidCall", "clim: no current figure"))?;
+    fig.cur_mut().clim = Some((lo, hi));
     Ok(Value::empty_double())
 }
 
@@ -1170,7 +1488,19 @@ fn axes_box(fig: &Figure, index: usize) -> [f64; 4] {
             let y1 = 15.0 + (row + 1) as f64 * ch - pad;
             [x0, x1, y0, y1]
         }
-        _ => [64.0, (WIDTH - 16) as f64, 36.0, (HEIGHT - 48) as f64],
+        _ => {
+            let show_bar = fig
+                .axes
+                .get(index)
+                .map(|a| a.show_colorbar)
+                .unwrap_or(false);
+            let right = if show_bar {
+                WIDTH as f64 - 100.0
+            } else {
+                (WIDTH - 16) as f64
+            };
+            [64.0, right, 36.0, (HEIGHT - 48) as f64]
+        }
     }
 }
 
@@ -1284,6 +1614,52 @@ fn render_svg(fig: &Figure) -> String {
                     (px1 - px0).abs(),
                     (py1 - py0).abs()
                 ));
+            }
+        }
+        if let Some(hm) = &axes.heatmap {
+            let (lo, hi) = hm.clim_range(axes.clim);
+            let cw = (x1 - x0) / hm.cols.max(1) as f64;
+            let ch = (y1 - y0) / hm.rows.max(1) as f64;
+            for r in 0..hm.rows {
+                for c in 0..hm.cols {
+                    let v = hm.z[r * hm.cols + c];
+                    let Some(idx) = hm.color_index(v, axes.clim) else {
+                        continue;
+                    };
+                    let col = axes.cmap.lut[idx];
+                    out.push_str(&format!(
+                        "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"#{:02x}{:02x}{:02x}\"/>\n",
+                        x0 + c as f64 * cw,
+                        y0 + r as f64 * ch,
+                        cw,
+                        ch,
+                        col[0], col[1], col[2]
+                    ));
+                }
+            }
+            if axes.show_colorbar {
+                let bx0 = x1 + 6.0;
+                for i in 0..CMAP_LEVELS {
+                    let ys = y0 + (y1 - y0) * i as f64 / CMAP_LEVELS as f64;
+                    let ye = y0 + (y1 - y0) * (i + 1) as f64 / CMAP_LEVELS as f64;
+                    let col = axes.cmap.lut[CMAP_LEVELS - 1 - i];
+                    out.push_str(&format!(
+                        "<rect x=\"{bx0:.2}\" y=\"{ys:.2}\" width=\"16.00\" height=\"{:.2}\" fill=\"#{:02x}{:02x}{:02x}\"/>\n",
+                        (ye - ys).max(0.5),
+                        col[0], col[1], col[2]
+                    ));
+                }
+                for k in 0..5 {
+                    let frac = k as f64 / 4.0;
+                    let ty = y1 - frac * (y1 - y0);
+                    let val = lo + frac * (hi - lo);
+                    out.push_str(&format!(
+                        "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"10\" font-family=\"Adytum Sans, PingFang SC, Noto Sans CJK SC, sans-serif\">{}</text>\n",
+                        bx0 + 20.0,
+                        ty + 3.0,
+                        escape_text(&format_tick(val))
+                    ));
+                }
             }
         }
         // Title and labels (placed relative to this cell).
@@ -1579,6 +1955,69 @@ fn format_tick(v: f64) -> String {
 
 /// Renders a figure to an RGB buffer (640x480) including title, axis labels,
 /// tick labels, legend and sgtitle text.
+fn draw_heatmap_png(
+    rgb: &mut [u8],
+    hm: &Heatmap,
+    cmap: &Cmap,
+    clim: Option<(f64, f64)>,
+    box_px: &[f64; 4],
+) {
+    let (x0, x1, y0, y1) = (box_px[0], box_px[1], box_px[2], box_px[3]);
+    let cw = (x1 - x0) / hm.cols.max(1) as f64;
+    let ch = (y1 - y0) / hm.rows.max(1) as f64;
+    for r in 0..hm.rows {
+        for c in 0..hm.cols {
+            let v = hm.z[r * hm.cols + c];
+            let Some(idx) = hm.color_index(v, clim) else {
+                continue;
+            };
+            let col = cmap.lut[idx];
+            let px0 = (x0 + c as f64 * cw).round() as i32;
+            let px1 = (x0 + (c + 1) as f64 * cw).round() as i32;
+            let py0 = (y0 + r as f64 * ch).round() as i32;
+            let py1 = (y0 + (r + 1) as f64 * ch).round() as i32;
+            fill_rect(rgb, px0, py0, px1 - 1, py1 - 1, (col[0], col[1], col[2]));
+        }
+    }
+}
+
+fn draw_colorbar_png(
+    rgb: &mut [u8],
+    layout: &mut TextLayout,
+    hm: &Heatmap,
+    cmap: &Cmap,
+    clim: Option<(f64, f64)>,
+    box_px: &[f64; 4],
+) {
+    let (x1, y0, y1) = (box_px[1], box_px[2], box_px[3]);
+    let (lo, hi) = hm.clim_range(clim);
+    let bx0 = x1 as i32 + 6;
+    let bx1 = bx0 + 16;
+    let (top, bottom) = (y0 as i32, y1 as i32);
+    for i in 0..CMAP_LEVELS {
+        let ys = top + (bottom - top) * i as i32 / CMAP_LEVELS as i32;
+        let ye = top + (bottom - top) * (i + 1) as i32 / CMAP_LEVELS as i32;
+        let col = cmap.lut[CMAP_LEVELS - 1 - i];
+        fill_rect(rgb, bx0, ys, bx1 - 1, ye - 1, (col[0], col[1], col[2]));
+    }
+    for k in 0..5 {
+        let frac = k as f64 / 4.0;
+        let ty = (y1 - frac * (y1 - y0)).round() as i32;
+        let val = lo + frac * (hi - lo);
+        draw_line(rgb, bx1, ty, bx1 + 3, ty, (34, 34, 34));
+        draw_text(
+            rgb,
+            layout,
+            bx1 + 5,
+            ty - 4,
+            &format_tick(val),
+            1,
+            (34, 34, 34),
+            TextAlign::Left,
+        );
+    }
+}
+
 pub(crate) fn render_png_rgb(fig: &Figure) -> (usize, usize, Vec<u8>) {
     let mut rgb = vec![255u8; WIDTH * HEIGHT * 3];
     let mut layout = TextLayout::default();
@@ -1602,6 +2041,9 @@ pub(crate) fn render_png_rgb(fig: &Figure) -> (usize, usize, Vec<u8>) {
                 draw_line(&mut rgb, x, y0, x, y1, light);
                 draw_line(&mut rgb, x0, y, x1, y, light);
             }
+        }
+        if let Some(hm) = &axes.heatmap {
+            draw_heatmap_png(&mut rgb, hm, &axes.cmap, axes.clim, &box_px);
         }
         draw_line(&mut rgb, x0, y0, x1, y0, dark);
         draw_line(&mut rgb, x0, y0, x0, y1, dark);
@@ -1660,6 +2102,11 @@ pub(crate) fn render_png_rgb(fig: &Figure) -> (usize, usize, Vec<u8>) {
                 let (_, py0) = map_point(x, 0.0, &data, &box_px);
                 let (_, py1) = map_point(x, h, &data, &box_px);
                 fill_rect(&mut rgb, px0, py0, px1, py1, color);
+            }
+        }
+        if axes.show_colorbar {
+            if let Some(hm) = &axes.heatmap {
+                draw_colorbar_png(&mut rgb, &mut layout, hm, &axes.cmap, axes.clim, &box_px);
             }
         }
         // --- text: tick labels, title, axis labels, legend ---
@@ -1924,6 +2371,48 @@ fn pdf_content(fig: &Figure) -> String {
                     (px1 - px0).abs(),
                     height
                 ));
+            }
+        }
+        if let Some(hm) = &axes.heatmap {
+            let cw = (x1 - x0) / hm.cols.max(1) as f64;
+            let ch = (y1 - y0) / hm.rows.max(1) as f64;
+            for r in 0..hm.rows {
+                for ci in 0..hm.cols {
+                    let v = hm.z[r * hm.cols + ci];
+                    let Some(idx) = hm.color_index(v, axes.clim) else {
+                        continue;
+                    };
+                    let col = axes.cmap.lut[idx];
+                    let rx = x0 + ci as f64 * cw;
+                    let ry = h - (y0 + (r + 1) as f64 * ch);
+                    c.push_str(&format!(
+                        "{:.3} {:.3} {:.3} rg\n{:.2} {:.2} {:.2} {:.2} re f\n",
+                        col[0] as f64 / 255.0,
+                        col[1] as f64 / 255.0,
+                        col[2] as f64 / 255.0,
+                        rx,
+                        ry,
+                        cw,
+                        ch
+                    ));
+                }
+            }
+            if axes.show_colorbar {
+                let bx = x1 + 6.0;
+                for i in 0..CMAP_LEVELS {
+                    let ys = y0 + (y1 - y0) * i as f64 / CMAP_LEVELS as f64;
+                    let ye = y0 + (y1 - y0) * (i + 1) as f64 / CMAP_LEVELS as f64;
+                    let col = axes.cmap.lut[CMAP_LEVELS - 1 - i];
+                    c.push_str(&format!(
+                        "{:.3} {:.3} {:.3} rg\n{:.2} {:.2} 16.00 {:.2} re f\n",
+                        col[0] as f64 / 255.0,
+                        col[1] as f64 / 255.0,
+                        col[2] as f64 / 255.0,
+                        bx,
+                        h - ye,
+                        (ye - ys).max(0.5)
+                    ));
+                }
             }
         }
         // text: title, labels
@@ -2298,6 +2787,180 @@ mod tests {
         f.cur_mut().xlabel = "横轴".into();
         f.cur_mut().legend = vec!["数据".into()];
         f
+    }
+
+    fn pix(rgb: &[u8], x: usize, y: usize) -> [u8; 3] {
+        let i = (y * WIDTH + x) * 3;
+        [rgb[i], rgb[i + 1], rgb[i + 2]]
+    }
+
+    fn magic_value(n: usize) -> Value {
+        crate::extra::magic(&[Value::scalar(n as f64)]).unwrap()
+    }
+
+    #[test]
+    fn imagesc_grid_pixels_and_row_order() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[]);
+        let m = magic_value(8);
+        imagesc(&[m.clone()]).unwrap();
+        let cmap = Cmap::default();
+        let (hm, box_px, rgb) = {
+            let st = state().lock().unwrap();
+            let fig = &st.figures[0].1;
+            assert!(
+                fig.axes[0].lines.is_empty(),
+                "imagesc must not create lines"
+            );
+            assert!(fig.axes[0].heatmap.is_some());
+            let hm = fig.axes[0].heatmap.clone().unwrap();
+            let box_px = axes_box(fig, 0);
+            let (_, _, rgb) = render_png_rgb(fig);
+            (hm, box_px, rgb)
+        };
+        assert_eq!((hm.rows, hm.cols), (8, 8));
+        let cw = (box_px[1] - box_px[0]) / 8.0;
+        let ch = (box_px[3] - box_px[2]) / 8.0;
+        for r in 0..8 {
+            for c in 0..8 {
+                let v = hm.z[r * 8 + c];
+                let idx = hm.color_index(v, None).unwrap();
+                let cx = (box_px[0] + (c as f64 + 0.5) * cw) as usize;
+                let cy = (box_px[2] + (r as f64 + 0.5) * ch) as usize;
+                assert_eq!(pix(&rgb, cx, cy), cmap.lut[idx], "cell ({r},{c}) v={v}");
+            }
+        }
+        // flipud(A): the original bottom row becomes the top row.
+        let data = match &m {
+            Value::Double(a) => a.data().to_vec(),
+            _ => unreachable!(),
+        };
+        let mut fdata = vec![0.0; 64];
+        for c in 0..8 {
+            for r in 0..8 {
+                fdata[c * 8 + r] = data[c * 8 + (7 - r)];
+            }
+        }
+        let fm = Value::Double(adytum_core::NumericArray::from_column_major(
+            Dims::matrix(8, 8),
+            fdata,
+        ));
+        let _ = clf(&[]);
+        imagesc(&[fm]).unwrap();
+        let (hm2, rgb2) = {
+            let st = state().lock().unwrap();
+            let fig = &st.figures[0].1;
+            let hm2 = fig.axes[0].heatmap.clone().unwrap();
+            let (_, _, rgb2) = render_png_rgb(fig);
+            (hm2, rgb2)
+        };
+        assert_eq!(
+            hm2.z[0],
+            hm.z[7 * 8],
+            "top-left must equal original bottom-left"
+        );
+        let idx = hm2.color_index(hm2.z[0], None).unwrap();
+        let cx = (box_px[0] + 0.5 * cw) as usize;
+        let cy = (box_px[2] + 0.5 * ch) as usize;
+        assert_eq!(pix(&rgb2, cx, cy), cmap.lut[idx]);
+    }
+
+    #[test]
+    fn imagesc_clim_and_colormap() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[]);
+        let m = magic_value(8);
+        imagesc(&[m]).unwrap();
+        let limits = Value::Double(adytum_core::NumericArray::from_column_major(
+            Dims::matrix(1, 2),
+            vec![0.0, 100.0],
+        ));
+        caxis(&[limits]).unwrap();
+        let cmap = Cmap::default();
+        let (hm, box_px, rgb) = {
+            let st = state().lock().unwrap();
+            let fig = &st.figures[0].1;
+            let hm = fig.axes[0].heatmap.clone().unwrap();
+            let box_px = axes_box(fig, 0);
+            let (_, _, rgb) = render_png_rgb(fig);
+            (hm, box_px, rgb)
+        };
+        let cw = (box_px[1] - box_px[0]) / 8.0;
+        let ch = (box_px[3] - box_px[2]) / 8.0;
+        let v = hm.z[0];
+        let expected = hm.color_index(v, Some((0.0, 100.0))).unwrap();
+        assert!(
+            expected < hm.color_index(v, None).unwrap(),
+            "clim should lower the index"
+        );
+        let cx = (box_px[0] + 0.5 * cw) as usize;
+        let cy = (box_px[2] + 0.5 * ch) as usize;
+        assert_eq!(pix(&rgb, cx, cy), cmap.lut[expected]);
+        // colormap('gray') switches the LUT
+        colormap(&[c("gray")]).unwrap();
+        let gray = Cmap::by_name("gray").unwrap();
+        let rgb2 = {
+            let st = state().lock().unwrap();
+            render_png_rgb(&st.figures[0].1).2
+        };
+        assert_eq!(pix(&rgb2, cx, cy), gray.lut[expected]);
+        // invalid clim values are rejected
+        let bad = Value::Double(adytum_core::NumericArray::from_column_major(
+            Dims::matrix(1, 2),
+            vec![5.0, 5.0],
+        ));
+        assert!(caxis(&[bad]).is_err());
+        assert!(colormap(&[c("nope")]).is_err());
+    }
+
+    #[test]
+    fn imagesc_colorbar_and_pcolor_outputs() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[]);
+        let m = magic_value(8);
+        pcolor(&[m.clone()]).unwrap();
+        let _ = colorbar(&[]);
+        let (box_px, rgb) = {
+            let st = state().lock().unwrap();
+            let fig = &st.figures[0].1;
+            assert!(fig.axes[0].lines.is_empty());
+            let box_px = axes_box(fig, 0);
+            let (_, _, rgb) = render_png_rgb(fig);
+            (box_px, rgb)
+        };
+        let x1 = box_px[1] as usize;
+        let mid_y = ((box_px[2] + box_px[3]) / 2.0) as usize;
+        // colorbar strip (16px wide, starts 6px right of the box)
+        let bar_px = pix(&rgb, x1 + 10, mid_y);
+        assert_ne!(bar_px, [255, 255, 255], "colorbar strip should be coloured");
+        // tick labels live to the right of the bar
+        let mut tick_ink = 0usize;
+        for y in (box_px[2] as usize)..(box_px[3] as usize) {
+            for x in (x1 + 28)..WIDTH {
+                let p = pix(&rgb, x, y);
+                if p != [255, 255, 255] {
+                    tick_ink += 1;
+                }
+            }
+        }
+        assert!(tick_ink > 0, "colorbar tick labels should draw ink");
+        // SVG uses per-cell <rect fill="#rrggbb">
+        let svg = {
+            let st = state().lock().unwrap();
+            render_svg(&st.figures[0].1)
+        };
+        assert!(svg.matches("<rect ").count() >= 64);
+        assert!(svg.contains("fill=\"#"));
+        let pdf = {
+            let st = state().lock().unwrap();
+            render_pdf(&st.figures[0].1)
+        };
+        let pdf_text = String::from_utf8_lossy(&pdf);
+        assert!(pdf_text.matches(" re f").count() >= 64);
+        assert!(pdf_text.contains(" rg"));
     }
 
     #[test]

@@ -113,6 +113,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-07c: PDF/EPS render non-ASCII text as vector outlines (cubic Beziers,
   placeholder box without a font); `pdf_escape` is ASCII-only; SVG keeps CJK
   text with a CJK font-family fallback list; plot SVG goldens re-recorded.
+- RT-07d: `imagesc`/`pcolor` heatmaps with self-authored colormaps
+  (`adytum`/`gray`/`hot`/`jet`, `parula` alias), `clim`/`caxis`, `colorbar`
+  rendering in PNG/SVG/PDF.
 
 ### Added
 

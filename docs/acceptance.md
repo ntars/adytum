@@ -872,3 +872,13 @@ probe turns green and a regression test guards it.
 - **黄金重录**：SVG `<text>` 增 `font-family` 改变全部 SVG 输出 → `corpus/golden/plot/` 20 个 SVG sha256/bytes 重录（plot **20/20**）；goldens 总数 734 不变
 - 红探针：把 `pdf_content` 文本分支改回全部 Tj-`?` 路径（`if true`）并去掉 `pdf_escape` 断言 → `pdf_cjk_uses_outlines_not_question_marks` FAIL → 还原
 - 说明：探针 P12 依赖 `plot_pixel_checks.sh`/`png_probe.py`（RT-07g），仍在 known_fail；本轮全程在 `mem_guard.py`（2500MB/cmd）限额下执行，峰值 ≤1878MB
+
+### 2026-12-30 RT-07d imagesc/pcolor 热图、自研 colormap、clim、colorbar
+- 基线 HEAD：`74a4cff`；改动：`graphics.rs`：
+  - `Cmap { lut: [[u8;3];64] }` 自研色表：`adytum` 控制点 (0,#1f3b8c)(0.25,#1f9bd1)(0.5,#3fbf7f)(0.75,#f2d13a)(1,#c92a2a) 线性插值；`gray` 线性；`hot` 分段；`jet` 经典解析；`parula` 映射到 `adytum`（`compat.md` 记非逐位对齐）
+  - `Heatmap { z(行主序), rows, cols, x_range, y_range }`（`clim_range` 缺省取有限数据 min/max，相等时 ±1；`color_index` NaN→None）与 `Axes` 新字段 `heatmap/cmap/clim/show_colorbar`；`clear_series` 清 heatmap
+  - `imagesc(C)` / `imagesc(x,y,C)`（重写，不再调 `surf`）；`pcolor` 同一实现并新登记进 builtin 表；`colormap(name)` 设当前 axes 色表（未知报错）；`colorbar`/`colorbar('off')`；`caxis`/`clim([lo hi])` 校验有限且 `lo<hi`（新登记 `caxis`,`clim`）
+  - 渲染：PNG 每格 `t=clamp((v-lo)/(hi-lo))` → `lut[round(t*63)]`，`fill_rect` 填格（第 0 行在顶部，NaN 留白）；colorbar 为框右侧 16px 竖条（64 级逐行填）+ 右侧 5 个刻度数字（`format_tick`），显示 colorbar 时 `axes_box` 右边界收窄到 `WIDTH-100` 留出空间；SVG 逐格 `<rect fill="#rrggbb">` + colorbar rect 与刻度文本；PDF 逐格 `rgb rg` + `re f`
+- 验收：`imagesc(magic(8))` → 每格中心像素等于 `lut(round(t*63))`（8×8 全部断言）、`axes.lines.is_empty()`；`flipud(A)` 顶行像素等于原矩阵底行值；`clim([0 100])` 后同一值颜色索引由 15 降到 10；`colormap('gray')` 后像素为灰度 LUT；`colorbar` 后右侧 16px 条带非白、刻度区有墨迹；`caxis([5 5])`/`colormap('nope')` 报错；`pcolor` 同热图；SVG ≥64 个 `<rect fill="#…">`；PDF ≥64 个 ` re f`；CLI 生成 `imagesc(magic(8)); colormap('jet'); colorbar; title('magic(8)')` PNG 用图像工具查看为 8×8 jet 热图 + colorbar(64/48.25/32.5/16.75/1)
+- 测试：`imagesc_grid_pixels_and_row_order`、`imagesc_clim_and_colormap`、`imagesc_colorbar_and_pcolor_outputs` → `cargo test -p adytum-builtins --lib imagesc` 3 passed；`docs/testing.md` 395 → **398**（builtins 63）；`docs/builtins.md` 390 → **393** builtin names
+- 红探针：`imagesc` 改回 `surf` → 3 测试全 FAIL；行序反置（读 `hm.rows-1-r` 行）→ FAIL；`clim_range` 忽略 clim → `imagesc_clim_and_colormap` FAIL → 均还原
