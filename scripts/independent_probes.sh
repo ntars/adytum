@@ -188,7 +188,7 @@ probe_P10() {
 }
 
 probe_P11() {
-  run_eval "r=fzero(@(x) x^2-2, 1); if abs(r - sqrt(2)) > 1e-6, error('fzero'); end; s=fsolve(@(x) [x(1)^2+x(2)^2-1; x(1)-x(2)], [1 1]); if max(abs(s - [1/sqrt(2); 1/sqrt(2)])) > 1e-6, error('fsolve'); end; x=fminsearch(@(x) 100*(x(2)-x(1)^2)^2 + (1-x(1))^2, [-1.2 1]); if max(abs(x(:) - [1;1])) > 1e-4, error('fminsearch'); end; y=linprog([1;1], [1 1], 1, [], [], [0;0], [1;1]); if abs(sum(y) - 1) > 1e-6, error('linprog'); end; pv=anova1([1 2 3 4 5 6], [1 1 2 2 3 3]); if ~(pv >= 0 && pv <= 1), error('anova1'); end"
+  run_eval "r=fzero(@(x) x^2-2, 1); if abs(r - sqrt(2)) > 1e-6, error('fzero'); end; s=fsolve(@(x) [x(1)^2+x(2)^2-1; x(1)-x(2)], [1 1]); if max(abs(s - [1/sqrt(2); 1/sqrt(2)])) > 1e-6, error('fsolve'); end; x=fminsearch(@(x) 100*(x(2)-x(1)^2)^2 + (1-x(1))^2, [-1.2 1]); if max(abs(x(:) - [1;1])) > 1e-4, error('fminsearch'); end; y=linprog([-1;-1], [1 1], 1, [], [], [0;0], [1;1]); if abs(sum(y) - 1) > 1e-6, error('linprog'); end; pv=anova1([1 2 3 4 5 6], [1 1 2 2 3 3]); if ~(pv >= 0 && pv <= 1), error('anova1'); end"
   [ "$RC" -eq 0 ]
 }
 

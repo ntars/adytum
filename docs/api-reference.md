@@ -2550,9 +2550,9 @@ LEGENDRE  Legendre polynomial P_n(x).
 
 ### linprog
 
-`function [x, fval] = linprog(f, A, b)`
+`function [x, fval, exitflag, output] = linprog(f, A, b, Aeq, beq, lb, ub, options)`
 
-LINPROG  Minimise f'*x subject to A*x <= b, x >= 0 (textbook simplex).
+LINPROG  Linear programming: min f'*x s.t. A*x <= b, Aeq*x = beq, lb <= x <= ub.
 
 ### log1p
 

@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "closed form: max x1+2x2 s.t. x1+x2<=4,x1<=2,x2<=3 -> x=[1;3], f=-7"}}

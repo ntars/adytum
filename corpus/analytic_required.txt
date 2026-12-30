@@ -33,3 +33,6 @@ table/15_conversions
 toolbox2/fzero_brent
 toolbox2/fsolve_newton
 toolbox2/fminsearch_nelder_mead
+toolbox2/linprog_lp1_optimal
+toolbox2/linprog_flags_and_bounds
+toolbox2/linprog_bland_cycling

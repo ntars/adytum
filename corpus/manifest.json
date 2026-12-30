@@ -6536,6 +6536,33 @@
       "sha256": "1167bbd2ad6d0dc40f0115238e789dfca7e17d378a2b8cbddf84aa6d92ba42ce",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/linprog_lp1_optimal.m",
+      "suite": "toolbox2",
+      "topic": "linprog_lp1_optimal",
+      "expect": "ok",
+      "sha256": "123b0b55dd8416e85d27dbec73318c1c184f847584cef9a42c5b5679e20bc89c",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/linprog_flags_and_bounds.m",
+      "suite": "toolbox2",
+      "topic": "linprog_flags_and_bounds",
+      "expect": "ok",
+      "sha256": "d0f4f0fa5ea805a7badb610e5e1be197a9397128bdedd129e3c5a6f5ed054845",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/linprog_bland_cycling.m",
+      "suite": "toolbox2",
+      "topic": "linprog_bland_cycling",
+      "expect": "ok",
+      "sha256": "f5fe9c4b8619a1c34ac8e25a2622381c3e81e4a309f933f58db8cafd002e5a70",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
