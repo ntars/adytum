@@ -6734,6 +6734,51 @@
       "sha256": "aa1c28ca088911ec32074758637901475d95d74e734dd581e1cf7a923666a1fe",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/readtable_people.m",
+      "suite": "table",
+      "topic": "readtable_people",
+      "expect": "ok",
+      "sha256": "e7884e02f3314a093d9ecaef01e3f041b799d27243aa09bf3fae7e18c3713a47",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/readtable_missing.m",
+      "suite": "table",
+      "topic": "readtable_missing",
+      "expect": "ok",
+      "sha256": "d7315862b068bd62fd013f675eae70c36a16c70e89fe3cc045c108a33f40c1c0",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/readtable_quoted.m",
+      "suite": "table",
+      "topic": "readtable_quoted",
+      "expect": "ok",
+      "sha256": "8f79775a92376bc73b2351eb32b82fd605c97f217b34bae986088d0994f2da68",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/writetable_roundtrip.m",
+      "suite": "table",
+      "topic": "writetable_roundtrip",
+      "expect": "ok",
+      "sha256": "cd1ac18dbbfc61e136d2b298aa8b22ce28fa6d59547505cd95f9c8f54b77ada2",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/timetable_retime.m",
+      "suite": "table",
+      "topic": "timetable_retime",
+      "expect": "ok",
+      "sha256": "05b36262f0b31c9a7f376f1f5c16ad5d9736e09cc97b2884936f359fd39ecc06",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

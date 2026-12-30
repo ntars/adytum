@@ -1,120 +1,309 @@
 function T = readtable(filename, varargin)
-% READTABLE  Read a delimited text file into a table.
-%   T = readtable(filename) reads a CSV file. If the first row contains
-%   non-numeric entries it is used as variable names, otherwise the
-%   columns are named Var1, Var2, ...
-%   T = readtable(filename, 'Delimiter', d) uses delimiter d.
-%   T = readtable(filename, 'ReadVariableNames', false) always names the
-%   columns Var1..VarN.
-%   Numeric columns become double column vectors; other columns become
-%   cell arrays of char.
-
-delim = ',';
-use_header = true;
-i = 1;
-while i <= numel(varargin)
-  name = varargin{i};
-  if ischar(name) && i < numel(varargin)
-    if strcmpi(name, 'Delimiter')
-      delim = varargin{i + 1};
-      i = i + 2;
-      continue;
-    elseif strcmpi(name, 'ReadVariableNames')
-      use_header = varargin{i + 1};
-      i = i + 2;
-      continue;
+% READTABLE  Read a delimited text file into a table with CSV quoting.
+%   T = readtable(filename) reads comma-delimited text. The first row is used
+%   as variable names when it contains non-numeric entries; otherwise columns
+%   are named Var1..VarN. Numeric columns become double; other columns become
+%   cell arrays of char. Empty fields in numeric columns become NaN.
+%   Name-Value: 'Delimiter', 'ReadVariableNames', 'TreatAsMissing', 'NumHeaderLines'.
+    delim = '';
+    use_header = true;
+    num_header = 0;
+    treat_missing = {''};
+    i = 1;
+    while i <= numel(varargin)
+        if ischar(varargin{i}) && i < numel(varargin)
+            if strcmpi(varargin{i}, 'Delimiter')
+                delim = varargin{i + 1};
+                i = i + 2;
+                continue;
+            elseif strcmpi(varargin{i}, 'ReadVariableNames')
+                use_header = varargin{i + 1};
+                i = i + 2;
+                continue;
+            elseif strcmpi(varargin{i}, 'NumHeaderLines')
+                num_header = varargin{i + 1};
+                i = i + 2;
+                continue;
+            elseif strcmpi(varargin{i}, 'TreatAsMissing')
+                treat_missing = varargin{i + 1};
+                i = i + 2;
+                continue;
+            end
+        end
+        i = i + 1;
     end
-  end
-  i = i + 1;
-end
-
-fid = fopen(filename, 'r');
-if fid < 0
-  error('Adytum:FileNotFound', 'readtable: cannot open file');
-end
-lines = {};
-while true
-  line = fgetl(fid);
-  if ~ischar(line)
-    break;
-  end
-  s = strtrim(line);
-  if ~isempty(s)
-    lines{end + 1} = s;
-  end
-end
-fclose(fid);
-
-if isempty(lines)
-  T = table();
-  return;
-end
-
-head = strsplit(lines{1}, delim);
-n = numel(head);
-start = 1;
-if use_header
-  has_text = false;
-  for j = 1:n
-    v = str2double(strtrim(head{j}));
-    if isnan(v)
-      ls = lower(strtrim(head{j}));
-      if ~(strcmp(ls, 'nan') || isempty(ls))
-        has_text = true;
-      end
+    if strcmp(delim, '')
+        raw = fileread(filename);
+        if contains(raw, sprintf('\t'))
+            delim = sprintf('\t');
+        elseif contains(raw, ';')
+            delim = ';';
+        else
+            delim = ',';
+        end
     end
-  end
-  if has_text
-    start = 2;
-  end
-end
 
-if start == 2
-  names = head;
-else
-  names = cell(1, n);
-  for j = 1:n
-    names{j} = sprintf('Var%d', j);
-  end
-end
+    % Read all lines (handles CRLF and no trailing newline).
+    fid = fopen(filename, 'r');
+    if fid < 0
+        error('Adytum:FileNotFound', 'readtable: cannot open file');
+    end
+    raw_lines = {};
+    while true
+        line = fgetl(fid);
+        if ~ischar(line)
+            break;
+        end
+        raw_lines{end + 1} = line;
+    end
+    fclose(fid);
 
-m = numel(lines) - (start - 1);
-data = cell(m, n);
-for r = 1:m
-  parts = strsplit(lines{r + start - 1}, delim);
-  for c = 1:min(n, numel(parts))
-    data{r, c} = strtrim(parts{c});
-  end
-  for c = (numel(parts) + 1):n
-    data{r, c} = '';
-  end
-end
+    % Strip UTF-8 BOM from first line.
+    if ~isempty(raw_lines)
+        first = raw_lines{1};
+        if numel(first) >= 3 && double(first(1)) == 239 && double(first(2)) == 187 && double(first(3)) == 191
+            raw_lines{1} = first(4:end);
+        end
+    end
 
-cols = cell(1, n);
-for c = 1:n
-  numeric_col = true;
-  for r = 1:m
-    s = data{r, c};
-    v = str2double(s);
-    if isnan(v)
-      ls = lower(s);
-      if ~(strcmp(ls, 'nan') || strcmp(ls, 'na') || isempty(ls))
-        numeric_col = false;
-      end
+    % Skip header lines.
+    if num_header > 0
+        if num_header >= numel(raw_lines)
+            raw_lines = {};
+        else
+            raw_lines = raw_lines(num_header + 1:end);
+        end
     end
-  end
-  if numeric_col
-    col = zeros(m, 1);
-    for r = 1:m
-      col(r) = str2double(data{r, c});
+
+    % Parse CSV state machine: quoted fields, "" escape, comma/newline inside quotes.
+    rows = {};
+    cur_row = {};
+    field = '';
+    in_quotes = false;
+    i = 1;
+    nchars = 0;
+    % concatenate all lines into one buffer with \n
+    buf = '';
+    for k = 1:numel(raw_lines)
+        buf = [buf raw_lines{k} sprintf('\n')];
     end
-  else
-    col = cell(m, 1);
-    for r = 1:m
-      col{r} = data{r, c};
+    n = numel(buf);
+    field_start = true;
+    row_has_field = false;
+    i = 1;
+    while i <= n
+        ch = buf(i);
+        if in_quotes
+            if ch == '"'
+                if i + 1 <= n && buf(i + 1) == '"'
+                    field = [field '"'];
+                    i = i + 2;
+                    continue;
+                else
+                    in_quotes = false;
+                    i = i + 1;
+                    continue;
+                end
+            else
+                field = [field ch];
+                i = i + 1;
+                continue;
+            end
+        end
+        if ch == '"'
+            in_quotes = true;
+            row_has_field = true;
+            i = i + 1;
+            continue;
+        end
+        if ch == delim(1)
+            cur_row{end + 1} = field;
+            field = '';
+            row_has_field = true;
+            i = i + 1;
+            continue;
+        end
+        if ch == sprintf('\n')
+            if row_has_field || ~isempty(field)
+                cur_row{end + 1} = field;
+            end
+            if ~isempty(cur_row)
+                rows{end + 1} = cur_row;
+            end
+            cur_row = {};
+            field = '';
+            row_has_field = false;
+            i = i + 1;
+            continue;
+        end
+        if ch == sprintf('\r')
+            i = i + 1;
+            continue;
+        end
+        field = [field ch];
+        row_has_field = true;
+        i = i + 1;
     end
-  end
-  cols{c} = col;
-end
-T = table(cols{:}, 'VariableNames', names);
+    if row_has_field || ~isempty(field)
+        cur_row{end + 1} = field;
+    end
+    if ~isempty(cur_row)
+        rows{end + 1} = cur_row;
+    end
+
+    % Remove empty trailing rows.
+    while ~isempty(rows) && isempty(rows{end})
+        rows(end) = [];
+    end
+
+    if isempty(rows)
+        T = table();
+        return;
+    end
+
+    % Determine number of columns from first row.
+    ncols = numel(rows{1});
+    for r = 1:numel(rows)
+        if numel(rows{r}) ~= ncols
+            error('Adytum:TableParseError', sprintf('readtable: row %d has %d fields, expected %d', r, numel(rows{r}), ncols));
+        end
+    end
+
+    % Header detection.
+    header = {};
+    data_start = 1;
+    if use_header
+        first_row = rows{1};
+        is_text_header = false;
+        for c = 1:ncols
+            v = str2double(first_row{c});
+            if isnan(v) && ~isempty(strtrim(first_row{c}))
+                is_text_header = true;
+                break;
+            end
+        end
+        if is_text_header
+            header = first_row;
+            data_start = 2;
+        end
+    end
+    if isempty(header)
+        for c = 1:ncols
+            header{c} = ['Var' num2str(c)];
+        end
+    end
+
+    % Clean variable names (replace non-identifier chars with _, ensure uniqueness).
+    for c = 1:ncols
+        nm = header{c};
+        nm = strtrim(nm);
+        if isempty(nm)
+            nm = ['Var' num2str(c)];
+        end
+        cleaned = '';
+        for k = 1:numel(nm)
+            ch = nm(k);
+            if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_'
+                cleaned = [cleaned ch];
+            else
+                cleaned = [cleaned '_'];
+            end
+        end
+        if ~isempty(cleaned) && cleaned(1) >= '0' && cleaned(1) <= '9'
+            cleaned = ['_' cleaned];
+        end
+        if isempty(cleaned)
+            cleaned = ['Var' num2str(c)];
+        end
+        header{c} = cleaned;
+    end
+    % uniqueness
+    seen = {};
+    for c = 1:ncols
+        base = header{c};
+        nm = base;
+        k = 2;
+        while ismember(nm, seen)
+            nm = [base '_' num2str(k)];
+            k = k + 1;
+        end
+        seen{end + 1} = nm;
+        header{c} = nm;
+    end
+
+    nrows = numel(rows) - data_start + 1;
+    if nrows < 0
+        nrows = 0;
+    end
+
+    % Type inference per column.
+    cols = cell(1, ncols);
+    for c = 1:ncols
+        col_data = cell(nrows, 1);
+        for r = 1:nrows
+            col_data{r} = rows{data_start + r - 1}{c};
+        end
+        % check missing
+        is_missing = false(nrows, 1);
+        for r = 1:nrows
+            v = col_data{r};
+            for mm = 1:numel(treat_missing)
+                if strcmp(v, treat_missing{mm})
+                    is_missing(r) = true;
+                end
+            end
+            if strcmp(v, '<missing>') || strcmp(v, 'NaN') || strcmp(v, 'NA')
+                is_missing(r) = true;
+            end
+        end
+        % try numeric
+        nums = zeros(nrows, 1);
+        allnum = true;
+        for r = 1:nrows
+            if is_missing(r)
+                nums(r) = NaN;
+            else
+                v = str2double(col_data{r});
+                if isnan(v) && ~strcmp(col_data{r}, 'NaN') && ~strcmp(col_data{r}, 'NA')
+                    allnum = false;
+                    break;
+                end
+                nums(r) = v;
+            end
+        end
+        if allnum
+            cols{c} = nums;
+        else
+            % logical check
+            alllog = true;
+            for r = 1:nrows
+                if ~is_missing(r)
+                    v = lower(strtrim(col_data{r}));
+                    if ~strcmp(v, 'true') && ~strcmp(v, 'false') && ~strcmp(v, '1') && ~strcmp(v, '0')
+                        alllog = false;
+                        break;
+                    end
+                end
+            end
+            if alllog && nrows > 0
+                lg = false(nrows, 1);
+                for r = 1:nrows
+                    if is_missing(r)
+                        lg(r) = false;
+                    else
+                        v = lower(strtrim(col_data{r}));
+                        lg(r) = strcmp(v, 'true') || strcmp(v, '1');
+                    end
+                end
+                cols{c} = lg;
+            else
+                cols{c} = col_data;
+            end
+        end
+    end
+
+    T = table(cols{:}, 'VariableNames', header);
+    if ~isempty(header)
+        % row names not set by default
+    end
 end

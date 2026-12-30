@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "constructed truth: writetable quotes fields with comma/quote and doubles internal quotes; read back equals input"}}

@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "closed form: quoted CSV parses \"Wang, San\", \"Li \"\"Lei\"\"\", empty field -> cell char; trailing numeric column 30/25/40"}}

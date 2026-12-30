@@ -54,3 +54,8 @@ toolbox2/wav_stereo_quantization
 toolbox2/struct_json_roundtrip
 toolbox2/getframe_cdata
 toolbox2/calendar_duration_between
+table/readtable_people
+table/readtable_missing
+table/readtable_quoted
+table/writetable_roundtrip
+table/timetable_retime

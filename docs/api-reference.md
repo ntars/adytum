@@ -1680,7 +1680,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (325)
+## Standard library functions (328)
 
 ### MException
 
@@ -1778,9 +1778,9 @@ BETAINV  Inverse of the regularised incomplete beta function (Newton).
 
 ### between
 
-`function b = between(a, c)`
+`function b = between(d1, d2)`
 
-BETWEEN  Time difference between two datetimes (duration struct, seconds).
+BETWEEN  Calendar duration between two datetimes.
 
 ### bilinpoly
 
@@ -1840,19 +1840,37 @@ BWLABEL  4-connected component labelling of a binary image.
 
 `function cd = caldays(n)`
 
-CALDAYS  Calendar duration of n days (add to a datetime with +).
+CALDAYS  Calendar duration of n days.
+
+### calendarDuration
+
+`function cd = calendarDuration(y, m, d, h, mn, s)`
+
+CALENDARDURATION  Construct a calendar duration.
 
 ### calmonths
 
 `function cd = calmonths(n)`
 
-CALMONTHS  Calendar duration of n months (add to a datetime with +).
+CALMONTHS  Calendar duration of n months.
+
+### calquarters
+
+`function cd = calquarters(n)`
+
+CALQUARTERS  Calendar duration of n quarters.
+
+### calweeks
+
+`function cd = calweeks(n)`
+
+CALWEEKS  Calendar duration of n weeks.
 
 ### calyears
 
 `function cd = calyears(n)`
 
-CALYEARS  Calendar duration of n years (add to a datetime with +).
+CALYEARS  Calendar duration of n years.
 
 ### categorical
 
@@ -3156,7 +3174,7 @@ READSTRUCT  Read a JSON file into a struct (minimal, JSON only).
 
 `function T = readtable(filename, varargin)`
 
-READTABLE  Read a delimited text file into a table.
+READTABLE  Read a delimited text file into a table with CSV quoting.
 
 ### regionprops
 
@@ -3582,7 +3600,7 @@ WRITESTRUCT  Write a struct (or JSON-able value) to a JSON file.
 
 `function writetable(T, filename, varargin)`
 
-WRITETABLE  Write a table to a delimited text file (header row + data).
+WRITETABLE  Write a table to a delimited text file (header + rows).
 
 ### xcorr
 
