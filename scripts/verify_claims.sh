@@ -235,6 +235,14 @@ else
     :
 fi
 
+# RT-10d: every N-class coverage-matrix name must be listed in docs/compat.md.
+if [ -f docs/coverage-matrix.md ] && [ -f docs/compat.md ]; then
+    while IFS= read -r _nname; do
+        [ -n "$_nname" ] || continue
+        grep -qF "$_nname" docs/compat.md || fail "coverage-matrix N-class '$_nname' not found in docs/compat.md"
+    done < <(sed -n 's/^| `\([^`]*\)` | 不支持（见 compat#unsupported） |.*/\1/p' docs/coverage-matrix.md)
+fi
+
 # RT-08c1: no unqualified parallel-execution claims for parfor.
 if grep -rniE '并行执行|parallel execution' README.md README.zh-CN.md docs/usability.md docs/faq.md docs/compat.md docs/migration.md docs/quickstart.md docs/manual docs/zh/manual 2>/dev/null | grep -viE '不|not|顺序|sequential|无|非|no ' ; then
     fail "docs/README claim parallel execution without a negation (parfor is sequential; ADR 0017)"

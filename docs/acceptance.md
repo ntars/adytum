@@ -1076,3 +1076,11 @@ probe turns green and a regression test guards it.
 - 验收：`adytum bench --suite perf --json` 14 cases 全 passed 且带 path 字段；`gen_perf_table.py --check` rc 0；`bench_gate.py --runs 1` passed（含 run 行 3706ms vs limit 40147）
 - 红探针：删除文档表 run 行 → `--check` FAIL（PERF_TABLE missing path=run row）；文档写回 7 ms 值 → `--check` FAIL（偏差 >20%）；均还原
 - 说明：`--check` 重跑 bench（含 run 用例）以实测对比；make ci 经 doc_claims_check 调用
+
+### 2026-12-31 RT-10d N 类降级文档 + README/矩阵/断言
+- 基线 HEAD：`80bf817`；改动：
+  - `docs/compat.md` 的「Unsupported (non-target, 1.x)」表补 `bicg`, `gmres`, `minres`, `pcg`, `fimplicit`, `imwarp`, `outerjoin3`, `regress`, `rowfun2`, `sparse2`（原因 + 替代方案），使矩阵 N 类名字全部可在 compat 检索
+  - `scripts/verify_claims.sh` 增断言：coverage-matrix 中每条「不支持（见 compat#unsupported）」行名字必须出现在 `docs/compat.md`，否则 FAIL
+  - README 完全兼容/直接替代/生产可用 禁用短语断言由 `scripts/doc_claims_check.sh`（`doc_claims_check` job + make ci）执行；`api_gap.py --check` 验证矩阵「有」需 exist>0 + 语料用法、「无」需 compat 或 api-gap 待补
+- 验证：`bash scripts/verify_claims.sh` → consistent (1.0.0, 17 crates, 772 goldens)；`python3 scripts/api_gap.py --check` rc 0；`bash scripts/doc_claims_check.sh` → ok
+- 红探针：README 追加「Adytum 与 MATLAB 完全兼容。」→ `doc_claims_check.sh` FAIL（forbidden phrase）→ 还原；coverage-matrix 把 `sparse2` 改「有」→ `api_gap.py --check` FAIL（exist/语料不符）→ 还原

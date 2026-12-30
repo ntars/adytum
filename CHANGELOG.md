@@ -150,6 +150,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   array-arg numel/length fast path, jit corpus cases + consistency stdout check.
 - RT-08d: bench perf cases carry `path` (eval_capture/run); bench_gate
   requires run-path cases; gen_perf_table runs bench and checks PERF_TABLE.
+- RT-10d: N-class names completed in compat unsupported table;
+  verify_claims asserts every matrix N row is searchable in compat.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in
