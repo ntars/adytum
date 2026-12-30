@@ -529,3 +529,11 @@ Acceptance evidence earlier in this file (MB2-01 … MB2-10 sections) was produc
 by the automated gates and is kept for history; the MB2 self-assessment is
 superseded by this review. Each item above is closed only when a black-box
 probe turns green and a regression test guards it.
+
+### 2026-12-30 RT-01a eig_general_values 重写（复位移 QR + 平衡 + 失败报错）
+- 基线 HEAD：`cc4fd2c`；改动：3 files, +359/-67（`decomp.rs` 421 行 diff，tests 占 ~170）
+- 红测先行：`eig_general_a1_similarity_3` 失败首行：`re 1.3486121811340024 vs 1`（旧实现，且发现旧 `hessenberg` 末尾清零把次对角元清掉：`j.saturating_sub(1)+2` → `j+2`）
+- 实现要点：`balance`（Parlett–Reinsch 2 幂缩放，≤5 轮）、`givens_cs`/`wilkinson_shift`、`qr_step_complex`（复 Givens 追赶，整行/整列酉相似）、`eig_qr_iter`（预算 60*n，超限 `Err(Adytum:NumericalFailure)`；每 10 步未去膨胀用例外位移）、`eig_general_values` 返回 `Result`，n≤2 直接闭式
+- 验收命令：`cargo test -p adytum-linalg eig_general` → 7 passed；`cargo test -p adytum-linalg` → 18 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 695 goldens）
+- 红探针：首个特征值 +0.01 → `eig_general_a1_similarity_3` FAIL（`re 2.0100000000000007 vs 2`）→ 已还原
+- 关联：§0.0.6 探针 #1/#2/#3（eig 部分）；`docs/errors.md` 新增 `Adytum:NumericalFailure`；`docs/testing.md` 测试数 286 → 293

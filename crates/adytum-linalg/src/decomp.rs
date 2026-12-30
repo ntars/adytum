@@ -563,101 +563,237 @@ fn hessenberg(a: &Mat) -> Mat {
         }
     }
     for j in 0..n {
-        for i in j.saturating_sub(1) + 2..n {
+        for i in (j + 2)..n {
             h.set(i, j, Complex::default());
         }
     }
     h
 }
 
-fn eig_general_values(a: &Mat) -> Vec<Complex> {
+fn numerical_failure(msg: impl Into<String>) -> AdytumError {
+    rt_error("Adytum:NumericalFailure", msg)
+}
+
+/// Parlett-Reinsch diagonal similarity balancing (powers of two, <= 5 sweeps).
+fn balance(a: &Mat) -> Mat {
     let n = a.rows;
+    let mut m = a.clone();
     if n == 0 {
-        return Vec::new();
+        return m;
     }
-    let mut h = hessenberg(a);
-    let mut eigs: Vec<Complex> = Vec::with_capacity(n);
-    let mut hi = n; // active block [0, hi)
-    let mut iter = 0usize;
-    let limit = 400 * n.max(1);
-    while hi > 0 && iter < limit {
-        iter += 1;
-        if hi == 1 {
-            eigs.push(h.get(0, 0));
-            hi = 0;
+    for _ in 0..5 {
+        let mut changed = false;
+        for i in 0..n {
+            let mut r = 0.0f64;
+            let mut c = 0.0f64;
+            for j in 0..n {
+                if j != i {
+                    r += m.get(i, j).abs();
+                    c += m.get(j, i).abs();
+                }
+            }
+            if r == 0.0 || c == 0.0 || !r.is_finite() || !c.is_finite() {
+                continue;
+            }
+            let k = (0.5 * (r / c).log2()).round();
+            if k == 0.0 || !k.is_finite() {
+                continue;
+            }
+            let f = 2f64.powi(k as i32);
+            if !f.is_finite() || f == 0.0 {
+                continue;
+            }
+            for j in 0..n {
+                let v = m.get(i, j).scale(1.0 / f);
+                m.set(i, j, v);
+            }
+            for j in 0..n {
+                let v = m.get(j, i).scale(f);
+                m.set(j, i, v);
+            }
+            changed = true;
+        }
+        if !changed {
             break;
         }
-        // Deflation check.
+    }
+    m
+}
+
+/// Givens rotation coefficients (c real, s complex) with
+/// `[[c, s], [-conj(s), c]] * [a; b] = [r; 0]`.
+fn givens_cs(a: Complex, b: Complex) -> (f64, Complex) {
+    let bb = b.abs();
+    if bb == 0.0 {
+        return (1.0, Complex::default());
+    }
+    let aa = a.abs();
+    let r = aa.hypot(bb);
+    if aa == 0.0 {
+        return (0.0, b.conj().scale(1.0 / bb));
+    }
+    let alpha = a.scale(1.0 / aa);
+    (aa / r, alpha * b.conj().scale(1.0 / r))
+}
+
+/// Wilkinson shift: eigenvalue of the trailing 2x2 closest to `d`.
+fn wilkinson_shift(a: Complex, b: Complex, c: Complex, d: Complex) -> Complex {
+    if c.abs() == 0.0 {
+        return d;
+    }
+    let half = (a + d).scale(0.5);
+    let det = a * d - b * c;
+    let disc = (half * half - det).sqrt();
+    let l1 = half + disc;
+    let l2 = half - disc;
+    if (l1 - d).abs() <= (l2 - d).abs() {
+        l1
+    } else {
+        l2
+    }
+}
+
+/// One shifted QR step on the Hessenberg block `0..hi` (Givens chasing).
+fn qr_step_complex(h: &mut Mat, hi: usize, mu: Complex) {
+    if hi < 2 {
+        return;
+    }
+    let n = h.cols;
+    let mut lo = hi - 1;
+    while lo > 0 && h.get(lo, lo - 1).abs() > 0.0 {
+        lo -= 1;
+    }
+    let mut x = h.get(lo, lo) - mu;
+    let mut y = h.get(lo + 1, lo);
+    for k in lo..(hi - 1) {
+        let (c, s) = givens_cs(x, y);
+        let cc = Complex::new(c, 0.0);
+        for j in 0..n {
+            let a = h.get(k, j);
+            let b = h.get(k + 1, j);
+            h.set(k, j, cc * a + s * b);
+            h.set(k + 1, j, -(s.conj() * a) + cc * b);
+        }
+        for i in 0..n {
+            let a = h.get(i, k);
+            let b = h.get(i, k + 1);
+            h.set(i, k, cc * a + s.conj() * b);
+            h.set(i, k + 1, -s * a + cc * b);
+        }
+        if k + 2 < hi {
+            x = h.get(k + 1, k);
+            y = h.get(k + 2, k);
+        }
+    }
+    for j in lo..hi {
+        for i in (j + 2)..hi {
+            h.set(i, j, Complex::default());
+        }
+    }
+}
+
+/// Shifted QR iteration on a Hessenberg matrix; at most `max_per_eig` steps
+/// per eigenvalue before failing with `Adytum:NumericalFailure`.
+fn eig_qr_iter(h0: &Mat, max_per_eig: usize) -> Result<Vec<Complex>, AdytumError> {
+    let n = h0.rows;
+    if n == 0 {
+        return Ok(Vec::new());
+    }
+    if n == 1 {
+        return Ok(vec![h0.get(0, 0)]);
+    }
+    if max_per_eig == 0 {
+        return Err(numerical_failure(format!(
+            "eig: QR iteration budget is zero (hi = {n})"
+        )));
+    }
+    let mut h = h0.clone();
+    let fro = h.data.iter().map(|z| z.abs().powi(2)).sum::<f64>().sqrt();
+    let budget = max_per_eig * n;
+    let mut iter = 0usize;
+    let mut since_defl = 0usize;
+    let mut hi = n;
+    let mut eigs: Vec<Complex> = Vec::with_capacity(n);
+    while hi > 0 {
+        if hi == 1 {
+            eigs.push(h.get(0, 0));
+            break;
+        }
+        // Deflation scan from the bottom of the active block.
         let mut deflated = false;
-        for j in (1..hi).rev() {
+        let mut j = hi - 1;
+        while j >= 1 {
             let sub = h.get(j, j - 1).abs();
-            let d = h.get(j, j).abs() + h.get(j - 1, j - 1).abs();
-            if sub <= f64::EPSILON * d.max(1.0) * 10.0 {
+            let dd = h.get(j, j).abs() + h.get(j - 1, j - 1).abs();
+            let thresh = if dd == 0.0 {
+                f64::EPSILON * fro / (hi.max(1) as f64)
+            } else {
+                f64::EPSILON * dd
+            };
+            if sub <= thresh {
                 h.set(j, j - 1, Complex::default());
                 if j == hi - 1 {
                     eigs.push(h.get(hi - 1, hi - 1));
                     hi -= 1;
                     deflated = true;
-                    break;
                 }
+                break;
             }
+            j -= 1;
         }
         if deflated {
+            since_defl = 0;
             continue;
         }
-        // Wilkinson shift from the trailing 2x2.
-        let a11 = h.get(hi - 2, hi - 2);
-        let a12 = h.get(hi - 2, hi - 1);
-        let a21 = h.get(hi - 1, hi - 2);
-        let a22 = h.get(hi - 1, hi - 1);
-        let tr = a11 + a22;
-        let disc = (tr * tr - (a11 * a22 - a12 * a21).scale(4.0)).sqrt();
-        let l1 = (tr + disc).scale(0.5);
-        let l2 = (tr - disc).scale(0.5);
-        let shift = if (l1 - a22).abs() <= (l2 - a22).abs() {
-            l1
+        if iter >= budget {
+            return Err(numerical_failure(format!(
+                "eig: QR iteration did not converge: remaining block hi = {hi}, subdiagonal = {:.3e}, budget = {budget}",
+                h.get(hi - 1, hi - 2).abs()
+            )));
+        }
+        let a = h.get(hi - 2, hi - 2);
+        let b = h.get(hi - 2, hi - 1);
+        let c = h.get(hi - 1, hi - 2);
+        let d = h.get(hi - 1, hi - 1);
+        let mu = if since_defl > 0 && since_defl % 10 == 0 {
+            d + Complex::new(0.75 * c.abs(), 0.0)
         } else {
-            l2
+            wilkinson_shift(a, b, c, d)
         };
-        // H(0..hi) - shift I, QR via Householder, H = RQ + shift I.
-        let mut block = Mat::zeros(hi, hi);
-        for c in 0..hi {
-            for r in 0..hi {
-                let v = h.get(r, c);
-                block.set(r, c, if r == c { v - shift } else { v });
-            }
-        }
-        let qr = qr_factor(&block);
-        let mut next = mat_mul(&qr.r, &qr.q);
-        for i in 0..hi {
-            let v = next.get(i, i) + shift;
-            next.set(i, i, v);
-        }
-        // Restore Hessenberg zeros below subdiagonal.
-        for c in 0..hi {
-            for r in 0..hi {
-                if r > c + 1 {
-                    next.set(r, c, Complex::default());
-                }
-            }
-        }
-        for c in 0..hi {
-            for r in 0..hi {
-                h.set(r, c, next.get(r, c));
-            }
-        }
+        qr_step_complex(&mut h, hi, mu);
+        iter += 1;
+        since_defl += 1;
     }
-    // Fallback: record any remaining diagonal blocks to avoid dropping values.
-    if hi > 0 && eigs.len() < n {
-        for i in 0..hi.min(n - eigs.len()) {
-            eigs.push(h.get(i, i));
-        }
+    if eigs.len() != n {
+        return Err(numerical_failure(format!(
+            "eig: only {} of {n} eigenvalues converged",
+            eigs.len()
+        )));
     }
-    while eigs.len() < n {
-        eigs.push(h.get(eigs.len(), eigs.len()));
+    Ok(eigs)
+}
+
+fn eig_general_values(a: &Mat) -> Result<Vec<Complex>, AdytumError> {
+    let n = a.rows;
+    if n == 0 {
+        return Ok(Vec::new());
     }
-    eigs.truncate(n);
-    eigs
+    if n == 1 {
+        return Ok(vec![a.get(0, 0)]);
+    }
+    if n == 2 {
+        let a11 = a.get(0, 0);
+        let a12 = a.get(0, 1);
+        let a21 = a.get(1, 0);
+        let a22 = a.get(1, 1);
+        let half = (a11 + a22).scale(0.5);
+        let det = a11 * a22 - a12 * a21;
+        let disc = (half * half - det).sqrt();
+        return Ok(vec![half + disc, half - disc]);
+    }
+    let b = balance(a);
+    let h = hessenberg(&b);
+    eig_qr_iter(&h, 60)
 }
 
 fn eig_general_vectors(a: &Mat, values: &[Complex]) -> Mat {
@@ -909,7 +1045,7 @@ pub fn eig(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
         let data: Vec<Complex> = vals.drain(..).map(|x| Complex::new(x, 0.0)).collect();
         return Ok(vec![crate::vec_to_col(data)]);
     }
-    let mut values = eig_general_values(&m);
+    let mut values = eig_general_values(&m)?;
     if nout >= 2 {
         let vecs = eig_general_vectors(&m, &values);
         let mut d = Mat::zeros(n, n);
@@ -1091,6 +1227,161 @@ mod tests {
         assert!(prod.data.iter().all(|z| z.abs() < 1e-10));
         let o = orth(&a).unwrap();
         assert_eq!(o.dims().cols(), 1);
+    }
+
+    fn mat_rows(rows: usize, cols: usize, row_major: &[f64]) -> Mat {
+        let mut m = Mat::zeros(rows, cols);
+        for r in 0..rows {
+            for c in 0..cols {
+                m.set(r, c, Complex::new(row_major[r * cols + c], 0.0));
+            }
+        }
+        m
+    }
+
+    fn sort_by_re(mut v: Vec<Complex>) -> Vec<Complex> {
+        v.sort_by(|a, b| {
+            a.re.partial_cmp(&b.re)
+                .unwrap()
+                .then(a.im.partial_cmp(&b.im).unwrap())
+        });
+        v
+    }
+
+    #[test]
+    fn eig_general_a1_similarity_3() {
+        let a = mat_rows(3, 3, &[1.5, 0.5, -0.5, -0.5, 2.5, 0.5, -1.0, 1.0, 2.0]);
+        let vals = sort_by_re(eig_general_values(&a).unwrap());
+        assert_eq!(vals.len(), 3);
+        for (got, want) in vals.iter().zip([1.0f64, 2.0, 3.0]) {
+            assert!((got.re - want).abs() < 1e-10, "re {} vs {}", got.re, want);
+            assert!(got.im.abs() < 1e-12, "im {}", got.im);
+        }
+    }
+
+    #[test]
+    fn eig_general_a2_similarity_5() {
+        let a = mat_rows(
+            5,
+            5,
+            &[
+                3.0, -2.0, 2.0, -2.0, 2.0, -0.5, 1.5, 0.5, -0.5, 0.5, 0.5, -0.5, 2.5, 0.5, -0.5,
+                -0.5, 0.5, -0.5, 3.5, 0.5, 0.5, -0.5, 0.5, -0.5, 4.5,
+            ],
+        );
+        let vals = sort_by_re(eig_general_values(&a).unwrap());
+        assert_eq!(vals.len(), 5);
+        for (i, got) in vals.iter().enumerate() {
+            let want = (i + 1) as f64;
+            assert!(
+                ((got.re - want) / want.max(1.0)).abs() < 1e-8,
+                "re {} vs {}",
+                got.re,
+                want
+            );
+            assert!(got.im.abs() < 1e-8, "im {}", got.im);
+        }
+    }
+
+    #[test]
+    fn eig_general_a3_companion() {
+        let a = mat_rows(3, 3, &[6.0, -11.0, 6.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
+        let vals = sort_by_re(eig_general_values(&a).unwrap());
+        for (got, want) in vals.iter().zip([1.0f64, 2.0, 3.0]) {
+            assert!((got.re - want).abs() < 1e-9, "re {} vs {}", got.re, want);
+            assert!(got.im.abs() < 1e-9, "im {}", got.im);
+        }
+    }
+
+    #[test]
+    fn eig_general_a4_lcg_identities() {
+        let n = 80usize;
+        let mut state: u64 = 12345;
+        let mut raw = vec![0.0f64; n * n];
+        for v in raw.iter_mut() {
+            state = state.wrapping_mul(1103515245).wrapping_add(12345) & 0x7fff_ffff;
+            *v = (state as f64) / (0x7fff_ffff as f64) * 2.0 - 1.0;
+        }
+        // Symmetrise (normal matrix) so the Schur identity sum|lambda|^2 == ||A||_F^2 holds.
+        let mut a = Mat::zeros(n, n);
+        for c in 0..n {
+            for r in 0..n {
+                let v = 0.5 * (raw[r * n + c] + raw[c * n + r]);
+                a.set(r, c, Complex::new(v, 0.0));
+            }
+        }
+        let vals = eig_general_values(&a).unwrap();
+        assert_eq!(vals.len(), n);
+        let fro2: f64 = a.data.iter().map(|z| z.abs().powi(2)).sum();
+        let fro = fro2.sqrt();
+        let trace: Complex = (0..n).fold(Complex::default(), |acc, i| acc + a.get(i, i));
+        let sum: Complex = vals.iter().fold(Complex::default(), |acc, z| acc + *z);
+        assert!(
+            ((sum - trace).abs()) < 1e-8 * fro,
+            "trace {} vs {}",
+            sum.re,
+            trace.re
+        );
+        let det_val = crate::decomp::det(&from_mat(a.clone()))
+            .unwrap()
+            .as_f64()
+            .unwrap();
+        let prod: Complex = vals.iter().fold(Complex::new(1.0, 0.0), |acc, z| acc * *z);
+        assert!(
+            (prod.re - det_val).abs() / det_val.abs().max(1.0) < 1e-8,
+            "det {} vs {}",
+            prod.re,
+            det_val
+        );
+        let sum_abs2: f64 = vals.iter().map(|z| z.abs().powi(2)).sum();
+        assert!(
+            (sum_abs2 - fro2).abs() < 1e-8 * fro2,
+            "sum|λ|² {} vs {}",
+            sum_abs2,
+            fro2
+        );
+    }
+
+    #[test]
+    fn eig_general_a5_special_shapes() {
+        let z = eig_general_values(&Mat::zeros(3, 3)).unwrap();
+        assert!(z.iter().all(|v| v.abs() < 1e-12));
+        let ident = eig_general_values(&Mat::identity(3)).unwrap();
+        assert!(
+            ident
+                .iter()
+                .all(|v| (v.re - 1.0).abs() < 1e-12 && v.im.abs() < 1e-12)
+        );
+        let tri = mat_rows(3, 3, &[1.0, 2.0, 3.0, 0.0, 4.0, 5.0, 0.0, 0.0, 6.0]);
+        let tv = sort_by_re(eig_general_values(&tri).unwrap());
+        for (got, want) in tv.iter().zip([1.0f64, 4.0, 6.0]) {
+            assert!((got.re - want).abs() < 1e-10);
+            assert!(got.im.abs() < 1e-10);
+        }
+        let cyc = mat_rows(3, 3, &[0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
+        let cv = sort_by_re(eig_general_values(&cyc).unwrap());
+        let w3 = 0.8660254037844386f64;
+        assert!((cv[0].re + 0.5).abs() < 1e-10 && (cv[0].im.abs() - w3).abs() < 1e-9);
+        assert!((cv[1].re + 0.5).abs() < 1e-10 && (cv[1].im.abs() - w3).abs() < 1e-9);
+        assert!((cv[2].re - 1.0).abs() < 1e-10 && cv[2].im.abs() < 1e-10);
+    }
+
+    #[test]
+    fn eig_general_a6_bad_scaling() {
+        let a = mat_rows(3, 3, &[1.5, 5e-7, -5e5, -5e5, 2.5, 5e11, -1e-6, 1e-12, 2.0]);
+        let vals = sort_by_re(eig_general_values(&a).unwrap());
+        for (got, want) in vals.iter().zip([1.0f64, 2.0, 3.0]) {
+            assert!((got.re - want).abs() < 1e-8, "re {} vs {}", got.re, want);
+            assert!(got.im.abs() < 1e-8, "im {}", got.im);
+        }
+    }
+
+    #[test]
+    fn eig_general_a7_budget_exhausted() {
+        let a = mat_rows(3, 3, &[1.5, 0.5, -0.5, -0.5, 2.5, 0.5, -1.0, 1.0, 2.0]);
+        let h = hessenberg(&balance(&a));
+        let err = eig_qr_iter(&h, 0).unwrap_err();
+        assert!(err.to_string().contains("eig"), "{}", err);
     }
 
     #[test]

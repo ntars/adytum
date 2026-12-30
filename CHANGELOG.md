@@ -7,6 +7,12 @@ and versions follow Semantic Versioning without a `v` prefix.
 
 ## [Unreleased]
 
+### Fixed
+
+- RT-01a: general `eig` via balanced complex shifted QR (Givens chasing,
+  eps*(|d_j|+|d_j-1|) deflation, `Adytum:NumericalFailure` on budget
+  exhaustion); fixed `hessenberg` zeroing that wiped the subdiagonal.
+
 ### Added
 
 - N-dimensional indexing: reads and writes with three or more subscripts

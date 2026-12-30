@@ -59,6 +59,7 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:InvalidWorkspace` | 工作区无效 | 检查变量名 |
 | `Adytum:Io` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:Jit` | JIT 编译错误 | 用 --jit off 回退 VM 对比 |
+| `Adytum:NumericalFailure` | 数值算法未收敛/残差超限（eig QR、sqrtm 等） | 检查输入/放宽预算（排查 NaN/Inf），见 RT-01 |
 | `Adytum:Mat` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:MatFormat` | MAT 格式错误 | 确认是 v5/v6/v7 或 v7.3 |
 | `Adytum:MatIo` | 运行时错误 | 读取错误消息中的 detail |
