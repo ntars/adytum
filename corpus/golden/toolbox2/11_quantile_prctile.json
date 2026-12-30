@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox2/11_quantile_prctile.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,4],"value":{"kind":"numeric","re":[5.5,3.25,7.75,4.5],"im":[0.0,0.0,0.0,0.0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox2/11_quantile_prctile.m","oracle":{"name":"adytum","version":"1.0.1"},"error":null,"class":"double","size":[1,4],"value":{"kind":"numeric","re":[5.5,3.25,7.75,4.5],"im":[0.0,0.0,0.0,0.0]}}

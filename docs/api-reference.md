@@ -1528,7 +1528,7 @@ Builtin function `zeros` implemented in `adytum-builtins`.
 
 Builtin function `zlabel` implemented in `adytum-builtins`.
 
-## Standard library functions (303)
+## Standard library functions (307)
 
 ### accumarray
 
@@ -1620,6 +1620,12 @@ BETAINV  Inverse of the regularised incomplete beta function (Newton).
 
 BETWEEN  Time difference between two datetimes (duration struct, seconds).
 
+### bilinpoly
+
+`function q = bilinpoly(p, nd)`
+
+BILINPOLY  Substitute s = (1 - z^-1)/(1 + z^-1) into a polynomial in s,
+
 ### binocdf
 
 `function y = binocdf(k, n, p)`
@@ -1655,6 +1661,12 @@ BITSET  Set bit at position bit to val (default 1).
 `function b = bounds(x)`
 
 BOUNDS  [minimum, maximum] of the elements of x.
+
+### butter
+
+`function [b, a] = butter(n, Wn)`
+
+BUTTER  Digital Butterworth low-pass filter (bilinear transform).
 
 ### bwlabel
 
@@ -1697,6 +1709,12 @@ CATEGORIES  Category names of a categorical array (cell array of strings).
 `function T = cell2table(C)`
 
 CELL2TABLE  Convert a cell array into a table (columns Var1..Varn).
+
+### cheby1
+
+`function [b, a] = cheby1(n, Rp, Wn)`
+
+CHEBY1  Digital Chebyshev Type I low-pass filter (bilinear transform).
 
 ### chi2cdf
 
@@ -2523,6 +2541,12 @@ LEGENDRE  Legendre polynomial P_n(x).
 `function y = log1p(x)`
 
 LOG1P  log(1 + x); Taylor series for |x| < 1e-5.
+
+### logm
+
+`function L = logm(A)`
+
+LOGM  Matrix logarithm via repeated square roots and a power series.
 
 ### lookup
 

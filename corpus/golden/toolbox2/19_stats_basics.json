@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox2/19_stats_basics.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,6],"value":{"kind":"numeric","re":[5.0,4.5,2.138089935299395,4.571428571428571,4.0,7.0],"im":[0.0,0.0,0.0,0.0,0.0,0.0]}}
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox2/19_stats_basics.m","oracle":{"name":"adytum","version":"1.0.1"},"error":null,"class":"double","size":[1,6],"value":{"kind":"numeric","re":[5.0,4.5,2.138089935299395,4.571428571428571,4.0,7.0],"im":[0.0,0.0,0.0,0.0,0.0,0.0]}}

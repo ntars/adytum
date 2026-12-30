@@ -6185,6 +6185,24 @@
       "sha256": "05abf94648fca094e0258e36a29145aead281ce65ec7deb14a5f2d5c33946062",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/101_butter_filter.m",
+      "suite": "toolbox2",
+      "topic": "butter_filter",
+      "expect": "ok",
+      "sha256": "959346c1e8ffdcd71fffd76b7dd5c1dce80eff09c39856edad76a7054e526147",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/102_cheby_logm.m",
+      "suite": "toolbox2",
+      "topic": "cheby_logm",
+      "expect": "ok",
+      "sha256": "068c80d6a74a4729da7423cd16af5cbf826d944f4128f147577dbaef2e6ec348",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
