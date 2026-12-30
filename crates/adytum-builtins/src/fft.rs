@@ -556,7 +556,7 @@ mod tests {
             Dims::matrix(1, 5),
             x.to_vec(),
         ));
-        let f = fft(&[v.clone()]).unwrap();
+        let f = fft(std::slice::from_ref(&v)).unwrap();
         let b = ifft(&[f]).unwrap();
         let (dims, data) = cval(&b);
         assert_eq!(dims, vec![1, 5]);
@@ -668,7 +668,7 @@ mod tests {
         for n in [4usize, 8] {
             let data: Vec<f64> = (0..n * n).map(|k| ((k % 7) as f64) - 2.0).collect();
             let v = dmat(n, n, data.clone());
-            let f = fft2(&[v.clone()]).unwrap();
+            let f = fft2(std::slice::from_ref(&v)).unwrap();
             let (dims, _) = cval(&f);
             assert_eq!(dims, vec![n, n]);
             let b = ifft2(&[f]).unwrap();
@@ -689,7 +689,7 @@ mod tests {
         let n = 2 * 3 * 4;
         let data: Vec<f64> = (0..n).map(|k| (k as f64) * 0.25 - 1.5).collect();
         let v = d3(vec![2, 3, 4], data.clone());
-        let f = fftn(&[v.clone()]).unwrap();
+        let f = fftn(std::slice::from_ref(&v)).unwrap();
         let (dims, _) = cval(&f);
         assert_eq!(dims, vec![2, 3, 4]);
         let b = ifftn(&[f]).unwrap();
@@ -711,7 +711,7 @@ mod tests {
     #[test]
     fn fft2_vector_matches_fft() {
         let v = dmat(1, 4, vec![1.0, 2.0, 3.0, 4.0]);
-        let (d1, a) = cval(&fft(&[v.clone()]).unwrap());
+        let (d1, a) = cval(&fft(std::slice::from_ref(&v)).unwrap());
         let (d2, b) = cval(&fft2(&[v]).unwrap());
         assert_eq!(d1, d2);
         for i in 0..4 {
