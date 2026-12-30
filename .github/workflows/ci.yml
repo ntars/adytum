@@ -210,3 +210,15 @@ jobs:
         run: docker build -t adytum:ci .
       - name: Run image
         run: docker run --rm adytum:ci --version
+
+  probes:
+    name: independent probes (18 groups, known-fail ratchet)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release CLI
+        run: cargo build -q --release -p adytum-cli
+      - name: Run independent probes
+        run: bash scripts/independent_probes.sh --ci

@@ -145,6 +145,65 @@ if [ -f scripts/gen_api_docs.py ]; then
     fi
 fi
 
+# RT-11c: usability gate standard syntax, probe manifest and CI wiring.
+if [ -f scripts/usability_gate.sh ] && grep -qE "table\(['\"]A['\"]" scripts/usability_gate.sh; then
+    fail "scripts/usability_gate.sh uses Adytum-only dialect table('A', ...)"
+fi
+if [ -f scripts/probe_manifest.txt ]; then
+    pm_lines=$(grep -cvE '^[[:space:]]*(#|$)' scripts/probe_manifest.txt || true)
+    [ "$pm_lines" -eq 18 ] || fail "scripts/probe_manifest.txt has $pm_lines lines; expected 18"
+    for n in $(seq -w 1 18); do
+        grep -q "^P$n|" scripts/probe_manifest.txt || fail "scripts/probe_manifest.txt missing P$n"
+    done
+else
+    fail "scripts/probe_manifest.txt missing"
+fi
+if [ -f Makefile ]; then
+    ci_line=$(grep -E '^ci:' Makefile | head -1)
+    case "$ci_line" in
+        *probes*) ;;
+        *) fail "Makefile ci: target does not include probes" ;;
+    esac
+    case "$ci_line" in
+        *usability_gate*) ;;
+        *) fail "Makefile ci: target does not include usability_gate.sh" ;;
+    esac
+fi
+if [ -f .github/workflows/ci.yml ]; then
+    grep -q 'independent_probes.sh --ci' .github/workflows/ci.yml || fail ".github/workflows/ci.yml lacks independent_probes.sh --ci"
+    if ! python3 - <<'PYCI'
+import re, sys
+lines = open('.github/workflows/ci.yml').read().splitlines()
+idx = [i for i, l in enumerate(lines) if 'independent_probes.sh --ci' in l]
+if not idx:
+    sys.exit(1)
+ok = True
+for i in idx:
+    start = i
+    while start > 0 and not re.match(r'^\s*- ', lines[start]):
+        start -= 1
+    indent = len(lines[start]) - len(lines[start].lstrip())
+    end = i + 1
+    while end < len(lines):
+        l = lines[end]
+        if l.strip() and (len(l) - len(l.lstrip())) <= indent and l.lstrip().startswith('- '):
+            break
+        end += 1
+    block = lines[start:end]
+    if any(re.search(r'^\s*if:', l) for l in block):
+        ok = False
+    if any('continue-on-error' in l for l in block):
+        ok = False
+sys.exit(0 if ok else 1)
+PYCI
+    then
+        fail "CI probes step must not be skipped (if:) or allowed to fail (continue-on-error)"
+    fi
+fi
+if [ -f docs/testing.md ] && ! grep -q 'independent_probes' docs/testing.md; then
+    fail "docs/testing.md does not document the independent probes / gate relation"
+fi
+
 if [ "$status" -eq 0 ]; then
     echo "verify_claims: consistent (version $version, $members crates, $goldens goldens)"
 fi

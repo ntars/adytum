@@ -624,3 +624,10 @@ probe turns green and a regression test guards it.
 - 当前探针结果（release）：PASS P01–P05、P18；FAIL P06–P17（均在 known_fail）→ `bash scripts/independent_probes.sh --ci` exit 0；`make probes` exit 0；`--report` 打印 18 行矩阵
 - 红探针：删 manifest 一行 → `FAIL independent_probes: manifest 数量 ≠ 18 (found 17)`（exit 1）；从 known_fail 去掉 P06 → `P06 FAIL` 真失败即 exit 1；把 PASS 的 P01 加入 known_fail → `FAIL stale known-fail entry: P01 now PASSES`（exit 1）；均还原后 exit 0
 - 关联：§0.0.6 探针表 18 行；P01–P05 与 P18 已转绿（RT-01/02 修复），P06–P17 待后续 RT 卡逐张清出 known_fail
+
+### 2026-12-30 RT-11c usability_gate 标准语法 + CI 接线 + verify_claims 断言
+- 基线 HEAD：`136116a`；改动：`scripts/usability_gate.sh`（table 检查改标准位置构造；新增 `check_std` 与 6 项标准语法检查 + `gate_known_fail.txt` 棘轮；删旧重复的方言 table 检查）、新 `scripts/gate_known_fail.txt`（当前 5 项）、`Makefile`（`usability_gate` 目标，`ci:` 增 `probes usability_gate`）、`.github/workflows/ci.yml`（新增 `probes` 作业运行 `bash scripts/independent_probes.sh --ci`）、`scripts/verify_claims.sh`（方言禁令、manifest 18 行且 P01–P18 齐全、ci 目标含 probes/usability_gate、CI 含 probes 且步骤无 `if:`/`continue-on-error`、docs/testing.md 记录关系）、`docs/testing.md` 新增「独立探针与门禁的关系」小节、`examples/expected/ex87_roots_demo.txt`（旧期望 `2.0000  3.0000` 来自 RT-01c 前行为，改为当前真值 `2  3`）
+- 标准语法检查（`check_std`，失败受 known-fail 棘轮）：eig 3×3 相似（现 PASS）、`help sin` ≥3 行（known-fail）、`datetime+days`（known-fail）、`sum([1+2i 3])`（现 PASS）、`fzero`（known-fail）、PNG 标题像素（known-fail）、标准 `table([1;2],[3;4])`（known-fail）
+- 验收：`bash scripts/usability_gate.sh` exit 0（`usability_gate: all checks passed`）；`bash scripts/verify_claims.sh` exit 0；`python3 scripts/golden_gate.py` exit 0
+- 红探针：CI probes 步骤加 `continue-on-error: true` → `verify_claims` FAIL（`CI probes step must not be skipped ...`）；usability_gate 改回 `table('A', ...)` 方言 → FAIL（`uses Adytum-only dialect`）→ 均已还原
+- 关联：`scripts/probes_known_fail.txt` 仍含 P17（方言已改标准但 P17 还要求 `table([1;2]` 该文件已满足… 以实测为准）

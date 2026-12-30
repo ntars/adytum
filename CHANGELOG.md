@@ -36,6 +36,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-11b: `scripts/independent_probes.sh` with 18 probes, manifest and
   known-fail ratchet (`scripts/probe_manifest.txt`, `scripts/probes_known_fail.txt`),
   plus `make probes`.
+- RT-11c: `usability_gate.sh` switches to standard MATLAB table syntax,
+  adds standard-syntax checks with `gate_known_fail.txt` ratchet, CI probes job
+  and `verify_claims.sh` guard assertions.
 
 ### Added
 

@@ -30,6 +30,58 @@ status=0
 pass() { printf 'ok: %s\n' "$*"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; status=1; }
 
+# Known-fail ratchet for standard-syntax checks (RT-11c). Entries in
+# scripts/gate_known_fail.txt use the "gate:<id>" prefix; a listed check that
+# PASSES is a stale entry and fails the gate.
+kf_file="$root/scripts/gate_known_fail.txt"
+kf_list=""
+if [ -f "$kf_file" ]; then
+    kf_list="$(grep -vE '^[[:space:]]*(#|$)' "$kf_file" | tr -d ' \r')"
+fi
+kf_contains() { printf '%s\n' "$kf_list" | grep -qx "gate:$1"; }
+
+check_std() {
+    # check_std <id> <description> <kind> <args...>
+    #   kind = contains <expected> <cmd...> | lines <min> <cmd...> | exit0 <cmd...>
+    local id="$1" desc="$2" kind="$3"
+    shift 3
+    local ok=0
+    case "$kind" in
+        contains)
+            local expected="$1"; shift
+            local out
+            if out=$("$@" 2>&1) && printf '%s' "$out" | grep -qF -- "$expected"; then ok=1; fi
+            ;;
+        lines)
+            local minlines="$1"; shift
+            local out n
+            out=$("$@" 2>&1) || true
+            n=$(printf '%s\n' "$out" | wc -l | tr -d ' ')
+            if [ "$n" -ge "$minlines" ]; then ok=1; fi
+            ;;
+        exit0)
+            if "$@" >/dev/null 2>&1; then ok=1; fi
+            ;;
+        *)
+            fail "check_std: unknown kind $kind"
+            return
+            ;;
+    esac
+    if [ "$ok" -eq 1 ]; then
+        if kf_contains "$id"; then
+            fail "stale known-fail entry gate:$id now passes — 从 scripts/gate_known_fail.txt 删除该条"
+        else
+            pass "$desc"
+        fi
+    else
+        if kf_contains "$id"; then
+            printf 'kfail: %s (gate:%s)\n' "$desc" "$id"
+        else
+            fail "$desc"
+        fi
+    fi
+}
+
 check_contains() {
     # check_contains <description> <expected substring> <command...>
     local desc="$1" expected="$2"; shift 2
@@ -66,7 +118,6 @@ check_contains "struct array indexed assignment" "2" "$bin" eval "s=struct(); s(
 # U3: data and strings.
 check_contains "regexp" "1,22" "$bin" eval "s=regexp('a1b22','[0-9]+','match'); disp(strjoin(s,','))"
 check_contains "double-quoted string class" "string" "$bin" eval "disp(class(\"abc\"))"
-check_contains "table construction" "2" "$bin" eval "T = table('A', [1;2], 'B', [3;4]); disp(height(T))"
 printf '1,2\n3,4\n' > "$tmp/data.csv"
 check_contains "readmatrix CSV" "1  2" "$bin" eval "disp(readmatrix('$tmp/data.csv'))"
 
@@ -216,6 +267,15 @@ d=json.load(sys.stdin); sys.exit(0 if d["cases_passed"] == d["cases_total"] else
         fail "oracle suite $suite"
     fi
 done
+
+# Standard MATLAB syntax checks (RT-11c; ratchet via scripts/gate_known_fail.txt).
+check_std eig_similarity "eig 3x3 similarity matrix eigenvalues" exit0 "$bin" eval "P=[1 1 0;0 1 1;1 0 1]; A=P*diag([1 2 3])*inv(P); v=sort(real(eig(A))); d=0; for k=1:3, d=max(d,abs(v(k)-k)); end; if d >= 1e-8, error('eig mismatch'); end"
+check_std help_sin "help sin has >= 3 lines" lines 3 "$bin" help sin
+check_std datetime_days "datetime('2026-12-30') + days(10)" exit0 "$bin" eval "d=datetime('2026-12-30'); d2=d+days(10); if ~strcmp(class(d2),'datetime'), error('datetime'); end"
+check_std complex_sum "sum([1+2i 3]) == 4+2i" contains "4.0000 + 2.0000i" "$bin" eval "disp(sum([1+2i 3]))"
+check_std fzero_basic "fzero(@(x) x^2-2, 1)" exit0 "$bin" eval "r=fzero(@(x) x^2-2, 1); if abs(r-sqrt(2)) > 1e-6, error('fzero'); end"
+check_std png_title "PNG title pixels via png_probe" exit0 bash -c "[ -f scripts/plot_pixel_checks.sh ] && [ -f scripts/png_probe.py ] && bash scripts/plot_pixel_checks.sh >/dev/null 2>&1"
+check_std table_std "standard table([1;2],[3;4]) position constructor" contains "2" "$bin" eval "T = table([1;2], [3;4]); disp(height(T))"
 
 # U7: offline bundle contents (MB2-07).
 if bash scripts/build_offline.sh --out "$tmp/offline" >/dev/null 2>&1; then

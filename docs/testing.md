@@ -190,3 +190,10 @@ functions **71.75%**, lines **70.49%** (line gate `--fail-under-lines 70`).
 - `.github/workflows/fuzz-nightly.yml` runs each target 30 min (cargo-fuzz
   matrix job).
 - Corpus artifacts are gitignored (`fuzz/corpus`, `fuzz/artifacts`).
+
+## 独立探针与门禁的关系（RT-11b/11c）
+
+- `scripts/independent_probes.sh`（18 组探针，清单 `scripts/probe_manifest.txt` P01–P18）直接驱动 release 二进制做外部行为检查，不读取自评报告；`--report` 只打印矩阵，`--ci` 启用 known-fail 棘轮（`scripts/probes_known_fail.txt`）。
+- `scripts/usability_gate.sh` 包含标准 MATLAB 语法检查（`check_std`），失败项由 `scripts/gate_known_fail.txt`（`gate:<id>` 前缀）登记；列了但通过 → 判失败（过期条目）。
+- `make ci` 包含 `probes` 与 `usability_gate`；`.github/workflows/ci.yml` 有独立 `probes` 步骤（`bash scripts/independent_probes.sh --ci`，不得带 `if:`/`continue-on-error`），由 `scripts/verify_claims.sh` 断言防回潮。
+- 黄金来源与解析真值：`corpus/analytic_required.txt`、`corpus/analytic_policy.json` 由 `scripts/golden_gate.py` 校验并打印各套件 analytic 比例（RT-11a）。
