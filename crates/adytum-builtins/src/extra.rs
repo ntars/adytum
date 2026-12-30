@@ -1989,6 +1989,14 @@ fn magic_odd(n: usize) -> Vec<f64> {
 
 /// Builtin `cumprod`: running product along the first non-singleton dimension.
 pub fn cumprod(args: &[Value]) -> R {
+    if let Some(v) = args.get(1) {
+        if matches!(v, Value::Char(_) | Value::String(_)) {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "cumprod does not support nan flags such as 'omitnan'",
+            ));
+        }
+    }
     if let Value::Complex(a) = first(args)? {
         let dims = a.dims().clone();
         let data = a.data().to_vec();
@@ -2174,23 +2182,40 @@ fn bcast_index(idx: usize, res: &Dims, src: &Dims) -> usize {
 
 /// Builtin `median` for real vectors/matrices.
 pub fn median(args: &[Value]) -> R {
+    let opts = crate::parse_reduce_opts(args, 1)?;
     if let Value::Complex(a) = first(args)? {
         let dims = a.dims().clone();
         let data = a.data().to_vec();
-        if let Some(dim) = args.get(1).and_then(|v| v.as_f64()) {
-            let (out_dims, slices) = along_dim_complex(&dims, &data, dim.max(1.0) as usize);
-            let out: Vec<Complex> = slices.into_iter().map(cmedian).collect();
-            return Ok(cvalue(out_dims, out));
+        let med = |v: Vec<Complex>| -> Complex {
+            let vals: Vec<Complex> = if opts.omitnan {
+                v.into_iter()
+                    .filter(|z| !(z.re.is_nan() || z.im.is_nan()))
+                    .collect()
+            } else {
+                v
+            };
+            if vals.is_empty() {
+                return Complex::new(f64::NAN, 0.0);
+            }
+            cmedian(vals)
+        };
+        if opts.all {
+            return Ok(Value::complex_scalar(med(data)));
         }
-        let dim = cdefault_dim(&dims);
+        let dim = opts.dim.unwrap_or_else(|| cdefault_dim(&dims));
         let (out_dims, slices) = along_dim_complex(&dims, &data, dim);
-        let out: Vec<Complex> = slices.into_iter().map(cmedian).collect();
+        let out: Vec<Complex> = slices.into_iter().map(med).collect();
         return Ok(cvalue(out_dims, out));
     }
     let (dims, data) = real_data(first(args)?)?;
     let rows = dims.rows();
     let cols = dims.cols();
-    let med = |mut v: Vec<f64>| -> f64 {
+    let med = |v: Vec<f64>| -> f64 {
+        let mut v: Vec<f64> = if opts.omitnan {
+            v.into_iter().filter(|x| !x.is_nan()).collect()
+        } else {
+            v
+        };
         if v.is_empty() {
             return f64::NAN;
         }
@@ -2202,8 +2227,11 @@ pub fn median(args: &[Value]) -> R {
             (v[n / 2 - 1] + v[n / 2]) / 2.0
         }
     };
-    if let Some(dim) = args.get(1).and_then(|v| v.as_f64()) {
-        let (out_dims, slices) = along_dim(&dims, &data, dim.max(1.0) as usize);
+    if opts.all {
+        return Ok(Value::scalar(med(data)));
+    }
+    if let Some(dim) = opts.dim {
+        let (out_dims, slices) = along_dim(&dims, &data, dim);
         let out: Vec<f64> = slices.into_iter().map(med).collect();
         return Ok(Value::Double(NumericArray::from_column_major(
             out_dims, out,
@@ -2219,72 +2247,142 @@ pub fn median(args: &[Value]) -> R {
     Ok(row(out))
 }
 
+fn parse_var_args(args: &[Value]) -> Result<(crate::ReduceOpts, f64), AdytumError> {
+    // std/var(X, weight, dim) with weight in {0, 1}; flags ('all', 'omitnan',
+    // 'includenan') may appear anywhere after X.
+    let mut opts = crate::ReduceOpts::default();
+    let mut weight = 0.0f64;
+    let mut seen_weight = false;
+    for v in &args[1..] {
+        match v {
+            Value::Char(_) | Value::String(_) => {
+                let one = crate::parse_reduce_opts(std::slice::from_ref(v), 0)?;
+                if one.all {
+                    opts.all = true;
+                }
+                if one.nan_flag.is_some() {
+                    opts.nan_flag = one.nan_flag;
+                    opts.omitnan = one.omitnan;
+                }
+            }
+            Value::Double(a) if a.numel() == 0 => {}
+            _ => {
+                if let Some(x) = v.as_f64() {
+                    if !seen_weight && (x == 0.0 || x == 1.0) {
+                        weight = x;
+                        seen_weight = true;
+                    } else {
+                        if !x.is_finite() || x < 1.0 || (x - x.round()).abs() > 1e-12 {
+                            return Err(rt_error(
+                                "Adytum:InvalidArgument",
+                                "dim must be a positive integer",
+                            ));
+                        }
+                        opts.dim = Some(x.round() as usize);
+                    }
+                } else {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        "std/var options must be weight/dim scalars or flags",
+                    ));
+                }
+            }
+        }
+    }
+    if opts.dim.is_some() && opts.all {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "cannot combine 'all' with a reduction dimension",
+        ));
+    }
+    Ok((opts, weight))
+}
+
 /// Builtin `std` / `var` (normalized by N-1).
 pub fn var_std(name: &str, args: &[Value]) -> R {
+    let (opts, weight) = parse_var_args(args)?;
     if let Value::Complex(a) = first(args)? {
         let dims = a.dims().clone();
         let data = a.data().to_vec();
-        let weight = args.get(1).and_then(|v| v.as_f64()).unwrap_or(0.0);
-        let dim = args
-            .get(2)
-            .and_then(|v| v.as_f64())
-            .map(|d| d.max(1.0) as usize)
-            .unwrap_or_else(|| cdefault_dim(&dims));
-        let (out_dims, slices) = along_dim_complex(&dims, &data, dim);
         let compute = |v: &[Complex]| -> f64 {
-            if v.len() <= 1 {
+            let vals: Vec<Complex> = if opts.omitnan {
+                v.iter()
+                    .cloned()
+                    .filter(|z| !(z.re.is_nan() || z.im.is_nan()))
+                    .collect()
+            } else {
+                v.to_vec()
+            };
+            let n = vals.len();
+            if n == 0 {
+                return f64::NAN;
+            }
+            if n == 1 {
                 return 0.0;
             }
-            let n = v.len() as f64;
-            let mean = v
+            let mean = vals
                 .iter()
                 .fold(Complex::default(), |acc, &z| acc + z)
-                .scale(1.0 / n);
-            let ss: f64 = v
+                .scale(1.0 / n as f64);
+            let ss: f64 = vals
                 .iter()
                 .map(|&z| {
                     let d = z - mean;
                     d.abs().powi(2)
                 })
                 .sum();
-            let denom = if weight != 0.0 { n } else { n - 1.0 };
+            let denom = if weight != 0.0 {
+                n as f64
+            } else {
+                n as f64 - 1.0
+            };
             let var = ss / denom;
             if name == "std" { var.sqrt() } else { var }
         };
+        if opts.all {
+            return Ok(Value::scalar(compute(&data)));
+        }
+        let dim = opts.dim.unwrap_or_else(|| cdefault_dim(&dims));
+        let (out_dims, slices) = along_dim_complex(&dims, &data, dim);
         let out: Vec<f64> = slices.iter().map(|v| compute(v)).collect();
         return Ok(Value::Double(NumericArray::from_column_major(
             out_dims, out,
         )));
     }
     let (dims, data) = real_data(first(args)?)?;
-    // Standard MATLAB form: var/std(X, weight, dim). The second argument is the
-    // normalization flag (0 = N-1, 1 = N); the third is the dimension.
-    let weight = args.get(1).and_then(|v| v.as_f64()).unwrap_or(0.0);
-    let dim = args
-        .get(2)
-        .and_then(|v| v.as_f64())
-        .map(|d| d.max(1.0) as usize)
-        .unwrap_or_else(|| {
-            dims.as_slice()
-                .iter()
-                .position(|&d| d != 1)
-                .map(|i| i + 1)
-                .unwrap_or(1)
-        });
     let compute = |v: &[f64]| -> f64 {
-        if v.len() <= 1 {
+        let vals: Vec<f64> = if opts.omitnan {
+            v.iter().cloned().filter(|x| !x.is_nan()).collect()
+        } else {
+            v.to_vec()
+        };
+        let n = vals.len();
+        if n == 0 {
+            return f64::NAN;
+        }
+        if n == 1 {
             return 0.0;
         }
-        let mean = v.iter().sum::<f64>() / v.len() as f64;
-        let ss: f64 = v.iter().map(|x| (x - mean) * (x - mean)).sum();
+        let mean = vals.iter().sum::<f64>() / n as f64;
+        let ss: f64 = vals.iter().map(|x| (x - mean) * (x - mean)).sum();
         let denom = if weight != 0.0 {
-            v.len() as f64
+            n as f64
         } else {
-            v.len() as f64 - 1.0
+            n as f64 - 1.0
         };
         let var = ss / denom;
         if name == "std" { var.sqrt() } else { var }
     };
+    if opts.all {
+        return Ok(Value::scalar(compute(&data)));
+    }
+    let dim = opts.dim.unwrap_or_else(|| {
+        dims.as_slice()
+            .iter()
+            .position(|&d| d != 1)
+            .map(|i| i + 1)
+            .unwrap_or(1)
+    });
     let (out_dims, slices) = along_dim(&dims, &data, dim);
     let out: Vec<f64> = slices.iter().map(|v| compute(v)).collect();
     Ok(Value::Double(NumericArray::from_column_major(

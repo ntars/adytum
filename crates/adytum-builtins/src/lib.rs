@@ -1396,26 +1396,28 @@ fn reduction_complex(name: &str, args: &[Value], value: &Value) -> Result<Value,
     };
     let dims = a.dims().clone();
     let data = a.data().to_vec();
+    let opts = parse_reduce_opts(args, 1)?;
     let is_sum = name == "sum";
     let identity = Complex::new(if is_sum { 0.0 } else { 1.0 }, 0.0);
     if dims.numel() == 0 {
         return Ok(Value::complex_scalar(identity));
     }
-    if let Some(Value::Char(c)) = args.get(1) {
-        if c.as_string() == "all" {
-            let acc = data
-                .iter()
-                .fold(identity, |acc, &x| if is_sum { acc + x } else { acc * x });
-            return Ok(Value::complex_scalar(acc));
-        }
+    if opts.all {
+        let acc = data
+            .iter()
+            .filter(|z| !(opts.omitnan && isnan_c(**z)))
+            .fold(identity, |acc, &x| if is_sum { acc + x } else { acc * x });
+        return Ok(Value::complex_scalar(acc));
     }
-    let dim = args
-        .get(1)
-        .and_then(Value::as_f64)
-        .map(|d| d.max(1.0) as usize)
-        .unwrap_or_else(|| first_non_singleton(&dims));
+    let dim = opts.dim.unwrap_or_else(|| first_non_singleton(&dims));
     let (out_dims, out) = reduce_along_complex(&dims, &data, dim, identity, |a, b| {
-        if is_sum { a + b } else { a * b }
+        if opts.omitnan && isnan_c(b) {
+            a
+        } else if is_sum {
+            a + b
+        } else {
+            a * b
+        }
     });
     Ok(complex_array(out_dims, out))
 }
@@ -1458,17 +1460,55 @@ fn mean_complex(args: &[Value], value: &Value) -> Result<Value, AdytumError> {
     };
     let dims = a.dims().clone();
     let data = a.data().to_vec();
+    let opts = parse_reduce_opts(args, 1)?;
     if data.is_empty() {
         return Ok(Value::complex_scalar(Complex::new(f64::NAN, 0.0)));
     }
-    let dim = args
-        .get(1)
-        .and_then(Value::as_f64)
-        .map(|d| d.max(1.0) as usize)
-        .unwrap_or_else(|| first_non_singleton(&dims));
-    let count = dims.as_slice().get(dim - 1).copied().unwrap_or(1).max(1) as f64;
-    let (out_dims, out) = reduce_along_complex(&dims, &data, dim, Complex::default(), |a, b| a + b);
-    let scaled: Vec<Complex> = out.into_iter().map(|z| z.scale(1.0 / count)).collect();
+    if opts.all {
+        let mut sum = Complex::default();
+        let mut cnt = 0.0f64;
+        for &z in &data {
+            if opts.omitnan && isnan_c(z) {
+                continue;
+            }
+            sum = sum + z;
+            cnt += 1.0;
+        }
+        return Ok(Value::complex_scalar(if cnt == 0.0 {
+            Complex::new(f64::NAN, 0.0)
+        } else {
+            sum.scale(1.0 / cnt)
+        }));
+    }
+    let dim = opts.dim.unwrap_or_else(|| first_non_singleton(&dims));
+    if !opts.omitnan {
+        let count = dims.as_slice().get(dim - 1).copied().unwrap_or(1).max(1) as f64;
+        let (out_dims, out) =
+            reduce_along_complex(&dims, &data, dim, Complex::default(), |a, b| a + b);
+        let scaled: Vec<Complex> = out.into_iter().map(|z| z.scale(1.0 / count)).collect();
+        return Ok(complex_array(out_dims, scaled));
+    }
+    let (out_dims, sums) = reduce_along_complex(&dims, &data, dim, Complex::default(), |a, b| {
+        if isnan_c(b) { a } else { a + b }
+    });
+    let (_, counts) = reduce_along_complex(&dims, &data, dim, Complex::default(), |a, b| {
+        if isnan_c(b) {
+            a
+        } else {
+            Complex::new(a.re + 1.0, a.im)
+        }
+    });
+    let scaled: Vec<Complex> = sums
+        .into_iter()
+        .zip(counts)
+        .map(|(s, c)| {
+            if c.re == 0.0 {
+                Complex::new(f64::NAN, 0.0)
+            } else {
+                s.scale(1.0 / c.re)
+            }
+        })
+        .collect();
     Ok(complex_array(out_dims, scaled))
 }
 
@@ -1481,9 +1521,10 @@ fn minmax_complex(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumEr
     let data = a.data().to_vec();
     let is_min = name == "min";
     if let Some(second) = args.get(1) {
+        let is_flag = matches!(second, Value::Char(_) | Value::String(_));
         let empty = matches!(second, Value::Double(x) if x.numel() == 0)
             || matches!(second, Value::Complex(x) if x.numel() == 0);
-        if !empty {
+        if !empty && !is_flag {
             let (db, dbb, _) = numeric_vec(second)?;
             if !dbb.is_empty() {
                 let n = data.len().max(dbb.len());
@@ -1511,12 +1552,44 @@ fn minmax_complex(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumEr
     if dims.numel() == 0 {
         return Ok((Value::empty_double(), Value::empty_double()));
     }
-    let dim = args
-        .get(2)
-        .and_then(Value::as_f64)
-        .or_else(|| args.get(1).and_then(Value::as_f64))
-        .map(|d| d.max(1.0) as usize)
-        .unwrap_or_else(|| first_non_singleton(&dims));
+    let opts = parse_reduce_opts(args, 1)?;
+    let skip_nan = opts.nan_flag.unwrap_or(true);
+    let pick = |vals: &[Complex]| -> (Complex, f64) {
+        let mut best = Complex::default();
+        let mut have = false;
+        let mut bi = 1.0f64;
+        let mut force_nan = false;
+        let mut nan_idx = 1.0f64;
+        for (i, &v) in vals.iter().enumerate() {
+            if isnan_c(v) {
+                if skip_nan {
+                    continue;
+                }
+                if !force_nan {
+                    force_nan = true;
+                    nan_idx = (i + 1) as f64;
+                }
+                continue;
+            }
+            if !have || cbest(v, best, is_min) {
+                best = v;
+                bi = (i + 1) as f64;
+                have = true;
+            }
+        }
+        if force_nan {
+            (Complex::new(f64::NAN, 0.0), nan_idx)
+        } else if !have {
+            (Complex::new(f64::NAN, 0.0), 1.0)
+        } else {
+            (best, bi)
+        }
+    };
+    if opts.all {
+        let (best, bi) = pick(&data);
+        return Ok((Value::complex_scalar(best), Value::scalar(bi)));
+    }
+    let dim = opts.dim.unwrap_or_else(|| first_non_singleton(&dims));
     let mut shape: Vec<usize> = dims.as_slice().to_vec();
     let nd = shape.len().max(dim).max(2);
     shape.resize(nd, 1);
@@ -1531,15 +1604,11 @@ fn minmax_complex(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumEr
     for o in 0..outer {
         for s in 0..stride {
             let oi = o * stride + s;
-            let mut best = data[o * stride * len + s];
-            let mut bi = 1.0;
-            for k in 1..len {
-                let v = data[o * stride * len + k * stride + s];
-                if cbest(v, best, is_min) {
-                    best = v;
-                    bi = (k + 1) as f64;
-                }
+            let mut line = Vec::with_capacity(len);
+            for kk in 0..len {
+                line.push(data[o * stride * len + kk * stride + s]);
             }
+            let (best, bi) = pick(&line);
             vals[oi] = best;
             idxs[oi] = bi;
         }
@@ -1921,32 +1990,106 @@ fn reduce_along(
     (Dims::new(out_dims), out)
 }
 
+/// Parsed reduction options: `dim` scalar and/or `'all'`, `'omitnan'`,
+/// `'includenan'` flags (later flags override earlier ones).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct ReduceOpts {
+    pub dim: Option<usize>,
+    pub all: bool,
+    pub omitnan: bool,
+    /// None when neither 'omitnan' nor 'includenan' was given.
+    pub nan_flag: Option<bool>,
+}
+
+pub(crate) fn parse_reduce_opts(args: &[Value], start: usize) -> Result<ReduceOpts, AdytumError> {
+    let mut o = ReduceOpts::default();
+    for v in args.iter().skip(start) {
+        match v {
+            Value::Char(c) => apply_reduce_flag(&mut o, &c.as_string())?,
+            Value::String(a) if a.numel() >= 1 => apply_reduce_flag(&mut o, &a.data()[0])?,
+            Value::Double(a) if a.numel() == 0 => {}
+            _ => {
+                if let Some(x) = v.as_f64() {
+                    if !x.is_finite() || x < 1.0 || (x - x.round()).abs() > 1e-12 {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            "reduction dim must be a positive integer",
+                        ));
+                    }
+                    o.dim = Some(x.round() as usize);
+                } else {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        "reduction options must be a dim scalar or 'all'/'omitnan'/'includenan'",
+                    ));
+                }
+            }
+        }
+    }
+    if o.dim.is_some() && o.all {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "cannot combine 'all' with a reduction dimension",
+        ));
+    }
+    Ok(o)
+}
+
+fn apply_reduce_flag(o: &mut ReduceOpts, flag: &str) -> Result<(), AdytumError> {
+    match flag.to_lowercase().as_str() {
+        "all" => o.all = true,
+        "omitnan" => {
+            o.omitnan = true;
+            o.nan_flag = Some(true);
+        }
+        "includenan" => {
+            o.omitnan = false;
+            o.nan_flag = Some(false);
+        }
+        other => {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                format!(
+                    "unknown reduction flag '{other}' (expected 'all', 'omitnan' or 'includenan')"
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn isnan_c(z: Complex) -> bool {
+    z.re.is_nan() || z.im.is_nan()
+}
+
 fn reduction(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
     if matches!(value, Value::Complex(_)) {
         return reduction_complex(name, args, value);
     }
     let (dims, data) = real_vec(value)?;
+    let opts = parse_reduce_opts(args, 1)?;
     let is_sum = name == "sum";
     let identity = if is_sum { 0.0 } else { 1.0 };
     if dims.numel() == 0 {
         return Ok(Value::scalar(identity));
     }
-    if let Some(Value::Char(a)) = args.get(1) {
-        if a.as_string() == "all" {
-            let acc = data
-                .iter()
-                .fold(identity, |acc, &x| if is_sum { acc + x } else { acc * x });
-            return Ok(Value::scalar(acc));
-        }
+    if opts.all {
+        let acc = data
+            .iter()
+            .filter(|x| !(opts.omitnan && x.is_nan()))
+            .fold(identity, |acc, &x| if is_sum { acc + x } else { acc * x });
+        return Ok(Value::scalar(acc));
     }
-    let dim = args
-        .get(1)
-        .and_then(Value::as_f64)
-        .map(|d| d.max(1.0) as usize)
-        .unwrap_or_else(|| first_non_singleton(&dims));
+    let dim = opts.dim.unwrap_or_else(|| first_non_singleton(&dims));
     let (out_dims, out) = reduce_along(&dims, &data, dim, identity, |a, b| {
-        if is_sum { a + b } else { a * b }
+        if opts.omitnan && b.is_nan() {
+            a
+        } else if is_sum {
+            a + b
+        } else {
+            a * b
+        }
     });
     Ok(Value::Double(NumericArray::from_column_major(
         out_dims, out,
@@ -1955,6 +2098,14 @@ fn reduction(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
 
 fn cumsum(args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
+    if let Some(v) = args.get(1) {
+        if matches!(v, Value::Char(_) | Value::String(_)) {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "cumsum does not support nan flags such as 'omitnan'",
+            ));
+        }
+    }
     if matches!(value, Value::Complex(_)) {
         return cumsum_complex(args, value);
     }
@@ -1994,17 +2145,49 @@ fn mean(args: &[Value]) -> Result<Value, AdytumError> {
         return mean_complex(args, value);
     }
     let (dims, data) = real_vec(value)?;
+    let opts = parse_reduce_opts(args, 1)?;
     if data.is_empty() {
         return Ok(Value::scalar(f64::NAN));
     }
-    let dim = args
-        .get(1)
-        .and_then(Value::as_f64)
-        .map(|d| d.max(1.0) as usize)
-        .unwrap_or_else(|| first_non_singleton(&dims));
-    let count = dims.as_slice().get(dim - 1).copied().unwrap_or(1).max(1) as f64;
-    let (out_dims, out) = reduce_along(&dims, &data, dim, 0.0, |a, b| a + b);
-    let scaled: Vec<f64> = out.into_iter().map(|x| x / count).collect();
+    if opts.all {
+        let (sum, cnt) = data
+            .iter()
+            .filter(|x| !(opts.omitnan && x.is_nan()))
+            .fold((0.0, 0.0), |(s, c), &x| (s + x, c + 1.0));
+        return Ok(Value::scalar(if cnt == 0.0 { f64::NAN } else { sum / cnt }));
+    }
+    let dim = opts.dim.unwrap_or_else(|| first_non_singleton(&dims));
+    if !opts.omitnan {
+        let count = dims.as_slice().get(dim - 1).copied().unwrap_or(1).max(1) as f64;
+        let (out_dims, out) = reduce_along(&dims, &data, dim, 0.0, |a, b| a + b);
+        let scaled: Vec<f64> = out.into_iter().map(|x| x / count).collect();
+        return Ok(Value::Double(NumericArray::from_column_major(
+            out_dims, scaled,
+        )));
+    }
+    let (out_dims, sums) = reduce_along(
+        &dims,
+        &data,
+        dim,
+        0.0,
+        |a, b| {
+            if b.is_nan() { a } else { a + b }
+        },
+    );
+    let (_, counts) = reduce_along(
+        &dims,
+        &data,
+        dim,
+        0.0,
+        |a, b| {
+            if b.is_nan() { a } else { a + 1.0 }
+        },
+    );
+    let scaled: Vec<f64> = sums
+        .into_iter()
+        .zip(counts)
+        .map(|(s, c)| if c == 0.0 { f64::NAN } else { s / c })
+        .collect();
     Ok(Value::Double(NumericArray::from_column_major(
         out_dims, scaled,
     )))
@@ -2019,8 +2202,9 @@ fn minmax(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
     let is_min = name == "min";
     // max(A, B): elementwise when B is a non-empty numeric argument.
     if let Some(second) = args.get(1) {
+        let is_flag = matches!(second, Value::Char(_) | Value::String(_));
         let is_empty_double = matches!(second, Value::Double(a) if a.numel() == 0);
-        if !is_empty_double {
+        if !is_empty_double && !is_flag {
             let (db, dbb) = real_vec(second)?;
             if !dbb.is_empty() {
                 let n = data.len().max(dbb.len());
@@ -2052,12 +2236,13 @@ fn minmax(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
     if dims.numel() == 0 {
         return Ok((Value::empty_double(), Value::empty_double()));
     }
-    let dim = args
-        .get(2)
-        .and_then(Value::as_f64)
-        .or_else(|| args.get(1).and_then(Value::as_f64))
-        .map(|d| d.max(1.0) as usize)
-        .unwrap_or_else(|| first_non_singleton(&dims));
+    let opts = parse_reduce_opts(args, 1)?;
+    let skip_nan = opts.nan_flag.unwrap_or(true);
+    if opts.all {
+        let (best, bi) = pick_minmax(&data, is_min, skip_nan);
+        return Ok((Value::scalar(best), Value::scalar(bi)));
+    }
+    let dim = opts.dim.unwrap_or_else(|| first_non_singleton(&dims));
     let mut shape: Vec<usize> = dims.as_slice().to_vec();
     let nd = shape.len().max(dim).max(2);
     shape.resize(nd, 1);
@@ -2072,20 +2257,11 @@ fn minmax(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
     for o in 0..outer {
         for s in 0..stride {
             let oi = o * stride + s;
-            let mut best = f64::NAN;
-            let mut bi = 1.0;
-            for k in 0..len {
-                let v = data[o * stride * len + k * stride + s];
-                if best.is_nan() {
-                    if !v.is_nan() {
-                        best = v;
-                        bi = (k + 1) as f64;
-                    }
-                } else if !v.is_nan() && (if is_min { v < best } else { v > best }) {
-                    best = v;
-                    bi = (k + 1) as f64;
-                }
+            let mut line = Vec::with_capacity(len);
+            for kk in 0..len {
+                line.push(data[o * stride * len + kk * stride + s]);
             }
+            let (best, bi) = pick_minmax(&line, is_min, skip_nan);
             vals[oi] = best;
             idxs[oi] = bi;
         }
@@ -2097,6 +2273,35 @@ fn minmax(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
         )),
         Value::Double(NumericArray::from_column_major(Dims::new(out_dims), idxs)),
     ))
+}
+
+/// Picks the min/max (skipping NaN when `skip_nan`) and its 1-based index.
+fn pick_minmax(data: &[f64], is_min: bool, skip_nan: bool) -> (f64, f64) {
+    let mut best = f64::NAN;
+    let mut bi = 1.0f64;
+    let mut force_nan = false;
+    let mut nan_idx = 1.0f64;
+    for (i, &v) in data.iter().enumerate() {
+        if v.is_nan() {
+            if skip_nan {
+                continue;
+            }
+            if !force_nan {
+                force_nan = true;
+                nan_idx = (i + 1) as f64;
+            }
+            continue;
+        }
+        if best.is_nan() || (if is_min { v < best } else { v > best }) {
+            best = v;
+            bi = (i + 1) as f64;
+        }
+    }
+    if force_nan {
+        (f64::NAN, nan_idx)
+    } else {
+        (best, bi)
+    }
 }
 
 fn find(args: &[Value]) -> Result<Value, AdytumError> {
@@ -2678,6 +2883,101 @@ mod tests {
 
         let nm = call("norm", &[cval(1, 2, &[(3.0, 4.0), (0.0, 0.0)])], 1).unwrap();
         assert!((nm.values[0].as_f64().unwrap() - 5.0).abs() < 1e-12);
+    }
+
+    fn drow(data: &[f64]) -> Value {
+        Value::Double(NumericArray::from_column_major(
+            Dims::matrix(1, data.len()),
+            data.to_vec(),
+        ))
+    }
+
+    fn sflag(s: &str) -> Value {
+        Value::Char(CharArray::row(s))
+    }
+
+    fn num1(name: &str, args: &[Value]) -> f64 {
+        call(name, args, 1).unwrap().values[0].as_f64().unwrap()
+    }
+
+    #[test]
+    fn omitnan_reductions_basic() {
+        let v = drow(&[1.0, f64::NAN, 3.0]);
+        assert!((num1("mean", &[v.clone(), sflag("omitnan")]) - 2.0).abs() < 1e-12);
+        assert!((num1("median", &[v.clone(), sflag("omitnan")]) - 2.0).abs() < 1e-12);
+        assert!((num1("sum", &[v.clone(), sflag("omitnan")]) - 4.0).abs() < 1e-12);
+        assert!((num1("std", &[v.clone(), sflag("omitnan")]) - 2f64.sqrt()).abs() < 1e-12);
+        assert!((num1("var", &[v.clone(), sflag("omitnan")]) - 2.0).abs() < 1e-12);
+        let nn = drow(&[f64::NAN, f64::NAN]);
+        assert_eq!(num1("sum", &[nn.clone(), sflag("omitnan")]), 0.0);
+        assert!(num1("mean", &[nn.clone(), sflag("omitnan")]).is_nan());
+        let one = drow(&[5.0, f64::NAN]);
+        assert_eq!(num1("std", &[one, sflag("omitnan")]), 0.0);
+        let m = drow(&[f64::NAN, 2.0, 1.0]);
+        assert_eq!(num1("min", &[m.clone(), sflag("omitnan")]), 1.0);
+        assert_eq!(num1("max", &[m.clone(), sflag("omitnan")]), 2.0);
+        assert_eq!(num1("min", &[drow(&[1.0, 2.0])]), 1.0);
+        // includenan keeps NaN
+        assert!(num1("mean", &[v.clone(), sflag("includenan")]).is_nan());
+        assert!(num1("min", &[m.clone(), sflag("includenan")]).is_nan());
+        // unknown flag errors
+        assert!(call("mean", &[v.clone(), sflag("bogus")], 1).is_err());
+        // cumsum/cumprod reject flags
+        assert!(call("cumsum", &[v.clone(), sflag("omitnan")], 1).is_err());
+        assert!(call("cumprod", &[v, sflag("omitnan")], 1).is_err());
+    }
+
+    #[test]
+    fn omitnan_reductions_2d_and_all() {
+        // 2x2: columns [1;3] and [NaN;5]; column means are 2 and 5
+        let m = Value::Double(NumericArray::from_column_major(
+            Dims::matrix(2, 2),
+            vec![1.0, 3.0, f64::NAN, 5.0],
+        ));
+        let r = call("mean", &[m.clone(), sflag("omitnan")], 1).unwrap();
+        match &r.values[0] {
+            Value::Double(a) => {
+                assert_eq!(a.data().len(), 2);
+                assert!((a.data()[0] - 2.0).abs() < 1e-12);
+                assert!((a.data()[1] - 5.0).abs() < 1e-12);
+            }
+            other => panic!("unexpected {:?}", other),
+        }
+        let r2 = call(
+            "mean",
+            &[m.clone(), Value::scalar(2.0), sflag("omitnan")],
+            1,
+        )
+        .unwrap();
+        match &r2.values[0] {
+            Value::Double(a) => {
+                assert_eq!(a.data().len(), 2);
+                assert!((a.data()[0] - 1.0).abs() < 1e-12);
+                assert!((a.data()[1] - 4.0).abs() < 1e-12);
+            }
+            other => panic!("unexpected {:?}", other),
+        }
+        let all = num1("sum", &[m.clone(), sflag("all"), sflag("omitnan")]);
+        assert!((all - 9.0).abs() < 1e-12);
+        let all_mean = num1("mean", &[drow(&[1.0, 2.0, 3.0]), sflag("all")]);
+        assert!((all_mean - 2.0).abs() < 1e-12);
+        // complex omitnan
+        let z = Value::Complex(ComplexArray::from_column_major(
+            Dims::matrix(1, 3),
+            vec![
+                Complex::new(1.0, 1.0),
+                Complex::new(f64::NAN, 0.0),
+                Complex::new(3.0, 3.0),
+            ],
+        ));
+        let r = call("mean", &[z, sflag("omitnan")], 1).unwrap();
+        match &r.values[0] {
+            Value::Complex(a) => {
+                let v = a.data()[0];
+                assert!((v - Complex::new(2.0, 2.0)).abs() < 1e-12);
+            }
+            other => panic!("unexpected {:?}", other),
+        }
     }
 
     #[test]

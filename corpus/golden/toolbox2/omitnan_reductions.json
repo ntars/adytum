@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox2/omitnan_reductions.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,4],"value":{"kind":"numeric","re":[2.0,2.0,4.0,1.414213562373],"im":[0.0,0.0,0.0,0.0]}}

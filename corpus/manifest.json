@@ -6293,6 +6293,24 @@
       "sha256": "4940755bbe5ac0627f855fb7822d0817f2acbb5121b05d9b78e2b098b47921ef",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/omitnan_reductions.m",
+      "suite": "toolbox2",
+      "topic": "reductions",
+      "expect": "ok",
+      "sha256": "33f4e4295db166da1841bb4c9ee3e41b3a98b2ea9919f139427ff64f2b557edd",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/includenan_and_all.m",
+      "suite": "toolbox2",
+      "topic": "and_all",
+      "expect": "ok",
+      "sha256": "0d56ad12844ceeb0fb430f8bf20574d2cb3f26cf64e82979ed5a2ba088543ede",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
