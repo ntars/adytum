@@ -94,6 +94,9 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-06a: `fzero` rewritten with bracket expansion and Brent's method (IQI/
   secant/bisection, outputs); `fsolve` rewritten with central-difference
   Jacobian, pinv fallback, backtracking line search and outputs; new `optimset`.
+- RT-06b: `fminsearch` rewritten with Nelder-Mead simplex (reflection/
+  expansion/contraction/shrink, TolX/TolFun/MaxIter/MaxFunEvals, outputs and
+  non-convergence warning); `fminunc` delegates with matching outputs.
 
 ### Added
 

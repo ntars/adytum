@@ -2174,13 +2174,13 @@ FMINCON  Constrained minimisation by a quadratic penalty and gradient descent.
 
 ### fminsearch
 
-`function [x, fval] = fminsearch(fun, x0)`
+`function [x, fval, exitflag, output] = fminsearch(fun, x0, options)`
 
-Simple coordinate descent.
+FMINSEARCH  Unconstrained minimization via the Nelder-Mead simplex.
 
 ### fminunc
 
-`function [x, fval] = fminunc(fun, x0)`
+`function [x, fval, exitflag, output] = fminunc(fun, x0, options)`
 
 FMINUNC  Unconstrained minimization of fun(x) from x0.
 

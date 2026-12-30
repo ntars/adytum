@@ -6527,6 +6527,15 @@
       "sha256": "1100f491d8a350070658b8fb12b926ba4ca4ff261b0611fcc67d4123848a32d5",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/fminsearch_nelder_mead.m",
+      "suite": "toolbox2",
+      "topic": "fminsearch_nelder_mead",
+      "expect": "ok",
+      "sha256": "1167bbd2ad6d0dc40f0115238e789dfca7e17d378a2b8cbddf84aa6d92ba42ce",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
