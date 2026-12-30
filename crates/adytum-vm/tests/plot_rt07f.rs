@@ -1,7 +1,13 @@
 //! RT-07f: fplot adaptive sampling and graphics builtins from eval.
 
+use std::sync::Mutex;
+
+/// The graphics state is process-global, so serialise these two tests.
+static LOCK: Mutex<()> = Mutex::new(());
+
 #[test]
 fn fplot_adaptively_samples_sin() {
+    let _guard = LOCK.lock().unwrap();
     let svg_path = std::env::temp_dir().join("adytum_rt07f_fplot.svg");
     let path_str = svg_path.to_string_lossy().replace('\\', "/");
     let src = format!(
@@ -25,6 +31,7 @@ fn fplot_adaptively_samples_sin() {
 
 #[test]
 fn plotting_builtins_work_via_eval() {
+    let _guard = LOCK.lock().unwrap();
     let src = r#"
 figure;
 plot([0 1], [0 1]);
