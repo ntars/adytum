@@ -1061,6 +1061,7 @@ fn imagesc_impl(who: &str, args: &[Value]) -> R {
         ));
     }
     let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
     let fig = current_figure_mut(&mut st)
         .ok_or_else(|| rt_error("Adytum:InvalidCall", format!("{who}: no current figure")))?;
     let hold = fig.hold;
@@ -1108,6 +1109,7 @@ pub fn colormap(args: &[Value]) -> R {
         )
     })?;
     let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
     let fig = current_figure_mut(&mut st)
         .ok_or_else(|| rt_error("Adytum:InvalidCall", "colormap: no current figure"))?;
     fig.cur_mut().cmap = cmap;
@@ -1121,6 +1123,7 @@ pub fn colorbar(args: &[Value]) -> R {
         _ => true,
     };
     let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
     let fig = current_figure_mut(&mut st)
         .ok_or_else(|| rt_error("Adytum:InvalidCall", "colorbar: no current figure"))?;
     fig.cur_mut().show_colorbar = on;
@@ -1148,6 +1151,7 @@ pub fn caxis(args: &[Value]) -> R {
         ));
     }
     let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
     let fig = current_figure_mut(&mut st)
         .ok_or_else(|| rt_error("Adytum:InvalidCall", "clim: no current figure"))?;
     fig.cur_mut().clim = Some((lo, hi));
