@@ -882,3 +882,5 @@ probe turns green and a regression test guards it.
 - 验收：`imagesc(magic(8))` → 每格中心像素等于 `lut(round(t*63))`（8×8 全部断言）、`axes.lines.is_empty()`；`flipud(A)` 顶行像素等于原矩阵底行值；`clim([0 100])` 后同一值颜色索引由 15 降到 10；`colormap('gray')` 后像素为灰度 LUT；`colorbar` 后右侧 16px 条带非白、刻度区有墨迹；`caxis([5 5])`/`colormap('nope')` 报错；`pcolor` 同热图；SVG ≥64 个 `<rect fill="#…">`；PDF ≥64 个 ` re f`；CLI 生成 `imagesc(magic(8)); colormap('jet'); colorbar; title('magic(8)')` PNG 用图像工具查看为 8×8 jet 热图 + colorbar(64/48.25/32.5/16.75/1)
 - 测试：`imagesc_grid_pixels_and_row_order`、`imagesc_clim_and_colormap`、`imagesc_colorbar_and_pcolor_outputs` → `cargo test -p adytum-builtins --lib imagesc` 3 passed；`docs/testing.md` 395 → **398**（builtins 63）；`docs/builtins.md` 390 → **393** builtin names
 - 红探针：`imagesc` 改回 `surf` → 3 测试全 FAIL；行序反置（读 `hm.rows-1-r` 行）→ FAIL；`clim_range` 忽略 clim → `imagesc_clim_and_colormap` FAIL → 均还原
+- 黄金重录：`corpus/golden/plot/19_imagesc.json`（该用例此前走 surf 别名，现按 heatmap/SVG `<rect>` 重录；其余 19 个 plot 黄金不变，plot 20/20）
+- 备注：`bounds()` 现把 `Heatmap.x_range/y_range` 计入热图数据范围（修复 clippy 未用字段并让热图刻度落在数据区间）
