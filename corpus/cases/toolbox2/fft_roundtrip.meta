@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "analytic: ifft(fft(x))==x to 1e-12 for 1x5 real vector"}}

@@ -444,6 +444,8 @@ fn oracle_command(args: &[String]) -> u8 {
     if args[0] == "record" {
         let mut suite: Option<&str> = None;
         let mut corpus = "corpus".to_string();
+        let mut source: Option<String> = None;
+        let mut note: Option<String> = None;
         let mut i = 1;
         while i < args.len() {
             match args[i].as_str() {
@@ -457,6 +459,14 @@ fn oracle_command(args: &[String]) -> u8 {
                         corpus = v.clone();
                     }
                 }
+                "--source" => {
+                    i += 1;
+                    source = args.get(i).cloned();
+                }
+                "--note" => {
+                    i += 1;
+                    note = args.get(i).cloned();
+                }
                 _ => {}
             }
             i += 1;
@@ -465,8 +475,12 @@ fn oracle_command(args: &[String]) -> u8 {
             eprintln!("adytum oracle record: missing --suite <name>");
             return 2;
         };
-        return match adytum_bench::oracle::record_self_golden(std::path::Path::new(&corpus), suite)
-        {
+        return match adytum_bench::oracle::record_self_golden_with(
+            std::path::Path::new(&corpus),
+            suite,
+            source.as_deref(),
+            note.as_deref(),
+        ) {
             Ok(n) => {
                 println!("recorded {n} self-goldens for suite {suite}");
                 0

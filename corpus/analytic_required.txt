@@ -1,0 +1,10 @@
+# suite/case entries that MUST carry source.kind == analytic
+toolbox2/fft_shape_column
+toolbox2/fft_shape_row
+toolbox2/fft_matrix_cols
+toolbox2/fft_roundtrip
+toolbox2/fft_truncate_pad
+toolbox2/fft2_roundtrip
+toolbox2/fftn_roundtrip
+toolbox2/omitnan_reductions
+toolbox2/includenan_and_all

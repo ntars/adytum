@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/linalg/07_det.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,2],"value":{"kind":"numeric","re":[-2.0,-2.9999999999999982],"im":[0.0,0.0]}}
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/linalg/07_det.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,2],"value":{"kind":"numeric","re":[-2.0,-2.9999999999999982],"im":[0.0,0.0]},"source":{"kind":"self-recorded","note":"legacy auto-recorded before RT-11a"}}

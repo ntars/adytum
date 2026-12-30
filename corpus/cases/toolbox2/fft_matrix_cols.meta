@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "decidable property: 2-D fft acts column-wise (F(:,j)==fft(A(:,j)))"}}

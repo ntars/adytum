@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "closed form: omitnan means [2 5] / [1;4]; includenan mean is NaN; all sum 9"}}

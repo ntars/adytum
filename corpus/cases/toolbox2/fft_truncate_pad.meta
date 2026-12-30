@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "decidable property: fft(x,n) output length n (truncate/pad)"}}

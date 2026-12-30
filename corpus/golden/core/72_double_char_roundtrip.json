@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/core/72_double_char_roundtrip.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"char","size":[1,2],"value":{"kind":"char","units":[72,105]}}
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/core/72_double_char_roundtrip.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"char","size":[1,2],"value":{"kind":"char","units":[72,105]},"source":{"kind":"self-recorded","note":"legacy auto-recorded before RT-11a"}}

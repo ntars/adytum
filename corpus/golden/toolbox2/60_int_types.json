@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox2/60_int_types.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"int32","size":[1,2],"value":{"kind":"numeric","re":[4.0,5.0],"im":[0.0,0.0]}}
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/toolbox2/60_int_types.m","source":{"kind":"self-recorded","note":"legacy auto-recorded before RT-11a"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"int32","size":[1,2],"value":{"kind":"numeric","re":[4.0,5.0],"im":[0.0,0.0]}}

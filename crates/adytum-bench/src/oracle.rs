@@ -8,6 +8,10 @@ use adytum_core::{AdytumError, CharArray, Value, rt_error};
 
 /// Schema of a golden JSON document written by `scripts/oracle_case.m`.
 pub const GOLDEN_SCHEMA: &str = "adytum.oracle.golden/v1";
+/// Version 2 golden schema: adds `source { kind, note }`.
+pub const GOLDEN_SCHEMA_V2: &str = "adytum.oracle.golden/v2";
+/// Default note for auto-recorded goldens without closed-form truth.
+pub const DEFAULT_SELF_NOTE: &str = "auto-recorded; no closed-form truth supplied";
 
 /// One comparison outcome for a case.
 #[derive(Debug, Clone)]
@@ -742,7 +746,8 @@ pub fn run_oracle_suite(corpus_dir: &Path, suite: &str) -> Result<Vec<CaseOutcom
                 continue;
             }
         };
-        if golden.get("schema").and_then(|v| v.as_str()) != Some(GOLDEN_SCHEMA) {
+        let schema = golden.get("schema").and_then(|v| v.as_str());
+        if !matches!(schema, Some(GOLDEN_SCHEMA) | Some(GOLDEN_SCHEMA_V2)) {
             outcomes.push(CaseOutcome {
                 name,
                 passed: false,
@@ -756,9 +761,67 @@ pub fn run_oracle_suite(corpus_dir: &Path, suite: &str) -> Result<Vec<CaseOutcom
     Ok(outcomes)
 }
 
-/// Records self-developed goldens for a suite. Documents
-/// `oracle: {name: adytum, version}`.
+/// Validates a golden source annotation.
+fn validate_source(kind: &str, note: &str) -> Result<(), AdytumError> {
+    match kind {
+        "analytic" | "self-recorded" => {}
+        other => {
+            return Err(rt_error(
+                "Adytum:OracleGolden",
+                format!("unknown golden source kind '{other}' (expected analytic or self-recorded)"),
+            ));
+        }
+    }
+    if kind == "self-recorded" && note.chars().count() < 8 {
+        return Err(rt_error(
+            "Adytum:OracleGolden",
+            "self-recorded golden requires a note of at least 8 characters",
+        ));
+    }
+    Ok(())
+}
+
+/// Reads `corpus/cases/<suite>/<name>.meta` (`{"source":{kind,note}}`).
+fn read_case_meta(cases_dir: &Path, name: &str) -> Option<(String, String)> {
+    let text = std::fs::read_to_string(cases_dir.join(format!("{name}.meta"))).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let src = v.get("source").unwrap_or(&v);
+    let kind = src.get("kind")?.as_str()?.to_string();
+    let note = src
+        .get("note")
+        .and_then(|x| x.as_str())
+        .unwrap_or("")
+        .to_string();
+    Some((kind, note))
+}
+
+fn existing_source(golden_path: &Path) -> Option<(String, String)> {
+    let text = std::fs::read_to_string(golden_path).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let src = v.get("source")?;
+    let kind = src.get("kind")?.as_str()?.to_string();
+    let note = src
+        .get("note")
+        .and_then(|x| x.as_str())
+        .unwrap_or("")
+        .to_string();
+    Some((kind, note))
+}
+
+/// Records self-developed goldens for a suite (v2 schema with `source`).
+/// Source resolution: CLI `--source/--note` > per-case `<id>.meta` file >
+/// the existing golden's `source` > `self-recorded` with default note.
 pub fn record_self_golden(corpus_dir: &Path, suite: &str) -> Result<usize, AdytumError> {
+    record_self_golden_with(corpus_dir, suite, None, None)
+}
+
+/// Like [`record_self_golden`] but with an explicit source override.
+pub fn record_self_golden_with(
+    corpus_dir: &Path,
+    suite: &str,
+    source_kind: Option<&str>,
+    source_note: Option<&str>,
+) -> Result<usize, AdytumError> {
     let cases_dir = corpus_dir.join("cases").join(suite);
     let golden_dir = corpus_dir.join("golden").join(suite);
     std::fs::create_dir_all(&golden_dir)
@@ -814,16 +877,29 @@ pub fn record_self_golden(corpus_dir: &Path, suite: &str) -> Result<usize, Adytu
                 serde_json::json!({"kind": "none"}),
             ),
         };
+        let out = golden_dir.join(format!("{name}.json"));
+        let (kind, note) = if let Some(k) = source_kind {
+            (k.to_string(), source_note.unwrap_or("").to_string())
+        } else if let Some((k, n)) = read_case_meta(&cases_dir, &name) {
+            (k, n)
+        } else if let Some((k, n)) = existing_source(&out) {
+            (k, n)
+        } else {
+            ("self-recorded".to_string(), DEFAULT_SELF_NOTE.to_string())
+        };
+        if let Err(e) = validate_source(&kind, &note) {
+            return Err(rt_error("Adytum:OracleGolden", format!("{suite}/{name}: {e}")));
+        }
         let doc = serde_json::json!({
-            "schema": GOLDEN_SCHEMA,
+            "schema": GOLDEN_SCHEMA_V2,
             "case": rel,
+            "source": {"kind": kind, "note": note},
             "oracle": {"name": "adytum", "version": env!("CARGO_PKG_VERSION")},
             "error": error,
             "class": class,
             "size": size,
             "value": value,
         });
-        let out = golden_dir.join(format!("{name}.json"));
         std::fs::write(&out, format!("{doc}\n")).map_err(|e| {
             rt_error(
                 "Adytum:OracleIo",

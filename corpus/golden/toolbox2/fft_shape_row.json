@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox2/fft_shape_row.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,1],"value":{"kind":"numeric","re":[1.0],"im":[0.0]}}
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/toolbox2/fft_shape_row.m","source":{"kind":"analytic","note":"decidable property: DFT of a 1x4 row keeps size [1 4]"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,1],"value":{"kind":"numeric","re":[1.0],"im":[0.0]}}

@@ -1,1 +1,1 @@
-{"schema":"adytum.oracle.golden/v1","case":"corpus/cases/toolbox2/fftn_roundtrip.m","oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,1],"value":{"kind":"numeric","re":[1.0],"im":[0.0]}}
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/toolbox2/fftn_roundtrip.m","source":{"kind":"analytic","note":"analytic: ifftn(fftn(X))==X to 1e-12 for 2x3x4"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,1],"value":{"kind":"numeric","re":[1.0],"im":[0.0]}}
