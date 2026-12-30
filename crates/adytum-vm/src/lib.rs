@@ -90,6 +90,7 @@ pub fn eval_capture(source: &str, unit_name: &str, out_var: &str) -> Result<Valu
     let unit = lower(&parsed.program, unit_name);
     let main = unit.main.clone();
     let mut vm = Vm::new(unit);
+    vm.source_text = source.to_string();
     if vm.unit.kind == FileKind::Function {
         return Err(rt_error(
             "Adytum:OracleCase",
@@ -139,6 +140,7 @@ pub fn eval_capture_bounded(
     let unit = lower(&parsed.program, unit_name);
     let main = unit.main.clone();
     let mut vm = Vm::new(unit);
+    vm.source_text = source.to_string();
     vm.step_limit = Some(max_steps);
     if vm.unit.kind == FileKind::Function {
         return Err(rt_error(
@@ -168,6 +170,7 @@ pub fn eval_bounded(source: &str, max_steps: u64) -> Result<Value, AdytumError> 
     }
     let unit = lower(&parsed.program, "eval");
     let mut vm = Vm::new(unit);
+    vm.source_text = source.to_string();
     vm.step_limit = Some(max_steps);
     let result = vm.execute_unit()?;
     Ok(result.value.unwrap_or_else(Value::empty_double))
@@ -231,6 +234,7 @@ pub fn run_streaming(
         });
     }
     let mut vm = Vm::new(unit);
+    vm.source_text = source.to_string();
     vm.sink = Some(Box::new(move |text: &str| sink(text)));
     vm.execute_unit()
 }
@@ -529,6 +533,14 @@ struct Vm<'a> {
     format: Format,
     /// Names of the functions currently on the call stack (for access checks).
     call_stack: Vec<String>,
+    /// Caller site (file, line, col) for each `call_stack` entry (RT-09f).
+    call_locs: Vec<(String, usize, usize)>,
+    /// Source text of the main unit (for line/col conversion in traces).
+    source_text: String,
+    /// Current frame context (name, statement spans, pc) for call-site tracing.
+    cur_func_name: String,
+    cur_spans: Vec<(usize, usize)>,
+    cur_pc: usize,
     /// Optional instruction budget (used by the fuzz harness to bound runs).
     step_limit: Option<u64>,
     /// Instructions executed so far in this VM.
@@ -579,6 +591,11 @@ impl<'a> Vm<'a> {
             depth: 0,
             format: Format::Short,
             call_stack: Vec::new(),
+            call_locs: Vec::new(),
+            source_text: String::new(),
+            cur_func_name: String::new(),
+            cur_spans: Vec::new(),
+            cur_pc: 0,
             step_limit: None,
             steps: 0,
             tic_time: None,
@@ -752,7 +769,9 @@ impl<'a> Vm<'a> {
             ));
         }
         self.depth += 1;
+        let call_loc = self.current_loc();
         self.call_stack.push(func.name.clone());
+        self.call_locs.push(call_loc);
         let args_len = args.len();
         let mut frame = Frame::new(func);
         frame.name = func.name.clone();
@@ -821,6 +840,7 @@ impl<'a> Vm<'a> {
         }
         self.emit(&frame.output);
         self.depth -= 1;
+        self.call_locs.pop();
         self.call_stack.pop();
         result
     }
@@ -1700,8 +1720,11 @@ impl<'a> Vm<'a> {
                 "maximum recursion depth (500) reached",
             ));
         }
+        let call_loc = self.current_loc();
         self.call_stack.push(func.name.clone());
+        self.call_locs.push(call_loc);
         let result = self.call_user_inner(func, args, nout, captured);
+        self.call_locs.pop();
         self.call_stack.pop();
         result
     }
@@ -1939,14 +1962,140 @@ impl<'a> Vm<'a> {
     /// error when the function carries a statement span map.
     /// Appends the current call stack to a runtime error when
     /// `--trace-errors` is enabled.
+    fn main_file_name(&self) -> String {
+        let n = self.unit.name.clone();
+        if n.is_empty() {
+            "<script>".to_string()
+        } else if n.contains('.') || n.contains('/') || n.contains('\\') {
+            n
+        } else {
+            format!("{n}.m")
+        }
+    }
+
+    fn current_loc(&self) -> (String, usize, usize) {
+        let offset = self
+            .cur_spans
+            .iter()
+            .rev()
+            .find(|(pc, _)| *pc <= self.cur_pc)
+            .map(|(_, o)| *o)
+            .unwrap_or(0);
+        let (file, text) = if self.cur_func_name.is_empty() || self.cur_func_name == self.unit.name
+        {
+            (self.main_file_name(), self.source_text.clone())
+        } else if let Some(path) = self.loaded_paths.get(&self.cur_func_name) {
+            (
+                path.display().to_string(),
+                std::fs::read_to_string(path).unwrap_or_default(),
+            )
+        } else {
+            (self.cur_func_name.clone(), self.source_text.clone())
+        };
+        let (line, col) = line_col_offset(&text, offset);
+        (file, line, col)
+    }
+
+    fn loc_for_error(&self, error: &AdytumError) -> (String, usize, usize) {
+        if let Some((unit, offset)) = error.location() {
+            let (file, text) = if unit.is_empty() || unit == self.unit.name {
+                (self.main_file_name(), self.source_text.clone())
+            } else if std::path::Path::new(&unit).is_file() {
+                (
+                    unit.to_string(),
+                    std::fs::read_to_string(&unit).unwrap_or_default(),
+                )
+            } else {
+                (unit.to_string(), String::new())
+            };
+            let (line, col) = line_col_offset(&text, offset);
+            return (file, line, col);
+        }
+        self.current_loc()
+    }
+
+    fn error_frames(
+        &self,
+        error: &AdytumError,
+        fname: &str,
+    ) -> Vec<(String, String, usize, usize)> {
+        let (file, line, col) = self.loc_for_error(error);
+        let top = if let Some(last) = self.call_stack.last() {
+            last.clone()
+        } else if error.location().is_some() && !file.ends_with(&self.main_file_name()) {
+            std::path::Path::new(&file)
+                .file_stem()
+                .map(|s| s.to_string_lossy().to_string())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| {
+                    if fname.is_empty() {
+                        self.main_file_name()
+                    } else {
+                        fname.to_string()
+                    }
+                })
+        } else if fname.is_empty() {
+            self.main_file_name()
+        } else {
+            fname.to_string()
+        };
+        let mut frames = vec![(top, file.clone(), line, col)];
+        if self.call_stack.is_empty() {
+            if error.location().is_some() {
+                let (cf, cl, cc) = self.current_loc();
+                if cf != file || cl != line {
+                    frames.push((self.main_file_name(), cf, cl, cc));
+                }
+            }
+        } else {
+            for k in (0..self.call_stack.len()).rev() {
+                let loc = self.call_locs.get(k).cloned().unwrap_or_default();
+                let name = if k == 0 {
+                    self.main_file_name()
+                } else {
+                    self.call_stack[k - 1].clone()
+                };
+                frames.push((name, loc.0, loc.1, loc.2));
+            }
+        }
+        frames
+    }
+
+    fn error_stack_value(&self, error: &AdytumError, fname: &str) -> Value {
+        let frames = self.error_frames(error, fname);
+        let n = frames.len();
+        let mut data = Vec::with_capacity(n * 4);
+        for (name, file, line, col) in frames {
+            data.push(Value::Char(CharArray::row(&file)));
+            data.push(Value::Char(CharArray::row(&name)));
+            data.push(Value::scalar(line as f64));
+            data.push(Value::scalar(col as f64));
+        }
+        Value::Struct(StructArray::from_column_major(
+            Dims::matrix(n, 1),
+            vec!["file".into(), "name".into(), "line".into(), "col".into()],
+            data,
+        ))
+    }
+
     fn attach_trace(&self, error: AdytumError) -> AdytumError {
-        if !trace_errors() || self.call_stack.is_empty() {
+        if !trace_errors() {
+            return error;
+        }
+        if let AdytumError::Runtime { message, .. } | AdytumError::RuntimeAt { message, .. } =
+            &error
+        {
+            if message.contains("\n  at ") {
+                return error;
+            }
+        }
+        let frames = self.error_frames(&error, "");
+        if frames.is_empty() {
             return error;
         }
         let mut trace = String::new();
-        for name in self.call_stack.iter().rev() {
-            trace.push_str("\n  at ");
-            trace.push_str(if name.is_empty() { "<script>" } else { name });
+        for (name, file, line, col) in frames {
+            trace.push_str(&format!("\n  at {name} ({file}:{line}:{col})"));
         }
         match error {
             AdytumError::Runtime { id, message } => AdytumError::Runtime {
@@ -2006,12 +2155,24 @@ impl<'a> Vm<'a> {
         let mut stack: Vec<Value> = Vec::new();
         let mut pc = 0usize;
         let code = &func.code;
+        let prev_func_name = std::mem::take(&mut self.cur_func_name);
+        let prev_spans = std::mem::take(&mut self.cur_spans);
+        let prev_pc = self.cur_pc;
+        self.cur_func_name = func.name.clone();
+        self.cur_spans = func.spans.clone();
+        self.cur_pc = 0;
+        let restore = |vm: &mut Self, name: String, spans: Vec<(usize, usize)>, pc: usize| {
+            vm.cur_func_name = name;
+            vm.cur_spans = spans;
+            vm.cur_pc = pc;
+        };
         loop {
             if pc >= code.len() {
                 break;
             }
             if let Some(limit) = self.step_limit {
                 if self.steps >= limit {
+                    restore(self, prev_func_name, prev_spans, prev_pc);
                     return Err(rt_error(
                         "Adytum:StepLimit",
                         format!("instruction budget exceeded ({limit} steps)"),
@@ -2020,6 +2181,7 @@ impl<'a> Vm<'a> {
                 self.steps += 1;
             }
             let cur_pc = pc;
+            self.cur_pc = cur_pc;
             match self.step(&code[pc], &mut stack, frame, &mut pc) {
                 Ok(true) => break,
                 Ok(false) => {}
@@ -2037,15 +2199,19 @@ impl<'a> Vm<'a> {
                                 func.name.clone()
                             };
                             let _ = self.ensure_class_loaded("MException");
-                            stack.push(exception_value(&error, &fname));
+                            let stack_val = self.error_stack_value(&error, &fname);
+                            stack.push(exception_value(&error, &fname, stack_val));
                             continue;
                         }
                     }
                     let located = self.locate_runtime_error(error, func, cur_pc);
-                    return Err(self.attach_trace(located));
+                    let traced = self.attach_trace(located);
+                    restore(self, prev_func_name, prev_spans, prev_pc);
+                    return Err(traced);
                 }
             }
         }
+        restore(self, prev_func_name, prev_spans, prev_pc);
         Ok(stack.pop())
     }
 
@@ -5390,17 +5556,26 @@ fn pop_slots(
     Ok(out)
 }
 
-fn exception_value(error: &AdytumError, func_name: &str) -> Value {
+fn line_col_offset(source: &str, offset: usize) -> (usize, usize) {
+    let mut line = 1usize;
+    let mut col = 1usize;
+    for (i, ch) in source.char_indices() {
+        if i >= offset {
+            break;
+        }
+        if ch == '\n' {
+            line += 1;
+            col = 1;
+        } else {
+            col += 1;
+        }
+    }
+    (line, col)
+}
+
+fn exception_value(error: &AdytumError, func_name: &str, stack: Value) -> Value {
     let ex: MException = error.to_exception();
-    let stack = Value::Struct(StructArray::from_column_major(
-        Dims::scalar(),
-        vec!["file".into(), "name".into(), "line".into()],
-        vec![
-            Value::Char(CharArray::row("")),
-            Value::Char(CharArray::row(func_name)),
-            Value::scalar(1.0),
-        ],
-    ));
+    let _ = func_name;
     let props: Vec<String> = vec!["identifier".into(), "message".into(), "stack".into()];
     let mut obj = adytum_core::ClassObject::new("MException", &props, false);
     obj.set("identifier", Value::Char(CharArray::row(&ex.identifier)));

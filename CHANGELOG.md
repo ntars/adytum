@@ -140,6 +140,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   4 analytic corpus cases.
 - RT-03e: CSV-quoted `readtable`/`writetable` state machine and 4 analytic
   table cases. RT-04e: timetable/ttsort/retime/synchronize analytic case.
+- RT-09f: `--trace-errors` frames and `MException.stack` carry
+  `file`, `name`, `line`, `col` via call-site spans.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

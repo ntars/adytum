@@ -1020,3 +1020,12 @@ probe turns green and a regression test guards it.
 
 ### 2026-12-30 RT-04e timetable/ttsort/retime/synchronize 回归 + 日期黄金
 - 新增 `corpus/cases/table/timetable_retime.m`（analytic：ttsort 排序、retime 最近邻、synchronize 共同时刻 + DataA/DataB）；table 20 用例全过；goldens +1 → 764；`docs/testing.md` toolbox2 (146)→(147)
+
+### 2026-12-30 RT-09f --trace-errors 与 err.stack 带 文件:行:列
+- 基线 HEAD：`ce39e7f`；改动：`crates/adytum-vm/src/lib.rs`
+  - Vm 新增 `call_locs: Vec<(file,line,col)>` 与 `source_text`、`cur_func_name/cur_spans/cur_pc` 上下文；入口函数（eval_capture/eval_capture_bounded/eval_bounded/run_streaming）记录主单元源码
+  - `call_user`/`call_user_nested` 将调用点（文件、行、列）与 `call_stack` 同步压入/弹出；`run_frame` 进入/退出保存/恢复当前帧上下文并在每步记录 `cur_pc`
+  - 新增 `current_loc`/`loc_for_error`/`error_frames`/`error_stack_value`/`line_col_offset`；`attach_trace` 每帧输出 `at <func> (<file>:<line>:<col>)`（并防止重复追加）；`exception_value` 接受构建好的 stack（结构数组逐帧 `file/name/line/col`，含主调用帧）
+- 测试：新 `crates/adytum-cli/tests/trace_errors.rs`（2 用例）：`--trace-errors` 输出含 `helper.m:2`/`main.m:1`；try/catch `e.stack(1).name=helper`、`line=2`、file 含 `helper.m`、`col=3` → 2 passed；`docs/testing.md` adytum-cli 46→48、total 413→415
+- 验收：`adytum --trace-errors run main.m` → `helper.m:3:3` + `at helper (/private/.../helper.m:3:3)` + `at main.m (main.m:1:1)`; `tryit.m` catch 输出 `name=helper line=3 file=/.../helper.m col=3`
+- 红探针：trace 格式改回仅函数名 → `trace_errors_include_file_line_col` FAIL → 还原
