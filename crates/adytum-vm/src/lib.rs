@@ -203,6 +203,16 @@ fn stores_logical_output(func: &FunctionCode, out_var: &str) -> bool {
 /// Compiles and runs a source fragment; scripts run in a fresh base workspace
 /// and function files call their primary function with no arguments.
 pub fn run(source: &str, unit_name: &str) -> Result<RunResult, AdytumError> {
+    run_streaming(source, unit_name, &mut |_| {})
+}
+
+/// Like [`run`] but forwards console output to `sink` as it is produced, so
+/// output emitted before an error is not lost.
+pub fn run_streaming(
+    source: &str,
+    unit_name: &str,
+    sink: &mut dyn FnMut(&str),
+) -> Result<RunResult, AdytumError> {
     let parsed = adytum_syntax::parse(source);
     if let Some(first) = parsed.diagnostics.first() {
         return Err(AdytumError::Syntax {
@@ -218,6 +228,7 @@ pub fn run(source: &str, unit_name: &str) -> Result<RunResult, AdytumError> {
         });
     }
     let mut vm = Vm::new(unit);
+    vm.sink = Some(Box::new(move |text: &str| sink(text)));
     vm.execute_unit()
 }
 
@@ -259,7 +270,7 @@ fn try_jit_script(main: &FunctionCode) -> bool {
 
 /// Interactive session with a persistent base workspace and function table.
 pub struct Session {
-    vm: Vm,
+    vm: Vm<'static>,
     base: HashMap<String, Value>,
 }
 
@@ -483,7 +494,7 @@ enum JitCompiled {
     Arrays(adytum_jit::JitArrayFunction),
 }
 
-struct Vm {
+struct Vm<'a> {
     unit: Unit,
     globals: HashMap<String, Value>,
     persistents: HashMap<(String, String), Value>,
@@ -505,6 +516,8 @@ struct Vm {
     #[cfg(not(target_arch = "wasm32"))]
     jit_cache: HashMap<String, Option<JitCompiled>>,
     output: String,
+    /// Optional streaming sink receiving console output as it is produced.
+    sink: Option<Box<dyn FnMut(&str) + 'a>>,
     last_value: Option<Value>,
     depth: usize,
     format: Format,
@@ -526,7 +539,7 @@ struct FileHandle {
 
 const MAX_DEPTH: usize = 500;
 
-impl Vm {
+impl<'a> Vm<'a> {
     fn new(unit: Unit) -> Self {
         let classes: HashMap<String, adytum_ir::ClassInfo> = unit
             .classes
@@ -554,6 +567,7 @@ impl Vm {
             #[cfg(not(target_arch = "wasm32"))]
             jit_cache: HashMap::new(),
             output: String::new(),
+            sink: None,
             last_value: None,
             depth: 0,
             format: Format::Short,
@@ -561,6 +575,15 @@ impl Vm {
             step_limit: None,
             steps: 0,
             tic_time: None,
+        }
+    }
+
+    /// Emits console text: accumulates into `output` and forwards to the
+    /// streaming sink (when attached) so callers can flush immediately.
+    fn emit(&mut self, text: &str) {
+        self.output.push_str(text);
+        if let Some(sink) = self.sink.as_mut() {
+            sink(text);
         }
     }
 
@@ -789,7 +812,7 @@ impl Vm {
                 parent_locals.insert(k.clone(), v.clone());
             }
         }
-        self.output.push_str(&frame.output);
+        self.emit(&frame.output);
         self.depth -= 1;
         self.call_stack.pop();
         result
@@ -1462,7 +1485,7 @@ impl Vm {
         }
         if adytum_builtins::is_builtin(name) {
             let result = adytum_builtins::call(name, &args, nout)?;
-            self.output.push_str(&result.text);
+            self.emit(&result.text);
             let mut values = result.values;
             if nout == 0 {
                 values.clear();
@@ -1747,7 +1770,7 @@ impl Vm {
             outputs.truncate(nout);
             Ok(outputs)
         })();
-        self.output.push_str(&frame.output);
+        self.emit(&frame.output);
         self.depth -= 1;
         self.call_stack.pop();
         result
@@ -2508,8 +2531,8 @@ impl Vm {
                 }
                 if !overloaded {
                     let text = format_display(&value, self.format);
-                    self.output
-                        .push_str(&format!("ans =\n\n{}\n\n", indent_block(&text)));
+                    let line = format!("ans =\n\n{}\n\n", indent_block(&text));
+                    self.emit(&line);
                 }
                 self.last_value = Some(value.clone());
                 frame.locals.insert("ans".into(), value);
@@ -2517,8 +2540,8 @@ impl Vm {
             Insn::DisplayVar(name) => {
                 let value = pop(stack)?;
                 let text = format_display(&value, self.format);
-                self.output
-                    .push_str(&format!("{name} =\n\n{}\n\n", indent_block(&text)));
+                let line = format!("{name} =\n\n{}\n\n", indent_block(&text));
+                self.emit(&line);
                 self.last_value = Some(value);
             }
             Insn::StoreTemp(slot) => {
@@ -2740,7 +2763,7 @@ impl Vm {
                     .first()
                     .map(char_value_text)
                     .unwrap_or_else(|| "warning".to_string());
-                self.output.push_str(&format!("warning: {text}\n"));
+                self.emit(&format!("warning: {text}\n"));
                 Ok(Some(Vec::new()))
             }
             "assert" => {
@@ -2756,7 +2779,7 @@ impl Vm {
             }
             "input" => {
                 let prompt = args.first().map(char_value_text).unwrap_or_default();
-                self.output.push_str(&prompt);
+                self.emit(&prompt);
                 let mut line = String::new();
                 let _ = std::io::stdin().read_line(&mut line);
                 let text = line.trim_end_matches(['\n', '\r']).to_string();
@@ -3134,7 +3157,7 @@ impl Vm {
                     let fmt = char_value_text(&args[1]);
                     let text = adytum_builtins::format_printf(&fmt, &args[2..])?;
                     if id == 1 || id == 2 {
-                        self.output.push_str(&text);
+                        self.emit(&text);
                     } else {
                         let Some(handle) = self.files.get_mut(&id) else {
                             return Err(rt_error(
@@ -3155,7 +3178,7 @@ impl Vm {
                 } else {
                     let fmt = char_arg(&args, 0, "fprintf")?;
                     let text = adytum_builtins::format_printf(&fmt, &args[1..])?;
-                    self.output.push_str(&text);
+                    self.emit(&text);
                     Ok(Some(vec![Value::scalar(text.chars().count() as f64)]))
                 }
             }
@@ -3505,7 +3528,7 @@ impl Vm {
             "printf" => {
                 let fmt = args.first().map(char_value_text).unwrap_or_default();
                 let text = adytum_builtins::format_printf(&fmt, &args[1..])?;
-                self.output.push_str(&text);
+                self.emit(&text);
                 Ok(Some(vec![Value::scalar(text.chars().count() as f64)]))
             }
             "str2func" => {
@@ -3564,7 +3587,7 @@ impl Vm {
             "display" => {
                 let value = args.first().cloned().unwrap_or_else(Value::empty_double);
                 let text = adytum_builtins::display::format_value(&value, self.format);
-                self.output.push_str(&format!("{text}\n\n"));
+                self.emit(&format!("{text}\n\n"));
                 Ok(Some(Vec::new()))
             }
             "tic" => {
@@ -3760,7 +3783,7 @@ impl Vm {
                         lines.push_str(&name);
                         lines.push('\n');
                     }
-                    self.output.push_str(&lines);
+                    self.emit(&lines);
                     return Ok(Some(Vec::new()));
                 }
                 let target_name = match &args[0] {
@@ -3805,7 +3828,7 @@ impl Vm {
                                 "{target_name} is a .m function ({}):\n{out}",
                                 path.display()
                             );
-                            self.output.push_str(&text);
+                            self.emit(&text);
                             return Ok(Some(Vec::new()));
                         }
                     }
@@ -3832,7 +3855,7 @@ impl Vm {
                 if let Some(detail) = builtin_help_detail(&target_name) {
                     text.push_str(detail);
                 }
-                self.output.push_str(&text);
+                self.emit(&text);
                 Ok(Some(Vec::new()))
             }
             "ver" => {
@@ -4074,8 +4097,8 @@ impl Vm {
                 } else {
                     adytum_builtins::display::format_value(&value, self.format)
                 };
-                self.output.push_str(&text);
-                self.output.push('\n');
+                self.emit(&text);
+                self.emit("\n");
                 Ok(Some(Vec::new()))
             }
             "isa" => {
@@ -4342,8 +4365,8 @@ impl Vm {
                 names.sort();
                 if !names.is_empty() {
                     let line = names.join("  ");
-                    self.output.push_str(&line);
-                    self.output.push('\n');
+                    self.emit(&line);
+                    self.emit("\n");
                 }
                 Ok(Some(Vec::new()))
             }
@@ -4411,7 +4434,7 @@ impl Vm {
                         ));
                     }
                 }
-                self.output.push_str(&text);
+                self.emit(&text);
                 Ok(Some(Vec::new()))
             }
             "evalc" => {
@@ -4551,7 +4574,7 @@ impl Vm {
                     }
                     Ok(outputs)
                 })();
-                self.output.push_str(&frame.output);
+                self.emit(&frame.output);
                 *shared.lock().unwrap() = std::mem::take(&mut frame.locals);
                 result
             }
@@ -4651,7 +4674,7 @@ impl Frame {
         }
     }
 
-    fn load(&self, name: &str, vm: &Vm) -> Option<Value> {
+    fn load(&self, name: &str, vm: &Vm<'_>) -> Option<Value> {
         if self.global_names.contains(name) {
             return vm.globals.get(name).cloned();
         }
@@ -4666,14 +4689,14 @@ impl Frame {
 
     /// Hot-path dims lookup: borrows locals directly (no Value clone unless
     /// the name is declared global/persistent).
-    fn load_dims(&self, name: &str, vm: &Vm) -> Option<Dims> {
+    fn load_dims(&self, name: &str, vm: &Vm<'_>) -> Option<Dims> {
         if !self.global_names.contains(name) && !self.persistent_names.contains(name) {
             return self.locals.get(name).map(|v| v.dims().clone());
         }
         self.load(name, vm).map(|v| v.dims().clone())
     }
 
-    fn store(&mut self, name: &str, value: Value, vm: &mut Vm) {
+    fn store(&mut self, name: &str, value: Value, vm: &mut Vm<'_>) {
         if self.global_names.contains(name) {
             vm.globals.insert(name.to_string(), value);
             return;

@@ -53,8 +53,21 @@ Exit codes: 0 parsed cleanly, 1 diagnostics reported, 2 usage error.
 const STUBS: &[(&str, &str)] = &[];
 
 fn main() -> ExitCode {
+    install_flush_panic_hook();
     let args = preprocess_args(std::env::args().skip(1).collect());
     ExitCode::from(run(&args))
+}
+
+/// Flushes stdout/stderr before the default panic report so streamed output
+/// is not lost when a panic occurs.
+fn install_flush_panic_hook() {
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        use std::io::Write;
+        let _ = std::io::stdout().flush();
+        let _ = std::io::stderr().flush();
+        default(info);
+    }));
 }
 
 /// Strips global flags (`--trace-errors`, `--jit off|on`) from the argument
@@ -306,13 +319,23 @@ fn format_error(source: &str, name: &str, error: &adytum_core::AdytumError) -> S
 
 /// Runs `eval` / `run` / `repl` through the VM.
 fn run_source_command(source: &str, name: &str) -> u8 {
-    match adytum_vm::run(source, name) {
-        Ok(result) => {
-            print!("{}", result.output);
+    use std::io::Write;
+    // Stream console output to stdout and flush as it is produced so text
+    // emitted before an error is preserved.
+    let mut sink = |text: &str| {
+        let mut out = std::io::stdout();
+        let _ = out.write_all(text.as_bytes());
+        let _ = out.flush();
+    };
+    match adytum_vm::run_streaming(source, name, &mut sink) {
+        Ok(_result) => {
+            let _ = std::io::stdout().flush();
             0
         }
         Err(error) => {
+            let _ = std::io::stdout().flush();
             eprintln!("adytum: {}", format_error(source, name, &error));
+            let _ = std::io::stderr().flush();
             1
         }
     }

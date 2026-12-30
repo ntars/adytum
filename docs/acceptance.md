@@ -687,3 +687,10 @@ probe turns green and a regression test guards it.
 - 验收：`cargo test -p adytum-vm --test jit_script` 2 passed（release 下含 <0.10 s 断言）；`cargo test -p adytum-jit` 通过；探针 **P06 PASS**（已从 `probes_known_fail.txt` 移除，现 known_fail = P07–P15 共 9 项）；`bash scripts/independent_probes.sh --ci` exit 0
 - 红探针：注释 `try_jit_script` 调用 → P06 FAIL（loop >0.5 s）→ 还原后 PASS
 - 关联：`docs/testing.md` 337 → 339（vm 85）
+
+### 2026-12-30 RT-09a 输出流式/flush：错误前 stdout 不丢
+- 基线 HEAD：`c1c2998`；改动：`adytum-vm/src/lib.rs`（`Vm<'a>` 增 `sink: Option<Box<dyn FnMut(&str) + 'a>>` 与 `emit(&mut self, text)`——同时累积 `output` 并回调 sink；全部 `self.output.push_str`/`push('\n')` 写入点（含 `ans =`/`name =` 显示）改走 `emit`；新增 `pub fn run_streaming(source, unit_name, sink: &mut dyn FnMut(&str))`，`run()` 用空 sink 委托它；JIT 脚本路径不变）、`adytum-cli/src/main.rs`（`run_source_command` 走 `run_streaming`：sink 写 stdout 并即时 flush；Err 时先 flush stdout 再 stderr 打印错误并 flush，exit 1；`main()` 安装 panic hook 先 flush 再默认报告）、新 `crates/adytum-cli/tests/streaming.rs`（2 用例）
+- 验收：`adytum eval "disp('before'); error('boom')"` → stdout=`before`、stderr=`adytum: eval:1:17: Adytum:Error: boom`、rc=1；`run` 文件（两行 disp + error）stdout 保留两行；正常 `eval "disp(5)"` → `5` rc=0；`eval "1+2"` 仍输出 `ans = 3`；`eval "1+2;"` 输出为空
+- `cargo test -p adytum-cli --test streaming` → 2 passed；`cargo test --workspace` 无失败；`docs/testing.md` 339 → 341（cli 46）
+- 红探针：把 CLI 改回 `run()` 且只在 Ok 时 `print!(result.output)` → `stdout_before_error_is_kept`、`run_file_stdout_before_error_and_normal_output` FAIL → 已还原
+- 说明：探针 P13 仍需 RT-09b（`disp(1234567)`/`disp(999999)` 整数显示）与 RT-09c（warning 完整消息），故 P13 仍在 known_fail
