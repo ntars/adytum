@@ -716,5 +716,6 @@ probe turns green and a regression test guards it.
 - `cargo test -p adytum-builtins help` 2 passed；`cargo test -p adytum-vm --test help_lib` 2 passed
 - 探针：**P14（help 内容）PASS** → 从 `scripts/probes_known_fail.txt` 移除（现 known_fail = P07–P12、P15 共 7 项）；`independent_probes.sh --ci` exit 0
 - 红探针：摘掉 VM 的 `help_text` 分支 → `core_help_entries_have_four_lines` FAIL（回退为一行占位）→ 已还原
+- 门禁棘轮：`gate:help_sin`（`help sin` ≥3 行）随本卡转绿，已从 `scripts/gate_known_fail.txt` 移除（余 gate:table_std、gate:datetime_days、gate:fzero_basic、gate:png_title）
 - 说明：原 `help_lists_and_describes_functions` 测试断言 `help('roots')` 输出 `.m` 头 `function r = roots(p)`；因规格要求 help_text 优先、`roots` 现有 4 行卡片，更新为断言 `roots(p)` + `示例：`，并新增 `help('cheby1')` 仍走 `.m` 头注释的断言
 - 关联：`docs/testing.md` 344 → 348（builtins 46、vm 89）
