@@ -23,6 +23,9 @@ use adytum_ir::{BinOp, FileKind, FunctionCode, Insn, UnOp, Unit, lower};
 
 /// Result of running a source fragment.
 #[derive(Debug, Clone, PartialEq)]
+/// Streaming sink for console output produced by `disp`/`fprintf`.
+type OutputSink<'a> = Box<dyn FnMut(&str) + 'a>;
+
 pub struct RunResult {
     /// Value of the last `ans` (None when nothing was displayed).
     pub value: Option<Value>,
@@ -517,7 +520,7 @@ struct Vm<'a> {
     jit_cache: HashMap<String, Option<JitCompiled>>,
     output: String,
     /// Optional streaming sink receiving console output as it is produced.
-    sink: Option<Box<dyn FnMut(&str) + 'a>>,
+    sink: Option<OutputSink<'a>>,
     last_value: Option<Value>,
     depth: usize,
     format: Format,
