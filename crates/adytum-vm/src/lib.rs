@@ -9208,12 +9208,13 @@ mod tests {
             "{}",
             list.output
         );
+        // RT-09d: `roots` now prints its 4-line help card (help_text priority).
         let detail = run("help('roots')", "help_roots").unwrap();
-        assert!(
-            detail.output.contains("function r = roots(p)"),
-            "{}",
-            detail.output
-        );
+        assert!(detail.output.contains("roots(p)"), "{}", detail.output);
+        assert!(detail.output.contains("示例："), "{}", detail.output);
+        // A stdlib function outside the help library still shows its .m header.
+        let mfile = run("help('cheby1')", "help_cheby1").unwrap();
+        assert!(mfile.output.contains("cheby1"), "{}", mfile.output);
     }
 
     #[test]
