@@ -119,7 +119,7 @@ end
 - 结构数组：`s(1).x = 1; s(2).x = 2`；支持索引赋值与字段广播。
 - dynamic field：`s.(name)` 读取、`s.(name) = v` 赋值。
 - cell：`{...}` 构造、`c{1}`、`c(1)` 索引、`cellfun`、`cell2mat`、`num2cell`。
-- table：`table('A', [1;2], 'B', ...)`；`height/width`、`T.A`、`T(1, :)`、
+- table：`table([1;2], ..., 'VariableNames', {'A', 'B'})`；`height/width`、`T.A`、`T(1, :)`、
   `table2array/array2table`、`table2struct/struct2table`、`table2cell/cell2table`、
   `groupsummary`、`innerjoin`/`outerjoin`、`rowfun`。
 - 字符串数组与 char 数组不同：`class("abc") == "string"`，`class('abc') == "char"`。

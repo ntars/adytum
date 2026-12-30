@@ -6,7 +6,7 @@
 ## 1. 数据模型
 
 - 数值矩阵（`double` 列主序）是基础；表格（`table`）带列名，每列同长度。
-- `table`：`T = table('A', [1;2], 'B', [3;4])`；`height(T)`/`width(T)`；`T.A`。
+- `table`：`T = table([1;2], [3;4], 'VariableNames', {'A', 'B'})`；`height(T)`/`width(T)`；`T.A`。
 - `cell`：异构容器；`c{k}` 取内容，`c(k)` 取子 cell。
 - `struct`：字段名；`s.a`、`s.(name)`、`struct array`。
 - 空值与 NaN：数值用 `NaN`；cell 用 `{[]}`；表格里的缺失可用 `rmmissing`。
@@ -85,7 +85,7 @@ disp(o.a);
 
 ## 7. 表格（table）
 
-- 构造：`T = table(v1, v2, 'VariableNames', {'A', 'B'})` 或 `table('A', v1, 'B', v2)`。
+- 构造：`T = table(v1, v2, 'VariableNames', {'A', 'B'})` 或 `table(v1, v2, 'VariableNames', {'A', 'B'})`。
 - 信息：`height(T)` 行数、`width(T)` 列数、`size(T)`、`T.Properties`。
 - 列访问：`T.A`（列向量）；拆列/并列：`table2array` / `array2table`。
 - 行访问：`T(1, :)`、`T{i, j}`（cell 式）等（视实现）。
@@ -95,7 +95,7 @@ disp(o.a);
 - 排序：`sortrows(T, 'A')`；`rmmissing(T)`。
 
 ```matlab
-T = table('A', [1; 2; 3], 'B', [10; 20; 30]);
+T = table([1; 2; 3], [10; 20; 30], 'VariableNames', {'A', 'B'});
 S = table2struct(T);           % struct array
 C = table2cell(T);             % cell
 T2 = struct2table(S);          % 回 table
@@ -161,9 +161,9 @@ J = synchronize(T, timetable([2 3 4], [7; 8; 9]));
 
 1. `f = [tempname() '.csv']; writematrix([1 2; 3 4], f); disp(readmatrix(f));`
 2. `f = [tempname() '.xlsx']; xlsxwrite(f, [1 2; 3 4]); disp(sheetnames(f));`
-3. `T = table('A', [1;2], 'B', [3;4]); disp(height(T) + width(T));`
-4. `S = table2struct(table('A', [1;2])); disp(S(2).A);`
-5. `C = table2cell(table('A', [1;2])); disp(C{2, 1});`
+3. `T = table([1;2], [3;4], 'VariableNames', {'A', 'B'}); disp(height(T) + width(T));`
+4. `S = table2struct(table([1;2], 'VariableNames', {'A'})); disp(S(2).A);`
+5. `C = table2cell(table([1;2], 'VariableNames', {'A'})); disp(C{2, 1});`
 6. `j = jsonencode([1 2 3]); disp(jsondecode(j));`
 7. `d = dlmread(f, ','); disp(d(2, 2));`
 8. `T = timetable([2 1], [20; 10]); T = ttsort(T); disp(T.Time);`
@@ -226,7 +226,7 @@ disp(rescale([1 2 3 4], 0, 1));
 
 ```matlab
 % 构造与访问
-T = table('A', [1; 2; 3], 'B', [4; 5; 6]);
+T = table([1; 2; 3], [4; 5; 6], 'VariableNames', {'A', 'B'});
 h = height(T); w = width(T);
 colA = T.A;               % 列向量
 n = numel(colA);
@@ -298,7 +298,7 @@ keep = M(:, 1) > 0;
 writematrix(M(keep, :), 'out.csv');
 
 % 3) 表格转 struct
-T = table('A', [1; 2], 'B', [3; 4]);
+T = table([1; 2], [3; 4], 'VariableNames', {'A', 'B'});
 S = table2struct(T);
 disp(S(1).B);
 

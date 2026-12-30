@@ -49,6 +49,19 @@ done
 grep -q '完成定义 v2' docs/testing.md || fail "docs/testing.md lacks completion definition v2"
 grep -q 'exist>0' docs/testing.md || fail "docs/testing.md lacks exist>0 statement"
 
+# 5b. usability.md PERF_TABLE marker + generator consistency.
+if [ -f docs/usability.md ]; then
+    grep -q 'PERF_TABLE_BEGIN' docs/usability.md || fail "docs/usability.md lacks PERF_TABLE markers"
+    if ! python3 scripts/gen_perf_table.py --check >/dev/null 2>&1; then
+        fail "docs/usability.md PERF_TABLE is out of sync with bench/usability_baseline.json"
+    fi
+fi
+
+# 5c. Manual / quickstart must not use the old table('A',...) dialect.
+if grep -rnE "(^|[^A-Za-z0-9_])table\('" docs/manual docs/zh/manual docs/quickstart.md docs/usability.md >/dev/null 2>&1; then
+    fail "old table('A',...) dialect found in manual/quickstart/usability"
+fi
+
 # 6. acceptance.md 2026-12-30 independent review.
 grep -q '2026-12-30 独立复核' docs/acceptance.md || fail "docs/acceptance.md lacks independent review section"
 grep -q '作废 MB2 自评' docs/acceptance.md || fail "docs/acceptance.md lacks MB2 void statement"

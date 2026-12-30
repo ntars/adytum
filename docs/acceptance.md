@@ -991,3 +991,14 @@ probe turns green and a regression test guards it.
 - 验收：`bash scripts/doc_claims_check.sh` → ok；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 758 goldens)
 - 红探针：删 compat 第 18 行 → `doc_claims_check` FAIL（17<18）；README 追加「MATLAB 完全兼容」→ FAIL（禁用短语）→ 均还原
 - 说明：RT-12a 完成标 ✅；RT-12c 脚本/CI 已就绪但依赖 RT-12b 的文档口径收尾，待 12b 后一并收口
+
+### 2026-12-30 RT-12b 口径纠偏 + RT-12c doc_claims_check 收口
+- 基线 HEAD：`0cfc72c`；改动：
+  - 新 `scripts/gen_perf_table.py`：从 `bench/usability_baseline.json` 生成 docs/usability.md 的 `<!-- PERF_TABLE_BEGIN -->…END -->` 表（基线值 7.483 / 25.575 / 64.826 / 19.07 / 1.138，Limit 2.0×）；`--check` 断言块与基线一致且不含旧 capture-path `~7 ms` 宣称
+  - `docs/usability.md`：删除 §3 旧 5–7 ms capture-path 表（改指向 §5 生成表）；§4 改名「Known defects and unsupported（已知缺陷与不支持）」并链到 `docs/compat.md`（18 行台账 + `compat#unsupported`）与 `docs/api-gap.md`；U3 方言 `table('A', …)` 改标准位置构造；§5 表格换为 PERF_TABLE（matmul 基线纠正为 25.575）
+  - `docs/quickstart.md`、`docs/manual/01-language.md`、`docs/manual/04-data-tables.md`、`docs/zh/manual/01-language.md`、`docs/zh/manual/04-data-tables.md`：全部 `table('A', …)` 方言示例改为 `table(cols..., 'VariableNames', {...})`（仅 `readtable('...')` 保留；compat #16/acceptance 历史行作为反例记录保留）
+  - `scripts/doc_claims_check.sh` 增断言：`docs/usability.md` 含 PERF_TABLE 标记且 `gen_perf_table.py --check` 通过；manual/quickstart/usability 不得出现旧 `table('A'` 方言
+  - README/README.zh-CN 预览声明、acceptance「作废 MB2 自评」与 2026-12-30 复核小节已在前序卡就位（doc_claims_check 断言通过）
+- 验收：`python3 scripts/gen_perf_table.py --check` → 0；`bash scripts/doc_claims_check.sh` → ok；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 758 goldens)；`grep -rn "table('" docs README*` 仅剩 compat #16 / acceptance 历史反例 / `readtable('` 正常调用
+- 红探针：usability 追加旧 `~7 ms` 表行 → `gen_perf_table.py --check` FAIL（stale capture-path）且 `doc_claims_check` FAIL；manual 写入 `table('A',[1;2])` → `doc_claims_check` FAIL（旧方言）→ 均还原
+- 说明：RT-12b、RT-12c 完成标 ✅（doc_claims_check 已接入 Makefile ci 与 CI job）

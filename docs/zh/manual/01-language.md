@@ -100,7 +100,7 @@ end
 - 结构数组：`s(1).x`、字段赋值广播。
 - dynamic field：`s.(name)`。
 - cell：`{...}`、`c{1}`、`c(1)`、`cellfun`、`cell2mat`、`num2cell`。
-- table：`table('A', [1;2])`、`height/width`、`table2array`、`table2struct`、
+- table：`table([1;2], 'VariableNames', {'A'})`、`height/width`、`table2array`、`table2struct`、
   `table2cell`、`groupsummary`、`innerjoin`/`outerjoin`、`rowfun`。
 - `class("abc") == "string"`；`class('abc') == "char"`。
 
@@ -265,7 +265,7 @@ end
 | 异常 | `try ... catch e ... end` |
 | 结构体 | `s.a = 1`、`s.(name)` |
 | cell | `c = {1, 'a'}`、`c{1}` |
-| 表 | `T = table('A', [1;2])`、`T.A` |
+| 表 | `T = table([1;2], 'VariableNames', {'A'})`、`T.A` |
 | 类 | `classdef C ... end` |
 | 函数句柄调用 | `f(x)` 或 `feval(f, x)` |
 
