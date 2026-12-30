@@ -6,8 +6,8 @@
 #![allow(clippy::needless_range_loop)]
 
 use adytum_core::{
-    AdytumError, CellArray, CharArray, Dims, LogicalArray, NumericArray, StructArray, Value,
-    rt_error,
+    AdytumError, CellArray, CharArray, Complex, ComplexArray, Dims, LogicalArray, NumericArray,
+    StructArray, Value, rt_error,
 };
 
 type R = Result<Value, AdytumError>;
@@ -112,6 +112,67 @@ fn as_text(v: &Value, name: &str) -> Result<String, AdytumError> {
 // ---------------------------------------------------------------------------
 
 /// Builtin `any`.
+fn cdefault_dim(dims: &Dims) -> usize {
+    dims.as_slice()
+        .iter()
+        .position(|&d| d != 1)
+        .map(|i| i + 1)
+        .unwrap_or(1)
+}
+
+fn along_dim_complex(dims: &Dims, data: &[Complex], dim: usize) -> (Dims, Vec<Vec<Complex>>) {
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let len = shape[d];
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out_dims = shape.clone();
+    out_dims[d] = 1;
+    let mut slices = Vec::with_capacity(stride * outer);
+    for o in 0..outer {
+        for s in 0..stride {
+            let mut v = Vec::with_capacity(len);
+            for k in 0..len {
+                v.push(data[o * stride * len + k * stride + s]);
+            }
+            slices.push(v);
+        }
+    }
+    (Dims::new(out_dims), slices)
+}
+
+fn complex_cmul(a: Complex, b: Complex) -> Complex {
+    a * b
+}
+
+fn cmedian(mut v: Vec<Complex>) -> Complex {
+    if v.is_empty() {
+        return Complex::new(f64::NAN, 0.0);
+    }
+    v.sort_by(|x, y| {
+        x.abs()
+            .partial_cmp(&y.abs())
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(
+                x.arg()
+                    .partial_cmp(&y.arg())
+                    .unwrap_or(std::cmp::Ordering::Equal),
+            )
+    });
+    let n = v.len();
+    if n % 2 == 1 {
+        v[n / 2]
+    } else {
+        (v[n / 2 - 1] + v[n / 2]).scale(0.5)
+    }
+}
+
+fn cvalue(dims: Dims, data: Vec<Complex>) -> Value {
+    Value::Complex(ComplexArray::from_column_major(dims, data))
+}
+
 /// Slices `data` along the 1-based `dim` into column-major vectors.
 fn along_dim(dims: &Dims, data: &[f64], dim: usize) -> (Dims, Vec<Vec<f64>>) {
     let mut shape: Vec<usize> = dims.as_slice().to_vec();
@@ -1928,6 +1989,52 @@ fn magic_odd(n: usize) -> Vec<f64> {
 
 /// Builtin `cumprod`: running product along the first non-singleton dimension.
 pub fn cumprod(args: &[Value]) -> R {
+    if let Value::Complex(a) = first(args)? {
+        let dims = a.dims().clone();
+        let data = a.data().to_vec();
+        if let Some(dim) = args.get(1).and_then(|v| v.as_f64()) {
+            let dim = dim.max(1.0) as usize;
+            let mut shape: Vec<usize> = dims.as_slice().to_vec();
+            let nd = shape.len().max(dim).max(2);
+            shape.resize(nd, 1);
+            let d = dim - 1;
+            let len = shape[d];
+            let stride: usize = shape[..d].iter().product::<usize>();
+            let outer: usize = shape[d + 1..].iter().product::<usize>();
+            let mut out = vec![Complex::default(); data.len()];
+            for o in 0..outer {
+                for s2 in 0..stride {
+                    let mut acc = Complex::new(1.0, 0.0);
+                    for k in 0..len {
+                        let idx = o * stride * len + k * stride + s2;
+                        acc = complex_cmul(acc, data[idx]);
+                        out[idx] = acc;
+                    }
+                }
+            }
+            return Ok(cvalue(Dims::new(shape), out));
+        }
+        let dim = cdefault_dim(&dims);
+        let mut shape: Vec<usize> = dims.as_slice().to_vec();
+        let nd = shape.len().max(dim).max(2);
+        shape.resize(nd, 1);
+        let d = dim - 1;
+        let len = shape[d];
+        let stride: usize = shape[..d].iter().product::<usize>();
+        let outer: usize = shape[d + 1..].iter().product::<usize>();
+        let mut out = vec![Complex::default(); data.len()];
+        for o in 0..outer {
+            for s2 in 0..stride {
+                let mut acc = Complex::new(1.0, 0.0);
+                for k in 0..len {
+                    let idx = o * stride * len + k * stride + s2;
+                    acc = complex_cmul(acc, data[idx]);
+                    out[idx] = acc;
+                }
+            }
+        }
+        return Ok(cvalue(Dims::new(shape), out));
+    }
     let (dims, data) = real_data(first(args)?)?;
     if let Some(dim) = args.get(1).and_then(|v| v.as_f64()) {
         let dim = dim.max(1.0) as usize;
@@ -2067,6 +2174,19 @@ fn bcast_index(idx: usize, res: &Dims, src: &Dims) -> usize {
 
 /// Builtin `median` for real vectors/matrices.
 pub fn median(args: &[Value]) -> R {
+    if let Value::Complex(a) = first(args)? {
+        let dims = a.dims().clone();
+        let data = a.data().to_vec();
+        if let Some(dim) = args.get(1).and_then(|v| v.as_f64()) {
+            let (out_dims, slices) = along_dim_complex(&dims, &data, dim.max(1.0) as usize);
+            let out: Vec<Complex> = slices.into_iter().map(cmedian).collect();
+            return Ok(cvalue(out_dims, out));
+        }
+        let dim = cdefault_dim(&dims);
+        let (out_dims, slices) = along_dim_complex(&dims, &data, dim);
+        let out: Vec<Complex> = slices.into_iter().map(cmedian).collect();
+        return Ok(cvalue(out_dims, out));
+    }
     let (dims, data) = real_data(first(args)?)?;
     let rows = dims.rows();
     let cols = dims.cols();
@@ -2101,6 +2221,41 @@ pub fn median(args: &[Value]) -> R {
 
 /// Builtin `std` / `var` (normalized by N-1).
 pub fn var_std(name: &str, args: &[Value]) -> R {
+    if let Value::Complex(a) = first(args)? {
+        let dims = a.dims().clone();
+        let data = a.data().to_vec();
+        let weight = args.get(1).and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let dim = args
+            .get(2)
+            .and_then(|v| v.as_f64())
+            .map(|d| d.max(1.0) as usize)
+            .unwrap_or_else(|| cdefault_dim(&dims));
+        let (out_dims, slices) = along_dim_complex(&dims, &data, dim);
+        let compute = |v: &[Complex]| -> f64 {
+            if v.len() <= 1 {
+                return 0.0;
+            }
+            let n = v.len() as f64;
+            let mean = v
+                .iter()
+                .fold(Complex::default(), |acc, &z| acc + z)
+                .scale(1.0 / n);
+            let ss: f64 = v
+                .iter()
+                .map(|&z| {
+                    let d = z - mean;
+                    d.abs().powi(2)
+                })
+                .sum();
+            let denom = if weight != 0.0 { n } else { n - 1.0 };
+            let var = ss / denom;
+            if name == "std" { var.sqrt() } else { var }
+        };
+        let out: Vec<f64> = slices.iter().map(|v| compute(v)).collect();
+        return Ok(Value::Double(NumericArray::from_column_major(
+            out_dims, out,
+        )));
+    }
     let (dims, data) = real_data(first(args)?)?;
     // Standard MATLAB form: var/std(X, weight, dim). The second argument is the
     // normalization flag (0 = N-1, 1 = N); the third is the dimension.

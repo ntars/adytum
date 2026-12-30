@@ -564,3 +564,12 @@ probe turns green and a regression test guards it.
 - 红探针：临时令 `sqrtm` 返回单位阵 → D1/D2/D3/D4 FAIL → 已还原
 - 关联：§0.0.6 探针 #2/#3 转绿部分；`docs/builtins.md` 383 builtins/314 stdlib；`docs/testing.md` 314 → 320
 - 新发现（未排卡，不扩面）：`stdlib/logm.m` 对奇异/负特征值矩阵同样可能不收敛
+
+### 2026-12-30 RT-02a 复数归约与提升
+- 基线 HEAD：`58fe6c2`；改动：`builtins/lib.rs`（`numeric_vec`/`reduce_along_complex`/`ckey`/`cbest` + `reduction_complex`/`cumsum_complex`/`mean_complex`/`minmax_complex` + 分流）、`builtins/extra.rs`（`cumprod`/`median`/`var_std` 复数分支 + `along_dim_complex`/`cmedian` 等）、2 个 `complex_*` 单测
+- 红测先行：改前 `sum([1+2i 3])` 报 `Adytum:InvalidArgument: expected a real numeric array`
+- 实现要点：实输入仍走 `real_vec` f64 快路径（性能不回退）；`Value::Complex` 输入走复数路径，输出始终 `Value::Complex`（虚部为 0 也保持 Complex 存储；`isreal` 为 false）；`sum/prod`（含 `'all'`/dim）、`cumsum`、`mean`（lib.rs）；`cumprod`、`median`（按 `(|z|, arg)` 排序）、`var/std`（`Σ|z−mean|²/(n−1)`，实数结果）、`min/max`（`(|z|, arg)` 比较，含 `[m,i]` 索引与两参逐元素）；`norm` 原已支持复数（复向量 `sqrt(Σ|z|²)`）
+- 验收命令：`cargo test -p adytum-builtins complex` → 3 passed；`cargo test -p adytum-builtins` 30 passed；oracle core 89/89、builtins 191/191、linalg 41/41、toolbox 97/97、toolbox2 105/105；`make ci` → exit 0
+- 红探针：`reduction` 复数分支禁掉 → `complex_reductions_sum_prod_mean` FAIL（`expected a real numeric array`）→ 已还原
+- 说明：用例 `std([1i -1i])==1` 与 MATLAB 语义不符——按 `Σ|x−mean|²/(n−1)` 得 `sqrt(2)`（N 归一化才为 1）；实现按 MATLAB 语义，测试断言 √2
+- 关联：§0.0.6 探针 #10（复数归约部分）；`docs/testing.md` 320 → 322

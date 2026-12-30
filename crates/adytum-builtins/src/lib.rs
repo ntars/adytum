@@ -1313,6 +1313,230 @@ fn real_vec(value: &Value) -> Result<(Dims, Vec<f64>), AdytumError> {
     }
 }
 
+/// Converts a numeric value to complex data; the flag reports Complex input.
+fn numeric_vec(value: &Value) -> Result<(Dims, Vec<Complex>, bool), AdytumError> {
+    match value {
+        Value::Complex(a) => Ok((a.dims().clone(), a.data().to_vec(), true)),
+        other => {
+            let (dims, data) = real_vec(other)?;
+            Ok((
+                dims,
+                data.into_iter().map(|x| Complex::new(x, 0.0)).collect(),
+                false,
+            ))
+        }
+    }
+}
+
+fn reduce_along_complex(
+    dims: &Dims,
+    data: &[Complex],
+    dim: usize,
+    init: Complex,
+    f: impl Fn(Complex, Complex) -> Complex,
+) -> (Dims, Vec<Complex>) {
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let len = shape[d];
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out_dims = shape.clone();
+    out_dims[d] = 1;
+    let mut out = Vec::with_capacity(stride * outer);
+    for o in 0..outer {
+        for s in 0..stride {
+            let mut acc = init;
+            for k in 0..len {
+                acc = f(acc, data[o * stride * len + k * stride + s]);
+            }
+            out.push(acc);
+        }
+    }
+    (Dims::new(out_dims), out)
+}
+
+fn complex_array(dims: Dims, data: Vec<Complex>) -> Value {
+    Value::Complex(ComplexArray::from_column_major(dims, data))
+}
+
+/// Complex ordering key: (magnitude, argument).
+fn ckey(z: Complex) -> (f64, f64) {
+    (z.abs(), z.arg())
+}
+
+/// True when `a` should replace `b` for min/max under (|z|, arg z) ordering.
+fn cbest(a: Complex, b: Complex, is_min: bool) -> bool {
+    let (ka, kb) = (ckey(a), ckey(b));
+    let ord = ka.partial_cmp(&kb).unwrap_or(std::cmp::Ordering::Equal);
+    if is_min {
+        ord == std::cmp::Ordering::Less
+    } else {
+        ord == std::cmp::Ordering::Greater
+    }
+}
+
+fn reduction_complex(name: &str, args: &[Value], value: &Value) -> Result<Value, AdytumError> {
+    let Value::Complex(a) = value else {
+        unreachable!()
+    };
+    let dims = a.dims().clone();
+    let data = a.data().to_vec();
+    let is_sum = name == "sum";
+    let identity = Complex::new(if is_sum { 0.0 } else { 1.0 }, 0.0);
+    if dims.numel() == 0 {
+        return Ok(Value::complex_scalar(identity));
+    }
+    if let Some(Value::Char(c)) = args.get(1) {
+        if c.as_string() == "all" {
+            let acc = data
+                .iter()
+                .fold(identity, |acc, &x| if is_sum { acc + x } else { acc * x });
+            return Ok(Value::complex_scalar(acc));
+        }
+    }
+    let dim = args
+        .get(1)
+        .and_then(Value::as_f64)
+        .map(|d| d.max(1.0) as usize)
+        .unwrap_or_else(|| first_non_singleton(&dims));
+    let (out_dims, out) = reduce_along_complex(&dims, &data, dim, identity, |a, b| {
+        if is_sum { a + b } else { a * b }
+    });
+    Ok(complex_array(out_dims, out))
+}
+
+fn cumsum_complex(args: &[Value], value: &Value) -> Result<Value, AdytumError> {
+    let Value::Complex(a) = value else {
+        unreachable!()
+    };
+    let dims = a.dims().clone();
+    let data = a.data().to_vec();
+    let dim = args
+        .get(1)
+        .and_then(Value::as_f64)
+        .map(|d| d.max(1.0) as usize)
+        .unwrap_or_else(|| first_non_singleton(&dims));
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let len = shape[d];
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out = vec![Complex::default(); data.len()];
+    for o in 0..outer {
+        for s in 0..stride {
+            let mut acc = Complex::default();
+            for k in 0..len {
+                let idx = o * stride * len + k * stride + s;
+                acc = acc + data[idx];
+                out[idx] = acc;
+            }
+        }
+    }
+    Ok(complex_array(Dims::new(shape), out))
+}
+
+fn mean_complex(args: &[Value], value: &Value) -> Result<Value, AdytumError> {
+    let Value::Complex(a) = value else {
+        unreachable!()
+    };
+    let dims = a.dims().clone();
+    let data = a.data().to_vec();
+    if data.is_empty() {
+        return Ok(Value::complex_scalar(Complex::new(f64::NAN, 0.0)));
+    }
+    let dim = args
+        .get(1)
+        .and_then(Value::as_f64)
+        .map(|d| d.max(1.0) as usize)
+        .unwrap_or_else(|| first_non_singleton(&dims));
+    let count = dims.as_slice().get(dim - 1).copied().unwrap_or(1).max(1) as f64;
+    let (out_dims, out) = reduce_along_complex(&dims, &data, dim, Complex::default(), |a, b| a + b);
+    let scaled: Vec<Complex> = out.into_iter().map(|z| z.scale(1.0 / count)).collect();
+    Ok(complex_array(out_dims, scaled))
+}
+
+fn minmax_complex(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
+    let value = first_arg(args)?;
+    let Value::Complex(a) = value else {
+        unreachable!()
+    };
+    let dims = a.dims().clone();
+    let data = a.data().to_vec();
+    let is_min = name == "min";
+    if let Some(second) = args.get(1) {
+        let empty = matches!(second, Value::Double(x) if x.numel() == 0)
+            || matches!(second, Value::Complex(x) if x.numel() == 0);
+        if !empty {
+            let (db, dbb, _) = numeric_vec(second)?;
+            if !dbb.is_empty() {
+                let n = data.len().max(dbb.len());
+                let mut out = Vec::with_capacity(n);
+                let mut idx = Vec::with_capacity(n);
+                for i in 0..n {
+                    let x = data[if data.len() == 1 { 0 } else { i % data.len() }];
+                    let y = dbb[if dbb.len() == 1 { 0 } else { i % dbb.len() }];
+                    let pick_x = !cbest(y, x, is_min);
+                    out.push(if pick_x { x } else { y });
+                    idx.push(if pick_x {
+                        (i % data.len()) as f64 + 1.0
+                    } else {
+                        (i % dbb.len()) as f64 + 1.0
+                    });
+                }
+                let out_dims = if data.len() >= dbb.len() { dims } else { db };
+                return Ok((
+                    complex_array(out_dims.clone(), out),
+                    Value::Double(NumericArray::from_column_major(out_dims, idx)),
+                ));
+            }
+        }
+    }
+    if dims.numel() == 0 {
+        return Ok((Value::empty_double(), Value::empty_double()));
+    }
+    let dim = args
+        .get(2)
+        .and_then(Value::as_f64)
+        .or_else(|| args.get(1).and_then(Value::as_f64))
+        .map(|d| d.max(1.0) as usize)
+        .unwrap_or_else(|| first_non_singleton(&dims));
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let len = shape[d];
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out_dims = shape.clone();
+    out_dims[d] = 1;
+    let mut vals = vec![Complex::default(); stride * outer];
+    let mut idxs = vec![1.0; stride * outer];
+    for o in 0..outer {
+        for s in 0..stride {
+            let oi = o * stride + s;
+            let mut best = data[o * stride * len + s];
+            let mut bi = 1.0;
+            for k in 1..len {
+                let v = data[o * stride * len + k * stride + s];
+                if cbest(v, best, is_min) {
+                    best = v;
+                    bi = (k + 1) as f64;
+                }
+            }
+            vals[oi] = best;
+            idxs[oi] = bi;
+        }
+    }
+    Ok((
+        complex_array(Dims::new(out_dims.clone()), vals),
+        Value::Double(NumericArray::from_column_major(Dims::new(out_dims), idxs)),
+    ))
+}
+
 fn reshape(args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
     let dims = if args.len() == 2 {
@@ -1686,6 +1910,9 @@ fn reduce_along(
 
 fn reduction(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
+    if matches!(value, Value::Complex(_)) {
+        return reduction_complex(name, args, value);
+    }
     let (dims, data) = real_vec(value)?;
     let is_sum = name == "sum";
     let identity = if is_sum { 0.0 } else { 1.0 };
@@ -1715,6 +1942,9 @@ fn reduction(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
 
 fn cumsum(args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
+    if matches!(value, Value::Complex(_)) {
+        return cumsum_complex(args, value);
+    }
     let (dims, data) = real_vec(value)?;
     let dim = args
         .get(1)
@@ -1747,6 +1977,9 @@ fn cumsum(args: &[Value]) -> Result<Value, AdytumError> {
 
 fn mean(args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
+    if matches!(value, Value::Complex(_)) {
+        return mean_complex(args, value);
+    }
     let (dims, data) = real_vec(value)?;
     if data.is_empty() {
         return Ok(Value::scalar(f64::NAN));
@@ -1766,6 +1999,9 @@ fn mean(args: &[Value]) -> Result<Value, AdytumError> {
 
 fn minmax(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
     let value = first_arg(args)?;
+    if matches!(value, Value::Complex(_)) {
+        return minmax_complex(name, args);
+    }
     let (dims, data) = real_vec(value)?;
     let is_min = name == "min";
     // max(A, B): elementwise when B is a non-empty numeric argument.
@@ -2341,6 +2577,94 @@ mod tests {
             Value::Double(a) => assert_eq!(a.data(), &[1.0, 2.0, 3.0, 4.0, 5.0]),
             other => panic!("unexpected {:?}", other),
         }
+    }
+
+    fn cval(rows: usize, cols: usize, data: &[(f64, f64)]) -> Value {
+        Value::Complex(ComplexArray::from_column_major(
+            Dims::matrix(rows, cols),
+            data.iter().map(|&(r, i)| Complex::new(r, i)).collect(),
+        ))
+    }
+
+    fn cres(v: &Value) -> (f64, f64) {
+        match v {
+            Value::Complex(a) => {
+                let z = a.data()[0];
+                (z.re, z.im)
+            }
+            other => panic!("expected complex, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn complex_reductions_sum_prod_mean() {
+        let v = cval(1, 2, &[(1.0, 2.0), (3.0, 0.0)]);
+        let s = call("sum", std::slice::from_ref(&v), 1).unwrap();
+        let (re, im) = cres(&s.values[0]);
+        assert!((re - 4.0).abs() < 1e-12 && (im - 2.0).abs() < 1e-12);
+        let s2 = call("sum", &[v.clone(), Value::scalar(2.0)], 1).unwrap();
+        let (re, im) = cres(&s2.values[0]);
+        assert!((re - 4.0).abs() < 1e-12 && (im - 2.0).abs() < 1e-12);
+        let sall = call("sum", &[v.clone(), Value::Char(CharArray::row("all"))], 1).unwrap();
+        let (re, im) = cres(&sall.values[0]);
+        assert!((re - 4.0).abs() < 1e-12 && (im - 2.0).abs() < 1e-12);
+
+        let p = cval(1, 2, &[(0.0, 1.0), (0.0, 1.0)]);
+        let pr = call("prod", &[p], 1).unwrap();
+        let (re, im) = cres(&pr.values[0]);
+        assert!((re + 1.0).abs() < 1e-12 && im.abs() < 1e-12);
+
+        let m = cval(1, 2, &[(1.0, 1.0), (3.0, 3.0)]);
+        let mr = call("mean", &[m], 1).unwrap();
+        let (re, im) = cres(&mr.values[0]);
+        assert!((re - 2.0).abs() < 1e-12 && (im - 2.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn complex_reductions_median_std_minmax_cum() {
+        let m = cval(1, 3, &[(1.0, 3.0), (2.0, 1.0), (4.0, 2.0)]);
+        let md = call("median", &[m], 1).unwrap();
+        let (re, im) = cres(&md.values[0]);
+        assert!((re - 1.0).abs() < 1e-12 && (im - 3.0).abs() < 1e-12);
+
+        let v = cval(1, 2, &[(0.0, 1.0), (0.0, -1.0)]);
+        let sd = call("std", std::slice::from_ref(&v), 1).unwrap();
+        let x = sd.values[0].as_f64().unwrap();
+        assert!((x - 2f64.sqrt()).abs() < 1e-12, "std = {x}");
+        let vr = call("var", &[v], 1).unwrap();
+        assert!((vr.values[0].as_f64().unwrap() - 2.0).abs() < 1e-12);
+
+        let cs = cval(1, 2, &[(0.0, 1.0), (1.0, 0.0)]);
+        let c1 = call("cumsum", &[cs], 1).unwrap();
+        match &c1.values[0] {
+            Value::Complex(a) => {
+                assert!((a.data()[0].re).abs() < 1e-12 && (a.data()[0].im - 1.0).abs() < 1e-12);
+                assert!(
+                    (a.data()[1].re - 1.0).abs() < 1e-12 && (a.data()[1].im - 1.0).abs() < 1e-12
+                );
+            }
+            other => panic!("expected complex cumsum {:?}", other),
+        }
+        let cp = cval(1, 2, &[(0.0, 1.0), (0.0, 1.0)]);
+        let c2 = call("cumprod", &[cp], 1).unwrap();
+        match &c2.values[0] {
+            Value::Complex(a) => {
+                assert!((a.data()[0].im - 1.0).abs() < 1e-12);
+                assert!((a.data()[1].re + 1.0).abs() < 1e-12 && a.data()[1].im.abs() < 1e-12);
+            }
+            other => panic!("expected complex cumprod {:?}", other),
+        }
+
+        let mx = cval(1, 2, &[(1.0, 1.0), (3.0, 0.1)]);
+        let (mval, _) = crate::minmax("max", std::slice::from_ref(&mx)).unwrap();
+        let (re, im) = cres(&mval);
+        assert!((re - 3.0).abs() < 1e-12 && (im - 0.1).abs() < 1e-12);
+        let (mval2, _) = crate::minmax("min", &[cval(1, 2, &[(0.0, 1.0), (4.0, 0.0)])]).unwrap();
+        let (re, im) = cres(&mval2);
+        assert!(re.abs() < 1e-12 && (im - 1.0).abs() < 1e-12);
+
+        let nm = call("norm", &[cval(1, 2, &[(3.0, 4.0), (0.0, 0.0)])], 1).unwrap();
+        assert!((nm.values[0].as_f64().unwrap() - 5.0).abs() < 1e-12);
     }
 
     #[test]

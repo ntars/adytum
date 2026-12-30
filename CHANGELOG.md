@@ -20,6 +20,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   corrected wrong recorded golden for `poly` round-trip.
 - RT-01d: builtin `sqrtm` (Higham-scaled complex Denman-Beavers with
   residual check, eigendecomposition fallback, `Adytum:NumericalFailure`).
+- RT-02a: complex-aware reductions `sum`/`prod`/`cumsum`/`cumprod`/`mean`/
+  `median`/`var`/`std`/`min`/`max` (Complex storage kept; real path unchanged).
 
 ### Added
 
