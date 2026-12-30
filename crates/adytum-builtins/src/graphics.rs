@@ -427,6 +427,15 @@ struct RectShape {
     edge: Option<[u8; 3]>,
 }
 
+/// Arbitrary filled polygon in data coordinates (`fill`/`patch`).
+#[derive(Clone)]
+struct PolyShape {
+    xs: Vec<f64>,
+    ys: Vec<f64>,
+    face: Option<[u8; 3]>,
+    edge: Option<[u8; 3]>,
+}
+
 /// Figure-coordinate annotation (0..1 relative to the canvas).
 #[derive(Clone)]
 enum Annotation {
@@ -560,6 +569,7 @@ struct Axes {
     show_colorbar: bool,
     texts: Vec<TextItem>,
     shapes: Vec<RectShape>,
+    polygons: Vec<PolyShape>,
     zlim: Option<(f64, f64)>,
 }
 
@@ -572,6 +582,7 @@ impl Axes {
         self.heatmap = None;
         self.texts.clear();
         self.shapes.clear();
+        self.polygons.clear();
     }
 }
 
@@ -1525,6 +1536,331 @@ pub fn heatmap(args: &[Value]) -> R {
     imagesc_impl("heatmap", args)
 }
 
+fn fill_impl(who: &str, args: &[Value]) -> R {
+    if args.len() < 2 {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            format!("{who}: expected (x, y, color)"),
+        ));
+    }
+    let xs = real_vec(&args[0])?;
+    let ys = real_vec(&args[1])?;
+    if xs.len() != ys.len() {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            format!("{who}: x and y must have the same number of elements"),
+        ));
+    }
+    if xs.is_empty() {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            format!("{who}: polygon must have at least one vertex"),
+        ));
+    }
+    let mut face: Option<[u8; 3]> = None;
+    let mut edge: Option<[u8; 3]> = Some([0, 0, 0]);
+    let mut face_set = false;
+    let mut i = 2usize;
+    while i < args.len() {
+        let key = text_of(&args[i]).to_ascii_lowercase();
+        if (key == "facecolor" || key == "edgecolor") && i + 1 < args.len() {
+            let val = &args[i + 1];
+            let txt = text_of(val).to_ascii_lowercase();
+            let col = if txt == "none" {
+                None
+            } else {
+                Some(parse_colorish(val).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidArgument",
+                        format!("{who}: invalid {key} value"),
+                    )
+                })?)
+            };
+            if key == "facecolor" {
+                face = col;
+                face_set = true;
+            } else {
+                edge = col;
+            }
+            i += 2;
+            continue;
+        }
+        if !face_set {
+            if let Some(col) = parse_colorish(&args[i]) {
+                face = Some(col);
+                face_set = true;
+                i += 1;
+                continue;
+            }
+        }
+        return Err(rt_error(
+            "Adytum:InvalidProperty",
+            format!("{who}: unknown argument '{}'", text_of(&args[i])),
+        ));
+    }
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let hold = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        let axes = fig.cur_mut();
+        if !hold {
+            axes.clear_series();
+        }
+        axes.polygons.push(PolyShape { xs, ys, face, edge });
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `fill(x, y, color, ...)`: appends a filled polygon.
+pub fn fill(args: &[Value]) -> R {
+    fill_impl("fill", args)
+}
+
+/// Builtin `patch(x, y, color, ...)`: same polygon representation as `fill`.
+pub fn patch(args: &[Value]) -> R {
+    fill_impl("patch", args)
+}
+
+/// Builtin `quiver3(X, Y, Z, U, V, W)`: 3D vector segments drawn through the
+/// existing 3D projection.
+pub fn quiver3(args: &[Value]) -> R {
+    if args.len() < 6 {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            "quiver3: expected (X, Y, Z, U, V, W)",
+        ));
+    }
+    let xs = real_vec(&args[0])?;
+    let ys = real_vec(&args[1])?;
+    let zs = real_vec(&args[2])?;
+    let us = real_vec(&args[3])?;
+    let vs = real_vec(&args[4])?;
+    let ws = real_vec(&args[5])?;
+    let n = xs.len();
+    for (name, v) in [("Y", &ys), ("Z", &zs), ("U", &us), ("V", &vs), ("W", &ws)] {
+        if v.len() != n {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                format!("quiver3: {name} must have the same number of elements as X"),
+            ));
+        }
+    }
+    if n > 4000 {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "quiver3: too many vectors (limit 4000)",
+        ));
+    }
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let hold = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        let axes = fig.cur_mut();
+        if !hold {
+            axes.clear_series();
+        }
+        let base = axes.lines3d.len();
+        for k in 0..n {
+            let (x, y, z) = (xs[k], ys[k], zs[k]);
+            if !x.is_finite() || !y.is_finite() || !z.is_finite() {
+                continue;
+            }
+            let end = (x + us[k], y + vs[k], z + ws[k]);
+            axes.lines3d.push(Line3 {
+                pts: vec![(x, y, z), end],
+                color: (base + k) % PALETTE.len(),
+            });
+        }
+    }
+    Ok(Value::empty_double())
+}
+
+/// Evaluates the classic `peaks` test surface at (x, y).
+fn peaks_value(x: f64, y: f64) -> f64 {
+    3.0 * (1.0 - x).powi(2) * (-(x * x) - (y + 1.0).powi(2)).exp()
+        - 10.0 * (x / 5.0 - x.powi(3) - y.powi(5)) * (-(x * x) - y * y).exp()
+        - (1.0 / 3.0) * (-(x + 1.0).powi(2) - y * y).exp()
+}
+
+/// Builtin `peaks` / `peaks(n)`: analytic test matrix (default 49x49 on
+/// x, y = -3:0.125:3). Column c varies x, row r varies y (meshgrid layout).
+pub fn peaks(args: &[Value]) -> R {
+    let n = match args.first().and_then(Value::as_f64) {
+        Some(v) if v >= 2.0 => v.floor() as usize,
+        _ => 49,
+    };
+    if n > 400 {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "peaks: n is too large (limit 400)",
+        ));
+    }
+    let mut grid = Vec::with_capacity(n);
+    for k in 0..n {
+        grid.push(-3.0 + 6.0 * k as f64 / (n - 1) as f64);
+    }
+    let mut data = vec![0.0; n * n];
+    for r in 0..n {
+        for c in 0..n {
+            data[r + c * n] = peaks_value(grid[c], grid[r]);
+        }
+    }
+    Ok(Value::Double(adytum_core::NumericArray::from_column_major(
+        adytum_core::Dims::matrix(n, n),
+        data,
+    )))
+}
+
+/// Builtin `sphere(n)` / `sphere`: returns `[X, Y, Z]` (n+1)x(n+1) grids.
+pub fn sphere(args: &[Value], nout: usize) -> Result<Vec<Value>, AdytumError> {
+    let n = args
+        .first()
+        .and_then(Value::as_f64)
+        .filter(|v| *v >= 2.0)
+        .map(|v| v.floor() as usize)
+        .unwrap_or(20);
+    if n > 400 {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "sphere: n is too large (limit 400)",
+        ));
+    }
+    let m = n + 1;
+    let (mut xs, mut ys, mut zs) = (vec![0.0; m * m], vec![0.0; m * m], vec![0.0; m * m]);
+    for r in 0..m {
+        let phi = std::f64::consts::PI * r as f64 / n as f64;
+        for c in 0..m {
+            let theta = 2.0 * std::f64::consts::PI * c as f64 / n as f64;
+            let idx = r + c * m;
+            xs[idx] = phi.sin() * theta.cos();
+            ys[idx] = phi.sin() * theta.sin();
+            zs[idx] = phi.cos();
+        }
+    }
+    let mk = |d: Vec<f64>| {
+        Value::Double(adytum_core::NumericArray::from_column_major(
+            adytum_core::Dims::matrix(m, m),
+            d,
+        ))
+    };
+    let vals = vec![mk(xs), mk(ys), mk(zs)];
+    let take = nout.clamp(1, 3);
+    Ok(vals.into_iter().take(take).collect())
+}
+
+/// Builtin `cylinder(r, n)`: returns `[X, Y, Z]` (rows = 2 for scalar r, or
+/// numel(r) for a radius profile; cols = n+1).
+pub fn cylinder(args: &[Value], nout: usize) -> Result<Vec<Value>, AdytumError> {
+    let r = match args.first() {
+        Some(v) => real_vec(v)?,
+        None => vec![1.0],
+    };
+    if r.is_empty() {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "cylinder: radius profile must not be empty",
+        ));
+    }
+    let n = args
+        .get(1)
+        .and_then(Value::as_f64)
+        .filter(|v| *v >= 1.0)
+        .map(|v| v.floor() as usize)
+        .unwrap_or(20);
+    if n > 400 {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "cylinder: n is too large (limit 400)",
+        ));
+    }
+    let radii: Vec<f64> = if r.len() == 1 { vec![r[0], r[0]] } else { r };
+    let rows = radii.len();
+    let cols = n + 1;
+    let mut xs = vec![0.0; rows * cols];
+    let mut ys = vec![0.0; rows * cols];
+    let mut zs = vec![0.0; rows * cols];
+    for (i, &rad) in radii.iter().enumerate() {
+        let z = if rows > 1 {
+            i as f64 / (rows - 1) as f64
+        } else {
+            0.0
+        };
+        for c in 0..cols {
+            let theta = 2.0 * std::f64::consts::PI * c as f64 / n as f64;
+            let idx = i + c * rows;
+            xs[idx] = rad * theta.cos();
+            ys[idx] = rad * theta.sin();
+            zs[idx] = z;
+        }
+    }
+    let mk = |d: Vec<f64>| {
+        Value::Double(adytum_core::NumericArray::from_column_major(
+            adytum_core::Dims::matrix(rows, cols),
+            d,
+        ))
+    };
+    let vals = vec![mk(xs), mk(ys), mk(zs)];
+    let take = nout.clamp(1, 3);
+    Ok(vals.into_iter().take(take).collect())
+}
+
+/// Builtin `plotmatrix(X)`: n-by-n scatter matrix (one axes per column pair).
+pub fn plotmatrix(args: &[Value]) -> R {
+    let (data, rows, cols) = matrix_row_major(first(args)?, "plotmatrix")?;
+    if cols == 0 || rows == 0 {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "plotmatrix: matrix must not be empty",
+        ));
+    }
+    if cols > 12 {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "plotmatrix: too many columns (limit 12)",
+        ));
+    }
+    let n = cols;
+    {
+        let mut st = state().lock().unwrap();
+        ensure_figure(&mut st);
+        if let Some(fig) = current_figure_mut(&mut st) {
+            fig.axes = vec![Axes::default(); n * n];
+            fig.layout = Some((n, n));
+            fig.current = 0;
+        }
+    }
+    let col_vec = |which: usize| -> Value {
+        let mut v = Vec::with_capacity(rows);
+        for r in 0..rows {
+            v.push(data[r * cols + which]);
+        }
+        Value::Double(adytum_core::NumericArray::from_column_major(
+            adytum_core::Dims::matrix(1, rows),
+            v,
+        ))
+    };
+    for i in 0..n {
+        for j in 0..n {
+            {
+                let mut st = state().lock().unwrap();
+                if let Some(fig) = current_figure_mut(&mut st) {
+                    fig.current = i * n + j;
+                }
+            }
+            let x = col_vec(j);
+            let y = col_vec(i);
+            scatter(&[x, y])?;
+        }
+    }
+    Ok(Value::empty_double())
+}
+
+/// Builtin `shading` / `lighting` / `view`: accepted for compatibility (3D
+/// surface shading/lighting/camera settings are stored as no-ops).
+pub fn noop_3d(_args: &[Value]) -> R {
+    Ok(Value::empty_double())
+}
+
 /// Builtin `scatter`: adds a scatter point series.
 pub fn scatter(args: &[Value]) -> R {
     let (xs, ys) = match args.len() {
@@ -2434,6 +2770,16 @@ fn bounds(axes: &Axes) -> [f64; 4] {
             ymax = ymax.max(tx.y);
         }
     }
+    for poly in &axes.polygons {
+        for (&x, &y) in poly.xs.iter().zip(poly.ys.iter()) {
+            if x.is_finite() && y.is_finite() {
+                xmin = xmin.min(x);
+                xmax = xmax.max(x);
+                ymin = ymin.min(y);
+                ymax = ymax.max(y);
+            }
+        }
+    }
     for line in &axes.lines {
         for &x in &line.xs {
             if x.is_finite() {
@@ -2754,6 +3100,24 @@ fn render_svg(fig: &Figure) -> String {
                     yb - ya
                 ));
             }
+        }
+        for poly in &axes.polygons {
+            let n = poly.xs.len().min(poly.ys.len());
+            if n == 0 {
+                continue;
+            }
+            let pts: Vec<String> = (0..n)
+                .map(|i| {
+                    let (px, py) = map_point(poly.xs[i], poly.ys[i], &data, &box_px);
+                    format!("{px},{py}")
+                })
+                .collect();
+            let fill = poly.face.map(rgb_hex).unwrap_or_else(|| "none".to_string());
+            let stroke = poly.edge.map(rgb_hex).unwrap_or_else(|| "none".to_string());
+            out.push_str(&format!(
+                "<polygon points=\"{}\" fill=\"{fill}\" stroke=\"{stroke}\"/>\n",
+                pts.join(" ")
+            ));
         }
         for t in &axes.texts {
             if !t.x.is_finite() || !t.y.is_finite() {
@@ -3321,6 +3685,70 @@ fn draw_colorbar_png(
     }
 }
 
+fn point_in_polygon(poly: &[(f64, f64)], x: f64, y: f64) -> bool {
+    let n = poly.len();
+    if n < 3 {
+        return false;
+    }
+    let mut inside = false;
+    let mut j = n - 1;
+    for i in 0..n {
+        let (xi, yi) = poly[i];
+        let (xj, yj) = poly[j];
+        if ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
+            inside = !inside;
+        }
+        j = i;
+    }
+    inside
+}
+
+fn draw_polygons_png(rgb: &mut [u8], polys: &[PolyShape], data: &[f64; 4], box_px: &[f64; 4]) {
+    for poly in polys {
+        let n = poly.xs.len().min(poly.ys.len());
+        if n == 0 {
+            continue;
+        }
+        let pts: Vec<(i32, i32)> = (0..n)
+            .map(|i| map_point(poly.xs[i], poly.ys[i], data, box_px))
+            .collect();
+        if let Some(f) = poly.face {
+            let mut minx = i32::MAX;
+            let mut maxx = i32::MIN;
+            let mut miny = i32::MAX;
+            let mut maxy = i32::MIN;
+            for &(x, y) in &pts {
+                minx = minx.min(x);
+                maxx = maxx.max(x);
+                miny = miny.min(y);
+                maxy = maxy.max(y);
+            }
+            let minx = minx.max(0);
+            let maxx = maxx.min(WIDTH as i32 - 1);
+            let miny = miny.max(0);
+            let maxy = maxy.min(HEIGHT as i32 - 1);
+            let fp: Vec<(f64, f64)> = pts.iter().map(|&(x, y)| (x as f64, y as f64)).collect();
+            if maxx >= minx && maxy >= miny {
+                for y in miny..=maxy {
+                    for x in minx..=maxx {
+                        if point_in_polygon(&fp, x as f64 + 0.5, y as f64 + 0.5) {
+                            put_pixel(rgb, x, y, (f[0], f[1], f[2]));
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(e) = poly.edge {
+            let ec = (e[0], e[1], e[2]);
+            for i in 0..n {
+                let a = pts[i];
+                let b = pts[(i + 1) % n];
+                draw_line(rgb, a.0, a.1, b.0, b.1, ec);
+            }
+        }
+    }
+}
+
 fn draw_shapes_png(rgb: &mut [u8], shapes: &[RectShape], data: &[f64; 4], box_px: &[f64; 4]) {
     for sh in shapes {
         let (px0, py0) = map_point(sh.x, sh.y, data, box_px);
@@ -3565,6 +3993,7 @@ pub(crate) fn render_png_rgb(fig: &Figure) -> (usize, usize, Vec<u8>) {
             }
         }
         draw_shapes_png(&mut rgb, &axes.shapes, &data, &box_px);
+        draw_polygons_png(&mut rgb, &axes.polygons, &data, &box_px);
         draw_texts_png(&mut rgb, &mut layout, &axes.texts, &data, &box_px);
         if axes.show_colorbar {
             if let Some(hm) = &axes.heatmap {
@@ -3992,6 +4421,31 @@ fn pdf_content(fig: &Figure) -> String {
                 } else {
                     c.push_str(&format!("{xa:.2} {ry0:.2} {rw:.2} {rh:.2} re S\n"));
                 }
+            }
+        }
+        for poly in &axes.polygons {
+            let n = poly.xs.len().min(poly.ys.len());
+            if n == 0 {
+                continue;
+            }
+            let pts: Vec<(i32, i32)> = (0..n)
+                .map(|i| map_point(poly.xs[i], poly.ys[i], &data, &box_px))
+                .collect();
+            if let Some(f) = poly.face {
+                c.push_str(&format!("{} rg\n", pdf_rgb3(f)));
+                for (i, &(sx, sy)) in pts.iter().enumerate() {
+                    let op = if i == 0 { "m" } else { "l" };
+                    c.push_str(&format!("{sx} {:.2} {op}\n", h - sy as f64));
+                }
+                c.push_str("h f\n");
+            }
+            if let Some(e) = poly.edge {
+                c.push_str(&format!("{} RG 1 w\n", pdf_rgb3(e)));
+                for (i, &(sx, sy)) in pts.iter().enumerate() {
+                    let op = if i == 0 { "m" } else { "l" };
+                    c.push_str(&format!("{sx} {:.2} {op}\n", h - sy as f64));
+                }
+                c.push_str("h S\n");
             }
         }
         for t in &axes.texts {
@@ -4484,6 +4938,108 @@ mod tests {
     fn render_current_svg() -> String {
         let st = state().lock().unwrap();
         render_svg(&st.figures[0].1)
+    }
+
+    #[test]
+    fn fill_polygon_renders_face_and_svg_polygon() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[]);
+        fill(&[row_vec(&[0.0, 2.0, 1.0]), row_vec(&[0.0, 0.0, 2.0]), c("r")]).unwrap();
+        let (inside, outside) = {
+            let st = state().lock().unwrap();
+            let fig = &st.figures[0].1;
+            assert_eq!(fig.axes[0].polygons.len(), 1);
+            let data = bounds(&fig.axes[0]);
+            let box_px = axes_box(fig, 0);
+            (
+                map_point(1.0, 0.5, &data, &box_px),
+                map_point(1.9, 1.9, &data, &box_px),
+            )
+        };
+        let rgb = render_current_png();
+        assert_eq!(pix(&rgb, inside.0 as usize, inside.1 as usize), [255, 0, 0]);
+        assert_ne!(
+            pix(&rgb, outside.0 as usize, outside.1 as usize),
+            [255, 0, 0]
+        );
+        let svg = render_current_svg();
+        assert!(svg.contains("<polygon"), "SVG should contain a polygon");
+        // patch() shares the same representation
+        reset_state();
+        let _ = figure(&[]);
+        patch(&[row_vec(&[0.0, 1.0, 0.0]), row_vec(&[0.0, 0.0, 1.0]), c("b")]).unwrap();
+        let st = state().lock().unwrap();
+        assert_eq!(st.figures[0].1.axes[0].polygons.len(), 1);
+        assert_eq!(st.figures[0].1.axes[0].polygons[0].face, Some([0, 0, 255]));
+    }
+
+    #[test]
+    fn quiver3_peaks_sphere_cylinder_plotmatrix() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_state();
+        let _ = figure(&[]);
+        quiver3(&[
+            row_vec(&[0.0, 1.0]),
+            row_vec(&[0.0, 0.0]),
+            row_vec(&[0.0, 0.0]),
+            row_vec(&[1.0, 0.0]),
+            row_vec(&[0.0, 1.0]),
+            row_vec(&[0.0, 0.0]),
+        ])
+        .unwrap();
+        {
+            let st = state().lock().unwrap();
+            assert_eq!(st.figures[0].1.axes[0].lines3d.len(), 2);
+        }
+        // peaks: analytic 49x49, max and centre values from the formula
+        match peaks(&[]).unwrap() {
+            Value::Double(a) => {
+                assert_eq!(a.data().len(), 49 * 49);
+                let max = a.data().iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+                assert!((max - 8.075_173_545_159_231).abs() < 1e-9, "max={max}");
+                // MATLAB (25,25) 1-based -> (r=24, c=24) column-major index 24 + 24*49
+                assert!((a.data()[24 + 24 * 49] - 0.981_011_843_123_846_3).abs() < 1e-12);
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+        // sphere(8) -> 9x9 unit sphere grids
+        let sv = sphere(&[Value::scalar(8.0)], 3).unwrap();
+        assert_eq!(sv.len(), 3);
+        let get = |v: &Value| match v {
+            Value::Double(a) => a.data().to_vec(),
+            _ => panic!(),
+        };
+        let (x, y, z) = (get(&sv[0]), get(&sv[1]), get(&sv[2]));
+        assert_eq!((x.len(), y.len(), z.len()), (81, 81, 81));
+        for i in 0..81 {
+            let r = x[i] * x[i] + y[i] * y[i] + z[i] * z[i];
+            assert!((r - 1.0).abs() < 1e-12);
+        }
+        // cylinder(1, 10) -> 2 x 11
+        let cv = cylinder(&[Value::scalar(1.0), Value::scalar(10.0)], 3).unwrap();
+        assert_eq!(cv.len(), 3);
+        match &cv[0] {
+            Value::Double(a) => assert_eq!((a.dims().rows(), a.dims().cols()), (2, 11)),
+            _ => panic!(),
+        }
+        // plotmatrix(10x3) -> 3x3 axes
+        reset_state();
+        let _ = figure(&[]);
+        let mut vals = vec![0.0; 30];
+        for (i, v) in vals.iter_mut().enumerate() {
+            *v = ((i * 7) % 11) as f64 / 10.0;
+        }
+        let m = Value::Double(adytum_core::NumericArray::from_column_major(
+            Dims::matrix(10, 3),
+            vals,
+        ));
+        plotmatrix(&[m]).unwrap();
+        let st = state().lock().unwrap();
+        let fig = &st.figures[0].1;
+        assert_eq!(fig.axes.len(), 9, "plotmatrix(10x3) should create 9 axes");
+        assert_eq!(fig.layout, Some((3, 3)));
+        let _ = noop_3d(&[c("interp")]);
     }
 
     #[test]

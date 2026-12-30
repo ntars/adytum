@@ -122,6 +122,8 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-07f (1/2): `fplot` adaptive sampling, `text`, `line`, `rectangle`,
   `annotation`, `set`/`get`/`gco`, `zlim`, `tiledlayout`/`nexttile`, `heatmap`
   with PNG/SVG/PDF rendering.
+- RT-07f (2/2): `fill`/`patch` polygons (PNG/SVG/PDF), `quiver3`, analytic
+  `peaks`, `sphere`/`cylinder` grids, `plotmatrix`, no-op `shading`/`lighting`/`view`.
 
 ### Added
 

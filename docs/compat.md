@@ -121,6 +121,8 @@ and checked by `adytum oracle run --suite <name>`.
 | `eig(A,B)` generalized / `nargout>=3` | unsupported | clear error `Adytum:Unsupported` (no silent single-arg fallback) | deliberate | RT-01b |
 | `sqrtm` general | principal square root; singular/defective input (e.g. `[0 1;0 0]`) | throws `Adytum:NumericalFailure` (no silent wrong value) | deliberate | RT-01d |
 | `containers.Map` | `keys`/`values`/`isKey`/`remove`/`removeKey`/`Count`/`length`/`isempty`/subsref/subsasgn | `KeyType`/`ValueType` 属性不支持（未实现）；`isprop` 对 struct 返回 false（仅类对象查属性） | deliberate | RT-04d |
+| `shading`/`lighting`/`view` | 接受调用不报错 | 存为 no-op（3D 表面着色/光照/相机设置不实现，见 RT-07f） | deliberate | RT-07f |
+| `cylinder(r,n)` | 返回 `[X,Y,Z]` | 标量 r 为 2 行（z=0/1）×（n+1）列；向量 r 每元素一行 | deliberate | RT-07f |
 | `colormap('parula')` | 映射到自研 `adytum` 色表 | 颜色与 MATLAB parula 非逐位对齐；支持 `adytum`/`gray`/`hot`/`jet`/`parula` | deliberate | RT-07d |
 | `duration`（typed struct `{Seconds}`） | `class`/`isa`/算术/`Minutes·Hours·Days` 计算属性 | 显示为自定规则：`<60s → "N sec"`、`<3600 → "N min"`、`<86400 → "N hr"`、否则 `"N days"`（`NaN → "NaN"`）；`calendarDuration` 仅判定与 `Months/Days` 字段（日历算术见 RT-04c） | deliberate | RT-04a |
 | complex into `single` target | promoted to complex double | `single` array becomes `Value::Complex` on complex assignment; int targets raise `Adytum:InvalidArgument` | deliberate | RT-02e |
