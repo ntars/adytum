@@ -25,6 +25,8 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | Identifier | 含义 | 修法提示 |
 |---|---|---|
 | `Adytum:AccessViolation` | 访问权限违规 | 检查属性/方法的访问修饰符 |
+| `Adytum:ClassNotFound` | 继承的父类文件不在搜索路径（superclass/obj@Parent） | 把父类 `.m` 放到当前目录或 addpath 路径（错误列出搜索路径） |
+| `Adytum:ClassCycle` | 类继承成环（A<B<A 或自继承） | 检查 `classdef` 的 `<` 父类链 |
 | `Adytum:AssertionFailed` | 断言失败 | 检查 assert 条件 |
 | `Adytum:AssignmentSize` | 赋值大小不匹配 | 检查左右两侧元素数 |
 | `Adytum:BenchFailed` | 运行时错误 | 读取错误消息中的 detail |
