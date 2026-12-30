@@ -88,6 +88,8 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:fsolve` | fsolve 未收敛（warning，id `Adytum:fsolve:NotConverged`），exitflag=0 | 检查初值/迭代上限 |
 | `Adytum:fminsearch` | fminsearch 未收敛（warning，id `Adytum:fminsearch:NotConverged`），exitflag=0 | 检查初值/迭代上限 |
 | `Adytum:linprog` | linprog 解违反约束（具体 id `Adytum:linprog:ConstraintViolation`：不等式/等式/边界超出 1e-8） | 检查约束或报告数值问题 |
+| `Adytum:anova1` | anova1 无残差自由度（dfW<=0，具体 id `Adytum:anova1:NoResidual`） | 每组至少 2 个观测或增加组数 |
+| `Adytum:anova2` | anova2 无残差自由度（dfe<=0，具体 id `Adytum:anova2:NoResidual`） | 至少 2 行 2 列 |
 | `Adytum:TooManyInputs` | 输入参数过多 | 检查函数签名 |
 | `Adytum:TooManyOutputs` | 输出参数过多 | 检查调用形式 |
 | `Adytum:UnassignedOutput` | 输出未赋值 | 检查函数输出变量 |

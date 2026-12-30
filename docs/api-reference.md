@@ -1596,15 +1596,15 @@ ADDTODATE  Add q units of interval to a datetime struct.
 
 ### anova1
 
-`function p = anova1(X)`
+`function [p, tbl, stats] = anova1(y, group)`
 
-ANOVA1  One-way ANOVA p-value (columns of X are groups).
+ANOVA1  One-way ANOVA.
 
 ### anova2
 
-`function p = anova2(X)`
+`function [p, tbl, stats] = anova2(X, reps)`
 
-ANOVA2  Two-way ANOVA without replication: p-values for rows and columns.
+ANOVA2  Two-way ANOVA without replication: p = [p_rows, p_cols].
 
 ### asind
 

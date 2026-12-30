@@ -36,3 +36,5 @@ toolbox2/fminsearch_nelder_mead
 toolbox2/linprog_lp1_optimal
 toolbox2/linprog_flags_and_bounds
 toolbox2/linprog_bland_cycling
+toolbox2/anova1_oneway
+toolbox2/anova2_twoway

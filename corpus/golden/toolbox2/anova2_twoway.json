@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/toolbox2/anova2_twoway.m","source":{"kind":"analytic","note":"closed form: F_row=39 (df 2,2) p=1/40=0.025; F_col=25 (df 1,2) p=1-5/sqrt(27)=0.03775"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,4],"value":{"kind":"numeric","re":[0.025,0.037749551,39.0,25.0],"im":[0.0,0.0,0.0,0.0]}}

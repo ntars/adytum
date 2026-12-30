@@ -6563,6 +6563,24 @@
       "sha256": "f5fe9c4b8619a1c34ac8e25a2622381c3e81e4a309f933f58db8cafd002e5a70",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/anova1_oneway.m",
+      "suite": "toolbox2",
+      "topic": "anova1_oneway",
+      "expect": "ok",
+      "sha256": "45a2a677318f6dd7cd742be70f457f97c9058be0e47d28d5f79cdf5ecf9ead59",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/anova2_twoway.m",
+      "suite": "toolbox2",
+      "topic": "anova2_twoway",
+      "expect": "ok",
+      "sha256": "c3a74fada531ad795bbb143a7cebedc2d3ef95eabbc546375a9e006f6b9f94a3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
