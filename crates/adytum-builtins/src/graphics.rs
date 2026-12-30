@@ -1425,10 +1425,14 @@ struct TextLayout {
     boxes: Vec<[i32; 4]>,
 }
 
+/// Horizontal alignment anchor for text drawing.
 #[derive(Clone, Copy)]
-pub(crate) enum TextAlign {
+pub enum TextAlign {
+    /// The anchor is the left edge of the text.
     Left,
+    /// The anchor is the horizontal center of the text.
     Center,
+    /// The anchor is the right edge of the text.
     Right,
 }
 
@@ -1470,7 +1474,7 @@ fn draw_text(
     };
     let mut cursor_y = y;
     for line in lines {
-        if line.chars().any(|c| !c.is_ascii()) {
+        if !line.is_ascii() {
             // Lines with CJK/other non-ASCII run through the system-font
             // renderer (self-written TTF parser + rasterizer).
             let px = (8 * scale) as u16;

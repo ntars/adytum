@@ -12,15 +12,25 @@ use crate::graphics::TextAlign;
 /// A parsed TrueType face (glyf outlines, horizontal metrics, cmap).
 #[derive(Clone)]
 pub struct Face {
+    /// Design units per em (`head.unitsPerEm`).
     pub units_per_em: u16,
+    /// Typographic ascender (`hhea.ascender`).
     pub ascender: i16,
+    /// Typographic descender (`hhea.descender`, usually negative).
     pub descender: i16,
+    /// Font bounding box `[xMin, yMin, xMax, yMax]`.
     pub bbox: [i16; 4],
+    /// Number of glyphs in the face.
     pub num_glyphs: u16,
+    /// Unicode code point to glyph id mapping (`cmap`).
     pub cmap: HashMap<u32, u16>,
+    /// Glyph offsets into `glyf` (`loca`, byte offsets).
     pub loca: Vec<u32>,
+    /// Raw `glyf` table bytes.
     pub glyf: Vec<u8>,
+    /// Horizontal advances per glyph (`hmtx`).
     pub advances: Vec<u16>,
+    /// Left side bearings per glyph (`hmtx`).
     pub lsb: Vec<i16>,
 }
 
@@ -137,16 +147,8 @@ fn parse_cmap(data: &[u8], off: usize) -> Option<HashMap<u32, u16>> {
         let sub = off + be_u32(data, rec + 4)? as usize;
         let fmt = be_u16(data, sub)?;
         match fmt {
-            12 => {
-                if best12.is_none() || plat == 3 {
-                    best12 = Some(sub);
-                }
-            }
-            4 => {
-                if best4.is_none() || plat == 3 {
-                    best4 = Some(sub);
-                }
-            }
+            12 if best12.is_none() || plat == 3 => best12 = Some(sub),
+            4 if best4.is_none() || plat == 3 => best4 = Some(sub),
             _ => {}
         }
     }
@@ -237,8 +239,11 @@ fn parse_cmap4(data: &[u8], sub: usize) -> Option<HashMap<u32, u16>> {
 /// A decoded glyph point (font units unless scaled by the caller).
 #[derive(Clone, Copy, Debug)]
 pub struct Point {
+    /// X coordinate (font units or scaled pixels).
     pub x: f64,
+    /// Y coordinate (font units or scaled pixels).
     pub y: f64,
+    /// True for on-curve points, false for Bézier control points.
     pub on: bool,
 }
 
@@ -432,10 +437,15 @@ fn collect_contours(
 /// A rasterized glyph bitmap (top-down rows) plus its offset from the pen
 /// origin: bitmap pixel (0,0) sits at `(pen_x + left, baseline - top)`.
 pub struct GlyphBitmap {
+    /// Bitmap width in pixels.
     pub w: u16,
+    /// Bitmap height in pixels.
     pub h: u16,
+    /// Row-major coverage values (0..=255).
     pub alpha: Vec<u8>,
+    /// Horizontal offset of the bitmap left edge from the pen origin.
     pub left: i32,
+    /// Vertical distance from the baseline to the bitmap top (pixels).
     pub top: i32,
 }
 
@@ -693,8 +703,10 @@ pub(crate) fn system_face() -> Option<Arc<Face>> {
         .clone()
 }
 
-fn glyph_cache() -> &'static Mutex<HashMap<(char, u16), Arc<GlyphBitmap>>> {
-    static CACHE: OnceLock<Mutex<HashMap<(char, u16), Arc<GlyphBitmap>>>> = OnceLock::new();
+type GlyphCache = Mutex<HashMap<(char, u16), Arc<GlyphBitmap>>>;
+
+fn glyph_cache() -> &'static GlyphCache {
+    static CACHE: OnceLock<GlyphCache> = OnceLock::new();
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
@@ -761,6 +773,7 @@ fn draw_placeholder(
 /// the built-in 8x8 font). `y` is the top of the line; `align` anchors `x`.
 /// Returns the advance width in pixels. Missing font/glyph draws a `□`
 /// placeholder box and raises the one-shot `Adytum:NoCJKFont` warning.
+#[allow(clippy::too_many_arguments)]
 pub fn text_ink(
     font: Option<&Face>,
     text: &str,
