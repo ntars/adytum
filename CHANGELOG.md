@@ -106,6 +106,10 @@ and versions follow Semantic Versioning without a `v` prefix.
 - RT-07a: PNG text pipeline: self-authored 8x8 dot-matrix ASCII font, layout
   margins, title/axis labels (rotated ylabel)/tick labels/legend/sgtitle
   drawing, `format_tick`, `render_png_rgb`; plot SVG goldens re-recorded.
+- RT-07b: runtime CJK glyphs: self-written TrueType/TTC parser (glyf, cmap
+  4/12, loca, hmtx, composite glyphs) and 4x4 supersampled rasterizer, glyph
+  cache, `text_ink` with placeholder box + one-shot `Adytum:NoCJKFont` warning;
+  memory caps and `scripts/mem_guard.py`.
 
 ### Added
 

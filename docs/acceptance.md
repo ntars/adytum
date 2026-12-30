@@ -850,3 +850,17 @@ probe turns green and a regression test guards it.
 - oracle：plot 20/20、gpu 6/6、builtins 191、toolbox 97、toolbox2 131、lang 39、core 89、table 15、io 50 全过；`docs/testing.md` 382 → **387**（builtins 52）
 - 红探针：标题绘制分支置 false → `png_text_title_and_sgtitle_ink` FAIL；删除 x 刻度数字绘制 → `png_text_legend_and_ticks` FAIL → 均还原
 - 说明：探针 P12 依赖 `plot_pixel_checks.sh`/`png_probe.py`（RT-07g），仍在 known_fail；中文渲染（07b）、imagesc 热图（07c）、线型/线宽（07d）等后续子卡
+
+### 2026-12-30 RT-07b CJK 字形源（系统 TTF/TTC 解析 + 轮廓光栅化）+ 内存治理
+- 基线 HEAD：`54405ef`；改动：新建 `crates/adytum-builtins/src/font.rs`（`lib.rs` 增 `pub mod font;`）：
+  - `Face { units_per_em, ascender, descender, bbox, num_glyphs, cmap, loca, glyf, advances, lsb }`；`load_font(path)`/`parse_font(data)`：支持 `ttcf` 取第一个 face、表目录解析与越界检查、`head`(unitsPerEm/indexToLocFormat/bbox)、`hhea`(ascender/descender/numHMetrics)、`maxp`(numGlyphs)、`hmtx`、`loca`(short/long)、`glyf`、`cmap`（format 12 优先，format 4 支持 idRangeOffset）
+  - `find_font_path()`：`ADYTUM_FONT_PATH`（若设置则只认它、不回落）→ macOS PingFang/STHeiti/Songti/Arial Unicode → Linux Noto/WQY；`load_system_cjk()` 缓存默认搜索；`system_face()` 供渲染器共享 `Arc<Face>`
+  - `glyph_contours`：simple glyph（endPtsOfContours、跳过 instructionLength、flags/REPEAT/短坐标增量）与 composite（ARG_1_AND_2_ARE_WORDS、ARGS_ARE_XY_VALUES、WE_HAVE_A_SCALE/XY_SCALE/2x2 简化、MORE_COMPONENTS、深度≤8、组件≤64）
+  - `rasterize_glyph`：二次 Bézier 展平（弦长自适应 4–12 段）、非零绕数扫描线、4×4 超采样、`s=px/units_per_em`、返回 `GlyphBitmap{w,h,alpha,left,top}`（bitmap 左上相对 (pen_x+left, baseline-top)）
+  - 字形缓存 `Mutex<HashMap<(char,u16),Arc<GlyphBitmap>>>`；`text_ink(font,text,px,rgb,w,h,x,y,color,align)->i32`（ASCII 走内建 8×8 字体，CJK 走系统字体，基线按 ascender；无字体/无字形画 `□` 占位框并经 `OnceLock<AtomicBool>` 告警一次 `Adytum:NoCJKFont`）
+  - `graphics.rs`：`draw_text` 对含非 ASCII 的行委托 `font::text_ink`（`FONT8X8`/`TextAlign` 改 `pub(crate)`）；`render_png_rgb` 中文标题/轴标/图例/ylabel 正常绘制
+  - `docs/provenance.md` 增「1.1 Fonts」声明（不分发字体文件、自研解析与自研 8×8 点阵）；`docs/errors.md` 增 `Adytum:NoCJKFont` 行
+- **内存事故与治理**：发现并修复 `flatten_contour` 死循环（连续两个 off-curve 点时 `adv=0` 使 `count` 不前进、`poly` 无限增长导致内存爆满）；同时加入硬上限：cmap12 groups≤100,000 且迭代预算 2,000,000（映射键 ≤65,536）、cmap4 段 ≤32,768 且同预算、简单字形轮廓 ≤512 / 点 ≤4,096、读取限制在字形字节范围内、位图宽高 ≤2048 且像素 ≤4,000,000（否则返回空位图）；新增 `scripts/mem_guard.py`（每 0.2s 汇总进程子树 RSS，超限即 `SIGKILL` 进程组并退出 125）；`font.rs` 测试内加 watchdog 线程（RSS >400MB 直接 `exit(3)`）；自测：80MB 限额下分配 400MB 的进程被守护杀掉（退出 125，峰值 414MB）
+- 验收：默认环境 `load_system_cjk()` 为 `Some`（本机选中 `/System/Library/Fonts/STHeiti Medium.ttc`，upem 1000、51835 字形、cmap format 12 23418 groups）；`'正'`/`'弦'` 位图有墨迹且 px24 墨迹 > px12；`text_ink(None,…)` 画占位框并置告警标志；截断/损坏 TTF（0/4/12/64/256/1024/4096/65536 字节前缀）不 panic；CLI `ADYTUM_FONT_PATH=/nonexistent` 渲染中文标题/轴标仅打印一次 `warning: Adytum:NoCJKFont: …` 并画占位框；默认环境 PNG（标题「正弦曲线 Demo」、xlabel「横轴」、ylabel「纵轴」、图例「数据一」）用图像工具查看中文清晰、无 `??`
+- 测试：`font.rs` 5 个新测试（`system_cjk_font_loads`、`cjk_bitmaps_have_ink_and_scale`、`missing_font_placeholder_and_warning_once`、`truncated_font_input_does_not_panic`、`text_ink_draws_cjk_glyphs`）→ `cargo test -p adytum-builtins --lib font` **6 passed**（0.19s，守护下峰值 RSS 159MB）；graphics 测试 `draw_text_records_layout_boxes_and_cjk_fallback` 更新（非 ASCII 走 CJK 路径，未知码点占位框）；`docs/testing.md` 387 → **392**（builtins 57）
+- 红探针：`rasterize_glyph` alpha 全置 0 → `cjk_bitmaps_have_ink_and_scale`/`text_ink_draws_cjk_glyphs` FAIL；`glyph_contours` 直接返回空 → 同两测试 FAIL → 均还原

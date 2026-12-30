@@ -13,6 +13,7 @@ use adytum_core::{
 pub mod display;
 pub mod extra;
 pub mod fft;
+pub mod font;
 pub mod graphics;
 pub mod help;
 pub mod json;

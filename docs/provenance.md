@@ -20,6 +20,15 @@ The executable specification of this statement is `scripts/cleanroom_check.sh`
 | Third-party Rust crates | Upstream crates.io releases | Only permissive licenses listed in `deny.toml` and `THIRD-PARTY.md` (no GPL/LGPL/AGPL/BSL/SSPL) |
 | `.mat` / `.mat` v7.3 / `.mlx` readers and writers | Self-developed pure-Rust parsers (`adytum-mat`, `adytum-mat73`, `adytum-mlx`) based on publicly observable file-format behaviour | MIT; no MathWorks code, data or binaries are linked, vendored or redistributed |
 
+## 1.1 Fonts
+
+No font files are bundled or distributed with Adytum. Chart text rendering reads a
+user system font at runtime (TrueType `glyf` outlines) through a self-written
+parser and scanline rasterizer (`crates/adytum-builtins/src/font.rs`); the built-in
+8x8 ASCII dot-matrix font (`FONT8X8` in `graphics.rs`) is self-authored for this
+project. When no system font is available the renderer draws placeholder boxes and
+emits a one-shot `Adytum:NoCJKFont` warning (it never silently drops text).
+
 There is no vendored third-party source and no third-party corpus in the
 tree.
 

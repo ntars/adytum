@@ -23,7 +23,7 @@ const WIDTH: usize = 640;
 const HEIGHT: usize = 480;
 
 /// Self-authored 5x7 ASCII dot-matrix font (95 glyphs, 0x20..=0x7E), each in an 8x8 cell.
-const FONT8X8: [[u8; 8]; 95] = [
+pub(crate) const FONT8X8: [[u8; 8]; 95] = [
     [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], // space
     [0x20, 0x20, 0x20, 0x20, 0x20, 0x00, 0x20, 0x00], // !
     [0x50, 0x50, 0x50, 0x00, 0x00, 0x00, 0x00, 0x00], // "
@@ -1426,7 +1426,7 @@ struct TextLayout {
 }
 
 #[derive(Clone, Copy)]
-enum TextAlign {
+pub(crate) enum TextAlign {
     Left,
     Center,
     Right,
@@ -1470,6 +1470,34 @@ fn draw_text(
     };
     let mut cursor_y = y;
     for line in lines {
+        if line.chars().any(|c| !c.is_ascii()) {
+            // Lines with CJK/other non-ASCII run through the system-font
+            // renderer (self-written TTF parser + rasterizer).
+            let px = (8 * scale) as u16;
+            let face = crate::font::system_face();
+            let adv = crate::font::text_ink(
+                face.as_deref(),
+                line,
+                px,
+                rgb,
+                WIDTH,
+                HEIGHT,
+                x,
+                cursor_y,
+                color,
+                align,
+            );
+            let lx0 = match align {
+                TextAlign::Left => x,
+                TextAlign::Center => x - adv / 2,
+                TextAlign::Right => x - adv,
+            };
+            layout
+                .boxes
+                .push([lx0, cursor_y, lx0 + adv, cursor_y + 8 * scale]);
+            cursor_y += line_h;
+            continue;
+        }
         let mut cursor_x = start_x;
         for ch in line.chars() {
             let glyph = FONT8X8[glyph_index(ch)];
@@ -2165,7 +2193,7 @@ mod tests {
     }
 
     #[test]
-    fn draw_text_records_layout_boxes_and_ascii_fallback() {
+    fn draw_text_records_layout_boxes_and_cjk_fallback() {
         let mut rgb = vec![255u8; WIDTH * HEIGHT * 3];
         let mut layout = TextLayout::default();
         draw_text(
@@ -2180,7 +2208,7 @@ mod tests {
         );
         assert_eq!(layout.boxes.len(), 2);
         assert!(ink(&rgb) > 0);
-        // non-ASCII characters fall back to '?' (same ink as "?")
+        // Non-ASCII lines go through the system CJK font renderer.
         let mut a = vec![255u8; WIDTH * HEIGHT * 3];
         let mut la = TextLayout::default();
         draw_text(
@@ -2188,19 +2216,27 @@ mod tests {
             &mut la,
             10,
             10,
-            "\u{4e2d}",
+            "\u{6b63}\u{5f26}",
+            2,
+            (0, 0, 0),
+            TextAlign::Left,
+        );
+        assert!(ink(&a) > 20, "CJK glyphs should draw ink");
+        assert!(la.boxes[0][2] - la.boxes[0][0] > 16);
+        // Unknown codepoints still draw a placeholder box without panicking.
+        let mut b = vec![255u8; WIDTH * HEIGHT * 3];
+        let mut lb = TextLayout::default();
+        draw_text(
+            &mut b,
+            &mut lb,
+            10,
+            10,
+            "\u{10ffff}",
             1,
             (0, 0, 0),
             TextAlign::Left,
         );
-        let mut b = vec![255u8; WIDTH * HEIGHT * 3];
-        let mut lb = TextLayout::default();
-        draw_text(&mut b, &mut lb, 10, 10, "?", 1, (0, 0, 0), TextAlign::Left);
-        assert_eq!(ink(&a), ink(&b));
-        assert_eq!(
-            la.boxes[0][2] - la.boxes[0][0],
-            lb.boxes[0][2] - lb.boxes[0][0]
-        );
+        assert!(ink(&b) > 0);
     }
 
     #[test]
