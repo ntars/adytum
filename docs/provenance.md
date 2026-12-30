@@ -28,6 +28,9 @@ parser and scanline rasterizer (`crates/adytum-builtins/src/font.rs`); the built
 8x8 ASCII dot-matrix font (`FONT8X8` in `graphics.rs`) is self-authored for this
 project. When no system font is available the renderer draws placeholder boxes and
 emits a one-shot `Adytum:NoCJKFont` warning (it never silently drops text).
+PDF and EPS output converts non-ASCII strings to vector outlines (quadratic glyph
+contours become cubic Beziers), while SVG keeps `<text>` elements with a generic
+CJK `font-family` fallback list; no font data is embedded.
 
 There is no vendored third-party source and no third-party corpus in the
 tree.

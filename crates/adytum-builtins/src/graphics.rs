@@ -1183,7 +1183,7 @@ fn render_svg(fig: &Figure) -> String {
     out.push_str("<rect width=\"640\" height=\"480\" fill=\"#ffffff\"/>\n");
     if !fig.sgtitle.is_empty() {
         out.push_str(&format!(
-            "<text x=\"320\" y=\"16\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\">{}</text>\n",
+            "<text x=\"320\" y=\"16\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\" font-family=\"Adytum Sans, PingFang SC, Noto Sans CJK SC, sans-serif\">{}</text>\n",
             escape_text(&fig.sgtitle)
         ));
     }
@@ -1289,17 +1289,17 @@ fn render_svg(fig: &Figure) -> String {
         // Title and labels (placed relative to this cell).
         let cx = (x0 + x1) / 2.0;
         out.push_str(&format!(
-            "<text x=\"{cx}\" y=\"{}\" text-anchor=\"middle\" font-size=\"16\">{}</text>\n",
+            "<text x=\"{cx}\" y=\"{}\" text-anchor=\"middle\" font-size=\"16\" font-family=\"Adytum Sans, PingFang SC, Noto Sans CJK SC, sans-serif\">{}</text>\n",
             (y0 - 6.0).max(12.0),
             escape_text(&axes.title)
         ));
         out.push_str(&format!(
-            "<text x=\"{cx}\" y=\"{}\" text-anchor=\"middle\" font-size=\"13\">{}</text>\n",
+            "<text x=\"{cx}\" y=\"{}\" text-anchor=\"middle\" font-size=\"13\" font-family=\"Adytum Sans, PingFang SC, Noto Sans CJK SC, sans-serif\">{}</text>\n",
             (y1 + 16.0).min((HEIGHT - 2) as f64),
             escape_text(&axes.xlabel)
         ));
         out.push_str(&format!(
-            "<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"13\" transform=\"rotate(-90 {} {})\">{}</text>\n",
+            "<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"13\" font-family=\"Adytum Sans, PingFang SC, Noto Sans CJK SC, sans-serif\" transform=\"rotate(-90 {} {})\">{}</text>\n",
             (x0 - 32.0).max(10.0),
             (y0 + y1) / 2.0,
             (x0 - 32.0).max(10.0),
@@ -1309,7 +1309,7 @@ fn render_svg(fig: &Figure) -> String {
         // Legend: one entry per line at the top-left inside the axes.
         for (i, label) in axes.legend.iter().enumerate() {
             out.push_str(&format!(
-                "<text x=\"{}\" y=\"{}\" font-size=\"12\" fill=\"#333333\">{}</text>\n",
+                "<text x=\"{}\" y=\"{}\" font-size=\"12\" fill=\"#333333\" font-family=\"Adytum Sans, PingFang SC, Noto Sans CJK SC, sans-serif\">{}</text>\n",
                 x0 + 6.0,
                 y0 + 16.0 + 14.0 * i as f64,
                 escape_text(label)
@@ -1779,7 +1779,11 @@ fn render_png(fig: &Figure) -> Vec<u8> {
     png_encode(w, h, &rgb)
 }
 
+/// Escapes a pure-ASCII string for a PDF literal string. Non-ASCII strings are
+/// rendered as vector outlines instead (see `font::text_pdf_paths`), so this
+/// function must never see them.
 fn pdf_escape(text: &str) -> String {
+    debug_assert!(text.is_ascii(), "pdf_escape only handles ASCII text");
     let mut out = String::new();
     for ch in text.chars() {
         match ch {
@@ -1787,8 +1791,7 @@ fn pdf_escape(text: &str) -> String {
                 out.push('\\');
                 out.push(ch);
             }
-            c if c.is_ascii() => out.push(c),
-            _ => out.push('?'),
+            c => out.push(c),
         }
     }
     out
@@ -1928,10 +1931,17 @@ fn pdf_content(fig: &Figure) -> String {
             if body.is_empty() {
                 return;
             }
-            c.push_str(&format!(
-                "0 0 0 rg BT /F1 {size} Tf {x:.1} {y:.1} Td ({}) Tj ET\n",
-                pdf_escape(body)
-            ));
+            if body.is_ascii() {
+                c.push_str(&format!(
+                    "0 0 0 rg BT /F1 {size} Tf {x:.1} {y:.1} Td ({}) Tj ET\n",
+                    pdf_escape(body)
+                ));
+            } else {
+                // Non-ASCII strings become vector outlines (no '?' ever).
+                let face = crate::font::system_face();
+                let ops = crate::font::text_pdf_paths(face.as_deref(), body, size as f64, x, y);
+                c.push_str(&ops);
+            }
         };
         let cx = (x0 + x1) / 2.0;
         text_at(
@@ -2280,6 +2290,61 @@ mod tests {
         assert!(svg.contains("<polyline"));
         assert!(svg.contains("<text"));
         assert!(svg.contains("line"));
+    }
+
+    fn cjk_figure() -> Figure {
+        let mut f = sample_figure();
+        f.cur_mut().title = "正弦 Demo".into();
+        f.cur_mut().xlabel = "横轴".into();
+        f.cur_mut().legend = vec!["数据".into()];
+        f
+    }
+
+    #[test]
+    fn pdf_cjk_uses_outlines_not_question_marks() {
+        let pdf = render_pdf(&cjk_figure());
+        assert!(
+            !pdf.windows(2).any(|w| w == b"??"),
+            "PDF must not contain '??'"
+        );
+        let text = String::from_utf8_lossy(&pdf);
+        // Chinese text is no longer present as text bytes in the PDF.
+        assert!(!text.contains("正弦"));
+        // Outlines emit cubic Bezier operators: count " c\n" lines > 10.
+        let curves = text.matches(" c\n").count();
+        assert!(
+            curves > 10,
+            "expected cubic outline operators, got {curves}"
+        );
+        // ASCII-only strings still use the font text operator.
+        assert!(text.contains("BT /F1"));
+        let eps = render_eps(&cjk_figure());
+        let eps_text = String::from_utf8_lossy(&eps);
+        assert!(
+            eps_text.matches(" c\n").count() > 10,
+            "EPS should contain outlines"
+        );
+    }
+
+    #[test]
+    fn pdf_missing_font_draws_placeholder_box() {
+        let ops = crate::font::text_pdf_paths(None, "正弦", 16.0, 10.0, 20.0);
+        assert!(
+            ops.contains(" re\n"),
+            "placeholder rectangle expected: {ops}"
+        );
+        assert!(ops.contains("S\n"));
+        assert!(crate::font::cjk_warning_was_set());
+    }
+
+    #[test]
+    fn svg_keeps_cjk_text_with_font_family() {
+        let svg = render_svg(&cjk_figure());
+        assert!(svg.contains("<text"));
+        assert!(svg.contains("正弦"));
+        assert!(
+            svg.contains("font-family=\"Adytum Sans, PingFang SC, Noto Sans CJK SC, sans-serif\"")
+        );
     }
 
     #[test]

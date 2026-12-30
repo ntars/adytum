@@ -110,6 +110,9 @@ and versions follow Semantic Versioning without a `v` prefix.
   4/12, loca, hmtx, composite glyphs) and 4x4 supersampled rasterizer, glyph
   cache, `text_ink` with placeholder box + one-shot `Adytum:NoCJKFont` warning;
   memory caps and `scripts/mem_guard.py`.
+- RT-07c: PDF/EPS render non-ASCII text as vector outlines (cubic Beziers,
+  placeholder box without a font); `pdf_escape` is ASCII-only; SVG keeps CJK
+  text with a CJK font-family fallback list; plot SVG goldens re-recorded.
 
 ### Added
 

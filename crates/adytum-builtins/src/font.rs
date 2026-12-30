@@ -854,6 +854,117 @@ pub fn text_ink(
     total
 }
 
+/// Emits PDF path operators for one contour: quadratic segments are converted
+/// to cubic Beziers (C = P0 + 2/3(Q-P0), C2 = P2 + 2/3(Q-P2)).
+fn emit_contour_pdf(contour: &[Point], s: f64, ox: f64, oy: f64, out: &mut String) {
+    let n = contour.len();
+    if n == 0 {
+        return;
+    }
+    let (start, first_idx) = if contour[0].on {
+        (contour[0], 1usize)
+    } else if contour[n - 1].on {
+        (contour[n - 1], 0usize)
+    } else {
+        (
+            Point {
+                x: (contour[0].x + contour[n - 1].x) / 2.0,
+                y: (contour[0].y + contour[n - 1].y) / 2.0,
+                on: true,
+            },
+            0usize,
+        )
+    };
+    out.push_str(&format!(
+        "{:.2} {:.2} m\n",
+        ox + start.x * s,
+        oy + start.y * s
+    ));
+    let mut cur = (start.x, start.y);
+    let mut count = 0usize;
+    while count < n {
+        let idx = (first_idx + count) % n;
+        let p = contour[idx];
+        if p.on {
+            if (p.x, p.y) != cur {
+                out.push_str(&format!("{:.2} {:.2} l\n", ox + p.x * s, oy + p.y * s));
+                cur = (p.x, p.y);
+            }
+            count += 1;
+        } else {
+            let next = contour[(idx + 1) % n];
+            let (ex, ey) = if next.on {
+                (next.x, next.y)
+            } else {
+                ((p.x + next.x) / 2.0, (p.y + next.y) / 2.0)
+            };
+            let c1 = (
+                cur.0 + 2.0 / 3.0 * (p.x - cur.0),
+                cur.1 + 2.0 / 3.0 * (p.y - cur.1),
+            );
+            let c2 = (ex + 2.0 / 3.0 * (p.x - ex), ey + 2.0 / 3.0 * (p.y - ey));
+            out.push_str(&format!(
+                "{:.2} {:.2} {:.2} {:.2} {:.2} {:.2} c\n",
+                ox + c1.0 * s,
+                oy + c1.1 * s,
+                ox + c2.0 * s,
+                oy + c2.1 * s,
+                ox + ex * s,
+                oy + ey * s
+            ));
+            cur = (ex, ey);
+            count += 1;
+        }
+    }
+    out.push_str("h\n");
+}
+
+/// Emits PDF vector path operators for `text`, used for strings containing
+/// non-ASCII characters so CJK renders as outlines (never as '?'). The caller
+/// places the returned operators in a PDF content stream at baseline (x, y).
+/// A missing font or glyph draws a placeholder box outline and raises the
+/// one-shot `Adytum:NoCJKFont` warning.
+pub fn text_pdf_paths(
+    face: Option<&Face>,
+    text: &str,
+    size: f64,
+    x: f64,
+    baseline_y: f64,
+) -> String {
+    let mut out = String::new();
+    let mut pen = x;
+    let upem = face.map(|f| f.units_per_em.max(1) as f64).unwrap_or(1000.0);
+    let s = size / upem;
+    out.push_str("0.11 0.11 0.11 rg\n");
+    out.push_str("0.11 0.11 0.11 RG\n");
+    for ch in text.chars() {
+        let gid = face.and_then(|f| f.cmap.get(&(ch as u32)).copied());
+        match (face, gid) {
+            (Some(f), Some(g)) => {
+                let contours = glyph_contours(f, g);
+                for c in &contours {
+                    emit_contour_pdf(c, s, pen, baseline_y, &mut out);
+                }
+                if !contours.is_empty() {
+                    out.push_str("f\n");
+                }
+                let adv = f.advances.get(g as usize).copied().unwrap_or(0) as f64;
+                pen += adv * s;
+            }
+            _ => {
+                warn_no_cjk_once();
+                let w = (size * 0.8).max(2.0);
+                let hh = (size * 0.8).max(2.0);
+                let bx = pen + 1.0;
+                let by = baseline_y - 0.2 * size + 1.0;
+                out.push_str(&format!("1 w\n{bx:.2} {by:.2} {w:.2} {hh:.2} re\nS\n"));
+                pen += size.max(1.0);
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
