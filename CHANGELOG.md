@@ -133,6 +133,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   integer-order `bessely` (series/asymptotic + recurrence); 3 analytic corpus cases.
 - RT-10b (2/2): `groupcounts`, `stack`, `unstack`, `pivot`, `mergevars`,
   `splitvars`, `standardizeMissing`, `isundefined`, `ordinal`; 5 analytic cases.
+- RT-10c (1/2): `system`/`unix` shell builtins, `textscan`, `xlswrite`;
+  3 analytic corpus cases.
 
 ### Added
 

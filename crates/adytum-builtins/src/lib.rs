@@ -287,6 +287,8 @@ pub fn builtin_names() -> &'static [&'static str] {
         "exportgraphics",
         "strjoin",
         "strtrim",
+        "system",
+        "unix",
         "strtok",
         "strjust",
         "isvarname",
@@ -967,6 +969,10 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "saveas" | "print" | "exportgraphics" => single(graphics::saveas(args)?),
         "strjoin" => single(extra::strjoin(args)?),
         "strtrim" => single(extra::strtrim(args)?),
+        "system" | "unix" => Ok(BuiltinResult {
+            values: extra::system_fn(args, nout)?,
+            text: String::new(),
+        }),
         "strtok" => {
             let (token, remain) = extra::strtok_fn(args)?;
             Ok(BuiltinResult {

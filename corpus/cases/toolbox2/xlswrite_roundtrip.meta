@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "round trip through the same xlsx engine: 2x2 matrix [1 2;3 4] read back exactly"}}

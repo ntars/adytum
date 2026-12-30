@@ -519,3 +519,17 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   = empty char or `<missing>`; tables apply column-wise.
 - `ordinal(x, levels)`: ordered categorical struct (Categories/Values);
   `< <= > >=` compare category ranks; `issorted` not defined on ordinal.
+
+## System / IO helpers (RT-10c, 2026-12-30)
+
+- `system(cmd)` / `unix(cmd)`: runs `sh -c cmd` via the OS shell and returns
+  `[status, stdout]` (numeric exit status; stderr ignored). **Security note**:
+  as in MATLAB, a `.m` script can execute arbitrary shell commands; do not run
+  untrusted scripts. No network access is performed by Adytum itself.
+- `textscan(src, fmt, ...)`: supports `%f/%d/%n/%g` (numeric columns) and
+  `%s/%q/%c` (cellstr columns), `'Delimiter'` (default space, or comma when
+  the format contains a literal comma), `'HeaderLines'`, and
+  `'MultipleDelimsAsOne'`. Unsupported specifiers raise
+  `Adytum:InvalidArgument`. Fids read from the current position to EOF.
+- `xlswrite(filename, A, sheet)`: writes a single-sheet numeric `.xlsx`
+  through the same engine as `xlsxwrite`; the optional sheet name is ignored.

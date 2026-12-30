@@ -81,7 +81,7 @@ def find_bin():
     env = os.environ.get("ADYTUM_BIN")
     if env and Path(env).is_file():
         return env
-    for cand in ("target/release/adytum", "target/debug/adytum"):
+    for cand in ("target/debug/adytum", "target/release/adytum"):
         p = ROOT / cand
         if p.is_file():
             return str(p)

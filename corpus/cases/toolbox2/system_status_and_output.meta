@@ -1,0 +1,1 @@
+{"source": {"kind": "analytic", "note": "POSIX sh deterministic: printf hi exits 0 with stdout hi; exit 3 yields status 3 and empty stdout; unix is an alias returning status 0 and stdout u"}}

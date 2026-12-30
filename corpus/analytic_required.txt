@@ -46,3 +46,6 @@ toolbox2/stack_unstack_roundtrip
 toolbox2/mergevars_splitvars_roundtrip
 toolbox2/standardize_missing_isundefined
 toolbox2/ordinal_compare
+toolbox2/system_status_and_output
+toolbox2/textscan_columns
+toolbox2/xlswrite_roundtrip

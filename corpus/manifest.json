@@ -6662,6 +6662,33 @@
       "sha256": "c680da7f7eaa964852d5778a9651b78a7b8799f9392b4ea3de253b43d72c9288",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/system_status_and_output.m",
+      "suite": "toolbox2",
+      "topic": "system_status_and_output",
+      "expect": "ok",
+      "sha256": "958019462a04a8bb34b4f96caced1feba7daa152ffe3cda0a78388d2d8457627",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/textscan_columns.m",
+      "suite": "toolbox2",
+      "topic": "textscan_columns",
+      "expect": "ok",
+      "sha256": "f0898c386f2f746af659bd6e4142991fece27c782c00bf2e860d84f7569681e6",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/xlswrite_roundtrip.m",
+      "suite": "toolbox2",
+      "topic": "xlswrite_roundtrip",
+      "expect": "ok",
+      "sha256": "11dfb9bd897abf9f6d2c21251655fddd1692f8e1339db7595e72524f3b12fc2e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

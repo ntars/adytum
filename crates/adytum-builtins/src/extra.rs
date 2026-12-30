@@ -4658,6 +4658,32 @@ pub fn diary_fn(_args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
+
+/// Builtin `system` / `unix`: run a shell command via `sh -c` and return
+/// `[status, stdout]` (`status` is the numeric exit code, stdout is char;
+/// stderr is ignored). Shared by `system` and `unix`.
+pub fn system_fn(args: &[Value], nout: usize) -> Result<Vec<Value>, AdytumError> {
+    let cmd = text_arg(first(args)?, "system")?;
+    if cmd.trim().is_empty() {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "system: command must not be empty",
+        ));
+    }
+    let output = std::process::Command::new("sh")
+        .arg("-c")
+        .arg(&cmd)
+        .output()
+        .map_err(|e| rt_error("Adytum:SystemError", format!("system: {e}")))?;
+    let status = output.status.code().unwrap_or(-1) as f64;
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    let mut vals = vec![Value::scalar(status)];
+    if nout >= 2 {
+        vals.push(Value::Char(CharArray::row(&stdout)));
+    }
+    Ok(vals)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
