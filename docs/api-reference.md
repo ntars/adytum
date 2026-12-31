@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (627)
+## Standard library functions (629)
 
 ### MException
 
@@ -4709,6 +4709,18 @@ SHORTESTPATH  Shortest path between two nodes (unweighted).
 `function tf = signbit(x)`
 
 SIGNBIT  True when x is negative (including -0).
+
+### signrank
+
+`function p = signrank(x, y)`
+
+SIGNRANK  Two-sided Wilcoxon signed-rank test p-value.
+
+### signtest
+
+`function p = signtest(x, y)`
+
+SIGNTEST  Two-sided sign test p-value.
 
 ### silhouette
 

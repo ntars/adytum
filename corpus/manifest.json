@@ -7598,6 +7598,15 @@
       "sha256": "f8eb329c4f4a0abd9bade3c770765c97cf1fafa3c2b13af8b0c4ba2935bf950a",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_sign_tests_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_sign_tests_batch",
+      "expect": "ok",
+      "sha256": "33aeac65d40d6e7c421f7ca00e968de481800a441ea132a6a4eb6f1e08d97098",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
