@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (820)
+## Standard library functions (824)
 
 ### MException
 
@@ -3700,6 +3700,12 @@ IMFUSE  Blend two images by averaging.
 
 IMGAUSSFILT  2-D Gaussian smoothing filter.
 
+### imgaussfilt3
+
+`function B = imgaussfilt3(A, sigma)`
+
+IMGAUSSFILT3  3-D Gaussian smoothing filter (separable, replicate border).
+
 ### imgradient
 
 `function [Gmag, Gdir] = imgradient(A, method)`
@@ -3717,6 +3723,12 @@ IMGRADIENTXY  Image gradients via central differences.
 `function [counts, binloc] = imhist(I, n)`
 
 IMHIST  Image histogram counts and bin locations.
+
+### imhistmatch
+
+`function B = imhistmatch(A, ref, nbins)`
+
+IMHISTMATCH  Match the histogram of image A to reference image ref.
 
 ### imhmax
 
@@ -4460,6 +4472,12 @@ MEDFILT1  1-D median filter with window n (default 3).
 
 MEDFILT2  2-D median filter with window sz = [m n] (default 3x3).
 
+### medfilt3
+
+`function B = medfilt3(A, sz)`
+
+MEDFILT3  3-D median filter.
+
 ### mergecats
 
 `function c = mergecats(c, oldnames, newname)`
@@ -4597,6 +4615,12 @@ MOVSTD  Centered moving standard deviation (n-1).
 `function y = movvar(x, k)`
 
 MOVVAR  Centered moving variance (n-1 normalisation).
+
+### multithresh
+
+`function T = multithresh(A, N)`
+
+MULTITHRESH  Multi-level Otsu thresholding.
 
 ### mvnpdf
 

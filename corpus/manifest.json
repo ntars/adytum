@@ -8381,6 +8381,15 @@
       "sha256": "d5369cb493e0ca184ee15ae47ffa05fc8ca8e29d95e5ea86137f6600fadcc697",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_image3d_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_image3d_batch",
+      "expect": "ok",
+      "sha256": "e7067e598ab334430637ad7922cb47ad145aa3d36fc66c6859ba91e5bb761c41",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
