@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (510)
+## Standard library functions (515)
 
 ### MException
 
@@ -2264,6 +2264,18 @@ CSCD  Reciprocal trigonometric function (degrees).
 
 CSCH  Hyperbolic reciprocal function.
 
+### csvread
+
+`function M = csvread(filename, r0, c0)`
+
+CSVREAD  Read numeric CSV matrix (optional 0-based row/column offsets).
+
+### csvwrite
+
+`function csvwrite(filename, M, r0, c0)`
+
+CSVWRITE  Write numeric matrix to CSV (optional 0-based offsets).
+
 ### ctrb
 
 `function C = ctrb(A, B)`
@@ -2411,6 +2423,12 @@ DISTANCES  All-pairs shortest path distances (unweighted).
 `function M = dlmread(file, delim)`
 
 DLMREAD  Read a delimited numeric text file into a matrix.
+
+### dlmwrite
+
+`function dlmwrite(filename, M, delim, r0, c0)`
+
+DLMWRITE  Write a numeric matrix with a delimiter.
 
 ### dot
 
@@ -3077,6 +3095,12 @@ IMNOISE  Add noise: 'gaussian' (mean a, variance b) or 'uniform'.
 `function B = imopen(A, se)`
 
 IMOPEN  Morphological opening: erosion then dilation.
+
+### importdata
+
+`function A = importdata(filename, delim, header)`
+
+IMPORTDATA  Read numeric data from a text/CSV file.
 
 ### impulse
 
@@ -4463,6 +4487,12 @@ TIMETABLE  Minimal timetable struct: a time column and a data matrix.
 `function x = tinv(p, v)`
 
 TINV  Inverse Student t CDF via Newton iteration.
+
+### today
+
+`function d = today()`
+
+TODAY  Current date as a serial date number.
 
 ### tpdf
 

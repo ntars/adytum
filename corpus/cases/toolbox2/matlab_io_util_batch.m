@@ -1,0 +1,11 @@
+csvwrite('/tmp/r3_io2.csv', [1 2; 3 4]);
+M = csvread('/tmp/r3_io2.csv');
+ok1 = M(1, 2) == 2 && M(2, 1) == 3;
+M2 = csvread('/tmp/r3_io2.csv', 1, 1);
+ok2 = M2(1, 1) == 4;
+dlmwrite('/tmp/r3_io3.csv', [5 6; 7 8], ';');
+A = importdata('/tmp/r3_io3.csv');
+ok3 = A(1, 1) == 5 && A(2, 2) == 8;
+ok4 = today() > 700000 && today() == floor(today());
+fid = fopen('/tmp/r3_io2.csv', 'r'); ok5 = fid >= 0; fclose(fid);
+result = double([ok1 ok2 ok3 ok4 ok5]);
