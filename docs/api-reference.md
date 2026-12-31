@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (708)
+## Standard library functions (710)
 
 ### MException
 
@@ -3862,6 +3862,12 @@ KURTOSIS  Sample excess kurtosis (fourth standardized moment - 3).
 
 LAB2RGB  Convert CIE L*a*b* (D65) image to sRGB.
 
+### lab2xyz
+
+`function XYZ = lab2xyz(LAB)`
+
+LAB2XYZ  Convert CIE L*a*b* to CIE XYZ (D65).
+
 ### label2rgb
 
 `function RGB = label2rgb(L, map)`
@@ -5849,6 +5855,12 @@ XLSWRITE  Write a numeric matrix to a single-sheet .xlsx file.
 `function v = xticks(varargin)`
 
 XTICKS  Set or query axes XTick ticks.
+
+### xyz2lab
+
+`function LAB = xyz2lab(XYZ)`
+
+XYZ2LAB  Convert CIE XYZ (D65) to CIE L*a*b*.
 
 ### xyz2rgb
 

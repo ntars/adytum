@@ -182,3 +182,4 @@ toolbox2/matlab_fit2_batch
 toolbox2/matlab_imconv_batch
 toolbox2/matlab_ycbcr_batch
 toolbox2/matlab_lab_batch
+toolbox2/matlab_lab2_batch
