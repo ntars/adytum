@@ -280,11 +280,11 @@ fn try_jit_script(main: &FunctionCode) -> bool {
 }
 
 /// RT-11/R3-11: statement-level JIT for top-level scripts with mixed
-/// statements. Tries to compile each loop statement (and scalar straight-line
-/// statements) with the JIT using the current frame variables as arguments;
-/// statements that are not eligible stay on the VM. Returns `None` when the
-/// script has function/classdef definitions or when statement splitting is
-/// not applicable (caller falls back to the normal whole-script VM path).
+/// statements. The full script is lowered once (so cross-statement variable
+/// knowledge is preserved); each top-level statement's instruction range is
+/// then executed either in the scalar JIT (loops) or on the VM. Returns
+/// `None` when the script has function/classdef definitions or cannot be
+/// split safely (caller falls back to the normal whole-script VM path).
 #[cfg(not(target_arch = "wasm32"))]
 fn try_run_script_statements_jit(
     program: &adytum_syntax::Program,
@@ -298,9 +298,9 @@ fn try_run_script_statements_jit(
     if program.body.len() < 2 {
         return None;
     }
-    if program.body.iter().any(|s| {
+    if program.body.iter().any(|st| {
         matches!(
-            s.kind,
+            st.kind,
             adytum_syntax::StmtKind::Function(_) | adytum_syntax::StmtKind::Classdef(_)
         )
     }) {
@@ -310,18 +310,40 @@ fn try_run_script_statements_jit(
     if unit.kind != FileKind::Script {
         return None;
     }
+    let main = unit.main.clone();
+    let code_len = main.code.len();
+    let mut starts: Vec<usize> = Vec::with_capacity(program.body.len());
+    for stmt in &program.body {
+        let off = stmt.span.start;
+        let idx = main
+            .spans
+            .iter()
+            .find(|(_, o)| *o == off)
+            .map(|(i, _)| *i)?;
+        starts.push(idx);
+    }
+    for w in starts.windows(2) {
+        if w[0] >= w[1] {
+            return None;
+        }
+    }
+    let mut slices: Vec<FunctionCode> = Vec::with_capacity(program.body.len());
+    for (i, &st) in starts.iter().enumerate() {
+        let en = if i + 1 < starts.len() {
+            starts[i + 1]
+        } else {
+            code_len
+        };
+        let sl = slice_statement_code(&main, st, en)?;
+        slices.push(sl);
+    }
     let mut vm = Vm::new(unit);
     vm.source_text = source.to_string();
     let mut locals: std::collections::HashMap<String, Value> = std::collections::HashMap::new();
     let mut total_output = String::new();
-    for stmt in &program.body {
-        if !jit_one_statement(stmt, unit_name, &mut locals) {
-            let prog = adytum_syntax::Program {
-                body: vec![stmt.clone()],
-                span: stmt.span,
-            };
-            let su = lower(&prog, unit_name);
-            let func = &su.main;
+    for (i, func) in slices.iter().enumerate() {
+        let _ = i;
+        if !jit_one_statement(func, &mut locals) {
             let mut frame = Frame::new(func);
             frame.name = "<script>".into();
             frame.locals = std::mem::take(&mut locals);
@@ -345,24 +367,57 @@ fn try_run_script_statements_jit(
     }))
 }
 
-/// Attempts to execute one top-level statement entirely in the scalar JIT.
-/// Supports straight-line scalar statements and scalar-range loops whose
-/// free variables are all scalar and already present in `locals`.
+/// Builds a standalone `FunctionCode` for the instruction slice `[start, end)`
+/// of `main`, remapping control-flow targets to slice-relative indices.
+/// Returns `None` if a target points outside the slice.
+#[cfg(not(target_arch = "wasm32"))]
+fn slice_statement_code(main: &FunctionCode, start: usize, end: usize) -> Option<FunctionCode> {
+    if start >= end || end > main.code.len() {
+        return None;
+    }
+    let mut code: Vec<Insn> = main.code[start..end].to_vec();
+    let map = |t: usize| -> Option<usize> {
+        if t >= start && t <= end {
+            Some(t - start)
+        } else {
+            None
+        }
+    };
+    for ins in &mut code {
+        match ins {
+            Insn::Jump(t)
+            | Insn::JumpIfFalse(t)
+            | Insn::LoopBreak { target: t }
+            | Insn::LoopNext { target: t, .. }
+            | Insn::LoopInit { exit: t, .. }
+            | Insn::TryPush(t) => {
+                *t = map(*t)?;
+            }
+            _ => {}
+        }
+    }
+    let spans: Vec<(usize, usize)> = main
+        .spans
+        .iter()
+        .filter(|(i, _)| *i >= start && *i < end)
+        .map(|(i, off)| (i - start, *off))
+        .collect();
+    if !matches!(code.last(), Some(Insn::Halt)) {
+        code.push(Insn::Halt);
+    }
+    let mut out = main.clone();
+    out.code = code;
+    out.spans = spans;
+    Some(out)
+}
+
+/// Attempts to execute one already-lowered statement slice in the scalar JIT.
 #[cfg(not(target_arch = "wasm32"))]
 fn jit_one_statement(
-    stmt: &adytum_syntax::Stmt,
-    unit_name: &str,
+    func_main: &FunctionCode,
     locals: &mut std::collections::HashMap<String, Value>,
 ) -> bool {
-    let prog = adytum_syntax::Program {
-        body: vec![stmt.clone()],
-        span: stmt.span,
-    };
-    let unit = lower(&prog, unit_name);
-    if unit.kind != FileKind::Script || !unit.functions.is_empty() || !unit.classes.is_empty() {
-        return false;
-    }
-    let code = &unit.main.code;
+    let code = &func_main.code;
     let mut loads: Vec<String> = Vec::new();
     let mut assigns: Vec<String> = Vec::new();
     let mut has_loop = false;
@@ -410,7 +465,7 @@ fn jit_one_statement(
     }
     let mut results: Vec<(String, f64)> = Vec::new();
     for out in &assigns {
-        let mut func = unit.main.clone();
+        let mut func = func_main.clone();
         func.params = loads.clone();
         func.outputs = vec![out.clone()];
         match adytum_jit::compile(&func, out) {
