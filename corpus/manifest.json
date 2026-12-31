@@ -7148,6 +7148,15 @@
       "sha256": "17b3c6bfb196ba9981a3c451ee3a6201e7adae0b0bf64a5e7b1eecd9b5737d93",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_transform_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_transform_batch",
+      "expect": "ok",
+      "sha256": "abe246504d5f60fb4980b7bab378226ed03751924438f06c6055794fb8e5dfc3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

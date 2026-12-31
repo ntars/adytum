@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (485)
+## Standard library functions (489)
 
 ### MException
 
@@ -2264,6 +2264,12 @@ DAY  Day-of-month component of a datetime struct or date string.
 
 DAYS  Duration of x days; a duration input yields the number of days.
 
+### dct
+
+`function y = dct(x)`
+
+DCT  Orthonormal type-II discrete cosine transform (vectors).
+
 ### dct2
 
 `function C = dct2(A)`
@@ -2664,6 +2670,12 @@ FSPECIAL  Create a predefined 2-D filter ('average' or 'gaussian').
 
 FUNM  Matrix function for exp/log/sqrt (delegates to expm/logm/sqrtm).
 
+### fwht
+
+`function y = fwht(x, order)`
+
+FWHT  Fast Walsh-Hadamard transform (natural order, unnormalized).
+
 ### fzero
 
 `function [x, fval, exitflag, output] = fzero(fun, x0, options)`
@@ -2867,6 +2879,12 @@ HOURS  Duration of x hours; a duration input yields the number of hours.
 `function RGB = hsv2rgb(H)`
 
 HSV2RGB  Convert HSV image (MxNx3) to RGB.
+
+### idct
+
+`function x = idct(y)`
+
+IDCT  Inverse orthonormal type-II discrete cosine transform.
 
 ### idct2
 
@@ -4535,6 +4553,12 @@ WRITETABLE  Write a table to a delimited text file (header + rows).
 `function r = xcorr(x, y)`
 
 XCORR  Cross-correlation of two real vectors via convolution.
+
+### xcov
+
+`function c = xcov(x, y, scaleopt)`
+
+XCOV  Cross-covariance sequence (xcorr of mean-removed signals).
 
 ### xline
 

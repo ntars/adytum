@@ -1,0 +1,12 @@
+x = [1 2 3 4];
+Y = dct(x);
+ok1 = abs(Y(1) - 5) < 1e-12 && abs(Y(3)) < 1e-12;
+ok2 = max(abs(idct(Y) - x')) < 1e-12;
+Z = dct(ones(4, 1));
+ok3 = abs(Z(1) - 2) < 1e-12 && abs(Z(2)) < 1e-12;
+H = fwht([1 2 3 4]);
+ok4 = max(abs(H - [10; -2; -4; 0])) < 1e-12;
+c = xcov([1 2 3]);
+ok5 = numel(c) == 5 && abs(c(3) - 2) < 1e-12;
+ok6 = abs(xcov([1 1 1])(3)) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6]);
