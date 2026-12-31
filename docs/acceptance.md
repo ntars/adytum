@@ -1199,3 +1199,10 @@ probe turns green and a regression test guards it.
 - R3-06 收口：P 类缺失函数已补齐（反三角/双曲、erfcx/erfinv、hess/schur、funm/lsqminnorm/svds、interp3、griddata nearest、image/fill3/meshz/polar、isinteger/isfloat/isbetween/months/celldisp/axes/writecell/quadl；tx 工具/R3-12 已做）；`qz`/`gsvd`/`griddata linear`/`onCleanup`/`timer` 在 compat 标 N/Unsupported；R3-06 标 ✅
 - 验证：`oracle run --suite plot` 28/28；四函数 saveas 生成非空 PNG（polar 4606B/image 7144B/fill3 5712B/meshz 13082B）
 - 红探针：修复前 legend 用 PALETTE[i] 固定蓝（现用 line.color_rgb）；imagesc 刻度含 5% padding 的非整数；四函数 exist=0（实测）
+
+### 2026-12-31 R3-11 `eval`/REPL 整段 JIT 与性能
+- 基线 HEAD：`eb93a5d`；改动：`crates/adytum-vm/src/lib.rs`
+  - `run_streaming` 在整段脚本 JIT 失败后新增语句级 JIT：`try_run_script_statements_jit` 按 AST 顶层语句拆分，`jit_one_statement` 对含 `LoopInit` 的标量循环（及可编译的纯标量语句）用当前帧变量作参数编译 JIT（每条输出变量分别编译取值），不可编译/含调用语句回退 VM；保持输出顺序与 VM 行为
+  - `scripts/jit_consistency.sh` 增 eval 用例（3 条 JIT on/off stdout 逐字节比较）与 eval 1e6 循环性能断言（≤0.05s）
+- 验收：`adytum eval "t=tic; s=0; for k=1:1000000, s=s+k; end; disp(toc(t))"` → toc ≈ 0.0047s（debug）≤0.05s；JIT on/off 输出均为 `500000500000`；`jit_consistency.sh` 全部 ok
+- 红探针：关闭语句级 JIT（或 ADYTUM_JIT=0）→ eval 1e6 循环回到 ~0.37s，性能断言 FAIL

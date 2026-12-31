@@ -176,6 +176,8 @@ and versions follow Semantic Versioning without a `v` prefix.
 - R3-06 (part): hess/schur (orthogonal Hessenberg/Schur) and griddata nearest.
 - R3-07: legend sample uses line color; imagesc integer ticks; image/meshz/
   polar/fill3 stdlib wrappers; R3-06 P-class closure.
+- R3-11: statement-level JIT for mixed `eval` scripts (loops JIT, calls VM);
+  eval 1e6 loop ~0.005s; jit_consistency eval checks.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

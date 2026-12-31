@@ -34,6 +34,40 @@ for rel in [
     else:
         print(f"ok jit corpus {rel} identical")
 
+# eval path: JIT on/off stdout identical, and eval 1e6 loop is fast (R3-11)
+eval_cases = [
+    "s=0; for k=1:1000000, s=s+k; end; disp(s)",
+    "disp(sum(1:10))",
+    "x=3; for k=1:5; x=x+k; end; disp(x)",
+]
+for code in eval_cases:
+    e = dict(os.environ); e["ADYTUM_JIT"] = "0"
+    on = subprocess.run([binary, "eval", code], capture_output=True)
+    off = subprocess.run([binary, "eval", code], capture_output=True, env=e)
+    if on.returncode != 0 or off.returncode != 0 or on.stdout != off.stdout:
+        print(f"FAIL eval {code!r}: rc on={on.returncode} off={off.returncode} stdout differs")
+        ok = False
+    else:
+        print("ok eval identical")
+timed = subprocess.run(
+    [binary, "eval", "t=tic; s=0; for k=1:1000000, s=s+k; end; disp(toc(t))"],
+    capture_output=True, text=True,
+)
+if timed.returncode != 0:
+    print("FAIL eval perf: rc", timed.returncode)
+    ok = False
+else:
+    try:
+        secs = float(timed.stdout.strip().splitlines()[-1].strip())
+        if secs <= 0.05:
+            print(f"ok eval 1e6 loop {secs:.4f}s <= 0.05s")
+        else:
+            print(f"FAIL eval 1e6 loop {secs:.4f}s > 0.05s")
+            ok = False
+    except Exception:
+        print("FAIL eval perf: cannot parse output", repr(timed.stdout[:80]))
+        ok = False
+
 # bench perf: compare passed flags per case
 a = run(["bench", "--suite", "perf", "--json"])
 b = run(["bench", "--suite", "perf", "--json"], {"ADYTUM_JIT": "0"})

@@ -233,6 +233,10 @@ pub fn run_streaming(
             output: String::new(),
         });
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(res) = try_run_script_statements_jit(&parsed.program, unit_name, source, sink) {
+        return res;
+    }
     let mut vm = Vm::new(unit);
     vm.source_text = source.to_string();
     vm.sink = Some(Box::new(move |text: &str| sink(text)));
@@ -273,6 +277,154 @@ fn try_jit_script(main: &FunctionCode) -> bool {
             }
         }
     }
+}
+
+/// RT-11/R3-11: statement-level JIT for top-level scripts with mixed
+/// statements. Tries to compile each loop statement (and scalar straight-line
+/// statements) with the JIT using the current frame variables as arguments;
+/// statements that are not eligible stay on the VM. Returns `None` when the
+/// script has function/classdef definitions or when statement splitting is
+/// not applicable (caller falls back to the normal whole-script VM path).
+#[cfg(not(target_arch = "wasm32"))]
+fn try_run_script_statements_jit(
+    program: &adytum_syntax::Program,
+    unit_name: &str,
+    source: &str,
+    sink: &mut dyn FnMut(&str),
+) -> Option<Result<RunResult, AdytumError>> {
+    if !jit_enabled() {
+        return None;
+    }
+    if program.body.len() < 2 {
+        return None;
+    }
+    if program.body.iter().any(|s| {
+        matches!(
+            s.kind,
+            adytum_syntax::StmtKind::Function(_) | adytum_syntax::StmtKind::Classdef(_)
+        )
+    }) {
+        return None;
+    }
+    let unit = lower(program, unit_name);
+    if unit.kind != FileKind::Script {
+        return None;
+    }
+    let mut vm = Vm::new(unit);
+    vm.source_text = source.to_string();
+    let mut locals: std::collections::HashMap<String, Value> = std::collections::HashMap::new();
+    let mut total_output = String::new();
+    for stmt in &program.body {
+        if !jit_one_statement(stmt, unit_name, &mut locals) {
+            let prog = adytum_syntax::Program {
+                body: vec![stmt.clone()],
+                span: stmt.span,
+            };
+            let su = lower(&prog, unit_name);
+            let func = &su.main;
+            let mut frame = Frame::new(func);
+            frame.name = "<script>".into();
+            frame.locals = std::mem::take(&mut locals);
+            let res = vm.run_frame(func, &mut frame);
+            let mut stmt_out = std::mem::take(&mut frame.output);
+            stmt_out.push_str(&vm.output);
+            vm.output.clear();
+            if !stmt_out.is_empty() {
+                sink(&stmt_out);
+                total_output.push_str(&stmt_out);
+            }
+            locals = frame.locals;
+            if let Err(err) = res {
+                return Some(Err(err));
+            }
+        }
+    }
+    Some(Ok(RunResult {
+        value: vm.last_value.clone(),
+        output: total_output,
+    }))
+}
+
+/// Attempts to execute one top-level statement entirely in the scalar JIT.
+/// Supports straight-line scalar statements and scalar-range loops whose
+/// free variables are all scalar and already present in `locals`.
+#[cfg(not(target_arch = "wasm32"))]
+fn jit_one_statement(
+    stmt: &adytum_syntax::Stmt,
+    unit_name: &str,
+    locals: &mut std::collections::HashMap<String, Value>,
+) -> bool {
+    let prog = adytum_syntax::Program {
+        body: vec![stmt.clone()],
+        span: stmt.span,
+    };
+    let unit = lower(&prog, unit_name);
+    if unit.kind != FileKind::Script || !unit.functions.is_empty() || !unit.classes.is_empty() {
+        return false;
+    }
+    let code = &unit.main.code;
+    let mut loads: Vec<String> = Vec::new();
+    let mut assigns: Vec<String> = Vec::new();
+    let mut has_loop = false;
+    for ins in code {
+        match ins {
+            Insn::Load(name) | Insn::LoadOrEmpty(name) => {
+                if !loads.iter().any(|n| n == name) {
+                    loads.push(name.clone());
+                }
+            }
+            Insn::Store(name) => {
+                if !assigns.iter().any(|n| n == name) {
+                    assigns.push(name.clone());
+                }
+            }
+            Insn::IndexWriteVar { name, .. } => {
+                if !assigns.iter().any(|n| n == name) {
+                    assigns.push(name.clone());
+                }
+            }
+            Insn::LoopInit { var, .. } => {
+                has_loop = true;
+                if !assigns.iter().any(|n| n == var) {
+                    assigns.push(var.clone());
+                }
+            }
+            _ => {}
+        }
+    }
+    if !has_loop || assigns.is_empty() || loads.len() > 4 || assigns.len() > 6 {
+        return false;
+    }
+    let mut args = Vec::with_capacity(loads.len());
+    for name in &loads {
+        if let Some(v) = locals.get(name) {
+            match v.as_f64() {
+                Some(x) if x.is_finite() => args.push(x),
+                _ => return false,
+            }
+        } else if assigns.iter().any(|n| n == name) {
+            args.push(0.0);
+        } else {
+            return false;
+        }
+    }
+    let mut results: Vec<(String, f64)> = Vec::new();
+    for out in &assigns {
+        let mut func = unit.main.clone();
+        func.params = loads.clone();
+        func.outputs = vec![out.clone()];
+        match adytum_jit::compile(&func, out) {
+            Ok(adytum_jit::JitResult::Compiled(jit)) => match jit.run_with(&args) {
+                Some(v) if v.is_finite() => results.push((out.clone(), v)),
+                _ => return false,
+            },
+            _ => return false,
+        }
+    }
+    for (name, v) in results {
+        locals.insert(name, Value::scalar(v));
+    }
+    true
 }
 
 /// Interactive session with a persistent base workspace and function table.
