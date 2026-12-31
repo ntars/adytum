@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (357)
+## Standard library functions (361)
 
 ### MException
 
@@ -2324,6 +2324,12 @@ FILEREAD  Read the whole file into a char row vector.
 
 FILEWRITE  Write a char array to a file (overwrite).
 
+### fill3
+
+`function h = fill3(X, Y, Z, C, varargin)`
+
+FILL3  Filled 3-D polygon (2-D projection via patch + 3-D outline).
+
 ### fillmissing
 
 `function y = fillmissing(x)`
@@ -2630,6 +2636,12 @@ IFFTSHIFT  Inverse of fftshift (for odd lengths the two differ).
 
 IMADJUST  Linear intensity adjustment from inrange to outrange.
 
+### image
+
+`function h = image(varargin)`
+
+IMAGE  Display an image / matrix as a heatmap (delegates to imagesc).
+
 ### imcrop
 
 `function out = imcrop(img, rect)`
@@ -2922,6 +2934,12 @@ MERGECATS  Merge several categories into a single new category.
 
 MERGEVARS  Merge several table variables into one cell column.
 
+### meshz
+
+`function h = meshz(varargin)`
+
+MESHZ  Mesh plot with zero-plane curtain (delegates to mesh).
+
 ### milliseconds
 
 `function d = milliseconds(x)`
@@ -3193,6 +3211,12 @@ POISSINV  Inverse Poisson CDF (smallest k with poisscdf(k, lam) >= p).
 `function y = poisspdf(k, lam)`
 
 POISSPDF  Poisson probability mass function.
+
+### polar
+
+`function h = polar(theta, rho, varargin)`
+
+POLAR  Polar plot converted to Cartesian coordinates.
 
 ### poly
 

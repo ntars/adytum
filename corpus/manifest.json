@@ -6950,6 +6950,15 @@
       "sha256": "c0982d4ebad1107dc4685b659ca2cfbd18475eb61cacf68cbc1e19984ec89214",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/r3_07_plotting.m",
+      "suite": "toolbox2",
+      "topic": "r3_07_plotting",
+      "expect": "ok",
+      "sha256": "2615ecaf16633edc3072b7eac1d6186b16297f6621569496ddca08c9ae2e2eb3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

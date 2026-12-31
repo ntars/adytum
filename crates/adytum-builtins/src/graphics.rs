@@ -4001,34 +4001,88 @@ pub(crate) fn render_png_rgb(fig: &Figure) -> (usize, usize, Vec<u8>) {
             }
         }
         // --- text: tick labels, title, axis labels, legend ---
-        for k in 0..5 {
-            let frac = k as f64 / 4.0;
-            let tx = (box_px[0] + frac * (box_px[1] - box_px[0])).round() as i32;
-            let xv = data[0] + frac * (data[1] - data[0]);
-            draw_line(&mut rgb, tx, y1 + 1, tx, y1 + 4, dark);
-            draw_text(
-                &mut rgb,
-                &mut layout,
-                tx,
-                y1 + 6,
-                &format_tick(xv),
-                1,
-                dark,
-                TextAlign::Center,
-            );
-            let ty = (box_px[3] - frac * (box_px[3] - box_px[2])).round() as i32;
-            let yv = data[2] + frac * (data[3] - data[2]);
-            draw_line(&mut rgb, x0 - 4, ty, x0 - 1, ty, dark);
-            draw_text(
-                &mut rgb,
-                &mut layout,
-                x0 - 6,
-                ty - 4,
-                &format_tick(yv),
-                1,
-                dark,
-                TextAlign::Right,
-            );
+        let heat_only = axes.heatmap.is_some()
+            && axes.lines.is_empty()
+            && axes.points.is_empty()
+            && axes.bars.is_empty()
+            && axes.lines3d.is_empty()
+            && axes.polygons.is_empty();
+        if heat_only {
+            let hm = axes.heatmap.as_ref().unwrap();
+            let nx = hm.cols.min(10);
+            for k in 0..nx {
+                let idx = if nx == 1 {
+                    0
+                } else {
+                    (k as f64 * (hm.cols - 1) as f64 / (nx - 1) as f64).round() as usize
+                };
+                let xv = idx as f64 + 1.0;
+                let frac = (xv - data[0]) / (data[1] - data[0]);
+                let tx = (box_px[0] + frac * (box_px[1] - box_px[0])).round() as i32;
+                draw_line(&mut rgb, tx, y1 + 1, tx, y1 + 4, dark);
+                draw_text(
+                    &mut rgb,
+                    &mut layout,
+                    tx,
+                    y1 + 6,
+                    &format_tick(xv),
+                    1,
+                    dark,
+                    TextAlign::Center,
+                );
+            }
+            let ny = hm.rows.min(10);
+            for k in 0..ny {
+                let idx = if ny == 1 {
+                    0
+                } else {
+                    (k as f64 * (hm.rows - 1) as f64 / (ny - 1) as f64).round() as usize
+                };
+                let yv = idx as f64 + 1.0;
+                let frac = (yv - data[2]) / (data[3] - data[2]);
+                let ty = (box_px[3] - frac * (box_px[3] - box_px[2])).round() as i32;
+                draw_line(&mut rgb, x0 - 4, ty, x0 - 1, ty, dark);
+                draw_text(
+                    &mut rgb,
+                    &mut layout,
+                    x0 - 6,
+                    ty - 4,
+                    &format_tick(yv),
+                    1,
+                    dark,
+                    TextAlign::Right,
+                );
+            }
+        } else {
+            for k in 0..5 {
+                let frac = k as f64 / 4.0;
+                let tx = (box_px[0] + frac * (box_px[1] - box_px[0])).round() as i32;
+                let xv = data[0] + frac * (data[1] - data[0]);
+                draw_line(&mut rgb, tx, y1 + 1, tx, y1 + 4, dark);
+                draw_text(
+                    &mut rgb,
+                    &mut layout,
+                    tx,
+                    y1 + 6,
+                    &format_tick(xv),
+                    1,
+                    dark,
+                    TextAlign::Center,
+                );
+                let ty = (box_px[3] - frac * (box_px[3] - box_px[2])).round() as i32;
+                let yv = data[2] + frac * (data[3] - data[2]);
+                draw_line(&mut rgb, x0 - 4, ty, x0 - 1, ty, dark);
+                draw_text(
+                    &mut rgb,
+                    &mut layout,
+                    x0 - 6,
+                    ty - 4,
+                    &format_tick(yv),
+                    1,
+                    dark,
+                    TextAlign::Right,
+                );
+            }
         }
         let cx = ((box_px[0] + box_px[1]) / 2.0) as i32;
         if !axes.title.is_empty() {
@@ -4076,13 +4130,22 @@ pub(crate) fn render_png_rgb(fig: &Figure) -> (usize, usize, Vec<u8>) {
             for (i, label) in axes.legend.iter().enumerate() {
                 let ty = ly0 + i as i32 * item_h;
                 fill_rect(&mut rgb, lx0, ty, lx0 + item_w, ty + 16, (255, 255, 255));
+                let (sr, sg, sb) = if i < axes.lines.len() {
+                    (
+                        axes.lines[i].color_rgb[0],
+                        axes.lines[i].color_rgb[1],
+                        axes.lines[i].color_rgb[2],
+                    )
+                } else {
+                    hex_color(PALETTE[i % PALETTE.len()])
+                };
                 draw_line(
                     &mut rgb,
                     lx0 + 4,
                     ty + 8,
                     lx0 + 4 + 18,
                     ty + 8,
-                    hex_color(PALETTE[i % PALETTE.len()]),
+                    (sr, sg, sb),
                 );
                 draw_text(
                     &mut rgb,

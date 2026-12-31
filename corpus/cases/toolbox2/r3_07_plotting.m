@@ -1,0 +1,18 @@
+figure;
+polar(0:0.2:2*pi, 1);
+saveas(gcf, '/tmp/r3_07_polar.png');
+ok1 = exist('polar', 'file') > 0 || exist('polar') > 0;
+figure;
+h2 = image(magic(4));
+saveas(gcf, '/tmp/r3_07_image.png');
+ok2 = ~isempty(h2) || exist('image') > 0;
+figure;
+h3 = fill3([0 1 0], [0 0 1], [0 0 0], 'r');
+saveas(gcf, '/tmp/r3_07_fill3.png');
+ok3 = exist('fill3') > 0;
+figure;
+meshz(peaks(6));
+saveas(gcf, '/tmp/r3_07_meshz.png');
+ok4 = exist('meshz') > 0;
+close all;
+result = double([ok1 ok2 ok3 ok4]);

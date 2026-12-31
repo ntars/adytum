@@ -78,3 +78,4 @@ builtins/r3_09_warning_state
 builtins/r3_12_misc
 toolbox2/r3_06_inverse_special
 toolbox2/r3_06_hess_schur_griddata
+toolbox2/r3_07_plotting
