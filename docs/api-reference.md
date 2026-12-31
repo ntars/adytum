@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (615)
+## Standard library functions (618)
 
 ### MException
 
@@ -3418,6 +3418,12 @@ ISCATEGORICAL  True when x is a categorical array (struct with
 
 ISCELLSTR  True when c is a cell array of character vectors.
 
+### iscomplex
+
+`function tf = iscomplex(x)`
+
+ISCOMPLEX  True when x has a nonzero imaginary component.
+
 ### isdag
 
 `function tf = isdag(G)`
@@ -4451,6 +4457,18 @@ READSTRUCT  Read a JSON file into a struct (minimal, JSON only).
 `function T = readtable(filename, varargin)`
 
 READTABLE  Read a delimited text file into a table with CSV quoting.
+
+### reallog
+
+`function y = reallog(x)`
+
+REALLOG  Natural logarithm restricted to real results.
+
+### realsqrt
+
+`function y = realsqrt(x)`
+
+REALSQRT  Square root restricted to real results.
 
 ### rectwin
 
