@@ -323,7 +323,6 @@ pub fn builtin_names() -> &'static [&'static str] {
         "isletter",
         "isdigit",
         "str2double",
-        "str2num",
         "mat2str",
         "dec2bin",
         "bin2dec",
@@ -940,7 +939,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "strcat" => single(extra::strcat_fn(args)?),
         "strrep" => single(extra::strrep(args)?),
         "strfind" => single(extra::strfind(args)?),
-        "strsplit" => single(extra::strsplit(args)?),
+        "strsplit" => extra::strsplit(args),
         "jsonencode" => single(json::jsonencode(args)?),
         "jsondecode" => single(json::jsondecode(args)?),
         "xlsxwrite" => single(xlsx::xlsx_write_builtin(args)?),
@@ -1091,7 +1090,6 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "isletter" => single(extra::isletter(args)?),
         "isdigit" => single(extra::isdigit(args)?),
         "str2double" => single(extra::str2double(args)?),
-        "str2num" => single(extra::str2num(args)?),
         "mat2str" => single(extra::mat2str(args)?),
         "dec2bin" => single(extra::dec2bin(args)?),
         "bin2dec" => single(extra::bin2dec(args)?),
@@ -3301,6 +3299,20 @@ fn error_args(args: &[Value]) -> Result<(String, String), AdytumError> {
 /// element (column-major), and the format string is recycled until the data is
 /// exhausted. `sprintf('%d', [1 2 3])` yields `"123"` and
 /// `sprintf('%d\n', [1 2 3])` yields `"1\n2\n3\n"`.
+fn printf_numeric(v: &Value) -> f64 {
+    match v {
+        Value::Char(a) => a.data().first().copied().unwrap_or(0) as f64,
+        Value::String(a) => a
+            .data()
+            .first()
+            .and_then(|s| s.chars().next())
+            .map(|c| c as u32 as f64)
+            .unwrap_or(0.0),
+        Value::Complex(c) => c.data().first().map(|z| z.re).unwrap_or(0.0),
+        _ => v.as_f64().unwrap_or(0.0),
+    }
+}
+
 pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
     // MATLAB processes C-style escapes in the format string.
     let fmt = fmt
@@ -3363,7 +3375,7 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
                         break;
                     };
                     index += 1;
-                    let n = v.as_f64().unwrap_or(0.0).round() as i64;
+                    let n = printf_numeric(&v).round() as i64;
                     let width: usize = spec.trim_start_matches('-').parse().unwrap_or(0);
                     if spec.starts_with('-') {
                         out.push_str(&format!("{n:<width$}"));
@@ -3377,7 +3389,7 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
                         break;
                     };
                     index += 1;
-                    let x = v.as_f64().unwrap_or(0.0);
+                    let x = printf_numeric(&v);
                     let (prec, width) = parse_precision_width(&spec);
                     let zero_pad =
                         spec.starts_with('0') || spec.trim_start_matches('-').starts_with('0');
@@ -3434,7 +3446,17 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
                         break;
                     };
                     index += 1;
-                    let code = v.as_f64().unwrap_or(0.0) as u32;
+                    let code = match &v {
+                        Value::Char(a) => a.data().first().copied().unwrap_or(0) as u32,
+                        Value::String(a) => a
+                            .data()
+                            .first()
+                            .and_then(|s| s.chars().next())
+                            .map(|c| c as u32)
+                            .unwrap_or(0),
+                        Value::Complex(c) => c.data().first().map(|z| z.re as u32).unwrap_or(0),
+                        other => other.as_f64().unwrap_or(0.0) as u32,
+                    };
                     if let Some(c) = char::from_u32(code) {
                         out.push(c);
                     }

@@ -676,6 +676,7 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "rng",
     "save",
     "str2func",
+    "str2num",
     "structfun",
     "superclass",
     "throw",
@@ -3325,6 +3326,30 @@ impl<'a> Vm<'a> {
                     }
                 };
                 Ok(Some(values))
+            }
+            "str2num" => {
+                let text = char_arg(&args, 0, "str2num")?;
+                let trimmed = text.trim();
+                if trimmed.is_empty() {
+                    return Ok(Some(vec![Value::empty_double()]));
+                }
+                let expr = if trimmed.starts_with('[') && trimmed.ends_with(']') {
+                    trimmed.to_string()
+                } else {
+                    format!("[{}]", trimmed)
+                };
+                let temp = "__adytum_str2num_tmp".to_string();
+                let code = format!("{temp} = {expr};");
+                match self.eval_inline(&code, frame) {
+                    Ok(()) => {
+                        let value = frame
+                            .locals
+                            .remove(&temp)
+                            .unwrap_or_else(Value::empty_double);
+                        Ok(Some(vec![value]))
+                    }
+                    Err(_) => Ok(Some(vec![Value::empty_double()])),
+                }
             }
             "eval" | "evalin" | "assignin" => {
                 match name {

@@ -8264,6 +8264,15 @@
       "sha256": "7498e44fcf88a113981a4c38dfdf9c7b273797d67b4233e5add4ed28bd5cb393",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r5_s_strings.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r5_s_strings",
+      "expect": "ok",
+      "sha256": "20f5df07c0e19e099cbf978cf02ad829a2f43b4e583e3b99d9481da826cd00dc",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

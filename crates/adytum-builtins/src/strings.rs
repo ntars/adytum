@@ -265,7 +265,89 @@ fn string_ctor(args: &[Value]) -> R {
     }
 }
 
+fn char_rows_value(value: &Value) -> Result<Vec<String>, AdytumError> {
+    match value {
+        Value::Char(a) => {
+            let rows = a.dims().rows().max(1);
+            let cols = a.dims().cols();
+            let units = a.data();
+            let mut out = Vec::with_capacity(rows);
+            for r in 0..rows {
+                let row: Vec<u16> = (0..cols).map(|c| units[r + c * rows]).collect();
+                out.push(String::from_utf16_lossy(&row));
+            }
+            Ok(out)
+        }
+        Value::String(a) => Ok(a.data().to_vec()),
+        Value::Cell(c) => {
+            let mut out = Vec::with_capacity(c.numel());
+            for el in c.data() {
+                out.push(match el {
+                    Value::Char(a) => a.as_string(),
+                    Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+                    Value::Double(a) => {
+                        let x = a.data().first().copied().unwrap_or(0.0);
+                        if x.fract() == 0.0 && x.abs() < 1e15 {
+                            format!("{}", x as i64)
+                        } else {
+                            format!("{x}")
+                        }
+                    }
+                    _ => {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            "char: cannot convert cell element to char",
+                        ));
+                    }
+                });
+            }
+            Ok(out)
+        }
+        Value::Double(a) => Ok(vec![a
+            .data()
+            .iter()
+            .filter_map(|&x| {
+                if x.is_finite() && x >= 0.0 {
+                    char::from_u32((x as u32).min(0xFFFF))
+                } else {
+                    Some('\0')
+                }
+            })
+            .collect()]),
+        other => Err(rt_error(
+            "Adytum:InvalidArgument",
+            format!("char: cannot convert {} to char", other.class_name()),
+        )),
+    }
+}
+
+fn char_matrix_from_rows(rows: &[String]) -> Value {
+    let width = rows
+        .iter()
+        .map(|r| r.encode_utf16().count())
+        .max()
+        .unwrap_or(0);
+    let nrows = rows.len();
+    let mut units = vec![32u16; nrows * width];
+    for (r, text) in rows.iter().enumerate() {
+        for (j, u) in text.encode_utf16().enumerate() {
+            units[r + j * nrows] = u;
+        }
+    }
+    Value::Char(CharArray::from_column_major(
+        Dims::matrix(nrows, width),
+        units,
+    ))
+}
+
 fn char_ctor(args: &[Value]) -> R {
+    if args.len() > 1 {
+        let mut rows = Vec::new();
+        for arg in args {
+            rows.extend(char_rows_value(arg)?);
+        }
+        return one(char_matrix_from_rows(&rows));
+    }
     let v = string_arg(args, 0, "char")?;
     match &v {
         Value::Char(_) => one(v),
@@ -451,20 +533,28 @@ fn split_fn(args: &[Value]) -> R {
     let text = strings_of(&v)
         .and_then(|s| s.first().cloned())
         .ok_or_else(|| rt_error("Adytum:InvalidArgument", "split: expected string or char"))?;
-    let parts: Vec<Value> = if delim.is_empty() {
-        text.chars()
-            .map(|c| Value::String(StringArray::scalar(c.to_string())))
-            .collect()
+    let pieces: Vec<String> = if delim.is_empty() {
+        text.chars().map(|c| c.to_string()).collect()
     } else {
-        text.split(&delim)
-            .map(|p| Value::String(StringArray::scalar(p.to_string())))
-            .collect()
+        text.split(&delim).map(str::to_string).collect()
     };
-    let n = parts.len();
-    one(Value::Cell(CellArray::from_column_major(
-        Dims::matrix(n, 1),
-        parts,
-    )))
+    if matches!(v, Value::String(_)) {
+        let n = pieces.len();
+        one(Value::String(StringArray::from_column_major(
+            Dims::matrix(n, 1),
+            pieces,
+        )))
+    } else {
+        let parts: Vec<Value> = pieces
+            .into_iter()
+            .map(|p| Value::Char(CharArray::row(&p)))
+            .collect();
+        let n = parts.len();
+        one(Value::Cell(CellArray::from_column_major(
+            Dims::matrix(1, n),
+            parts,
+        )))
+    }
 }
 
 fn join_fn(args: &[Value]) -> R {
@@ -529,22 +619,45 @@ fn extract_between(args: &[Value]) -> R {
             "extractBetween: expected string or char",
         )
     })?;
-    let out: Vec<String> = items
-        .iter()
-        .map(|text| match text.find(&start_pat) {
-            Some(i) => {
-                let rest = &text[i + start_pat.len()..];
-                match rest.find(&end_pat) {
-                    Some(j) => rest[..j].to_string(),
-                    None => rest.to_string(),
-                }
+    let mut out: Vec<String> = Vec::new();
+    for text in &items {
+        let mut found = Vec::new();
+        let mut pos = 0usize;
+        while pos <= text.len() {
+            let Some(i) = text[pos..].find(&start_pat) else {
+                break;
+            };
+            let s = pos + i + start_pat.len();
+            if let Some(j) = text[s..].find(&end_pat) {
+                let e = s + j;
+                found.push(text[s..e].to_string());
+                pos = e + end_pat.len().max(1);
+            } else {
+                found.push(text[s..].to_string());
+                break;
             }
-            None => String::new(),
-        })
-        .collect();
+        }
+        if found.is_empty() {
+            found.push(String::new());
+        }
+        out.extend(found);
+    }
     let value = match &v {
-        Value::Char(_) => Value::Char(CharArray::row(&out.first().cloned().unwrap_or_default())),
-        _ => string_array_like(&v, out),
+        Value::Char(_) => {
+            let parts: Vec<Value> = out
+                .iter()
+                .map(|s| Value::Char(CharArray::row(s)))
+                .collect();
+            let n = parts.len();
+            Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), parts))
+        }
+        Value::String(a) if a.numel() == 1 && out.len() == 1 => {
+            Value::String(StringArray::scalar(out[0].clone()))
+        }
+        _ => {
+            let n = out.len();
+            Value::String(StringArray::from_column_major(Dims::matrix(1, n), out))
+        }
     };
     one(value)
 }
@@ -826,9 +939,22 @@ fn replace_between(args: &[Value]) -> R {
 
 /// MATLAB-style regular expression helpers (`regexp`, `regexpi`, `regexprep`)
 /// built on the Rust `regex` crate.
-fn parse_regexp_opts(args: &[Value], start: usize) -> (bool, String) {
-    let mut once = false;
-    let mut mode = String::from("start");
+struct RegexOpts {
+    once: bool,
+    mode: String,
+    case_insensitive: bool,
+    lineanchors: bool,
+    dotall: bool,
+}
+
+fn parse_regexp_opts(args: &[Value], start: usize, name: &str) -> RegexOpts {
+    let mut opts = RegexOpts {
+        once: false,
+        mode: String::from("start"),
+        case_insensitive: name == "regexpi",
+        lineanchors: false,
+        dotall: false,
+    };
     for arg in args.iter().skip(start) {
         let text = match arg {
             Value::Char(a) => a.as_string(),
@@ -836,27 +962,43 @@ fn parse_regexp_opts(args: &[Value], start: usize) -> (bool, String) {
             _ => continue,
         };
         match text.as_str() {
-            "once" => once = true,
-            "match" | "split" | "tokens" | "start" | "end" | "names" => mode = text,
+            "once" => opts.once = true,
+            "match" | "split" | "tokens" | "start" | "end" | "names" => opts.mode = text,
+            "ignorecase" => opts.case_insensitive = true,
+            "matchcase" => opts.case_insensitive = false,
+            "lineanchors" => opts.lineanchors = true,
+            "dotall" => opts.dotall = true,
+            "dotexceptnewline" => opts.dotall = false,
             _ => {}
         }
     }
-    (once, mode)
+    opts
+}
+
+fn build_regex(pattern: &str, opts: &RegexOpts, name: &str) -> Result<regex::Regex, AdytumError> {
+    regex::RegexBuilder::new(pattern)
+        .case_insensitive(opts.case_insensitive)
+        .multi_line(opts.lineanchors)
+        .dot_matches_new_line(opts.dotall)
+        .build()
+        .map_err(|e| rt_error("Adytum:InvalidArgument", format!("{name}: {e}")))
+}
+
+fn char_position(text: &str, byte: usize) -> usize {
+    text[..byte].chars().count()
 }
 
 fn regexp_fn(name: &str, args: &[Value]) -> R {
     let text = char_value(&string_arg(args, 0, name)?);
     let pattern = char_value(&string_arg(args, 1, name)?);
-    let (once, mode) = parse_regexp_opts(args, 2);
-    let re = regex::RegexBuilder::new(&pattern)
-        .case_insensitive(name == "regexpi")
-        .build()
-        .map_err(|e| rt_error("Adytum:InvalidArgument", format!("{name}: {e}")))?;
+    let opts = parse_regexp_opts(args, 2, name);
+    let once = opts.once;
+    let re = build_regex(&pattern, &opts, name)?;
     let matches: Vec<(usize, usize, String)> = re
         .find_iter(&text)
         .map(|m| (m.start(), m.end(), m.as_str().to_string()))
         .collect();
-    match mode.as_str() {
+    match opts.mode.as_str() {
         "match" => {
             let data: Vec<Value> = matches
                 .iter()
@@ -953,7 +1095,10 @@ fn regexp_fn(name: &str, args: &[Value]) -> R {
             )))
         }
         "end" => {
-            let idx: Vec<f64> = matches.iter().map(|(_, e, _)| (*e + 1) as f64).collect();
+            let idx: Vec<f64> = matches
+                .iter()
+                .map(|(_, e, _)| char_position(&text, *e) as f64)
+                .collect();
             if once {
                 one(Value::scalar(idx.first().copied().unwrap_or(0.0)))
             } else {
@@ -964,7 +1109,10 @@ fn regexp_fn(name: &str, args: &[Value]) -> R {
             }
         }
         _ => {
-            let idx: Vec<f64> = matches.iter().map(|(s, _, _)| (*s + 1) as f64).collect();
+            let idx: Vec<f64> = matches
+                .iter()
+                .map(|(s, _, _)| (char_position(&text, *s) + 1) as f64)
+                .collect();
             if once {
                 one(Value::scalar(idx.first().copied().unwrap_or(0.0)))
             } else {
@@ -987,8 +1135,8 @@ fn regexprep_fn(args: &[Value]) -> R {
     let v = string_arg(args, 0, "regexprep")?;
     let pattern = char_value(&string_arg(args, 1, "regexprep")?);
     let replacement = char_value(&string_arg(args, 2, "regexprep")?);
-    let re = regex::Regex::new(&pattern)
-        .map_err(|e| rt_error("Adytum:InvalidArgument", format!("regexprep: {e}")))?;
+    let opts = parse_regexp_opts(args, 3, "regexprep");
+    let re = build_regex(&pattern, &opts, "regexprep")?;
     let items = strings_of(&v).ok_or_else(|| {
         rt_error(
             "Adytum:InvalidArgument",
@@ -997,7 +1145,13 @@ fn regexprep_fn(args: &[Value]) -> R {
     })?;
     let out: Vec<String> = items
         .iter()
-        .map(|text| re.replace_all(text, replacement.as_str()).into_owned())
+        .map(|text| {
+            if opts.once {
+                re.replace(text, replacement.as_str()).into_owned()
+            } else {
+                re.replace_all(text, replacement.as_str()).into_owned()
+            }
+        })
         .collect();
     let value = match &v {
         Value::Char(_) => Value::Char(CharArray::row(

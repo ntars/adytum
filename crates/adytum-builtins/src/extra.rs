@@ -1890,11 +1890,12 @@ pub fn strfind(args: &[Value]) -> R {
 }
 
 /// Builtin `strsplit`.
-pub fn strsplit(args: &[Value]) -> R {
+pub fn strsplit(args: &[Value]) -> Result<crate::BuiltinResult, AdytumError> {
     let is_string = matches!(first(args)?, Value::String(_));
     let text = text_arg(first(args)?, "strsplit")?;
     // MATLAB defaults: whitespace delimiters, consecutive delimiters collapse.
     let mut collapse = true;
+    let mut regex_mode = false;
     let mut i = 2usize;
     while i + 1 < args.len() {
         let key = text_arg(&args[i], "strsplit").unwrap_or_default();
@@ -1904,26 +1905,100 @@ pub fn strsplit(args: &[Value]) -> R {
                 Value::Double(a) => a.data().first().copied().unwrap_or(1.0) != 0.0,
                 _ => true,
             };
+        } else if key.eq_ignore_ascii_case("DelimiterType") {
+            let kind = text_arg(&args[i + 1], "strsplit").unwrap_or_default();
+            regex_mode = kind.eq_ignore_ascii_case("regularexpression");
         }
         i += 2;
     }
     let given_delim = args.get(1).is_some();
-    let delim = match args.get(1) {
-        Some(v) => text_arg(v, "strsplit")?,
-        None => String::new(),
-    };
-    let parts: Vec<String> = if !given_delim {
-        text.split_whitespace().map(str::to_string).collect()
-    } else if delim.is_empty() {
-        text.chars().map(|c| c.to_string()).collect()
-    } else if collapse {
-        text.split(&delim)
-            .filter(|p| !p.is_empty())
-            .map(str::to_string)
-            .collect()
+    // Delimiters can be a scalar text or a cell array of texts.
+    let mut delims: Vec<String> = Vec::new();
+    if let Some(v) = args.get(1) {
+        match v {
+            Value::Cell(c) => {
+                for el in c.data() {
+                    delims.push(text_arg(el, "strsplit")?);
+                }
+            }
+            _ => delims.push(text_arg(v, "strsplit")?),
+        }
+    }
+    // A char delimiter array is interpreted per row by MATLAB; use rows.
+    if let Some(v) = args.get(1) {
+        if let Value::Char(a) = v {
+            if a.dims().rows() > 1 {
+                delims.clear();
+                let rows = a.dims().rows();
+                let cols = a.dims().cols();
+                for r in 0..rows {
+                    let units: Vec<u16> = (0..cols).map(|c| a.data()[r + c * rows]).collect();
+                    delims.push(String::from_utf16_lossy(&units));
+                }
+            }
+        }
+    }
+    let mut pattern = if !given_delim {
+        String::from("[ \\f\\n\\r\\t\\v]")
+    } else if delims.len() == 1 && delims[0].is_empty() {
+        String::new()
     } else {
-        text.split(&delim).map(str::to_string).collect()
+        let parts: Vec<String> = delims
+            .iter()
+            .filter(|d| !d.is_empty())
+            .map(|d| {
+                if regex_mode {
+                    format!("(?:{d})")
+                } else {
+                    regex::escape(d)
+                }
+            })
+            .collect();
+        if parts.is_empty() {
+            String::new()
+        } else {
+            parts.join("|")
+        }
     };
+    let char_mode = given_delim
+        && delims.len() == 1
+        && delims[0].is_empty()
+        && !regex_mode;
+    let mut parts: Vec<String> = Vec::new();
+    let mut matched: Vec<String> = Vec::new();
+    if !given_delim {
+        // Default whitespace delimiter: leading/trailing whitespace is ignored.
+        parts = text.split_whitespace().map(str::to_string).collect();
+        let re = regex::Regex::new("[ \\f\\n\\r\\t\\v]+").ok();
+        if let Some(re) = re {
+            for m in re.find_iter(&text) {
+                matched.push(m.as_str().to_string());
+            }
+        }
+    } else if char_mode {
+        parts = text.chars().map(|c| c.to_string()).collect();
+    } else if pattern.is_empty() {
+        // Empty delimiter: split into characters.
+        parts = text.chars().map(|c| c.to_string()).collect();
+    } else if false {
+        parts.push(text.clone());
+    } else if pattern.is_empty() {
+        // Empty delimiter: no split points in MATLAB? treat as chars.
+        parts = text.chars().map(|c| c.to_string()).collect();
+    } else {
+        if collapse {
+            pattern = format!("(?:{pattern})+");
+        }
+        let re = regex::Regex::new(&pattern)
+            .map_err(|e| rt_error("Adytum:InvalidArgument", format!("strsplit: {e}")))?;
+        let mut last = 0usize;
+        for m in re.find_iter(&text) {
+            parts.push(text[last..m.start()].to_string());
+            matched.push(m.as_str().to_string());
+            last = m.end();
+        }
+        parts.push(text[last..].to_string());
+    }
     let data: Vec<Value> = parts
         .iter()
         .map(|p| {
@@ -1934,10 +2009,19 @@ pub fn strsplit(args: &[Value]) -> R {
             }
         })
         .collect();
-    Ok(Value::Cell(CellArray::from_column_major(
-        Dims::matrix(1, data.len()),
-        data,
-    )))
+    let match_data: Vec<Value> = matched
+        .iter()
+        .map(|p| Value::Char(CharArray::row(p)))
+        .collect();
+    let n = data.len();
+    let nm = match_data.len();
+    Ok(crate::BuiltinResult {
+        values: vec![
+            Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), data)),
+            Value::Cell(CellArray::from_column_major(Dims::matrix(1, nm), match_data)),
+        ],
+        text: String::new(),
+    })
 }
 
 /// Builtin `strjoin`.
@@ -1966,14 +2050,36 @@ pub fn strjoin(args: &[Value]) -> R {
 /// Builtin `strtrim`.
 pub fn strtrim(args: &[Value]) -> R {
     let value = first(args)?;
-    let text = as_text(value, "strtrim")?;
-    let trimmed = text.trim_matches(|c: char| c == ' ' || c == '\t');
-    if matches!(value, Value::String(_)) {
-        Ok(Value::String(adytum_core::StringArray::scalar(
-            trimmed.to_string(),
-        )))
-    } else {
-        Ok(Value::Char(CharArray::row(trimmed)))
+    match value {
+        Value::Cell(c) => {
+            let mut out = Vec::with_capacity(c.numel());
+            for el in c.data() {
+                let text = as_text(el, "strtrim")?;
+                out.push(Value::Char(CharArray::row(
+                    text.trim_matches(char::is_whitespace),
+                )));
+            }
+            Ok(Value::Cell(CellArray::from_column_major(
+                c.dims().clone(),
+                out,
+            )))
+        }
+        Value::String(a) => {
+            let data: Vec<String> = a
+                .data()
+                .iter()
+                .map(|t| t.trim_matches(char::is_whitespace).to_string())
+                .collect();
+            Ok(Value::String(adytum_core::StringArray::from_column_major(
+                a.dims().clone(),
+                data,
+            )))
+        }
+        _ => {
+            let text = as_text(value, "strtrim")?;
+            let trimmed = text.trim_matches(char::is_whitespace);
+            Ok(Value::Char(CharArray::row(trimmed)))
+        }
     }
 }
 
@@ -1985,10 +2091,39 @@ pub fn blanks_fn(args: &[Value]) -> R {
 
 /// Builtin `deblank`.
 pub fn deblank(args: &[Value]) -> R {
-    let text = as_text(first(args)?, "deblank")?;
-    Ok(Value::Char(CharArray::row(
-        text.trim_end_matches([' ', '\t']),
-    )))
+    let value = first(args)?;
+    match value {
+        Value::Cell(c) => {
+            let mut out = Vec::with_capacity(c.numel());
+            for el in c.data() {
+                let text = as_text(el, "deblank")?;
+                out.push(Value::Char(CharArray::row(
+                    text.trim_end_matches(char::is_whitespace),
+                )));
+            }
+            Ok(Value::Cell(CellArray::from_column_major(
+                c.dims().clone(),
+                out,
+            )))
+        }
+        Value::String(a) => {
+            let data: Vec<String> = a
+                .data()
+                .iter()
+                .map(|t| t.trim_end_matches(char::is_whitespace).to_string())
+                .collect();
+            Ok(Value::String(adytum_core::StringArray::from_column_major(
+                a.dims().clone(),
+                data,
+            )))
+        }
+        _ => {
+            let text = as_text(value, "deblank")?;
+            Ok(Value::Char(CharArray::row(
+                text.trim_end_matches(char::is_whitespace),
+            )))
+        }
+    }
 }
 
 /// Builtin `upper`.
@@ -2081,11 +2216,150 @@ fn char_predicate(value: &Value, f: impl Fn(char) -> bool) -> R {
     )))
 }
 
+fn parse_double_text(raw: &str) -> Value {
+    let text = raw.trim();
+    if text.is_empty() {
+        return Value::scalar(f64::NAN);
+    }
+    let lower = text.to_ascii_lowercase();
+    // Complex literals such as "3+4i", "3 - 4i", "4i", "-i".
+    let complex = if let Some(body) = lower.strip_suffix('i').or_else(|| lower.strip_suffix('j')) {
+        // Find the split between real and imaginary parts (not in exponent).
+        let bytes = body.as_bytes();
+        let mut split = None;
+        let mut e_seen = false;
+        for (idx, &b) in bytes.iter().enumerate() {
+            if b == b'e' {
+                e_seen = true;
+                continue;
+            }
+            if (b == b'+' || b == b'-') && idx > 0 && !e_seen {
+                split = Some(idx);
+            }
+        }
+        let parse_part = |t: &str| -> Option<f64> {
+            if t.is_empty() || t == "+" {
+                Some(1.0)
+            } else if t == "-" {
+                Some(-1.0)
+            } else {
+                t.parse::<f64>().ok()
+            }
+        };
+        if let Some(idx) = split {
+            let re = body[..idx].parse::<f64>().ok();
+            let im = parse_part(&body[idx..]);
+            match (re, im) {
+                (Some(r), Some(i)) => Some((r, i)),
+                _ => None,
+            }
+        } else {
+            match parse_part(body) {
+                Some(i) => Some((0.0, i)),
+                None => None,
+            }
+        }
+    } else {
+        None
+    };
+    if let Some((r, i)) = complex {
+        return Value::complex_scalar(Complex::new(r, i));
+    }
+    let parsed = if lower == "inf" || lower == "+inf" {
+        Some(f64::INFINITY)
+    } else if lower == "-inf" {
+        Some(f64::NEG_INFINITY)
+    } else if lower == "nan" || lower == "+nan" || lower == "-nan" {
+        Some(f64::NAN)
+    } else {
+        text.parse::<f64>().ok()
+    };
+    Value::scalar(parsed.unwrap_or(f64::NAN))
+}
+
 /// Builtin `str2double`.
 pub fn str2double(args: &[Value]) -> R {
-    let text = as_text(first(args)?, "str2double")?;
-    let parsed = text.trim().parse::<f64>().ok();
-    Ok(Value::scalar(parsed.unwrap_or(f64::NAN)))
+    let value = first(args)?;
+    match value {
+        Value::Cell(c) => {
+            let mut re = Vec::with_capacity(c.numel());
+            let mut im = Vec::with_capacity(c.numel());
+            for el in c.data() {
+                match el {
+                    Value::Char(a) => {
+                        let v = parse_double_text(&a.as_string());
+                        push_scalar_parts(&v, &mut re, &mut im);
+                    }
+                    Value::String(a) => {
+                        let v = parse_double_text(a.data().first().map(String::as_str).unwrap_or(""));
+                        push_scalar_parts(&v, &mut re, &mut im);
+                    }
+                    _ => {
+                        re.push(f64::NAN);
+                        im.push(0.0);
+                    }
+                }
+            }
+            if im.iter().any(|&x| x != 0.0) {
+                let data: Vec<Complex> = re
+                    .iter()
+                    .zip(im.iter())
+                    .map(|(&r, &i)| Complex::new(r, i))
+                    .collect();
+                Ok(Value::Complex(ComplexArray::from_column_major(
+                    c.dims().clone(),
+                    data,
+                )))
+            } else {
+                Ok(Value::Double(NumericArray::from_column_major(
+                    c.dims().clone(),
+                    re,
+                )))
+            }
+        }
+        Value::String(a) => {
+            let mut re = Vec::with_capacity(a.numel());
+            let mut im = Vec::with_capacity(a.numel());
+            for t in a.data() {
+                let v = parse_double_text(t);
+                push_scalar_parts(&v, &mut re, &mut im);
+            }
+            if im.iter().any(|&x| x != 0.0) {
+                let data: Vec<Complex> = re
+                    .iter()
+                    .zip(im.iter())
+                    .map(|(&r, &i)| Complex::new(r, i))
+                    .collect();
+                Ok(Value::Complex(ComplexArray::from_column_major(
+                    a.dims().clone(),
+                    data,
+                )))
+            } else {
+                Ok(Value::Double(NumericArray::from_column_major(
+                    a.dims().clone(),
+                    re,
+                )))
+            }
+        }
+        _ => {
+            let text = as_text(value, "str2double")?;
+            Ok(parse_double_text(&text))
+        }
+    }
+}
+
+fn push_scalar_parts(v: &Value, re: &mut Vec<f64>, im: &mut Vec<f64>) {
+    match v {
+        Value::Complex(c) => {
+            let z = c.data().first().copied().unwrap_or(Complex::new(f64::NAN, 0.0));
+            re.push(z.re);
+            im.push(z.im);
+        }
+        _ => {
+            re.push(v.as_f64().unwrap_or(f64::NAN));
+            im.push(0.0);
+        }
+    }
 }
 
 /// Builtin `str2num`.
@@ -3616,15 +3890,20 @@ pub fn strvcat(args: &[Value]) -> R {
             _ => {}
         }
     }
-    let width = rows.iter().map(|r| r.chars().count()).max().unwrap_or(0);
-    let mut units = Vec::with_capacity(rows.len() * width);
-    for r in &rows {
-        let mut line: Vec<u16> = r.encode_utf16().collect();
-        line.resize(width, b' ' as u16);
-        units.extend(line);
+    let width = rows
+        .iter()
+        .map(|r| r.encode_utf16().count())
+        .max()
+        .unwrap_or(0);
+    let nrows = rows.len();
+    let mut units = vec![b' ' as u16; nrows * width];
+    for (r, text) in rows.iter().enumerate() {
+        for (j, u) in text.encode_utf16().enumerate() {
+            units[r + j * nrows] = u;
+        }
     }
     Ok(Value::Char(CharArray::from_column_major(
-        Dims::matrix(rows.len(), width),
+        Dims::matrix(nrows, width),
         units,
     )))
 }
