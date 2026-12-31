@@ -1919,3 +1919,7 @@ probe turns green and a regression test guards it.
 - 行为变化：`disp(datetime(...))` 输出日期字符串；`whos('-file',fn)` 不再打印当前工作区；`freqz` 默认返回 512 点。
 - 语料：新 `toolbox2/matlab_r4_d_wave`（analytic，4 断言）→ toolbox2 292/292；goldens 918 → **919**；`scripts/r4_regression.sh` 85 断言全过。
 - 门禁：`golden_gate.py` 919 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 919 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems。
+
+### 2026-12-31 R4 收尾（wasm 显示断言与格式/静态检查）
+- 修正既有 `adytum-wasm` 测试 `string_output_matches_native_display`：旧断言要求 `disp("hello")` 输出带双引号，与 MATLAB `disp(string scalar)` 去引号语义冲突（S09）；新断言校验输出含 `hello` 且不含引号，旧值错在沿用 string 显示引号，新真值由 S09 语义推导。
+- `cargo fmt --all -- --check` 与 `cargo clippy --workspace --all-targets -- -D warnings` 通过；`cargo test --workspace` 全绿。

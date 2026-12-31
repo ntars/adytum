@@ -97,7 +97,11 @@ mod tests {
     fn string_output_matches_native_display() {
         let mut repl = Repl::new();
         let out = repl.eval("s = \"hello\"; disp(s);");
-        assert!(out.contains("\"hello\""), "string display: {out}");
+        // MATLAB disp(string scalar) prints the contents without quotes.
+        assert!(
+            out.contains("hello") && !out.contains("\"hello\""),
+            "string display: {out}"
+        );
         let out = repl.eval("c = 'ab'; disp(c);");
         assert!(out.contains("ab"), "char display: {out}");
         let matrix = repl.eval("disp([1 2; 3 4]);");

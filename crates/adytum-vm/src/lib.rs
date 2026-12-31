@@ -3536,16 +3536,15 @@ impl<'a> Vm<'a> {
                         let mut i = 1;
                         while i < args.len() {
                             if let Some(opt) = is_opt(&args[i]) {
-                                let val = args.get(i + 1).cloned().unwrap_or_else(Value::empty_double);
+                                let val =
+                                    args.get(i + 1).cloned().unwrap_or_else(Value::empty_double);
                                 match opt.as_str() {
                                     "newname" | "newvariablenames" => {
                                         if let Some(last) = pending.last_mut() {
                                             let names: Vec<String> = match &val {
-                                                Value::Cell(c) => c
-                                                    .data()
-                                                    .iter()
-                                                    .map(char_value_text)
-                                                    .collect(),
+                                                Value::Cell(c) => {
+                                                    c.data().iter().map(char_value_text).collect()
+                                                }
                                                 other => vec![char_value_text(other)],
                                             };
                                             if !names.is_empty() {
@@ -3580,11 +3579,7 @@ impl<'a> Vm<'a> {
                         let resolve_pos = |spec: &Value, names: &[String], len: usize| -> usize {
                             if let Some(x) = spec.as_f64() {
                                 let idx = x.round() as isize;
-                                if idx <= 0 {
-                                    0
-                                } else {
-                                    (idx as usize).min(len)
-                                }
+                                if idx <= 0 { 0 } else { (idx as usize).min(len) }
                             } else {
                                 let target = char_value_text(spec);
                                 names
@@ -3605,8 +3600,7 @@ impl<'a> Vm<'a> {
                         let mut new_cols = Vec::new();
                         let base_len = existing;
                         for (k, (value, nm)) in pending.into_iter().enumerate() {
-                            let col_name =
-                                nm.unwrap_or_else(|| format!("Var{}", base_len + k + 1));
+                            let col_name = nm.unwrap_or_else(|| format!("Var{}", base_len + k + 1));
                             new_names.push(col_name);
                             new_cols.push(value);
                         }
@@ -4210,8 +4204,10 @@ impl<'a> Vm<'a> {
                         self.function_arity(fname, want_out)
                     }
                     Value::Char(a) => self.function_arity(&a.as_string(), want_out),
-                    Value::String(a) => self
-                        .function_arity(a.data().first().map(String::as_str).unwrap_or(""), want_out),
+                    Value::String(a) => self.function_arity(
+                        a.data().first().map(String::as_str).unwrap_or(""),
+                        want_out,
+                    ),
                     _ => None,
                 };
                 match count {
@@ -5295,9 +5291,7 @@ impl<'a> Vm<'a> {
                             .join("x");
                         let cls = match v {
                             Value::Struct(st) if adytum_core::is_duration_struct(st) => "duration",
-                            Value::Struct(st)
-                                if adytum_core::is_calendar_duration_struct(st) =>
-                            {
+                            Value::Struct(st) if adytum_core::is_calendar_duration_struct(st) => {
                                 "calendarDuration"
                             }
                             Value::Struct(st) if adytum_core::is_datetime_struct(st) => "datetime",
@@ -5321,9 +5315,9 @@ impl<'a> Vm<'a> {
                         data.push(Value::Char(CharArray::row("")));
                         data.push(Value::logical_scalar(false));
                     }
-                    return Ok(Some(vec![Value::Struct(
-                        StructArray::from_column_major(dims, fields, data),
-                    )]));
+                    return Ok(Some(vec![Value::Struct(StructArray::from_column_major(
+                        dims, fields, data,
+                    ))]));
                 }
                 let mut text = String::from("  Name      Size            Bytes  Class\n");
                 for (name, v) in &entries {
@@ -5340,7 +5334,9 @@ impl<'a> Vm<'a> {
                             "calendarDuration"
                         }
                         Value::Struct(st) if adytum_core::is_datetime_struct(st) => "datetime",
-                        Value::Struct(st) if adytum_core::is_categorical_struct(st) => "categorical",
+                        Value::Struct(st) if adytum_core::is_categorical_struct(st) => {
+                            "categorical"
+                        }
                         other => other.class_name(),
                     };
                     text.push_str(&format!(
@@ -6439,7 +6435,11 @@ fn numeric_vec(v: &Value) -> Option<(Dims, Vec<f64>)> {
         Value::Double(a) => a.data().to_vec(),
         Value::Single(a) => a.data().iter().map(|&x| x as f64).collect(),
         Value::Int(a) => a.data().iter().map(|&x| x as f64).collect(),
-        Value::Logical(a) => a.data().iter().map(|&b| if b { 1.0 } else { 0.0 }).collect(),
+        Value::Logical(a) => a
+            .data()
+            .iter()
+            .map(|&b| if b { 1.0 } else { 0.0 })
+            .collect(),
         _ => return None,
     };
     Some((v.dims(), data))
@@ -6450,9 +6450,7 @@ fn broadcast_pair_dims(da: &Dims, db: &Dims) -> Option<Dims> {
         Some(da.clone())
     } else if da.numel() == 1 {
         Some(db.clone())
-    } else if db.numel() == 1 {
-        Some(da.clone())
-    } else if da.numel() == db.numel() {
+    } else if db.numel() == 1 || da.numel() == db.numel() {
         Some(da.clone())
     } else {
         None
@@ -6549,7 +6547,10 @@ fn duration_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
     // duration * numeric / duration / numeric, scalar or array.
     if let Some((dd, vv)) = duration_vec(a) {
         if let Some((nd, nv)) = numeric_vec(b) {
-            if matches!(op, BinOp::Mul | BinOp::ElemMul | BinOp::Div | BinOp::ElemDiv) {
+            if matches!(
+                op,
+                BinOp::Mul | BinOp::ElemMul | BinOp::Div | BinOp::ElemDiv
+            ) {
                 let dims = broadcast_pair_dims(&dd, &nd)?;
                 let n = dims.numel();
                 let pick = |v: &[f64], i: usize| if v.len() == 1 { v[0] } else { v[i] };
@@ -7861,14 +7862,14 @@ fn datetime_colon(
     }
     let mut cur = starts[0].clone();
     let stop_serial = datetime_serial(&stops[0]).ok_or_else(|| {
-        rt_error("Adytum:InvalidOperand", "datetime colon endpoint is not a datetime")
+        rt_error(
+            "Adytum:InvalidOperand",
+            "datetime colon endpoint is not a datetime",
+        )
     })?;
     let start_serial = datetime_serial(&cur).unwrap_or(f64::NAN);
     if start_serial.is_nan() || stop_serial.is_nan() {
-        return Ok(Some(assemble_struct_array(
-            Dims::matrix(1, 1),
-            vec![cur],
-        )));
+        return Ok(Some(assemble_struct_array(Dims::matrix(1, 1), vec![cur])));
     }
     let mut elems: Vec<StructArray> = Vec::new();
     let mut guard = 0usize;

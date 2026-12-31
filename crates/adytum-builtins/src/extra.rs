@@ -1190,10 +1190,8 @@ fn cat_along(dim: usize, args: &[Value]) -> R {
 pub fn cat(args: &[Value]) -> R {
     let dim = int_of(first(args)?, "cat")?;
     if dim >= 3 {
-        let arrays: Vec<(Dims, Vec<f64>)> = args[1..]
-            .iter()
-            .map(real_data)
-            .collect::<Result<_, _>>()?;
+        let arrays: Vec<(Dims, Vec<f64>)> =
+            args[1..].iter().map(real_data).collect::<Result<_, _>>()?;
         if arrays.is_empty() {
             return Ok(Value::empty_double());
         }
@@ -1512,7 +1510,12 @@ pub fn squeeze(args: &[Value]) -> R {
     if dims.ndims() <= 2 {
         return Ok(value.clone());
     }
-    let mut kept: Vec<usize> = dims.as_slice().iter().copied().filter(|&d| d != 1).collect();
+    let mut kept: Vec<usize> = dims
+        .as_slice()
+        .iter()
+        .copied()
+        .filter(|&d| d != 1)
+        .collect();
     if kept.is_empty() {
         kept = vec![1, 1];
     } else if kept.len() == 1 {
@@ -1520,7 +1523,9 @@ pub fn squeeze(args: &[Value]) -> R {
     }
     let new_dims = Dims::new(kept);
     let (_, data) = real_data(value)?;
-    Ok(Value::Double(NumericArray::from_column_major(new_dims, data)))
+    Ok(Value::Double(NumericArray::from_column_major(
+        new_dims, data,
+    )))
 }
 
 /// Builtin `tril`.
@@ -3614,9 +3619,9 @@ pub fn bit_op(name: &str, args: &[Value]) -> R {
                 }
             })
             .collect();
-        return Ok(Value::Int(adytum_core::IntArray::from_column_major_saturating(
-            kind, dims, wrapped,
-        )));
+        return Ok(Value::Int(
+            adytum_core::IntArray::from_column_major_saturating(kind, dims, wrapped),
+        ));
     }
     Ok(Value::Double(NumericArray::from_column_major(
         dims,

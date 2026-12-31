@@ -482,7 +482,6 @@ fn format_cell(a: &CellArray, format: Format) -> String {
     format!("{{{}}}", parts.join("  "))
 }
 
-
 /// Compact numeric formatting for duration display (no trailing zeros).
 fn compact_number(x: f64) -> String {
     if x.is_nan() {

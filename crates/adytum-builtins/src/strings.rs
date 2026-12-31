@@ -209,7 +209,13 @@ fn string_ctor(args: &[Value]) -> R {
             let data: Vec<String> = a
                 .data()
                 .iter()
-                .map(|&b| if b { "true".to_string() } else { "false".to_string() })
+                .map(|&b| {
+                    if b {
+                        "true".to_string()
+                    } else {
+                        "false".to_string()
+                    }
+                })
                 .collect();
             one(string_array_like(&v, data))
         }

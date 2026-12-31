@@ -524,8 +524,7 @@ fn scan_number(source: &str, bytes: &[u8], start: usize) -> (usize, Result<Numbe
         }
         if i < len && bytes[i] == b'.' {
             // Do not consume a '.' that starts a dot operator (./ .* .\ .^ .').
-            let dot_op = i + 1 < len
-                && matches!(bytes[i + 1], b'/' | b'*' | b'\\' | b'^' | b'\'');
+            let dot_op = i + 1 < len && matches!(bytes[i + 1], b'/' | b'*' | b'\\' | b'^' | b'\'');
             if !dot_op {
                 i += 1;
                 while i < len && bytes[i].is_ascii_digit() {

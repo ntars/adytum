@@ -606,7 +606,9 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 })
             }
         }
-        "numel" => single(Value::scalar(effective_dims(first_arg(args)?).numel() as f64)),
+        "numel" => single(Value::scalar(
+            effective_dims(first_arg(args)?).numel() as f64
+        )),
         "length" => {
             let d = effective_dims(first_arg(args)?);
             let n = if d.numel() == 0 {
@@ -616,10 +618,18 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             };
             single(Value::scalar(n as f64))
         }
-        "ndims" => single(Value::scalar(effective_dims(first_arg(args)?).ndims() as f64)),
-        "isempty" => single(Value::logical_scalar(effective_dims(first_arg(args)?).numel() == 0)),
-        "isscalar" => single(Value::logical_scalar(effective_dims(first_arg(args)?).is_scalar())),
-        "isvector" => single(Value::logical_scalar(effective_dims(first_arg(args)?).is_vector())),
+        "ndims" => single(Value::scalar(
+            effective_dims(first_arg(args)?).ndims() as f64
+        )),
+        "isempty" => single(Value::logical_scalar(
+            effective_dims(first_arg(args)?).numel() == 0,
+        )),
+        "isscalar" => single(Value::logical_scalar(
+            effective_dims(first_arg(args)?).is_scalar(),
+        )),
+        "isvector" => single(Value::logical_scalar(
+            effective_dims(first_arg(args)?).is_vector(),
+        )),
         "isrow" => {
             let d = effective_dims(first_arg(args)?);
             single(Value::logical_scalar(d.rows() == 1 && d.ndims() == 2))
@@ -732,9 +742,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             let value = first_arg(args)?;
             let text = match value {
                 Value::Char(a) => a.as_string(),
-                Value::String(a) if a.numel() == 1 => {
-                    a.data().first().cloned().unwrap_or_default()
-                }
+                Value::String(a) if a.numel() == 1 => a.data().first().cloned().unwrap_or_default(),
                 _ => display::format_value(value, display::Format::Short),
             };
             Ok(BuiltinResult {
@@ -1400,9 +1408,8 @@ fn linspace(args: &[Value]) -> Result<Value, AdytumError> {
 
 fn diag(args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
-    let (dims, data) = complex_parts(value).ok_or_else(|| {
-        rt_error("Adytum:InvalidArgument", "diag: expected a numeric array")
-    })?;
+    let (dims, data) = complex_parts(value)
+        .ok_or_else(|| rt_error("Adytum:InvalidArgument", "diag: expected a numeric array"))?;
     let k = args
         .get(1)
         .and_then(|v| v.as_f64())
@@ -1823,7 +1830,9 @@ fn reshape(args: &[Value]) -> Result<Value, AdytumError> {
                     }
                 }
                 other => {
-                    let x = other.as_f64().filter(|x| *x >= 0.0 && x.fract() == 0.0)
+                    let x = other
+                        .as_f64()
+                        .filter(|x| *x >= 0.0 && x.fract() == 0.0)
                         .ok_or_else(|| {
                             rt_error(
                                 "Adytum:InvalidArgument",
@@ -1873,10 +1882,7 @@ fn reshape(args: &[Value]) -> Result<Value, AdytumError> {
     if dims.numel() != total {
         return Err(rt_error(
             "Adytum:ReshapeError",
-            format!(
-                "reshaping {total} elements into {} elements",
-                dims.numel()
-            ),
+            format!("reshaping {total} elements into {} elements", dims.numel()),
         ));
     }
     match value {
@@ -2965,7 +2971,10 @@ fn find(args: &[Value]) -> Result<Value, AdytumError> {
                     .collect(),
             ))
         } else {
-            Value::Double(NumericArray::from_column_major(Dims::matrix(rows, cols), re))
+            Value::Double(NumericArray::from_column_major(
+                Dims::matrix(rows, cols),
+                re,
+            ))
         };
         &dense
     } else {
@@ -3124,7 +3133,10 @@ fn find_multi(args: &[Value], nout: usize) -> Result<Vec<Value>, AdytumError> {
                     .collect(),
             ))
         } else {
-            Value::Double(NumericArray::from_column_major(Dims::matrix(rows, cols), re))
+            Value::Double(NumericArray::from_column_major(
+                Dims::matrix(rows, cols),
+                re,
+            ))
         };
         &dense
     } else {
