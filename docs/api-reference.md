@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (713)
+## Standard library functions (715)
 
 ### MException
 
@@ -2622,6 +2622,12 @@ DOWNSAMPLE  Keep every n-th sample.
 
 DURATION  Duration (typed struct with a Seconds field).
 
+### dwt
+
+`function [cA, cD] = dwt(x, wname)`
+
+DWT  One-level Haar discrete wavelet transform.
+
 ### edge
 
 `function out = edge(img)`
@@ -3281,6 +3287,12 @@ IDCT2  Inverse 2-D discrete cosine transform.
 `function y = idivide(a, b)`
 
 IDIVIDE  Integer division rounded toward zero.
+
+### idwt
+
+`function x = idwt(cA, cD, wname)`
+
+IDWT  Inverse one-level Haar discrete wavelet transform.
 
 ### ifftshift
 

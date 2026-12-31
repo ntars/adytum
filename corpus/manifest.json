@@ -7922,6 +7922,15 @@
       "sha256": "5e33bbff71962dce01f0eb6e49913885695e59edd4f5ba3bcbb75ce5a80c7263",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_dwt_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_dwt_batch",
+      "expect": "ok",
+      "sha256": "bf3b9c8e28d58c2c86714df327f93d743d493861034c05d2c48360e0991e665f",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

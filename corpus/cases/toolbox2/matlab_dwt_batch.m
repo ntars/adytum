@@ -1,0 +1,9 @@
+[cA, cD] = dwt([1 1 1 1], 'haar');
+ok1 = abs(cA(1) - sqrt(2)) < 1e-12 && abs(cA(2) - sqrt(2)) < 1e-12;
+ok2 = max(abs(cD)) < 1e-12;
+x = [1; 2; 3; 4];
+[cA2, cD2] = dwt(x, 'haar');
+y = idwt(cA2, cD2, 'haar');
+ok3 = max(abs(y - x)) < 1e-12;
+ok4 = abs(sum(cA2.^2) + sum(cD2.^2) - sum(x.^2)) < 1e-12;
+result = double([ok1 ok2 ok3 ok4]);
