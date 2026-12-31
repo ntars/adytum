@@ -593,7 +593,7 @@ probe turns green and a regression test guards it.
 - 关联：§0.0.6 探针 #5（fft 形状/多维）；`docs/builtins.md` 389 builtins / 308 stdlib；`docs/testing.md` 328 → 332
 
 ### 2026-12-30 RT-02e 复数写入实数组提升与复数显示
-- 基线 HEAD：`cbd9389`；改动：`crates/adytum-vm/src/lib.rs`（`to_f64_data` 加 Single、`wrap_like` 加 Single、`merge_imag` 加 `force_complex` 与 Single→Complex、Int 目标存复数报 `Adytum:InvalidArgument`）、`builtins/display.rs`（`format_complex` 用 `%.4f` + 符号规范化 + `-0.0` 归零；`format_complex_matrix` 去掉「全实则按实数显示」捷径）、测试 `display::complex_display_short_format` + `adytum-vm/tests/complex_assign.rs`（2 用例）
+- 基线 HEAD：`cbd9369`；改动：`crates/adytum-vm/src/lib.rs`（`to_f64_data` 加 Single、`wrap_like` 加 Single、`merge_imag` 加 `force_complex` 与 Single→Complex、Int 目标存复数报 `Adytum:InvalidArgument`）、`builtins/display.rs`（`format_complex` 用 `%.4f` + 符号规范化 + `-0.0` 归零；`format_complex_matrix` 去掉「全实则按实数显示」捷径）、测试 `display::complex_display_short_format` + `adytum-vm/tests/complex_assign.rs`（2 用例）
 - 红测先行：改前 `single(1); a(1)=1+2i` 与 `int32(1); k(1)=1+2i` 都报 `Unsupported`（Single 目标根本不支持索引赋值），`disp(1+2i)` 输出 `1 + 2i`
 - 实现要点：赋值目标 `Double`/`Single` + 右值 `Complex` → 目标提升为同形 `Complex`（虚部 0 也保持实例；`merge_imag(force)`）；`Single` 提升为 `Complex`（记 `docs/compat.md`）；整型目标存复数 → `Adytum:InvalidArgument`；未定义变量/切片 `z(2:3)=[1i 2]`/扩容 `z(2)=1+2i` 同规则；显示：`1.0000 + 2.0000i`、负虚部 `1.0000 - 2.0000i`、复存储纯实 `0.0000 + 0.0000i`、矩阵列对齐
 - 验收命令：`disp(1+2i)` → `1.0000 + 2.0000i`；`z=zeros(2,1); z(1)=1+2i; disp(z(1))` → `1.0000 + 2.0000i`；`z(2)=3; disp(z(2))` → `3.0000 + 0.0000i`；`disp([1-2i 3+4i])` 含 `1.0000 - 2.0000i`/`3.0000 + 4.0000i`；`a=zeros(2); a(1,2)=1i; disp(a(1,1))` → `0.0000 + 0.0000i`；`cargo test -p adytum-builtins display` 6 passed；`cargo test -p adytum-vm --test complex_assign` 2 passed；`make ci` → exit 0
@@ -1295,8 +1295,8 @@ probe turns green and a regression test guards it.
 - 核心精度：`erf`/`erfc` 内建改用不完全伽马级数/连分式（删除低精度 stdlib 覆盖实现），误差从 ~1.5e-7 降至 <1e-15
 - 新 stdlib：`erfcinv`、`gammaincinv`（二分）、`betaincinv`（二分）、`expint`（E1 级数/渐近）、`poissrnd`、`binornd`、`betarnd`
 - 语料：新 `toolbox2/matlab_probability_batch`（analytic，8 断言）→ toolbox2 **170/170**；goldens 796 → **938**
-- 验收：erfcinv(0.5)=0.4769382762；erf/erfc(0.4769382762)=0.5；gammaincinv(1,0.5)=ln2；betaincinv=0.5；expint(1)=0.2193839384；随机数范围合法
-- 黄金修正（旧值错误）：`124_gamma_beta_erf`、`125_erfc_nthroot_idivide`、`175_gammainc_chi2cdf` 中 erf/erfc 旧值为 A&S 7.1.26 近似（erf(1)=0.8427006897475899 → 新真值 0.84270079384971545；erfc(1)=0.15729938025241006 → 0.15729938705028455；erf(sqrt(0.5))=0.6826894723352727 → 0.6826894938370863），真值由高精度不完全伽马 erf 推导；已同步黄金并转 analytic 来源说明
+- 验收：erfcinv(0.5)=0.4769362762；erf/erfc(0.4769362762)=0.5；gammaincinv(1,0.5)=ln2；betaincinv=0.5；expint(1)=0.2193839344；随机数范围合法
+- 黄金修正（旧值错误）：`124_gamma_beta_erf`、`125_erfc_nthroot_idivide`、`175_gammainc_chi2cdf` 中 erf/erfc 旧值为 A&S 7.1.26 近似（erf(1)=0.8427006897475899 → 新真值 0.84270079294971545；erfc(1)=0.15729931025241006 → 0.15729938705028455；erf(sqrt(0.5))=0.6826894723352727 → 0.6826894938370863），真值由高精度不完全伽马 erf 推导；已同步黄金并转 analytic 来源说明
 
 ### 2026-12-31 MATLAB 分布函数批次
 - 新 stdlib：`lognpdf`/`logncdf`/`logninv`、`wblpdf`/`wblcdf`/`wblinv`、`raylpdf`/`raylcdf`/`raylinv`
@@ -1361,7 +1361,7 @@ probe turns green and a regression test guards it.
 ### 2026-12-31 MATLAB 特殊函数补全批次
 - 新 stdlib：`sinint`（Si）、`cosint`（Ci）、`fresnel`（S/C 级数递推）、`besselh`（H1/H2 = J ± iY）
 - 语料：新 `toolbox2/matlab_special_more_batch`（analytic，5 断言）→ toolbox2 **183/183**；goldens 809 → **938**
-- 验收：Si(1)=0.9460830704、Ci(1)=0.3374039389、Fresnel S/C(1)=0.4382591474/0.7798938004、H1/H2(0,1) 实虚部正确（<1e-9）
+- 验收：Si(1)=0.9460830704、Ci(1)=0.3374039389、Fresnel S/C(1)=0.4382591474/0.7798934004、H1/H2(0,1) 实虚部正确（<1e-9）
 
 ### 2026-12-31 MATLAB 文件 I/O 工具批次
 - 新 stdlib：`csvread`/`csvwrite`（含行列偏移）、`dlmwrite`（分隔符）、`importdata`（分隔符自动检测）、`today`
@@ -1981,59 +1981,59 @@ probe turns green and a regression test guards it.
 ### 2026-12-31 R5 修复波 P（P01）
 - 修复点：`cat`/`horzcat`/`vertcat` 统一走 N 维拼接实现（`adytum-builtins/src/extra.rs`），形状由所有输入（含空数组）的非拼接维最大值与拼接维长度之和决定，空数组（`numel==0`）不参与数据写入，`cat(1,[],1)` 返回 `1`、`cat(1,[],[1 2])` 返回 `1x2 [1 2]`，同时保留 `cat(2,3D数组)` 的尾部维度（S26）。
 - 行为变化：空数组参与 `cat` 不再触发内部 panic；`cat(1/2, A, B)` 对 3 维及以上数组保留第 3 维及数据。
-- 语料：新 `toolbox2/matlab_r5_p_wave`（analytic，3 断言）→ toolbox2 302/302；goldens 928 → **938**；新增 `scripts/r5_regression.sh`（P01 断言）。
-- 门禁：`golden_gate.py` 938 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 938 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems。
+- 语料：新 `toolbox2/matlab_r5_p_wave`（analytic，3 断言）→ toolbox2 302/302；goldens 928 → **929**；新增 `scripts/r5_regression.sh`（P01 断言）。
+- 门禁：`golden_gate.py` 929 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 929 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems。
 
 ### 2026-12-31 R5 修复波 S1（S08–S21, S49）
 - 修复点：`regexp` 支持 `ignorecase`/`matchcase`/`lineanchors`/`dotall` 选项，`end` 输出改为 1 基含末字符下标（`Adytum-builtins/src/strings.rs`）；`regexprep` 支持 `ignorecase` 与 `once`；`strsplit` 返回第二输出（匹配分隔符 cellstr）并支持多分隔符/DelimiterType（`extra.rs`）；`char` 多参拼接为空格填充字符矩阵；`strvcat` 按列主序写入；`deblank` 仅去尾随空白（既有实现复核）；`strtrim` 去除全部 Unicode 空白；`compose` 对标量输入返回 char、对向量/多参返回 cellstr（string 格式返回 string 数组）；`extractBetween` 对 char 返回全部匹配 cellstr；`split(string)` 返回 string 数组；`str2double` 支持复数、cellstr/string 数组与 Inf/NaN；`str2num` 改为 VM 内建求值表达式（`[expr]`，失败返回 `[]`）；`fprintf/sprintf` 的 `%c`/数值转换正确读取 char 与复数实部。
 - 行为变化：`str2num` 移出纯 builtins 表、加入 VM 求值内建（仍 `exist==5`）；`char('a','bcd')` 为 2×3 字符矩阵；`split("a,b",",")` 为 2×1 string。
-- 语料：新 `toolbox2/matlab_r5_s_strings`（analytic，17 断言）→ toolbox2 303/303；goldens 929 → **938**；`scripts/r5_regression.sh` 新增 S08–S21/S49 断言（16 断言全过）。
-- 门禁：`golden_gate.py` 938 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 938 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems。
+- 语料：新 `toolbox2/matlab_r5_s_strings`（analytic，17 断言）→ toolbox2 303/303；goldens 929 → **930**；`scripts/r5_regression.sh` 新增 S08–S21/S49 断言（16 断言全过）。
+- 门禁：`golden_gate.py` 930 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 930 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems。
 
 ### 2026-12-31 R5 修复波 S2（S02–S07, S50）
 - 修复点：`method@Super(obj,...)` 由 lowering 在方法名非局部变量时下发为 `Super.method` 调用（`adytum-ir/src/lower.rs`）；调用点通过 `Insn::ArgNames` 元数据指令（无栈效果，JIT 视为无操作，保持递归函数 JIT 性能）传递实参变量名，`inputname` 返回调用方变量名、字面量/表达式返回 `''`（`adytum-ir/src/bytecode.rs` + `lower.rs` + JIT + `adytum-vm/src/lib.rs`）；`eval` 执行时隔离调用方 `try/end/loop` 栈，错误正确抛给外层 `try/catch`；`evalin('caller'|'base')` 返回表达式值且在求值期间抑制自动 `ans` 显示（`eval_in_base_ws` 返回 Value）；`warning('on'|'off','all')` 清空并按具体 id 覆盖，`warning('query',id)` 在 `all=off` 时返回 `off`；`lastwarn` 带输出读取后清空；`clear <fn>` 清理该函数 persistent，`clear functions` 清理全部 persistent。
 - 行为变化：`eval` 内错误进入外层 catch；`evalin` 不再打印 `ans` 且返回数值；`inputname` 对变量实参返回真实变量名。
-- 语料：新 `toolbox2/matlab_r5_s_scope`（analytic，8 断言）→ toolbox2 304/304；goldens 930 → **938**；`scripts/r5_regression.sh` 新增 S02–S07/S50 断言（24 断言全过）。
-- 门禁：`golden_gate.py` 938 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 938 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
+- 语料：新 `toolbox2/matlab_r5_s_scope`（analytic，8 断言）→ toolbox2 304/304；goldens 930 → **931**；`scripts/r5_regression.sh` 新增 S02–S07/S50 断言（24 断言全过）。
+- 门禁：`golden_gate.py` 931 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 931 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
 
 ### 2026-12-31 R5 修复波 S3（S22–S31, S26）
 - 修复点：`svd` 默认完整分解（U m×m、S m×n、V n×n），`'econ'`/`0` 返回经济尺寸（U m×k、S k×k、V n×k），并补全正交列（`adytum-linalg/src/decomp.rs` + builtins 解析选项）；`schur(实矩阵)` 走实 Hessenberg + 显式双位移 QR 实 Schur 算法，2×2 实特征块经实旋转三角化、复共轭对保留实 2×2 块；`kron(A,B)` 修正分块排列为 `A(i,j)*B` 且保留复数；`sylvester` 随 `kron` 修正自动恢复正确解；`gammaln` 改 Lanczos log-gamma；`expint` x≥1 改连分式、x≤1 保留幂级数；`factorial` f64 阶乘并在 n>170 返回 Inf；`nchoosek(vector,k)` 生成列主序组合矩阵；`quantile/prctile/iqr` 改用 MATLAB 默认 plotting-position `(i−0.5)/n` 线性插值；`stdlib/pca.m` 改用 `svd(...,'econ')` 以匹配修正后的完整 `svd` 语义。
 - 行为变化：`svd` 三输出默认完整尺寸；`schur` 实输入返回实 U/T；`quantile([1:5],0.25)=1.75`、`quantile([1:4],0.25)=1.5`、`iqr([1:5])=2.5`；`factorial(171)=Inf`；`kron([1 1i],[2 3])` 为 1×4 `[2 3 2i 3i]`。
 - 旧黄金修正（旧值错在哪 + 新真值推导）：`toolbox/29_quantile_vector_p`（旧 [3.25 5.5 7.75] 来自 type-7 插值，新真值按 (i−0.5)/n 得 [3 5.5 8]）；`toolbox/30_quantile_even`（旧 [1.75 5.25] 来自 type-7，排序 [1 1 2 3 4 5 6 9] 按 h=np+0.5 得 [1.5 5.5]）；`toolbox/32_prctile_basic`（旧 [1.9 5.5 9.1] 为 type-7，新真值 h=1.5/5.5/9.5 得 [1.5 5.5 9.5]）；`toolbox/33_prctile_scalar`（旧 3.5 为 type-7，[2 4 6 8] 25% h=1.5 得 3）；`toolbox/34_iqr_basic`（旧 4 为 type-7，[1..9] 四分位 2.75/7.25 得 4.5）；`toolbox/35_iqr_short`（旧 7.75 为 type-7，[4 10 15 20] 四分位 7/17.5 得 10.5）；`toolbox2/11_quantile_prctile`（旧 [5.5 3.25 7.75 4.5] 为 type-7，[1..10] 按 (i−0.5)/n 得 [5.5 3 8 5]）。
-- 语料：新 `toolbox2/matlab_r5_s_linalg`（analytic，16 断言）→ toolbox2 305/305；goldens 931 → **938**；`scripts/r5_regression.sh` 新增 S22–S31 断言（35 断言全过）。
-- 门禁：`golden_gate.py` 938 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 938 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过（toolbox 97/97、toolbox2 305/305）。
+- 语料：新 `toolbox2/matlab_r5_s_linalg`（analytic，16 断言）→ toolbox2 305/305；goldens 931 → **932**；`scripts/r5_regression.sh` 新增 S22–S31 断言（35 断言全过）。
+- 门禁：`golden_gate.py` 932 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 932 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过（toolbox 97/97、toolbox2 305/305）。
 
 ### 2026-12-31 R5 修复波 S4（S32–S41）
 - 修复点：表花括号列选择支持字符变量名（`T{2,'ID'}`，`adytum-vm` `table_col_plan`）；`groupsummary` 在分组列后插入 `GroupCount` 列；`splitvars` 识别 N×k cell 变量并按列拆分（`M_1,M_2`）；`height/width` 识别 timetable 结构（`adytum-core::is_timetable_struct`，高度=Time 元素数、宽度=命名数据变量数或 Data 列数）；`double(categorical)` 返回 1 基类别码；`readtable` 支持 `TextType','string'`、剥离 UTF-8 BOM（U+FEFF 及字节序列）、`Delimiter` 转义 `\t/\n/\r`；`writetable`/`writematrix`/`readmatrix` 同样规范化 `Delimiter` 转义；`readmatrix` 读取 `.xlsx` 时自动去除全 NaN 表头行与全 NaN 文本列；`jsondecode` 对 JSON 对象数组返回 N×1 struct 数组而非 cell。
 - 行为变化：`groupsummary` 输出宽度 +1；`readmatrix` 对 writetable 混合表 xlsx 返回数值列 2×1；`jsondecode('[{"a":1},{"a":2}]')` 为 2×1 struct。
 - 旧测试/黄金修正（旧值错在哪 + 新真值推导）：`scripts/r4_regression.sh` S29b 旧断言 `ok 3x2` 与 `toolbox2/matlab_r4_s2_wave` ok17 旧断言 `3x2` 沿用了旧 `readmatrix(xlsx)` 把表头与文本列读成 NaN 行的错误行为；按 R5 S39「自动识别表头与文本列，数值列 2×1 [5;6]」新真值改为 `2x1` 且数值 5/6（R4 用例中表为 [1;2]，故为 2×1 且值 1/2），旧黄金位由 1 保持 1（新断言仍为真）并同步 case sha256。
-- 语料：新 `toolbox2/matlab_r5_s_tables`（analytic，11 断言）→ toolbox2 306/306；goldens 932 → **938**；`scripts/r5_regression.sh` 新增 S32–S41 断言（46 断言全过）。
-- 门禁：`golden_gate.py` 938 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 938 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
+- 语料：新 `toolbox2/matlab_r5_s_tables`（analytic，11 断言）→ toolbox2 306/306；goldens 932 → **933**；`scripts/r5_regression.sh` 新增 S32–S41 断言（46 断言全过）。
+- 门禁：`golden_gate.py` 933 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 933 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
 
 ### 2026-12-31 R5 修复波 S5（S42–S48）
 - 修复点：新增自研基线 JPEG 编解码模块 `crates/adytum-builtins/src/jpeg.rs`（8-bit 灰度/RGB、4:4:4、标准 Annex K Huffman 表、DCT/IDCT、DQT/SOF0/DHT/SOS 解析与任意采样最近邻上采样），`imwrite` 对 `.jpg/.jpeg` 写出合法 JPEG、`imread` 按 FFD8 解码为 uint8；`imfinfo` 识别 `.jpg/.jpeg` 为 `jpg`；`imresize` 保留输入类（uint8/uint16/int16/single/logical，四舍五入饱和），`imcrop` 对 3 维图像保留全部通道；`bar/barh/scatter/pie/surf/mesh/contour/contourf/imagesc/pcolor/histogram/histfit/boxplot/heatmap/plot3/fill/patch/bar3/histogram2` 均返回非空图形句柄（`graphics.rs`）；`get(gca,'XTick'/'YTick')` 无显式刻度时由自动刻度生成器返回非空刻度；`colorbar` 返回 `ColorBar` 句柄；新增 `stdlib/histfit.m`（直方图 + 正态密度曲线两输出句柄）。
 - 行为变化：`imwrite(...,'.jpg')` 文件头为 FFD8；`imread('.jpg')` 返回 uint8；`imresize(uint8)` 返回 uint8；`imcrop(RGB)` 返回 h×w×3；19 种绘图函数句柄非空。
-- 语料：新 `toolbox2/matlab_r5_s_images`（analytic，7 断言）→ toolbox2 307/307；goldens 933 → **938**；`scripts/r5_regression.sh` 新增 S42–S48 断言（52 断言全过）。
-- 门禁：`golden_gate.py` 938 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 938 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
+- 语料：新 `toolbox2/matlab_r5_s_images`（analytic，7 断言）→ toolbox2 307/307；goldens 933 → **934**；`scripts/r5_regression.sh` 新增 S42–S48 断言（52 断言全过）。
+- 门禁：`golden_gate.py` 934 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 934 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
 
 ### 2026-12-31 R5 修复波 S6（S01）
 - 修复点：classdef 属性声明解析支持尺寸校验 `(m,n)`、类名标注与 `{validator,...}`（与属性参数列表 `(Access=...)` 区分），保留 `= 默认值` 表达式（`adytum-syntax/ast.rs`/`parser.rs`）；`ClassInfo` 携带 `property_sizes/property_classes/property_validators`（`adytum-ir`）；VM 在对象构造完成及每次属性赋值（`FieldWrite`）时校验尺寸、类与 `mustBe*` 校验器，失败抛 `Adytum:InvalidArgument`。
 - 行为变化：`properties x (1,1) double {mustBePositive} = 5` 默认值为 5，赋 `-2` 或尺寸不符报错；`p.x=7` 合法赋值通过。
-- 语料：新 `toolbox2/matlab_r5_s_classprops`（analytic，4 断言）→ toolbox2 308/308；goldens 934 → **938**；`scripts/r5_regression.sh` 新增 S01 断言（53 断言全过）。
-- 门禁：`golden_gate.py` 938 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 938 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
+- 语料：新 `toolbox2/matlab_r5_s_classprops`（analytic，4 断言）→ toolbox2 308/308；goldens 934 → **935**；`scripts/r5_regression.sh` 新增 S01 断言（53 断言全过）。
+- 门禁：`golden_gate.py` 935 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 935 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
 
 ### 2026-12-31 R5 修复波 E1（E01–E09, E34）
 - 修复点：classdef 头部支持 `(Sealed)`/`(Abstract)` 属性列表（`adytum-syntax`），`methods (Abstract)` 记录签名方法（无 `function` 关键字形式）并在实例化时校验抽象类/未实现方法，子类继承 `Sealed` 类在构造链上拒绝；二元 `==`/`~=` 支持 handle 类对象身份比较（`ClassObject::same_handle`）、函数句柄相等与图形句柄按 `Type`+`Id` 标识比较（`adytum-vm`）；`cellfun` 支持 `'ErrorHandler'`（构造含 identifier/message 的错误结构并调用处理器）与选项顺序解析；新增 VM 内建 `functions`（返回 function/type/file struct）与 `mfilename`（脚本/函数返回当前文件 stem，eval 返回空），并为脚本帧注入 `mfilename` 变量；`regexprep`/`contains`/`replace` 支持 cellstr/string 数组（cell→cellstr，string→string 数组）；`strjoin` 支持 string 数组输入并返回 string 标量；`qr(A,'vector')` 第三输出返回下标列向量且支持与 `'econ'`/`0` 组合；`accumarray` 重写支持 sz/聚合函数/fillval 与多维 subs（`stdlib/accumarray.m`）。
 - 行为变化：`T{2,'ID'}` 之外，`methods (Abstract)` 类不可实例化；`qr(A,'vector')` 的 p 为 n×1 且 `A(:,p)=Q*R`；`accumarray` 支持 4/5 参及 2D 下标。
-- 语料：新 `toolbox2/matlab_r5_e_lang`（analytic，18 断言）→ toolbox2 309/309；goldens 935 → **938**；`scripts/r5_regression.sh` 新增 E01–E09/E34 断言（63 断言全过）。
-- 门禁：`golden_gate.py` 938 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 938 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
+- 语料：新 `toolbox2/matlab_r5_e_lang`（analytic，18 断言）→ toolbox2 309/309；goldens 935 → **936**；`scripts/r5_regression.sh` 新增 E01–E09/E34 断言（63 断言全过）。
+- 门禁：`golden_gate.py` 936 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 936 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
 
 ### 2026-12-31 R5 修复波 E2（E10–E20）
 - 修复点：`unique` 支持 datetime 结构数组（按序列值排序去重，`[C,ia,ic]` 同语义）；VM `transpose` 支持 struct 数组（datetime/struct 元素重排与维度交换）；`string(duration)` 输出 `HH:MM:SS`（含小数秒）；`char(categorical)` 标量/数组转字符；`isordinal` 读取 categorical 的 `Ordinal` 字段，`==/~/<` 等比较支持 ordinal categorical（无 valueset 的 ordinal 保留输入类别顺序以按序比较）；categorical 索引赋值支持已有/新类别字符（ordinal 禁增新类）；`unstack` 参数顺序改为 MATLAB 标准 `(data,indicator)` 并同步 `pivot`；`retime(T,tq,method)` 支持 nearest/linear/previous/next/spline/pchip 及命名变量列重采样；datetime 结构数组支持元素级比较/相减（修复 datetime 时间表 `synchronize`）；`timetable` 的 `class` 返回 `timetable`、`isa(...,'timetable')` 为真、`TT.Properties` 返回含 `VariableNames/DimensionNames` 结构；`findgroups` 支持 cellstr/string 分组（排序唯一 ID）；`datetime` 单元数组构造保持输入维度（列单元生成列 datetime 数组）。
 - 行为变化：列 datetime 数组 `class` 仍 datetime 但尺寸为 N×1、`disp` 逐行显示；`categorical({'low','high'},'Ordinal',true)` 类别保持输入顺序；`findgroups({'b';'a';'b'})` 得 G=[2;1;2]、ID={'a';'b'}。
 - 旧测试/黄金修正（旧值错在哪 + 新真值推导）：`scripts/r4_regression.sh` D01b 旧期望把列 datetime 单元数组显示成单行两列（依赖旧 datetime 单元构造恒为 1×N 行的错误行为）；按 datetime 单元数组应保持输入 2×1 列形状，`disp` 输出两行 `2020-01-01 00:00:00\n2020-01-02 00:00:00`；`corpus/cases/toolbox2/stack_unstack_roundtrip.m` 旧用例按 Adytum 旧反序调用 `unstack(S,'Indicator','Data')`/`pivot(...)`，与 MATLAB `unstack(S,data,indicator)` 冲突，已改为 `unstack(S,'Data','Indicator')`/`pivot(S,'Data','Indicator')`（黄金数值不变，sha256 同步）。
-- 语料：新 `toolbox2/matlab_r5_e_datatypes`（analytic，11 断言）→ toolbox2 310/310；goldens 936 → **938**；`scripts/r5_regression.sh` 新增 E10–E20 断言（74 断言全过）。
-- 门禁：`golden_gate.py` 938 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 938 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
+- 语料：新 `toolbox2/matlab_r5_e_datatypes`（analytic，11 断言）→ toolbox2 310/310；goldens 936 → **937**；`scripts/r5_regression.sh` 新增 E10–E20 断言（74 断言全过）。
+- 门禁：`golden_gate.py` 937 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 937 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
 
 ### 2026-12-31 R5 修复波 E3（E21–E33）
 - 修复点：`readtable` 对 ragged CSV 按最宽行补齐缺字段（数值列缺值→NaN，文本→''）；`jsonencode` 支持 `'PrettyPrint',true` 缩进多行输出；图形状态新增 `FontSize`、`axis_off/equal/square/tight`，`axis` 支持 `equal/off/on/square/tight/auto/normal/image` 字符串模式与 `axis(ax,...)` 句柄，`xlim/ylim` 支持 axes 句柄首参与 `auto`；`plot`/`line` 句柄带 `Id` 并支持 `set/get` 的 `Color/LineWidth/LineStyle/Marker/MarkerSize`；`colormap()` 无参返回当前 64×3 色图矩阵（含自定义矩阵原始行数），`colormap(matrix)` 接受 m×3 `[0,1]` 数值色图，新增 `cool` 名称与 `stdlib/jet.m`、`stdlib/parula.m`、`stdlib/cool.m`（`exist('jet')==2` 等）；`histcounts` 增加第三输出 bin 下标；`corr` 支持 `'Type','Spearman'`（平均秩处理并列，Pearson 于秩上计算）；`polyfit` 支持 `[p,S,mu]`（S.R/df/normr，mu=[mean;std]，缩放坐标拟合）；`fminbnd` 支持第四参 options（读取 `TolX` 停止阈值）。

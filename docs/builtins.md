@@ -13,7 +13,7 @@ after M4.
 | `cat` `horzcat` `vertcat` | done |
 | `flip` `fliplr` `flipud` `rot90` `circshift` `permute` `ipermute` `squeeze` `tril` `triu` | done (circshift oracle) |
 | `meshgrid` `ndgrid` | done (2-output) |
-| `rand` `randn` `randi` `rng` | done (MT19938, ADR 0008) |
+| `rand` `randn` `randi` `rng` | done (MT19937, ADR 0008) |
 
 ## Strings and regex
 

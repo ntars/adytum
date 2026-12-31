@@ -112,7 +112,7 @@ Maximum resident set size (`/usr/bin/time -l`, release build, 2026-12-27):
 
 | Workload | Max RSS |
 |---|---|
-| `scalar_loop_1e7` | 2.8 MB (2 938 742 bytes) |
+| `scalar_loop_1e7` | 2.8 MB (2 932 742 bytes) |
 | `matmul_1000x1000` | 72.1 MB (75 612 160 bytes) |
 | `csv_read_10mb` | 97.7 MB (102 465 742 bytes) |
 
