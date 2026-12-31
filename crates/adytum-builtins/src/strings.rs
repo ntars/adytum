@@ -235,10 +235,12 @@ fn char_ctor(args: &[Value]) -> R {
             if nrows == 0 {
                 return one(Value::Char(CharArray::row("")));
             }
-            let mut units = vec![0u16; nrows * max_len];
+            let mut units = vec![32u16; nrows * max_len];
             for (r, text) in rows.iter().enumerate() {
                 let row: Vec<u16> = text.encode_utf16().collect();
-                units[r..r + row.len()].copy_from_slice(&row);
+                for (j, ch) in row.iter().enumerate() {
+                    units[r + j * nrows] = *ch;
+                }
             }
             one(Value::Char(CharArray::from_column_major(
                 Dims::matrix(nrows, max_len),
