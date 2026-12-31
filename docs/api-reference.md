@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (637)
+## Standard library functions (640)
 
 ### MException
 
@@ -3288,6 +3288,18 @@ IMFINFO  Basic image file metadata.
 
 IMGAUSSFILT  2-D Gaussian smoothing filter.
 
+### imgradient
+
+`function [Gmag, Gdir] = imgradient(A, method)`
+
+IMGRADIENT  Gradient magnitude and direction (degrees).
+
+### imgradientxy
+
+`function [Gx, Gy] = imgradientxy(A)`
+
+IMGRADIENTXY  Image gradients via central differences.
+
 ### imhist
 
 `function [counts, binloc] = imhist(I, n)`
@@ -4171,6 +4183,12 @@ OPTIMOPTIONS  Solver options struct (with SolverName).
 `function o = optimset(varargin)`
 
 OPTIMSET  Solver options struct.
+
+### ordfilt2
+
+`function B = ordfilt2(A, order, domain)`
+
+ORDFILT2  2-D order-statistic filtering.
 
 ### ordinal
 

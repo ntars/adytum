@@ -7625,6 +7625,15 @@
       "sha256": "f26c79b59a1e9a7f8cc34ff90c489fc81b33e40a9afe0663d174e29e0319f477",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_image_filters2_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_image_filters2_batch",
+      "expect": "ok",
+      "sha256": "c6ad2a645cf7af7388af2410d1b76c1e054900ef049bf684b0ee53c0217c8278",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

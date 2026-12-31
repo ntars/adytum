@@ -153,3 +153,4 @@ toolbox2/matlab_char_string_batch
 toolbox2/matlab_sign_tests_batch
 toolbox2/matlab_date_more_batch
 toolbox2/matlab_db_batch
+toolbox2/matlab_image_filters2_batch

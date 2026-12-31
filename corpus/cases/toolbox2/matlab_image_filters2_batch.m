@@ -1,0 +1,10 @@
+A = [1 2 3; 4 5 6; 7 8 9];
+M = ordfilt2(A, 5, ones(3, 3));
+ok1 = M(2, 2) == 5;
+X = ordfilt2(A, 9, ones(3, 3));
+ok2 = X(2, 2) == 9;
+[Gx, Gy] = imgradientxy(A);
+ok3 = abs(Gx(2, 2) - 1) < 1e-12 && abs(Gy(2, 2) - 3) < 1e-12;
+[Gmag, Gdir] = imgradient(A);
+ok4 = abs(Gmag(2, 2) - sqrt(10)) < 1e-12 && abs(Gdir(2, 2) - atan2(3, 1)*180/pi) < 1e-9;
+result = double([ok1 ok2 ok3 ok4]);
