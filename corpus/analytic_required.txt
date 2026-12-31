@@ -142,3 +142,4 @@ toolbox2/matlab_signal_filters_batch
 toolbox2/matlab_workspace_batch
 toolbox2/matlab_sampling_batch
 toolbox2/matlab_filter_response_batch
+toolbox2/matlab_graph_more_batch

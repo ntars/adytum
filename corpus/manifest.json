@@ -7526,6 +7526,15 @@
       "sha256": "23299a50f1db39b2d5f0d3872fb4dd67091374604559eca361211f972878fd25",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_graph_more_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_graph_more_batch",
+      "expect": "ok",
+      "sha256": "173f4d8a718d0564528e90274dd09c1dce78ed106cd5ec72c4597054a632ad52",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

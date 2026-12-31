@@ -1,0 +1,11 @@
+G = digraph([0 1 1; 0 0 1; 0 0 0]);
+ok1 = isdag(G) && ~isdag(digraph([0 1; 1 0]));
+ord = toposort(G);
+ok2 = numel(ord) == 3 && ord(1) == 1 && ord(3) == 3;
+K = graph([0 1; 1 0]);
+c = centrality(K, 'degree');
+ok3 = abs(c(1) - 1) < 1e-12 && abs(c(2) - 1) < 1e-12;
+P = graph([0 1 0; 1 0 1; 0 1 0]);
+cp = centrality(P, 'degree');
+ok4 = max(abs(cp.' - [0.5 1 0.5])) < 1e-12;
+result = double([ok1 ok2 ok3 ok4]);

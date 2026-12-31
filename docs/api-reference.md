@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (612)
+## Standard library functions (615)
 
 ### MException
 
@@ -2145,6 +2145,12 @@ CELL2TABLE  Convert a cell array into a table (one column per cell column).
 `function celldisp(c, name)`
 
 CELLDISP  Display the contents of each cell element.
+
+### centrality
+
+`function c = centrality(G, type)`
+
+CENTRALITY  Node centrality (degree supported).
 
 ### cgs
 
@@ -3411,6 +3417,12 @@ ISCATEGORICAL  True when x is a categorical array (struct with
 `function tf = iscellstr(c)`
 
 ISCELLSTR  True when c is a cell array of character vectors.
+
+### isdag
+
+`function tf = isdag(G)`
+
+ISDAG  True when directed graph G is acyclic.
 
 ### isdatetime
 
@@ -4997,6 +5009,12 @@ TINV  Inverse Student t CDF via Newton iteration.
 `function d = today()`
 
 TODAY  Current date as a serial date number.
+
+### toposort
+
+`function order = toposort(G)`
+
+TOPOSORT  Topological ordering of a DAG.
 
 ### tpdf
 
