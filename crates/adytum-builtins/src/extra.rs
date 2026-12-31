@@ -4845,10 +4845,8 @@ pub fn imread(args: &[Value]) -> R {
     let _max: f64 = img_next_token(&bytes, &mut pos)
         .and_then(|t| t.parse().ok())
         .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: bad maxval"))?;
-    if binary {
-        if pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
-            pos += 1;
-        }
+    if binary && pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
+        pos += 1;
     }
     let channels = if color { 3 } else { 1 };
     let total = w * h * channels;
