@@ -7274,6 +7274,15 @@
       "sha256": "90dfb323ab1a79e64ea149578e2c75c3cc94f357dc13c0b0ce4571eb44973f2e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_sparse_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_sparse_batch",
+      "expect": "ok",
+      "sha256": "e3d0d6887b8c6a39fb06ef4dc21add42b6196da1598c65e52cdbaac8d8ca8c9e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (540)
+## Standard library functions (550)
 
 ### MException
 
@@ -3532,6 +3532,12 @@ LSQNONLIN  Nonlinear least squares: min ||fun(x)||^2 (Gauss-Newton).
 
 LSQNONNEG  Nonnegative least squares: min ||A*x - b|| subject to x >= 0.
 
+### lsqr
+
+`function [x, flag, relres, iter] = lsqr(A, b, tol, maxit)`
+
+LSQR  Solve linear system A*x = b (dense direct fallback).
+
 ### lyap
 
 `function X = lyap(A, Q)`
@@ -4020,6 +4026,12 @@ PSI  Digamma function (derivative of log gamma), vectorized.
 
 PWELCH  Windowed periodogram estimate (single Hamming-windowed segment).
 
+### qmr
+
+`function [x, flag, relres, iter] = qmr(A, b, tol, maxit)`
+
+QMR  Solve linear system A*x = b (dense direct fallback).
+
 ### quad
 
 `function q = quad(fun, a, b, tol)`
@@ -4386,6 +4398,12 @@ SORTROWS  Sort matrix rows or table rows by columns / variable names.
 
 SOUND  Audio playback (headless runtime: validate input, no audio device).
 
+### spalloc
+
+`function S = spalloc(m, n, nzmax)`
+
+SPALLOC  Allocate a sparse m x n zero matrix.
+
 ### sparse2
 
 `function S = sparse2(A, varargin)`
@@ -4421,6 +4439,36 @@ SPLITLINES  Split a char array at newline characters into a cell array.
 `function T2 = splitvars(T, var, varargin)`
 
 SPLITVARS  Split a table variable of vectors into multiple variables.
+
+### spones
+
+`function S = spones(S0)`
+
+SPONES  Sparse matrix with ones at nonzero positions of S0.
+
+### sprand
+
+`function S = sprand(m, n, density)`
+
+SPRAND  Sparse uniformly distributed random matrix.
+
+### sprandn
+
+`function S = sprandn(m, n, density)`
+
+SPRANDN  Sparse normally distributed random matrix.
+
+### sprandsym
+
+`function S = sprandsym(n, density)`
+
+SPRANDSYM  Symmetric sparse random matrix with density.
+
+### spy
+
+`function h = spy(S)`
+
+SPY  Visualize sparsity pattern of a matrix.
 
 ### square
 
@@ -4524,6 +4572,12 @@ SVMTRAIN  Linear SVM trained by subgradient descent on the hinge loss.
 
 SYLVESTER  Solve the Sylvester equation A*X + X*B = C.
 
+### symmlq
+
+`function [x, flag, relres, iter] = symmlq(A, b, tol, maxit)`
+
+SYMMLQ  Solve linear system A*x = b (dense direct fallback).
+
 ### synchronize
 
 `function J = synchronize(A, B)`
@@ -4583,6 +4637,12 @@ TF2SS  Convert transfer function to controller canonical state space.
 `function [z, p, k] = tf2zp(num, den)`
 
 TF2ZP  Convert transfer function numerator/denominator to zeros, poles, gain.
+
+### tfqmr
+
+`function [x, flag, relres, iter] = tfqmr(A, b, tol, maxit)`
+
+TFQMR  Solve linear system A*x = b (dense direct fallback).
 
 ### timeofday
 
