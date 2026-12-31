@@ -7751,6 +7751,15 @@
       "sha256": "ff9e0bcc46d2eb40d2202088fd3d45e9c7ca570758f8569a01149d75e254a9ad",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_lqr_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_lqr_batch",
+      "expect": "ok",
+      "sha256": "38e621bf16053d73bbb5fa68064c5eab7bf9ad76ec3b7df6987e8d5a2a82157c",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (673)
+## Standard library functions (675)
 
 ### MException
 
@@ -2127,6 +2127,12 @@ CALWEEKS  Calendar duration of n weeks.
 `function cd = calyears(n)`
 
 CALYEARS  Calendar duration of n years.
+
+### care
+
+`function [X, L, G] = care(A, B, Q, R)`
+
+CARE  Continuous-time algebraic Riccati equation solution.
 
 ### cart2pol
 
@@ -3861,6 +3867,12 @@ LOGNRND  Lognormal random numbers.
 `function v = lookup(d, key)`
 
 LOOKUP  Value for the key (errors when absent).
+
+### lqr
+
+`function [K, S, e] = lqr(A, B, Q, R)`
+
+LQR  Linear-quadratic regulator gain via continuous Riccati equation.
 
 ### ls
 
