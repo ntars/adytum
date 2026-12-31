@@ -111,6 +111,7 @@ the reason and the supported alternative; the runtime keeps returning
 | `videoinput`, `wiener2` | image/video acquisition and Wiener denoise not targeted in 1.x | `imread`/`imfilter` / user code |
 | `bicg`, `gmres`, `minres`, `pcg`, `fimplicit`, `imwarp`, `outerjoin3`, `regress`, `rowfun2`, `sparse2` | not targeted in 1.x (coverage matrix N class; iterative solvers / implicit plots / table joins / regression remain gaps) | `fsolve`/`fzero`/`fmincon`, `outerjoin`, manual tables / scripts |
 | `onCleanup`, `timer` | no callback/event scheduler in 1.x (N class) | explicit cleanup after use (try/catch or script structure); script loops |
+| `qz`, `gsvd` | generalized Schur/SVD decomposition not implemented in 1.x | `eig(A,B)`, `svd`, `svds` |
 | `readlines`, `writelines`, `readstruct`, `writestruct` | deferred to RT-10c | `fileread` / `fscanf` / `jsondecode` |
 
 ## How to add a row

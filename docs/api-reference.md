@@ -1684,7 +1684,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (340)
+## Standard library functions (356)
 
 ### MException
 
@@ -1701,6 +1701,30 @@ ACCUMARRAY  Sum values into bins given positive integer subscripts (1-D).
 `function y = acosd(x)`
 
 ACOSD  Inverse cosine in degrees.
+
+### acosh
+
+`function y = acosh(x)`
+
+ACOSH  Inverse hyperbolic cosine (complex-capable, elementwise).
+
+### acoth
+
+`function y = acoth(x)`
+
+ACOTH  Inverse hyperbolic cotangent.
+
+### acsc
+
+`function y = acsc(x)`
+
+ACSC  Inverse cosecant.
+
+### acsch
+
+`function y = acsch(x)`
+
+ACSCH  Inverse hyperbolic cosecant.
 
 ### addcats
 
@@ -1726,17 +1750,41 @@ ANOVA1  One-way ANOVA.
 
 ANOVA2  Two-way ANOVA without replication: p = [p_rows, p_cols].
 
+### asec
+
+`function y = asec(x)`
+
+ASEC  Inverse secant.
+
+### asech
+
+`function y = asech(x)`
+
+ASECH  Inverse hyperbolic secant.
+
 ### asind
 
 `function y = asind(x)`
 
 ASIND  Inverse sine in degrees.
 
+### asinh
+
+`function y = asinh(x)`
+
+ASINH  Inverse hyperbolic sine (complex-capable, elementwise).
+
 ### atand
 
 `function y = atand(x)`
 
 ATAND  Inverse tangent in degrees.
+
+### atanh
+
+`function y = atanh(x)`
+
+ATANH  Inverse hyperbolic tangent (complex-capable, elementwise).
 
 ### axes
 
@@ -2172,6 +2220,18 @@ ERF  Error function (Abramowitz & Stegun 7.1.26, |error| < 1.5e-7).
 
 ERFC  Complementary error function (1 - erf(x)).
 
+### erfcx
+
+`function y = erfcx(x)`
+
+ERFCX  Scaled complementary error function exp(x^2)*erfc(x).
+
+### erfinv
+
+`function y = erfinv(x)`
+
+ERFINV  Inverse error function (Winitzki initial guess + Newton steps).
+
 ### exceltime
 
 `function n = exceltime(d)`
@@ -2370,6 +2430,12 @@ FSOLVE  Solve fun(x) = 0: Newton's method with a central-difference
 
 FSPECIAL  Create a predefined 2-D filter ('average' or 'gaussian').
 
+### funm
+
+`function Y = funm(A, fun)`
+
+FUNM  Matrix function for exp/log/sqrt (delegates to expm/logm/sqrtm).
+
 ### fzero
 
 `function [x, fval, exitflag, output] = fzero(fun, x0, options)`
@@ -2447,6 +2513,12 @@ GRAYTHRESH  Otsu threshold of an intensity image, normalised to [0, 1].
 `function G = groupcounts(T, groupvars)`
 
 GROUPCOUNTS  Count occurrences of unique groups.
+
+### gsvd
+
+`function varargout = gsvd(varargin)`
+
+GSVD  Generalized singular value decomposition (not implemented in 1.x).
 
 ### hadamard
 
@@ -2620,6 +2692,12 @@ INTERP1  1-D interpolation: linear (default), 'spline' or 'pchip'.
 
 INTERP2  Two-dimensional bilinear interpolation.
 
+### interp3
+
+`function Vq = interp3(X, Y, Z, V, Xq, Yq, Zq, method)`
+
+INTERP3  Trilinear / nearest interpolation on a 3-D regular grid.
+
 ### intlinprog
 
 `function [x, fval] = intlinprog(f, intcon, A, b)`
@@ -2781,6 +2859,12 @@ LOOKUP  Value for the key (errors when absent).
 `function x = lsqcurvefit(fun, x0, xd, yd)`
 
 LSQCURVEFIT  Nonlinear least squares: min ||fun(x, xd) - yd||^2 (Gauss-Newton).
+
+### lsqminnorm
+
+`function x = lsqminnorm(A, B)`
+
+LSQMINNORM  Minimum-norm least-squares solution via pseudo-inverse.
 
 ### lsqnonlin
 
@@ -3180,6 +3264,12 @@ QUADPROG  Quadratic programming: min 0.5*x'*H*x + f'*x
 
 QUANTILE  Quantiles of a data vector (linear interpolation).
 
+### qz
+
+`function varargout = qz(varargin)`
+
+QZ  Generalized Schur decomposition (not implemented in 1.x).
+
 ### rad2deg
 
 `function y = rad2deg(x)`
@@ -3485,6 +3575,12 @@ STRUCT2TABLE  Convert a struct array into a table (one typed column per field).
 `function out = substr(str, offset, len)`
 
 SUBSTR  Substring starting at 1-based offset with length len.
+
+### svds
+
+`function s = svds(A, k)`
+
+SVDS  Largest k singular values (full SVD, truncated).
 
 ### svmtrain
 

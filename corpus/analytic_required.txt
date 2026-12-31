@@ -76,3 +76,4 @@ builtins/r3_05_cell2mat_bad
 toolbox2/r3_08_eig_permute
 builtins/r3_09_warning_state
 builtins/r3_12_misc
+toolbox2/r3_06_inverse_special
