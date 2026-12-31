@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (428)
+## Standard library functions (431)
 
 ### MException
 
@@ -1923,6 +1923,12 @@ BITSET  Set bit at position bit to val (default 1).
 `function w = blackman(n, sflag)`
 
 BLACKMAN  Blackman window.
+
+### bode
+
+`function [mag, phase, wout] = bode(sys, w)`
+
+BODE  Frequency response magnitude/phase for a tf/ss/zpk system.
 
 ### bohman
 
@@ -2825,6 +2831,12 @@ IMNOISE  Add noise: 'gaussian' (mean a, variance b) or 'uniform'.
 `function B = imopen(A, se)`
 
 IMOPEN  Morphological opening: erosion then dilation.
+
+### impulse
+
+`function [y, t] = impulse(sys, varargin)`
+
+IMPULSE  Impulse response of a continuous tf/ss/zpk system.
 
 ### imresize
 
@@ -3887,6 +3899,12 @@ STANDARDIZE  Center to zero mean and scale to unit standard deviation.
 `function B = standardizeMissing(A, indicator)`
 
 STANDARDIZEMISSING  Replace standard missing values with a chosen marker.
+
+### step
+
+`function [y, t] = step(sys, varargin)`
+
+STEP  Step response of a continuous tf/ss/zpk system.
 
 ### stft
 

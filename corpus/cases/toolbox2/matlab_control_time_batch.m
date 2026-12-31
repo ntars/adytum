@@ -1,0 +1,13 @@
+sys = tf(1, [1 1]);
+[y, t] = step(sys);
+ok1 = abs(y(end) - (1 - exp(-10))) < 1e-3;
+ok2 = abs(y(21) - (1 - exp(-1))) < 2e-3;
+[yi, ti] = impulse(sys);
+ok3 = abs(yi(1) - 1) < 1e-12;
+ok4 = abs(yi(21) - exp(-1)) < 2e-3;
+[m, ph, w] = bode(sys, 1);
+ok5 = abs(m - 1/sqrt(2)) < 1e-12 && abs(ph + 45) < 1e-9;
+[A, B, C, D] = tf2ss(1, [1 1]);
+ys = step(ss(A, B, C, D));
+ok6 = max(abs(ys - y)) < 1e-9;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6]);
