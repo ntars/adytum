@@ -42,6 +42,7 @@ elseif strcmpi(method, 'tustin')
     dent = dent / dent(1);
     if is_tf
         sysd = tf(numt, dent);
+        sysd.Ts = Ts;
         return;
     end
     [Ad, Bd, Cd, Dd] = tf2ss(numt, dent);
@@ -54,6 +55,7 @@ if is_tf
 else
     sysd = ss(Ad, Bd, Cd, Dd);
 end
+sysd.Ts = Ts;
 end
 
 function q = bilintf(p, d, c)

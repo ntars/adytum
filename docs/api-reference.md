@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (602)
+## Standard library functions (603)
 
 ### MException
 
@@ -2359,6 +2359,12 @@ CTRB  Controllability matrix [B A*B ... A^(n-1)*B].
 `function z = cumtrapz(x, y)`
 
 Cumulative trapezoidal integration, preserving y's shape.
+
+### d2c
+
+`function sysc = d2c(sysd, method)`
+
+D2C  Convert discrete tf/ss to continuous (zoh, euler, tustin).
 
 ### damp
 

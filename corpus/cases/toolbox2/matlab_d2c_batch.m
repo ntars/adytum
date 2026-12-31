@@ -1,0 +1,11 @@
+sys = tf(1, [1 1]);
+cz = d2c(c2d(sys, 0.1, 'zoh'), 'zoh');
+ok1 = max(abs(cz.Den - [1 1])) < 1e-9 && abs(cz.Num - 1) < 1e-9;
+ce = d2c(c2d(sys, 0.1, 'euler'), 'euler');
+ok2 = max(abs(ce.Den - [1 1])) < 1e-9 && abs(ce.Num - 1) < 1e-9;
+ct = d2c(c2d(sys, 0.1, 'tustin'), 'tustin');
+ok3 = max(abs(ct.Den - [1 1])) < 1e-9 && abs(ct.Num - 1) < 1e-9;
+ds = c2d(ss(-1, 1, 1, 0), 0.1, 'zoh');
+cs = d2c(ds, 'zoh');
+ok4 = strcmp(cs.Type, 'ss') && abs(cs.A + 1) < 1e-9;
+result = double([ok1 ok2 ok3 ok4]);

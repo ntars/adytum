@@ -137,3 +137,4 @@ toolbox2/matlab_lambertw_batch
 toolbox2/matlab_rand_more_batch
 toolbox2/matlab_linalg_misc_batch
 toolbox2/matlab_stepinfo_batch
+toolbox2/matlab_d2c_batch
