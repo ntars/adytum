@@ -390,6 +390,8 @@ fn slice_statement_code(main: &FunctionCode, start: usize, end: usize) -> Option
             | Insn::LoopBreak { target: t }
             | Insn::LoopNext { target: t, .. }
             | Insn::LoopInit { exit: t, .. }
+            | Insn::ShortAnd(t)
+            | Insn::ShortOr(t)
             | Insn::TryPush(t) => {
                 *t = map(*t)?;
             }

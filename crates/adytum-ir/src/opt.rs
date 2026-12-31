@@ -45,6 +45,9 @@ pub fn eliminate_dead_code(code: &mut Vec<Insn>, spans: &mut [(usize, usize)]) {
             Insn::LoopNext { target, .. } => {
                 targets.insert(*target);
             }
+            Insn::LoopBreak { target } => {
+                targets.insert(*target);
+            }
             _ => {}
         }
     }
@@ -90,6 +93,7 @@ pub fn eliminate_dead_code(code: &mut Vec<Insn>, spans: &mut [(usize, usize)]) {
             | Insn::TryPush(t) => *t = remap(*t),
             Insn::LoopInit { exit, .. } => *exit = remap(*exit),
             Insn::LoopNext { target, .. } => *target = remap(*target),
+            Insn::LoopBreak { target } => *target = remap(*target),
             _ => {}
         }
     }
@@ -179,6 +183,7 @@ fn fold_pass(code: &mut Vec<Insn>, spans: &mut [(usize, usize)]) {
             | Insn::TryPush(t) => *t = remap(*t),
             Insn::LoopInit { exit, .. } => *exit = remap(*exit),
             Insn::LoopNext { target, .. } => *target = remap(*target),
+            Insn::LoopBreak { target } => *target = remap(*target),
             _ => {}
         }
     }

@@ -8120,6 +8120,15 @@
       "sha256": "d00feaaa8704365a6cf4588fd089e64c9fea16a85c7aa4e1714fb4f76d525b10",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r4_p_wave.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r4_p_wave",
+      "expect": "ok",
+      "sha256": "bc5cce602ac91b876b61528d31b3aecfb65d8746c08341899c4e80d128a906fc",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
