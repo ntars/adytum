@@ -1,0 +1,13 @@
+A = zeros(2, 2, 3);
+A(1, 1, :) = [1 1 1];
+A(1, 2, :) = [0.3 0.6 0.8];
+A(2, 1, :) = [1 0 0];
+A(2, 2, :) = [0.1 0.2 0.3];
+ok1 = max(abs(xyz2rgb(rgb2xyz(A))(:) - A(:))) < 1e-12;
+ok2 = max(abs(lab2rgb(rgb2lab(A))(:) - A(:))) < 1e-12;
+L = rgb2lab(A);
+ok3 = abs(L(1, 1, 1) - 100) < 1e-3 && abs(L(1, 1, 2)) < 1e-3 && abs(L(1, 1, 3)) < 1e-3;
+B = zeros(1, 1, 3);
+Lb = rgb2lab(B);
+ok4 = abs(Lb(1, 1, 1)) < 1e-12;
+result = double([ok1 ok2 ok3 ok4]);

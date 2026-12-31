@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (704)
+## Standard library functions (708)
 
 ### MException
 
@@ -3856,6 +3856,12 @@ KRUSKALWALLIS  Kruskal-Wallis test p-value (chi-square approximation).
 
 KURTOSIS  Sample excess kurtosis (fourth standardized moment - 3).
 
+### lab2rgb
+
+`function RGB = lab2rgb(LAB)`
+
+LAB2RGB  Convert CIE L*a*b* (D65) image to sRGB.
+
 ### label2rgb
 
 `function RGB = label2rgb(L, map)`
@@ -4938,6 +4944,18 @@ RGB2HSV  Convert RGB image (MxNx3, [0,1]) to HSV.
 
 RGB2IND  Convert RGB image to indexed image via uniform color quantization.
 
+### rgb2lab
+
+`function LAB = rgb2lab(RGB)`
+
+RGB2LAB  Convert sRGB image to CIE L*a*b* (D65).
+
+### rgb2xyz
+
+`function XYZ = rgb2xyz(RGB)`
+
+RGB2XYZ  Convert sRGB image to CIE XYZ (D65).
+
 ### rgb2ycbcr
 
 `function YCbCr = rgb2ycbcr(RGB)`
@@ -5831,6 +5849,12 @@ XLSWRITE  Write a numeric matrix to a single-sheet .xlsx file.
 `function v = xticks(varargin)`
 
 XTICKS  Set or query axes XTick ticks.
+
+### xyz2rgb
+
+`function RGB = xyz2rgb(XYZ)`
+
+XYZ2RGB  Convert CIE XYZ (D65) to sRGB image.
 
 ### ycbcr2rgb
 

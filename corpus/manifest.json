@@ -7877,6 +7877,15 @@
       "sha256": "8527113706d5f89d273aac3465ab6e572d0af528e0691d2ea7fb8fa977d46fd3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_lab_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_lab_batch",
+      "expect": "ok",
+      "sha256": "ac7f8b32cf84a8ec823da59b2b9baafcd15ea7c560fc1c5b82962fbc8e75cff5",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
