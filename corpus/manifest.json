@@ -8003,6 +8003,15 @@
       "sha256": "f3afd909e6adea51fe73703e66968e5182661807e089cef18255d1513e81a3f6",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_readvars_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_readvars_batch",
+      "expect": "ok",
+      "sha256": "d23c7b6b762866acc1039ad4518c5ff48b358e70ded8e8dffa13fa27cc68f0f2",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

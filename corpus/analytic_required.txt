@@ -195,3 +195,4 @@ toolbox2/matlab_contrast_batch
 toolbox2/matlab_freqs_batch
 toolbox2/matlab_local_extrema_batch
 toolbox2/matlab_insert_batch
+toolbox2/matlab_readvars_batch

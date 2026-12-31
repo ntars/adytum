@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (724)
+## Standard library functions (725)
 
 ### MException
 
@@ -4913,6 +4913,12 @@ READSTRUCT  Read a JSON file into a struct (minimal, JSON only).
 `function T = readtable(filename, varargin)`
 
 READTABLE  Read a delimited text file into a table with CSV quoting.
+
+### readvars
+
+`function varargout = readvars(filename, varargin)`
+
+READVARS  Read columns of a numeric file as separate variables.
 
 ### reallog
 
