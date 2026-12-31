@@ -126,6 +126,12 @@ pub struct ClassProperty {
     pub name: String,
     /// Optional default-value expression.
     pub default: Option<Expr>,
+    /// Optional size specification expressions `(m, n)`.
+    pub size: Vec<Expr>,
+    /// Optional class name (e.g. `double`).
+    pub class: Option<String>,
+    /// Validator function names from `{mustBePositive, ...}`.
+    pub validators: Vec<String>,
 }
 
 /// A parsed `classdef` definition (value class subset).

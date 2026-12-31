@@ -333,6 +333,12 @@ pub struct ClassInfo {
     pub properties: Vec<String>,
     /// Literal default values for properties (parallel to `properties`).
     pub property_defaults: Vec<Option<Value>>,
+    /// Literal size validators for properties (parallel to `properties`).
+    pub property_sizes: Vec<Vec<Option<usize>>>,
+    /// Optional validated class names for properties (parallel to `properties`).
+    pub property_classes: Vec<Option<String>>,
+    /// Validator function names for properties (parallel to `properties`).
+    pub property_validators: Vec<Vec<String>>,
     /// Method function names in the unit function table (mangled
     /// `ClassName.method`), in declaration order.
     pub methods: Vec<String>,

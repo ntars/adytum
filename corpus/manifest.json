@@ -8309,6 +8309,15 @@
       "sha256": "9f0eae55df7d5e42f1e48bb95620e4c25977de7ff824209cf66b5f44e98ec3a3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r5_s_classprops.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r5_s_classprops",
+      "expect": "ok",
+      "sha256": "526db3bc929cf0d479ad830ac29acd865cbf62de992ed9a0f4f5c3abe108e112",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

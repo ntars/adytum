@@ -1095,29 +1095,89 @@ impl<'a> Parser<'a> {
                         }
                         if let TokenKind::Ident(pname) = self.cur_kind() {
                             self.bump();
-                            // Optional per-property attributes `(Access = private)`:
-                            // skip the balanced parenthesis group.
+                            let mut prop_size: Vec<Expr> = Vec::new();
+                            // Parenthesised group: either a per-property
+                            // attribute list `(Access = private)` or a size
+                            // validation spec `(1,1)` / `(:,3)`.
                             if matches!(self.cur().kind, TokenKind::LParen) {
+                                let is_size = matches!(
+                                    self.peek_kind(1),
+                                    TokenKind::Number(_) | TokenKind::Op(Op::Colon)
+                                );
                                 self.bump();
-                                let mut depth = 1usize;
-                                while !self.at_eof() && depth > 0 {
-                                    match self.cur_kind() {
-                                        TokenKind::LParen => depth += 1,
-                                        TokenKind::RParen => depth -= 1,
-                                        _ => {}
+                                if is_size {
+                                    loop {
+                                        self.skip_newlines();
+                                        if matches!(self.cur().kind, TokenKind::RParen)
+                                            || self.at_eof()
+                                        {
+                                            break;
+                                        }
+                                        prop_size.push(self.parse_expr());
+                                        if matches!(self.cur().kind, TokenKind::Comma) {
+                                            self.bump();
+                                            continue;
+                                        }
+                                        break;
                                     }
-                                    self.bump();
+                                    if matches!(self.cur().kind, TokenKind::RParen) {
+                                        self.bump();
+                                    } else {
+                                        self.error_here(
+                                            codes::UNCLOSED_DELIMITER,
+                                            "expected ')' after property size",
+                                        );
+                                    }
+                                } else {
+                                    let mut depth = 1usize;
+                                    while !self.at_eof() && depth > 0 {
+                                        match self.cur_kind() {
+                                            TokenKind::LParen => depth += 1,
+                                            TokenKind::RParen => depth -= 1,
+                                            _ => {}
+                                        }
+                                        self.bump();
+                                    }
                                 }
                             }
                             // Optional type annotation (`double`, `string`,
                             // `pkg.Class`): consume the type name (and dotted
                             // parts) before an optional `= default`.
-                            if matches!(self.cur_kind(), TokenKind::Ident(_)) {
+                            let mut prop_class = None;
+                            if let TokenKind::Ident(text) = self.cur_kind() {
+                                let mut cname = text;
                                 self.bump();
                                 while self.at_op(Op::Dot) {
                                     self.bump();
-                                    if matches!(self.cur_kind(), TokenKind::Ident(_)) {
+                                    if let TokenKind::Ident(part) = self.cur_kind() {
+                                        cname = format!("{cname}.{part}");
                                         self.bump();
+                                    }
+                                }
+                                prop_class = Some(cname);
+                            }
+                            // Optional validator list `{mustBePositive, ...}`.
+                            let mut prop_validators: Vec<String> = Vec::new();
+                            if matches!(self.cur().kind, TokenKind::LBrace) {
+                                self.bump();
+                                let mut depth = 1usize;
+                                while !self.at_eof() && depth > 0 {
+                                    match self.cur_kind() {
+                                        TokenKind::LBrace => {
+                                            depth += 1;
+                                            self.bump();
+                                        }
+                                        TokenKind::RBrace => {
+                                            depth -= 1;
+                                            self.bump();
+                                        }
+                                        TokenKind::Ident(v) if depth == 1 => {
+                                            prop_validators.push(v);
+                                            self.bump();
+                                        }
+                                        _ => {
+                                            self.bump();
+                                        }
                                     }
                                 }
                             }
@@ -1154,6 +1214,9 @@ impl<'a> Parser<'a> {
                             properties.push(ClassProperty {
                                 name: pname,
                                 default,
+                                size: prop_size,
+                                class: prop_class,
+                                validators: prop_validators,
                             });
                         } else {
                             self.bump();

@@ -189,5 +189,25 @@ check S47 "1" "$out"
 out=$(ev "f=figure('Visible','off'); plot(1:3); cb=colorbar(); fprintf('%d\n',numel(cb)); close(f);")
 check S48 "1" "$out"
 
+# ---------------- S wave: classdef property validation (S01) ----------------
+cat > "$tmp/s01.m" <<'M'
+classdef R5P
+  properties
+    x (1,1) double {mustBePositive} = 5
+  end
+end
+p = R5P();
+fprintf('%g ', p.x);
+caught = 0;
+try
+  p.x = -2;
+catch
+  caught = 1;
+end
+fprintf('%d\n', caught);
+M
+out=$(runfile "$tmp/s01.m")
+check S01 "5 1" "$out"
+
 echo "r5_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

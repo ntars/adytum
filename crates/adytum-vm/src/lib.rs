@@ -1104,6 +1104,72 @@ impl<'a> Vm<'a> {
         result
     }
 
+    /// Validates a property value against the class's declared size, class
+    /// and `{mustBe...}` validators (walking the superclass chain).
+    fn validate_property_value(
+        &self,
+        class_name: &str,
+        prop: &str,
+        value: &Value,
+    ) -> Result<(), AdytumError> {
+        let mut current = Some(class_name.to_string());
+        let mut seen = std::collections::HashSet::new();
+        while let Some(cname) = current {
+            if !seen.insert(cname.clone()) {
+                break;
+            }
+            let Some(ci) = self.classes.get(&cname) else {
+                break;
+            };
+            if let Some(idx) = ci.properties.iter().position(|p| p == prop) {
+                if let Some(dims) = ci.property_sizes.get(idx) {
+                    if !dims.is_empty() {
+                        let actual = value.dims();
+                        let mut ok = true;
+                        for (k, want) in dims.iter().enumerate() {
+                            let got = actual.as_slice().get(k).copied().unwrap_or(1);
+                            if let Some(w) = want {
+                                if got != *w {
+                                    ok = false;
+                                }
+                            }
+                        }
+                        for k in dims.len()..actual.ndims() {
+                            if actual.as_slice()[k] != 1 {
+                                ok = false;
+                            }
+                        }
+                        if !ok {
+                            return Err(rt_error(
+                                "Adytum:InvalidArgument",
+                                format!("Value must be a {} array.", prop),
+                            ));
+                        }
+                    }
+                }
+                if let Some(Some(cls)) = ci.property_classes.get(idx) {
+                    if !class_matches(value, cls) {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            format!(
+                                "Invalid value for property '{prop}': expected {cls}, got {}",
+                                value.class_name()
+                            ),
+                        ));
+                    }
+                }
+                if let Some(validators) = ci.property_validators.get(idx) {
+                    for validator in validators {
+                        adytum_builtins::call(validator, std::slice::from_ref(value), 0)?;
+                    }
+                }
+                return Ok(());
+            }
+            current = ci.superclass.clone();
+        }
+        Ok(())
+    }
+
     /// True when `class` (or an ancestor) declares `name` as `Dependent`.
     fn is_dependent_property(&self, class: &str, name: &str) -> bool {
         let mut current = Some(class.to_string());
@@ -1805,6 +1871,16 @@ impl<'a> Vm<'a> {
                     let captured_obj = vec![("obj".to_string(), obj)];
                     let mut values = self.call_user(&func, args, 1, captured_obj)?;
                     obj = values.pop().unwrap_or_else(Value::empty_double);
+                }
+            }
+            if let Value::ClassObject(co) = &obj {
+                let props: Vec<(String, Value)> = co
+                    .entries()
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect();
+                for (k, v) in props {
+                    self.validate_property_value(&class.name, &k, &v)?;
                 }
             }
             return Ok(Some(if nout == 0 { Vec::new() } else { vec![obj] }));
@@ -2845,6 +2921,9 @@ impl<'a> Vm<'a> {
                 let value = pop(stack)?;
                 let target = pop(stack)?;
                 self.check_property_access(&target, name, true)?;
+                if let Value::ClassObject(obj) = &target {
+                    self.validate_property_value(&obj.class, name, &value)?;
+                }
                 if let Some(updated) = self.dependent_set(&target, name, value.clone())? {
                     stack.push(updated);
                 } else {

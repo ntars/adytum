@@ -119,6 +119,33 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             .iter()
             .map(|p| p.default.as_ref().and_then(const_literal))
             .collect();
+        let property_sizes: Vec<Vec<Option<usize>>> = class
+            .properties
+            .iter()
+            .map(|p| {
+                if p.size.is_empty() {
+                    return Vec::new();
+                }
+                let mut dims = Vec::new();
+                for expr in &p.size {
+                    match &expr.kind {
+                        ExprKind::Number(n) if !n.imaginary && n.value >= 0.0 => {
+                            dims.push(Some(n.value as usize));
+                        }
+                        ExprKind::Colon => dims.push(None),
+                        _ => return Vec::new(),
+                    }
+                }
+                dims
+            })
+            .collect();
+        let property_classes: Vec<Option<String>> =
+            class.properties.iter().map(|p| p.class.clone()).collect();
+        let property_validators: Vec<Vec<String>> = class
+            .properties
+            .iter()
+            .map(|p| p.validators.clone())
+            .collect();
         let mut methods = Vec::new();
         let mut constructor = None;
         for def in &class.methods {
@@ -173,6 +200,9 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             name: class.name.clone(),
             properties,
             property_defaults,
+            property_sizes,
+            property_classes,
+            property_validators,
             methods,
             constructor,
             handle: class.handle,
