@@ -520,6 +520,8 @@ struct Vm<'a> {
     last_error: Option<String>,
     /// Message and identifier from the most recent `warning` call.
     last_warning: Option<(String, String)>,
+    /// Warning enable state keyed by identifier (or "all").
+    warning_states: HashMap<String, String>,
     classes: HashMap<String, adytum_ir::ClassInfo>,
     #[cfg(not(target_arch = "wasm32"))]
     jit_counts: HashMap<String, usize>,
@@ -580,6 +582,7 @@ impl<'a> Vm<'a> {
             imported_pkgs: Vec::new(),
             last_error: None,
             last_warning: None,
+            warning_states: HashMap::new(),
             classes,
             #[cfg(not(target_arch = "wasm32"))]
             jit_counts: HashMap::new(),
@@ -3129,21 +3132,51 @@ impl<'a> Vm<'a> {
                 let a0 = args.first().map(char_value_text).unwrap_or_default();
                 let a1 = args.get(1).map(char_value_text);
                 let lower = a0.trim().to_ascii_lowercase();
-                if matches!(lower.as_str(), "on" | "off" | "query") {
-                    // Minimal state control: accepted, not an error.
+                if matches!(lower.as_str(), "on" | "off") {
+                    let id = a1.unwrap_or_else(|| "all".to_string());
+                    self.warning_states.insert(id, lower);
                     return Ok(Some(Vec::new()));
+                }
+                if lower == "query" {
+                    let id = a1.unwrap_or_else(|| "all".to_string());
+                    let state = self
+                        .warning_states
+                        .get(&id)
+                        .cloned()
+                        .unwrap_or_else(|| "on".to_string());
+                    let st = adytum_core::StructArray::from_column_major(
+                        Dims::scalar(),
+                        vec!["identifier".into(), "state".into()],
+                        vec![
+                            Value::Char(CharArray::row(&id)),
+                            Value::Char(CharArray::row(&state)),
+                        ],
+                    );
+                    return Ok(Some(vec![Value::Struct(st)]));
                 }
                 let (id, message) = match a1 {
                     Some(msg) => (a0.clone(), msg),
                     None => (String::new(), a0.clone()),
                 };
                 self.last_warning = Some((message.clone(), id.clone()));
-                let text = if message.is_empty() {
-                    format!("warning: {id}\n")
-                } else {
-                    format!("warning: {message}\n")
-                };
-                self.emit(&text);
+                let off = self
+                    .warning_states
+                    .get("all")
+                    .map(|s| s == "off")
+                    .unwrap_or(false)
+                    || self
+                        .warning_states
+                        .get(&id)
+                        .map(|s| s == "off")
+                        .unwrap_or(false);
+                if !off {
+                    let text = if message.is_empty() {
+                        format!("warning: {id}\n")
+                    } else {
+                        format!("warning: {message}\n")
+                    };
+                    self.emit(&text);
+                }
                 Ok(Some(Vec::new()))
             }
             "lastwarn" => {

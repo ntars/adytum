@@ -1,0 +1,13 @@
+warning('off', 'Adytum:TestWarn');
+warning('Adytum:TestWarn', 'hello suppressed');
+[msg, id] = lastwarn();
+q = warning('query', 'Adytum:TestWarn');
+ok1 = strcmp(q.state, 'off');
+ok2 = strcmp(id, 'Adytum:TestWarn');
+ok3 = ~isempty(strfind(msg, 'hello'));
+warning('on', 'Adytum:TestWarn');
+q2 = warning('query', 'Adytum:TestWarn');
+ok4 = strcmp(q2.state, 'on');
+warning('off', 'all');
+warning('on', 'all');
+result = double([ok1 ok2 ok3 ok4]);

@@ -6914,6 +6914,15 @@
       "sha256": "dc3878a68485062268ceda9541e00acfe169f3bbde34c0fb7661abd1b1bffe3c",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/r3_09_warning_state.m",
+      "suite": "builtins",
+      "topic": "r3_09_warning_state",
+      "expect": "ok",
+      "sha256": "adb5572a032e0f7af7405f0971922892e33d75e25cf6d60daae3348beea3fc32",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
