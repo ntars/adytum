@@ -8021,6 +8021,15 @@
       "sha256": "e4673f79d787ba6b121ab37b6f3346108cae7b439e434c0f5313b061e2eb73c8",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_snr_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_snr_batch",
+      "expect": "ok",
+      "sha256": "7753d72fac2b6fea6907fa8fee719d7442a3f5a29da1b993b91e55a70292f35b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

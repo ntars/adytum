@@ -1,0 +1,11 @@
+ok1 = abs(snr([1 1 1 1], [0.1 0 0 0]) - 10*log10(400)) < 1e-12;
+ok2 = abs(snr(ones(2, 2), 0.5*ones(2, 2)) - 10*log10(4)) < 1e-12;
+ok3 = isinf(snr([1 0], [0 0]));
+ok4 = isnan(snr([0 0], [0 0]));
+ok5 = snr([0 0], [1 0]) == -Inf;
+t = 0:63;
+s = cos(2*pi*4*t/64);
+d = 0.1*cos(2*pi*1*t/64);
+ok6 = abs(snr(s + d) - 20) < 1e-9;
+ok7 = isinf(snr(s));
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7]);
