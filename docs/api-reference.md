@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (489)
+## Standard library functions (496)
 
 ### MException
 
@@ -1725,6 +1725,12 @@ ACOSD  Inverse cosine in degrees.
 `function y = acosh(x)`
 
 ACOSH  Inverse hyperbolic cosine (complex-capable, elementwise).
+
+### acot
+
+`function y = acot(x)`
+
+ACOT  Inverse cotangent.
 
 ### acoth
 
@@ -2174,6 +2180,18 @@ COSD  Cosine of degrees.
 
 COT  Cotangent (1 ./ tan(x)).
 
+### cotd
+
+`function y = cotd(x)`
+
+COTD  Reciprocal trigonometric function (degrees).
+
+### coth
+
+`function y = coth(x)`
+
+COTH  Hyperbolic reciprocal function.
+
 ### count
 
 `function n = count(str, pat)`
@@ -2203,6 +2221,18 @@ CROSS  Cross product of two 3-element vectors.
 `function y = csc(x)`
 
 CSC  Cosecant (1 ./ sin(x)).
+
+### cscd
+
+`function y = cscd(x)`
+
+CSCD  Reciprocal trigonometric function (degrees).
+
+### csch
+
+`function y = csch(x)`
+
+CSCH  Hyperbolic reciprocal function.
 
 ### ctrb
 
@@ -4049,6 +4079,18 @@ SAWTOOTH  Sawtooth wave with period 2*pi, range [-1, 1) and y(0) = 0.
 `function y = sec(x)`
 
 SEC  Secant (1 ./ cos(x)).
+
+### secd
+
+`function y = secd(x)`
+
+SECD  Reciprocal trigonometric function (degrees).
+
+### sech
+
+`function y = sech(x)`
+
+SECH  Hyperbolic reciprocal function.
 
 ### second
 

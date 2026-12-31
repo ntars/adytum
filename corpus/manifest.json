@@ -7157,6 +7157,15 @@
       "sha256": "abe246504d5f60fb4980b7bab378226ed03751924438f06c6055794fb8e5dfc3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_trig_recip_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_trig_recip_batch",
+      "expect": "ok",
+      "sha256": "5438d16e96b823a4bd0c6cc336846b94de1630f694d331aea59e2720950b08a0",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

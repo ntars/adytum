@@ -101,3 +101,4 @@ toolbox2/matlab_binary_image_batch
 toolbox2/matlab_table_util_batch
 toolbox2/matlab_num_signal_batch
 toolbox2/matlab_transform_batch
+toolbox2/matlab_trig_recip_batch
