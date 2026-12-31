@@ -1,0 +1,12 @@
+B = imsharpen(3 * ones(5, 5));
+ok1 = max(abs(B(:) - 3)) < 1e-12;
+figure;
+rose([0 0.1 pi/2], 10);
+saveas(gcf, '/tmp/r3_rose.png');
+fid = fopen('/tmp/r3_rose.png', 'r'); ok2 = fid >= 0; fclose(fid);
+figure;
+polarhistogram([0 0.1 1], 8);
+saveas(gcf, '/tmp/r3_ph.png');
+fid = fopen('/tmp/r3_ph.png', 'r'); ok3 = fid >= 0; fclose(fid);
+close all;
+result = double([ok1 ok2 ok3]);

@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (642)
+## Standard library functions (645)
 
 ### MException
 
@@ -3354,6 +3354,12 @@ IMRESIZE  Nearest-neighbour image resize by scale factor.
 
 IMROTATE  Nearest-neighbour image rotation by ang degrees (same size).
 
+### imsharpen
+
+`function B = imsharpen(A)`
+
+IMSHARPEN  Unsharp-mask sharpening.
+
 ### imwarp
 
 `function B = imwarp(A, tform, varargin)`
@@ -4332,6 +4338,12 @@ POL2CART  Convert polar/cylindrical to Cartesian coordinates.
 
 POLAR  Polar plot converted to Cartesian coordinates.
 
+### polarhistogram
+
+`function h = polarhistogram(theta, nbins)`
+
+POLARHISTOGRAM  Polar histogram (delegates to rose).
+
 ### pole
 
 `function p = pole(sys)`
@@ -4685,6 +4697,12 @@ RMS  Root mean square of the elements of x.
 `function r = roots(p)`
 
 ROOTS  Roots of polynomial p (descending powers): companion eigenvalues
+
+### rose
+
+`function h = rose(theta, nbins)`
+
+ROSE  Polar histogram of angles.
 
 ### rowfun
 

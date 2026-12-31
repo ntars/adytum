@@ -7643,6 +7643,15 @@
       "sha256": "cf97d4a5c2b1fd9d6cee27d7bfed2205758ffe6b039da95f6bf759caec195bf3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_rose_sharpen_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_rose_sharpen_batch",
+      "expect": "ok",
+      "sha256": "6ca8baf5140653c2241bcabb735c029d83bb7e4d8e209a76a8f429bb7718e588",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

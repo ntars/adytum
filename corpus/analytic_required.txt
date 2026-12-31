@@ -155,3 +155,4 @@ toolbox2/matlab_date_more_batch
 toolbox2/matlab_db_batch
 toolbox2/matlab_image_filters2_batch
 toolbox2/matlab_connections_batch
+toolbox2/matlab_rose_sharpen_batch

@@ -12,7 +12,7 @@ Status tags: `match` â€” agrees with the self-developed golden corpus; `diff` â€
 
 | Level | Count | Note |
 |---|---|---|
-| Fully aligned | 1152 | implemented names with Track T golden coverage |
+| Fully aligned | 1155 | implemented names with Track T golden coverage |
 | Partial | 0 | no open P-class gaps (see api-gap.md) |
 | Not supported (N) | 33 | out of scope; declared below (compat#unsupported) |
 
@@ -108,7 +108,7 @@ the reason and the supported alternative; the runtime keeps returning
 | `webread`, `websave`, `urlread`, `urlwrite`, `xmlread`, `xmlwrite` | web/XML connectivity is out of scope | local file IO (`fileread`, `jsondecode`) |
 | `sym`, `syms`, `vpa`, `latex`, `matlabFunction` | symbolic math toolbox is out of scope | numeric methods (`fzero`, `integral`, `ode45` absent) |
 | `ga`, `particleswarm`, `sim`, `open_system`, `set_param`, `get_param`, `compile`, `delay`, `transfer`, `matlabFunction` | Simulink / optimization toolbox models | `fminsearch`, `fmincon`, pure scripts |
-| `videoinput`, `wiener2` | image/video acquisition and Wiener denoise not targeted in 1.x | `imread`/`imfilter` / user code |
+| `videoinput` | video acquisition not targeted in 1.x | `imread`/`imfilter` / user code |
 | `onCleanup`, `timer` | no callback/event scheduler in 1.x (N class) | explicit cleanup after use (try/catch or script structure); script loops |
 | `qz`, `gsvd` | generalized Schur/SVD decomposition not implemented in 1.x | `eig(A,B)`, `svd`, `svds` |
 | `griddata` (linear) | linear scattered interpolation needs Delaunay triangulation (not implemented in 1.x); `griddata(...,'nearest')` works | `griddata(...,'nearest')`, `interp2` on a regular grid |
