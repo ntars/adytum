@@ -1140,6 +1140,30 @@ pub fn eig(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
     Ok(vec![crate::vec_to_col(std::mem::take(&mut values))])
 }
 
+/// Generalized eigenvalues: `eig(A, B)` solves A*V = B*V*D (B nonsingular).
+pub fn eig_generalized(a: &Value, b: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
+    let am = to_mat(a)?;
+    let bm = to_mat(b)?;
+    if !am.is_square() || !bm.is_square() || am.rows != bm.rows {
+        return Err(rt_error(
+            "Adytum:DimensionMismatch",
+            "eig: A and B must be square matrices of the same size",
+        ));
+    }
+    let c = if bm.rows == 1 && bm.get(0, 0) != Complex::new(0.0, 0.0) {
+        let scale = Complex::new(1.0, 0.0) / bm.get(0, 0);
+        let mut out = Mat::zeros(am.rows, am.cols);
+        for i in 0..am.data.len() {
+            out.data[i] = am.data[i] * scale;
+        }
+        out
+    } else {
+        let lu = lu_factor(&bm);
+        lu_solve_mat(&lu, &am)?
+    };
+    eig(&from_mat(c), nout)
+}
+
 /// Linear-algebra builtin `svd`.
 pub fn svd(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
     let m = to_mat(a)?;

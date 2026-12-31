@@ -1333,8 +1333,8 @@ pub fn circshift(args: &[Value]) -> R {
 /// Builtin `permute`.
 pub fn permute(args: &[Value]) -> R {
     let (dims, data) = real_data(first(args)?)?;
-    let order = match args.get(1) {
-        Some(Value::Double(a)) => a.data().iter().map(|&x| x as usize).collect::<Vec<_>>(),
+    let order: Vec<usize> = match args.get(1) {
+        Some(Value::Double(a)) => a.data().iter().map(|&x| x as usize).collect(),
         _ => {
             return Err(rt_error(
                 "Adytum:InvalidArgument",
@@ -1342,22 +1342,83 @@ pub fn permute(args: &[Value]) -> R {
             ));
         }
     };
-    // Only 2-D permutations are supported: swapping rows and columns.
-    if order.len() != 2 || (order != [1, 2] && order != [2, 1]) {
+    let shape0: Vec<usize> = dims.as_slice().to_vec();
+    let n = shape0.len().max(order.len()).max(2);
+    let mut shape = shape0.clone();
+    shape.resize(n, 1);
+    if order.len() < n || order.len() != n {
         return Err(rt_error(
-            "Adytum:Unsupported",
-            "permute supports 2-D order vectors",
+            "Adytum:InvalidArgument",
+            "permute: order must be a permutation of 1:ndims(A)",
         ));
     }
-    if order == [1, 2] {
-        return Ok(Value::Double(NumericArray::from_column_major(dims, data)));
+    let mut seen = vec![false; n];
+    for &o in &order {
+        if o < 1 || o > n || seen[o - 1] {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "permute: order must be a permutation of 1:ndims(A)",
+            ));
+        }
+        seen[o - 1] = true;
     }
-    transpose_double(&Value::Double(NumericArray::from_column_major(dims, data)))
+    let mut old_stride = vec![1usize; n];
+    for k in 1..n {
+        old_stride[k] = old_stride[k - 1] * shape[k - 1];
+    }
+    let mut new_shape = vec![1usize; n];
+    for k in 0..n {
+        new_shape[k] = shape[order[k] - 1];
+    }
+    let mut new_stride = vec![1usize; n];
+    for k in 1..n {
+        new_stride[k] = new_stride[k - 1] * new_shape[k - 1];
+    }
+    let total = shape.iter().product::<usize>();
+    let mut out = vec![0.0f64; total];
+    for idx in 0..total {
+        let mut rem = idx;
+        let mut new_idx = 0usize;
+        for k in 0..n {
+            let c = rem % shape[k];
+            rem /= shape[k];
+            // old dim k maps to new dimension position where order[pos]-1 == k
+            let pos = order.iter().position(|&o| o == k + 1).unwrap();
+            new_idx += c * new_stride[pos];
+        }
+        out[new_idx] = data[idx];
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::new(new_shape),
+        out,
+    )))
 }
 
 /// Builtin `ipermute`.
 pub fn ipermute(args: &[Value]) -> R {
-    permute(args)
+    let order: Vec<f64> = match args.get(1) {
+        Some(Value::Double(a)) => a.data().to_vec(),
+        _ => {
+            return Err(rt_error(
+                "Adytum::InvalidArgument",
+                "ipermute needs an order vector",
+            ));
+        }
+    };
+    let n = order.len();
+    let mut inv = vec![0.0; n];
+    for (i, &o) in order.iter().enumerate() {
+        let oi = o as usize;
+        if oi < 1 || oi > n {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "ipermute: invalid order",
+            ));
+        }
+        inv[oi - 1] = (i + 1) as f64;
+    }
+    let inv_val = Value::Double(NumericArray::from_column_major(Dims::matrix(1, n), inv));
+    permute(&[first(args)?.clone(), inv_val])
 }
 
 /// Builtin `squeeze`.

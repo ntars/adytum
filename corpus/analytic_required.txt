@@ -73,3 +73,4 @@ table/r3_02_table_sortrows
 builtins/r3_03_complex_sort
 builtins/r3_04_strings
 builtins/r3_05_cell2mat_bad
+toolbox2/r3_08_eig_permute

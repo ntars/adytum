@@ -1,0 +1,15 @@
+A = [1 0; 0 2];
+B = [2 0; 0 4];
+[V, D] = eig(A, B);
+ok1 = abs(D(1,1) - 0.5) < 1e-10 && abs(D(2,2) - 0.5) < 1e-10;
+ok2 = norm(A*V - B*V*D) < 1e-9;
+A2 = [2 1; 1 2];
+[V2, D2] = eig(A2, eye(2));
+d2 = sort([D2(1,1), D2(2,2)]);
+ok3 = abs(d2(1) - 1) < 1e-9 && abs(d2(2) - 3) < 1e-9;
+X = reshape(1:24, 2, 3, 4);
+Y = permute(X, [3 1 2]);
+ok4 = size(Y,1) == 4 && size(Y,2) == 2 && size(Y,3) == 3;
+Z = ipermute(Y, [3 1 2]);
+ok5 = max(max(max(abs(Z - X)))) == 0;
+result = double([ok1 ok2 ok3 ok4 ok5]);

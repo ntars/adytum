@@ -6905,6 +6905,15 @@
       "sha256": "50ad018946587f186ea3aeab8a862ebb531ec39ab311c769b19d1648d5f1f360",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/r3_08_eig_permute.m",
+      "suite": "toolbox2",
+      "topic": "r3_08_eig_permute",
+      "expect": "ok",
+      "sha256": "dc3878a68485062268ceda9541e00acfe169f3bbde34c0fb7661abd1b1bffe3c",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
