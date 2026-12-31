@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (610)
+## Standard library functions (612)
 
 ### MException
 
@@ -3276,6 +3276,12 @@ IMPORTDATA  Read numeric data from a text/CSV file.
 
 IMPULSE  Impulse response of a continuous tf/ss/zpk system.
 
+### impz
+
+`function h = impz(b, a, n)`
+
+IMPZ  Impulse response of a digital filter.
+
 ### imresize
 
 `function out = imresize(img, scale)`
@@ -4817,6 +4823,12 @@ STEP  Step response of a continuous tf/ss/zpk system.
 `function S = stepinfo(sys, varargin)`
 
 STEPINFO  Step-response characteristics (rise/settling/overshoot/peak).
+
+### stepz
+
+`function h = stepz(b, a, n)`
+
+STEPZ  Step response of a digital filter.
 
 ### stft
 

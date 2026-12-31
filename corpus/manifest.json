@@ -7517,6 +7517,15 @@
       "sha256": "4f175cd55cdae2d65489b71f5c397d9db6226323641178915615f0fe4184429f",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_filter_response_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_filter_response_batch",
+      "expect": "ok",
+      "sha256": "23299a50f1db39b2d5f0d3872fb4dd67091374604559eca361211f972878fd25",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
