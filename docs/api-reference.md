@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (522)
+## Standard library functions (528)
 
 ### MException
 
@@ -3208,6 +3208,18 @@ INTLINPROG  Small mixed-integer LP: enumerate the integer variables in
 
 IQR  Interquartile range (p75 - p25).
 
+### isalnum
+
+`function tf = isalnum(c)`
+
+ISALNUM  True for alphabetic or numeric characters.
+
+### isalpha
+
+`function tf = isalpha(c)`
+
+ISALPHA  True for alphabetic characters.
+
 ### isbanded
 
 `function tf = isbanded(A, lower, upper)`
@@ -3244,6 +3256,12 @@ ISDEPLOYED  False: Adytum scripts run from source.
 
 ISDIAG  True when all off-diagonal elements of A are zero.
 
+### isdir
+
+`function tf = isdir(path)`
+
+ISDIR  True when path is an existing folder.
+
 ### isfloat
 
 `function tf = isfloat(x)`
@@ -3261,6 +3279,12 @@ ISHERMITIAN  True when A == A' (conjugate transpose).
 `function tf = isinteger(x)`
 
 ISINTEGER  True when x is an integer-class array.
+
+### islower
+
+`function tf = islower(c)`
+
+ISLOWER  True for lowercase letters.
 
 ### ismcc
 
@@ -3292,6 +3316,12 @@ ISNAT  True when a datetime value is NaT.
 
 ISOUTLIER  Outliers via 3 scaled MADs from the median.
 
+### ispunct
+
+`function tf = ispunct(c)`
+
+ISPUNCT  True for punctuation characters.
+
 ### isstrprop
 
 `function tf = isstrprop(str, category)`
@@ -3321,6 +3351,12 @@ ISTRUI  True when A is upper triangular (no nonzero below the diagonal).
 `function B = isundefined(A)`
 
 ISUNDEFINED  Logical map of missing/undefined entries.
+
+### isupper
+
+`function tf = isupper(c)`
+
+ISUPPER  True for uppercase letters.
 
 ### jacobiP
 

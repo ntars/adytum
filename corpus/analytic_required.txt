@@ -111,3 +111,4 @@ toolbox2/matlab_cluster_batch
 toolbox2/matlab_stat_tests_batch
 toolbox2/matlab_string_ctor_batch
 toolbox2/matlab_char_cell_batch
+toolbox2/matlab_char_class_batch
