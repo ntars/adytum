@@ -2214,38 +2214,110 @@ pub fn typecast_fn(args: &[Value]) -> R {
             ));
         }
     };
-    match (x, cls.as_str()) {
-        (Value::Single(a), "uint32") => {
-            let bits: Vec<i64> = a.data().iter().map(|&f| f.to_bits() as i64).collect();
-            Ok(Value::Int(
-                adytum_core::IntArray::from_column_major_saturating(
-                    adytum_core::IntKind::U32,
-                    a.dims().clone(),
-                    bits,
-                ),
-            ))
+    let (src_bits, raw, dims): (usize, Vec<u64>, Dims) = match x {
+        Value::Double(a) => (
+            64,
+            a.data().iter().map(|f| f.to_bits()).collect(),
+            a.dims().clone(),
+        ),
+        Value::Single(a) => (
+            32,
+            a.data().iter().map(|f| f.to_bits() as u64).collect(),
+            a.dims().clone(),
+        ),
+        Value::Int(a) => {
+            let kind = a.kind();
+            let bits = match kind {
+                adytum_core::IntKind::I8 | adytum_core::IntKind::U8 => 8,
+                adytum_core::IntKind::I16 | adytum_core::IntKind::U16 => 16,
+                adytum_core::IntKind::I32 | adytum_core::IntKind::U32 => 32,
+                adytum_core::IntKind::I64 | adytum_core::IntKind::U64 => 64,
+            };
+            let mask = if bits == 64 {
+                u64::MAX
+            } else {
+                (1u64 << bits) - 1
+            };
+            let signed = matches!(
+                kind,
+                adytum_core::IntKind::I8
+                    | adytum_core::IntKind::I16
+                    | adytum_core::IntKind::I32
+                    | adytum_core::IntKind::I64
+            );
+            let data = a
+                .data()
+                .iter()
+                .map(|&v| if signed { (v as u64) & mask } else { v as u64 })
+                .collect();
+            (bits, data, a.dims().clone())
         }
-        (Value::Double(a), "uint64") => {
-            let bits: Vec<i64> = a.data().iter().map(|&f| f.to_bits() as i64).collect();
-            Ok(Value::Int(
-                adytum_core::IntArray::from_column_major_saturating(
-                    adytum_core::IntKind::U64,
-                    a.dims().clone(),
-                    bits,
-                ),
-            ))
+        _ => {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "typecast: expected a numeric array",
+            ));
         }
-        (Value::Int(a), "single") => {
-            let data: Vec<f32> = a.data().iter().map(|&v| f32::from_bits(v as u32)).collect();
-            Ok(Value::Single(adytum_core::SingleArray::from_column_major(
-                a.dims().clone(),
-                data,
-            )))
+    };
+    let dst_bits = match cls.as_str() {
+        "double" | "int64" | "uint64" => 64,
+        "single" | "int32" | "uint32" => 32,
+        "int16" | "uint16" => 16,
+        "int8" | "uint8" => 8,
+        _ => {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "typecast: unsupported target class",
+            ));
         }
-        _ => Err(rt_error(
+    };
+    if dst_bits != src_bits {
+        return Err(rt_error(
             "Adytum:InvalidArgument",
-            "typecast: unsupported source/target class pair",
-        )),
+            "typecast: source and target classes must have the same size",
+        ));
+    }
+    match cls.as_str() {
+        "double" => Ok(Value::Double(adytum_core::NumericArray::from_column_major(
+            dims,
+            raw.into_iter().map(f64::from_bits).collect(),
+        ))),
+        "single" => Ok(Value::Single(adytum_core::SingleArray::from_column_major(
+            dims,
+            raw.into_iter().map(|b| f32::from_bits(b as u32)).collect(),
+        ))),
+        other => {
+            let kind = match other {
+                "int8" => adytum_core::IntKind::I8,
+                "uint8" => adytum_core::IntKind::U8,
+                "int16" => adytum_core::IntKind::I16,
+                "uint16" => adytum_core::IntKind::U16,
+                "int32" => adytum_core::IntKind::I32,
+                "uint32" => adytum_core::IntKind::U32,
+                "int64" => adytum_core::IntKind::I64,
+                _ => adytum_core::IntKind::U64,
+            };
+            let signed = matches!(
+                kind,
+                adytum_core::IntKind::I8
+                    | adytum_core::IntKind::I16
+                    | adytum_core::IntKind::I32
+                    | adytum_core::IntKind::I64
+            );
+            let data: Vec<i64> = raw
+                .iter()
+                .map(|&bits| {
+                    if signed && dst_bits < 64 && (bits & (1u64 << (dst_bits - 1))) != 0 {
+                        (bits | (!0u64 << dst_bits)) as i64
+                    } else {
+                        bits as i64
+                    }
+                })
+                .collect();
+            Ok(Value::Int(
+                adytum_core::IntArray::from_column_major_saturating(kind, dims, data),
+            ))
+        }
     }
 }
 
