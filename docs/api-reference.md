@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (519)
+## Standard library functions (522)
 
 ### MException
 
@@ -3358,6 +3358,12 @@ KNNCLASSIFY  k-nearest-neighbour classification (Euclidean, majority vote).
 
 KNNSEARCH  Index of the nearest row of X for every row of Y (k = 1).
 
+### kruskalwallis
+
+`function p = kruskalwallis(varargin)`
+
+KRUSKALWALLIS  Kruskal-Wallis test p-value (chi-square approximation).
+
 ### kurtosis
 
 `function y = kurtosis(x)`
@@ -3989,6 +3995,12 @@ RANDSAMPLE  Random sample without replacement from 1:n or from a vector.
 `function y = range(x)`
 
 RANGE  max(x(:)) - min(x(:)).
+
+### ranksum
+
+`function p = ranksum(x, y)`
+
+RANKSUM  Two-sample Wilcoxon rank-sum test p-value (normal approximation).
 
 ### rat
 
@@ -4799,3 +4811,9 @@ ZPK  Zero-pole-gain descriptor struct.
 `function y = zscore(x)`
 
 ZSCORE  Standardized z-scores: (x - mean(x)) / std(x).
+
+### ztest
+
+`function [h, p, ci, zval] = ztest(x, m, sigma, alpha, tail)`
+
+ZTEST  One-sample z-test.

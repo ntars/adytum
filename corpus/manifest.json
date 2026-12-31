@@ -7220,6 +7220,15 @@
       "sha256": "69ca8ccd2ef26fbfed406d25ba3bf17bf54c1ce296cf885989b3d6661615d487",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_stat_tests_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_stat_tests_batch",
+      "expect": "ok",
+      "sha256": "d674c9c6d5ae21c9380f9fb2fe56c261d8ffb6e6ed152c688a79117925b8c719",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

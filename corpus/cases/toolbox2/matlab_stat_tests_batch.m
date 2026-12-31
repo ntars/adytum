@@ -1,0 +1,11 @@
+[h1, p1] = ztest([1 2 3 4 5], 3, 1);
+ok1 = h1 == 0 && abs(p1 - 1) < 1e-12;
+[h2, p2] = ztest([1 2 3 4 5], 0, 1);
+ok2 = h2 == 1 && p2 < 1e-6;
+p3 = ranksum([1 2 3], [1 2 3]);
+ok3 = abs(p3 - 1) < 1e-12;
+p4 = ranksum([1 2 3], [10 11 12]);
+ok4 = abs(p4 - 0.0495) < 1e-3;
+p5 = kruskalwallis([1 2 3], [10 11 12]);
+ok5 = abs(p5 - 0.0495) < 1e-3 && abs(kruskalwallis([1 2 3], [1 2 3]) - 1) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5]);
