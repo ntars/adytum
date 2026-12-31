@@ -7301,6 +7301,15 @@
       "sha256": "d9505a2f010ef48482a0ade2a6f4a7659e409bc2e1719dbfc57bf2bd5af49b0e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_special_airy_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_special_airy_batch",
+      "expect": "ok",
+      "sha256": "77781e54f47d24ad712c195e924dcd54b972d5a08f637f94f4e3395ed2bb1cfd",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

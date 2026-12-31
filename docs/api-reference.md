@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (558)
+## Standard library functions (561)
 
 ### MException
 
@@ -1773,6 +1773,12 @@ ADJACENCY  Adjacency matrix of a graph descriptor.
 `function tform = affine2d(T)`
 
 AFFINE2D  2-D affine geometric transform descriptor (3x3 matrix).
+
+### airy
+
+`function [Ai, Aip, Bi, Bip] = airy(x)`
+
+AIRY  Airy functions Ai, Ai', Bi, Bi' (power series / large-x asymptotic).
 
 ### anova1
 
@@ -1935,6 +1941,12 @@ BETWEEN  Calendar duration between two datetimes.
 `function [x, flag, relres, iter] = bicg(A, b, tol, maxit)`
 
 BICG  Solve A*x = b (dense direct fallback; returns residual diagnostics).
+
+### bicgstab
+
+`function [x, flag, relres, iter] = bicgstab(A, b, tol, maxit)`
+
+BICGSTAB  Solve linear system A*x = b (dense direct fallback).
 
 ### bilinpoly
 
@@ -2109,6 +2121,12 @@ CELL2TABLE  Convert a cell array into a table (one column per cell column).
 `function celldisp(c, name)`
 
 CELLDISP  Display the contents of each cell element.
+
+### cgs
+
+`function [x, flag, relres, iter] = cgs(A, b, tol, maxit)`
+
+CGS  Solve linear system A*x = b (dense direct fallback).
 
 ### cheby1
 
