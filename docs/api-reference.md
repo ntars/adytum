@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (501)
+## Standard library functions (506)
 
 ### MException
 
@@ -2085,6 +2085,18 @@ CELLDISP  Display the contents of each cell element.
 `function [b, a] = cheby1(n, Rp, Wn)`
 
 CHEBY1  Digital Chebyshev Type I low-pass filter (bilinear transform).
+
+### chebyshevT
+
+`function y = chebyshevT(n, x)`
+
+CHEBYSHEVT  Chebyshev polynomial of the first kind T_n(x).
+
+### chebyshevU
+
+`function y = chebyshevU(n, x)`
+
+CHEBYSHEVU  Chebyshev polynomial of the second kind U_n(x).
 
 ### chi2cdf
 
@@ -2862,6 +2874,12 @@ HANNING  Symmetric Hann window (alias of hann).
 
 HARMMEAN  Harmonic mean.
 
+### hermite
+
+`function y = hermite(n, x)`
+
+HERMITE  Physicists' Hermite polynomial H_n(x).
+
 ### hgsave
 
 `function hgsave(H, filename)`
@@ -3250,6 +3268,12 @@ ISTRUI  True when A is upper triangular (no nonzero below the diagonal).
 
 ISUNDEFINED  Logical map of missing/undefined entries.
 
+### jacobiP
+
+`function y = jacobiP(n, a, b, x)`
+
+JACOBIP  Jacobi polynomial P_n^{(a,b)}(x).
+
 ### kaiser
 
 `function w = kaiser(n, beta)`
@@ -3279,6 +3303,12 @@ KNNSEARCH  Index of the nearest row of X for every row of Y (k = 1).
 `function y = kurtosis(x)`
 
 KURTOSIS  Sample excess kurtosis (fourth standardized moment - 3).
+
+### laguerre
+
+`function y = laguerre(n, x)`
+
+LAGUERRE  Laguerre polynomial L_n(x).
 
 ### legendre
 

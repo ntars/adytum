@@ -7175,6 +7175,15 @@
       "sha256": "f42f1a4641a867b45a0f47a13a101bd3b36f3747d70864bb54eda8bffdf095e5",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_ortho_poly_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_ortho_poly_batch",
+      "expect": "ok",
+      "sha256": "2b29252e4f4f6a653ac7fe71b89da5f4add3a46d3fe43cf9f9afa551a7eddb35",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
