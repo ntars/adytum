@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (459)
+## Standard library functions (465)
 
 ### MException
 
@@ -2079,6 +2079,12 @@ CHI2INV  Inverse chi-square CDF via Newton iteration.
 `function y = chi2pdf(x, v)`
 
 CHI2PDF  Chi-square probability density function.
+
+### chi2rnd
+
+`function r = chi2rnd(nu, varargin)`
+
+CHI2RND  Chi-square random numbers via Marsaglia-Tsang gamma sampling.
 
 ### compan
 
@@ -2591,6 +2597,12 @@ FREQRESP  Frequency response H(jw) of a tf/ss/zpk descriptor.
 `function H = freqz(b, a, n)`
 
 FREQZ  Frequency response of a digital filter on n points in [0, pi].
+
+### frnd
+
+`function r = frnd(d1, d2)`
+
+FRND  F-distribution random numbers.
 
 ### fsolve
 
@@ -3516,6 +3528,12 @@ PCG  Preconditioned conjugate gradient (no preconditioner) for SPD systems.
 
 PCHIP  Shape-preserving piecewise cubic Hermite interpolation.
 
+### pdist
+
+`function D = pdist(X, metric)`
+
+PDIST  Pairwise distances between rows of X.
+
 ### peak2peak
 
 `function y = peak2peak(x)`
@@ -4020,6 +4038,12 @@ SPLITVARS  Split a table variable of vectors into multiple variables.
 
 SQUARE  Square wave with period 2*pi: 1 for sin(t) >= 0, -1 otherwise.
 
+### squareform
+
+`function Y = squareform(X)`
+
+SQUAREFORM  Convert pdist vector to symmetric matrix (and back).
+
 ### ss
 
 `function sys = ss(A, B, C, D)`
@@ -4206,6 +4230,12 @@ TRIANG  Triangular window.
 
 TRIMMEAN  Mean after discarding the top and bottom p percent.
 
+### trnd
+
+`function r = trnd(nu)`
+
+TRND  Student's t random numbers.
+
 ### ttest
 
 `function [h, p] = ttest(x, m)`
@@ -4253,6 +4283,12 @@ UNIFINV  Inverse uniform CDF.
 `function y = unifpdf(x, a, b)`
 
 UNIFPDF  Continuous uniform density on [a, b].
+
+### unifrnd
+
+`function r = unifrnd(a, b, varargin)`
+
+UNIFRND  Uniform random numbers on [a, b].
 
 ### uniquetol
 

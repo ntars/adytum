@@ -1,0 +1,17 @@
+X = [0 0; 3 4; 0 4];
+d = pdist(X);
+ok1 = numel(d) == 3 && abs(d(1) - 5) < 1e-12 && abs(d(2) - 4) < 1e-12 && abs(d(3) - 3) < 1e-12;
+M = squareform(d);
+ok2 = abs(M(1, 2) - 5) < 1e-12 && abs(M(2, 3) - 3) < 1e-12 && max(max(abs(M - M.'))) == 0;
+ok3 = abs(pdist(X, 'cityblock')(1) - 7) < 1e-12;
+r = unifrnd(2, 5);
+ok4 = r >= 2 && r < 5;
+c = chi2rnd(3);
+ok5 = c >= 0 && isfinite(c);
+cs = chi2rnd(2, 2, 3);
+ok6 = numel(cs) == 6 && all(cs(:) >= 0);
+t = trnd(5);
+ok7 = isfinite(t);
+f = frnd(2, 3);
+ok8 = f >= 0 && isfinite(f);
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7 ok8]);

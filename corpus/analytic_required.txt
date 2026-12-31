@@ -94,3 +94,4 @@ toolbox2/matlab_control_state_batch
 toolbox2/matlab_probability_batch
 toolbox2/matlab_distribution_batch
 toolbox2/matlab_graph_batch
+toolbox2/matlab_stats_ml_batch
