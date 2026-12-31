@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (756)
+## Standard library functions (760)
 
 ### MException
 
@@ -3227,6 +3227,12 @@ GRAY  Linear grayscale colormap from black to white.
 `function [X, map] = gray2ind(I, n)`
 
 GRAY2IND  Convert grayscale image to indexed image.
+
+### graycoprops
+
+`function stats = graycoprops(glcm, propnames)`
+
+GRAYCOPROPS  Properties of a gray-level co-occurrence matrix.
 
 ### graythresh
 
@@ -4794,6 +4800,12 @@ POLE  Poles of a tf/ss/zpk system descriptor.
 
 POLY  Polynomial with the given roots (vector) or characteristic polynomial
 
+### poly2mask
+
+`function BW = poly2mask(x, y, m, n)`
+
+POLY2MASK  Convert a polygon to a region-of-interest mask.
+
 ### polyder
 
 `function q = polyder(p)`
@@ -5189,6 +5201,12 @@ RGB2XYZ  Convert sRGB image to CIE XYZ (D65).
 `function YCbCr = rgb2ycbcr(RGB)`
 
 RGB2YCBGR  Convert RGB image to YCbCr color space.
+
+### rgb2yuv
+
+`function YUV = rgb2yuv(RGB)`
+
+RGB2YUV  Convert RGB values to YUV color space (BT.601 full range).
 
 ### rmmissing
 
@@ -6179,6 +6197,12 @@ YLINE  Horizontal line at y in the current axes.
 `function v = yticks(varargin)`
 
 YTICKS  Set or query axes YTick ticks.
+
+### yuv2rgb
+
+`function RGB = yuv2rgb(YUV)`
+
+YUV2RGB  Convert YUV values to RGB color space (inverse of rgb2yuv).
 
 ### zero
 

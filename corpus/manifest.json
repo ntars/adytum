@@ -8093,6 +8093,15 @@
       "sha256": "b7fde95a6730fcd0edef1cfc1bdc90f40ae87ec45a98d2a39eeedc9cbbe783d3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_image_yuv_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_image_yuv_batch",
+      "expect": "ok",
+      "sha256": "81cb990602b45be60a4a7bb240611e441b7a68b0d0afba8a02fca18324beed0c",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
