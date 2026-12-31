@@ -8201,6 +8201,15 @@
       "sha256": "8234a2f3b193e0010552c0a8e0e25fded0eeb9e50ec498b5500e73d01d3251f4",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_filter_order_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_filter_order_batch",
+      "expect": "ok",
+      "sha256": "27c2911430c67fa93404444101182fa2274b9f381fa8cec12832a4aa0beb44db",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

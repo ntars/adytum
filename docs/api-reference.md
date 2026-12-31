@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (782)
+## Standard library functions (786)
 
 ### MException
 
@@ -2080,6 +2080,12 @@ BOUNDS  Minimum and maximum along the first non-singleton dimension.
 
 BUTTER  Digital Butterworth filter (lowpass/highpass/bandpass/bandstop).
 
+### buttord
+
+`function [n, Wn] = buttord(Wp, Ws, Rp, Rs, opt)`
+
+BUTTORD  Butterworth filter order and cutoff frequency selection.
+
 ### bwarea
 
 `function a = bwarea(BW)`
@@ -2247,6 +2253,18 @@ CENTRALITY  Node centrality (degree supported).
 `function [x, flag, relres, iter] = cgs(A, b, tol, maxit)`
 
 CGS  Solve linear system A*x = b (dense direct fallback).
+
+### cheb1ord
+
+`function [n, Wn] = cheb1ord(Wp, Ws, Rp, Rs, opt)`
+
+CHEB1ORD  Chebyshev Type I filter order and cutoff frequency selection.
+
+### cheb2ord
+
+`function [n, Wn] = cheb2ord(Wp, Ws, Rp, Rs, opt)`
+
+CHEB2ORD  Chebyshev Type II filter order and cutoff frequency selection.
 
 ### cheby1
 
@@ -2755,6 +2773,12 @@ ELLIPJ  Jacobi elliptic functions sn, cn, dn for parameter m.
 `function [K, E] = ellipke(m, tol)`
 
 ELLIPKE  Complete elliptic integrals K(m) and E(m) via AGM.
+
+### ellipord
+
+`function [n, Wn] = ellipord(Wp, Ws, Rp, Rs, opt)`
+
+ELLIPORD  Elliptic filter order and cutoff frequency selection.
 
 ### enob
 
