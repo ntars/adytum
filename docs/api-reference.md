@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (832)
+## Standard library functions (836)
 
 ### MException
 
@@ -1799,6 +1799,12 @@ ANOVA1  One-way ANOVA.
 `function [p, tbl, stats] = anova2(X, reps)`
 
 ANOVA2  Two-way ANOVA without replication: p = [p_rows, p_cols].
+
+### appcoef
+
+`function A = appcoef(c, l, wname, N)`
+
+APPCOEF  Extract approximation coefficients from a 1-D Haar decomposition.
 
 ### asec
 
@@ -5050,6 +5056,12 @@ PIVOT  Synonym wrapper for unstack (data column first, indicator second).
 
 PLACE  Pole placement (SISO via Ackermann; full-state feedback).
 
+### plomb
+
+`function [pxx, f] = plomb(x, t, f)`
+
+PLOMB  Lomb-Scargle power spectral density estimate.
+
 ### poisscdf
 
 `function p = poisscdf(k, lam)`
@@ -6394,6 +6406,12 @@ WATERSHED  Simplified immersion watershed: flood pixels in increasing
 
 WAVEDEC  Multi-level Haar wavelet decomposition ([c, l] = wavedec(x, n)).
 
+### waverec
+
+`function x = waverec(c, l, wname)`
+
+WAVEREC  Reconstruct a 1-D signal from a multi-level Haar decomposition.
+
 ### wavplay
 
 `function wavplay(y, fs)`
@@ -6501,6 +6519,12 @@ WRAPTO360  Wrap angles to [0, 360) degrees.
 `function y = wrapToPi(x)`
 
 WRAPTOPI  Wrap angles to (-pi, pi].
+
+### wrcoef
+
+`function y = wrcoef(type, c, l, wname, N)`
+
+WRCOEF  Reconstruct a single approximation or detail branch.
 
 ### writecell
 

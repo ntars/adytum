@@ -240,3 +240,4 @@ toolbox2/matlab_probdist_batch
 toolbox2/matlab_image3d_batch
 toolbox2/matlab_interp_string_io_batch
 toolbox2/matlab_image_stats_batch
+toolbox2/matlab_wavelet_plomb_batch

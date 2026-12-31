@@ -8408,6 +8408,15 @@
       "sha256": "95bc4cbc17172ccc6f31f7763491a5a8ae32ad83857d58bae3f25848920a2bd6",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_wavelet_plomb_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_wavelet_plomb_batch",
+      "expect": "ok",
+      "sha256": "3b9e84af2e8d378a03132bc482ca41bbd2c56bf0254763e94a76c288483cbc8a",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
