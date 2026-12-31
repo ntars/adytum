@@ -1,0 +1,13 @@
+fid = fopen('/tmp/r3_info.pgm', 'w');
+fprintf(fid, 'P2\n2 2\n255\n1 2 3 4\n');
+fclose(fid);
+i1 = imfinfo('/tmp/r3_info.pgm');
+ok1 = i1.Width == 2 && i1.Height == 2 && i1.BitDepth == 8 && strcmp(i1.ColorType, 'grayscale');
+audiowrite('/tmp/r3_info.wav', [0 0.5 -0.5 0], 8000);
+i2 = audioinfo('/tmp/r3_info.wav');
+ok2 = i2.SampleRate == 8000 && i2.TotalSamples == 4 && i2.NumChannels == 1 && abs(i2.Duration - 4/8000) < 1e-12;
+soundsc([0 2 -2], 8000);
+ok3 = 1;
+ok4 = bwarea(logical([1 0; 1 1])) == 3;
+ok5 = strcmp(i1.Filename, '/tmp/r3_info.pgm');
+result = double([ok1 ok2 ok3 ok4 ok5]);

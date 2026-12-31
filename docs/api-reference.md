@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (569)
+## Standard library functions (573)
 
 ### MException
 
@@ -1827,6 +1827,12 @@ ATAND  Inverse tangent in degrees.
 `function y = atanh(x)`
 
 ATANH  Inverse hyperbolic tangent (complex-capable, elementwise).
+
+### audioinfo
+
+`function info = audioinfo(filename)`
+
+AUDIOINFO  Basic audio file metadata.
 
 ### axes
 
@@ -2019,6 +2025,12 @@ BOUNDS  [minimum, maximum] of the elements of x.
 `function [b, a] = butter(n, Wn)`
 
 BUTTER  Digital Butterworth low-pass filter (bilinear transform).
+
+### bwarea
+
+`function a = bwarea(BW)`
+
+BWAREA  Area (count of nonzero pixels) of a binary image.
 
 ### bwareafilt
 
@@ -3173,6 +3185,12 @@ IMFILL  Fill holes in a binary image.
 `function B = imfilter(A, h)`
 
 IMDIRFILTER  Simple 2-D filter (same as filter2(h, A)) with zero padding.
+
+### imfinfo
+
+`function info = imfinfo(filename)`
+
+IMFINFO  Basic image file metadata.
 
 ### imgaussfilt
 
@@ -4487,6 +4505,12 @@ SORTROWS  Sort matrix rows or table rows by columns / variable names.
 `function sound(y, fs)`
 
 SOUND  Audio playback (headless runtime: validate input, no audio device).
+
+### soundsc
+
+`function soundsc(y, fs)`
+
+SOUNDSC  Scale audio to full range and play (headless no-op device).
 
 ### spalloc
 
