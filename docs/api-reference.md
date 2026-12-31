@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (700)
+## Standard library functions (702)
 
 ### MException
 
@@ -3305,6 +3305,18 @@ IM2DOUBLE  Convert image to double in [0,1].
 `function G = im2gray(A)`
 
 IM2GRAY  Convert RGB image to grayscale.
+
+### im2int16
+
+`function B = im2int16(A)`
+
+IM2INT16  Convert image to int16.
+
+### im2single
+
+`function B = im2single(A)`
+
+IM2SINGLE  Convert image to single precision.
 
 ### im2uint16
 

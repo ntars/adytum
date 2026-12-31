@@ -7859,6 +7859,15 @@
       "sha256": "3d0cdeed2097ae0273871a9cd52622be852903912dd8e7d6e1570f559c978a6b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_imconv_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_imconv_batch",
+      "expect": "ok",
+      "sha256": "5261455bd10a14c3529563508b05f2f164a8725d469f5fc62ed0269c23573629",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
