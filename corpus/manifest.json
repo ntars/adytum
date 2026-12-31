@@ -7895,6 +7895,15 @@
       "sha256": "35b2d527026164246e9b2088518dd1290f01ca12748d013681e53bb6debea8f8",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_overlay_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_overlay_batch",
+      "expect": "ok",
+      "sha256": "4654df602ff418fc491814a38ea91dbb952de80cb559a50645c3352dbf632472",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

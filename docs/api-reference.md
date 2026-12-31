@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (710)
+## Standard library functions (712)
 
 ### MException
 
@@ -3402,6 +3402,12 @@ IMDIRFILTER  Simple 2-D filter (same as filter2(h, A)) with zero padding.
 
 IMFINFO  Basic image file metadata.
 
+### imfuse
+
+`function C = imfuse(A, B)`
+
+IMFUSE  Blend two images by averaging.
+
 ### imgaussfilt
 
 `function B = imgaussfilt(A, sigma)`
@@ -3443,6 +3449,12 @@ IMNOISE  Add noise: 'gaussian' (mean a, variance b) or 'uniform'.
 `function B = imopen(A, se)`
 
 IMOPEN  Morphological opening: erosion then dilation.
+
+### imoverlay
+
+`function B = imoverlay(A, BW, color)`
+
+IMOVERLAY  Burn binary mask into an image with a solid color.
 
 ### importdata
 
