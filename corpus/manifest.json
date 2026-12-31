@@ -7634,6 +7634,15 @@
       "sha256": "c6ad2a645cf7af7388af2410d1b76c1e054900ef049bf684b0ee53c0217c8278",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_connections_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_connections_batch",
+      "expect": "ok",
+      "sha256": "cf97d4a5c2b1fd9d6cee27d7bfed2205758ffe6b039da95f6bf759caec195bf3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

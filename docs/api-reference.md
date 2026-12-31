@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (640)
+## Standard library functions (642)
 
 ### MException
 
@@ -4212,6 +4212,12 @@ PADARRAY  Pad an array with a constant value.
 
 PAGEMTIMES  Page-wise matrix product for 3-D arrays (2-D = one page).
 
+### parallel
+
+`function sys = parallel(sys1, sys2)`
+
+PARALLEL  Parallel connection (sum) of two tf systems.
+
 ### pascal
 
 `function P = pascal(n)`
@@ -4739,6 +4745,12 @@ SECOND  Second component of a datetime struct or date string.
 `function d = seconds(x)`
 
 SECONDS  Duration of x seconds; a duration input yields the seconds.
+
+### series
+
+`function sys = series(sys1, sys2)`
+
+SERIES  Series (cascade) connection of two tf systems.
 
 ### setxor
 
