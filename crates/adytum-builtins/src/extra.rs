@@ -1143,88 +1143,53 @@ pub fn power(args: &[Value]) -> R {
 // ---------------------------------------------------------------------------
 
 fn cat_along(dim: usize, args: &[Value]) -> R {
+    let dim = dim.max(1);
     let arrays: Vec<(Dims, Vec<f64>)> = args.iter().map(real_data).collect::<Result<_, _>>()?;
     if arrays.is_empty() {
         return Ok(Value::empty_double());
     }
-    if dim == 2 {
-        let rows = arrays.iter().map(|(d, _)| d.rows()).max().unwrap_or(0);
-        let total_cols: usize = arrays.iter().map(|(d, _)| d.cols()).sum();
-        let mut out = vec![0.0; rows.max(1) * total_cols];
-        let mut offset = 0;
-        for (d, data) in &arrays {
-            for c in 0..d.cols() {
-                for r in 0..d.rows().max(1) {
-                    out[r + (offset + c) * rows.max(1)] =
-                        data[r.min(d.rows().max(1) - 1) + c * d.rows().max(1)];
-                }
-            }
-            offset += d.cols();
+    // Number of dimensions of the result: at least 2, the requested dim, and
+    // any trailing dimension present in an input (e.g. 3-D arrays under
+    // cat(1,...)/cat(2,...)).
+    let nd = arrays
+        .iter()
+        .map(|(d, _)| d.ndims())
+        .max()
+        .unwrap_or(2)
+        .max(dim)
+        .max(2);
+    let mut out_shape = vec![1usize; nd];
+    let mut dim_total = 0usize;
+    let mut any_nonempty = false;
+    for (d, _) in &arrays {
+        if d.numel() > 0 {
+            any_nonempty = true;
         }
+        let ds = d.as_slice();
+        for k in 0..nd {
+            let v = ds.get(k).copied().unwrap_or(1);
+            if k == dim - 1 {
+                dim_total += v;
+            } else if v > out_shape[k] {
+                out_shape[k] = v;
+            }
+        }
+    }
+    out_shape[dim - 1] = dim_total;
+    if !any_nonempty {
+        let total: usize = out_shape.iter().product();
         return Ok(Value::Double(NumericArray::from_column_major(
-            Dims::matrix(rows.max(1), total_cols),
-            out,
+            Dims::new(out_shape),
+            vec![0.0; total],
         )));
     }
-    // dim == 1 vertical
-    let cols = arrays.iter().map(|(d, _)| d.cols()).max().unwrap_or(0);
-    let total_rows: usize = arrays.iter().map(|(d, _)| d.rows().max(1)).sum();
-    let mut out = vec![0.0; total_rows * cols.max(1)];
-    let mut row_offset = 0;
+    let total: usize = out_shape.iter().product();
+    let mut out = vec![0.0; total];
+    let mut offset = 0usize;
     for (d, data) in &arrays {
-        let dr = d.rows().max(1);
-        for c in 0..d.cols().max(1) {
-            for r in 0..dr {
-                out[row_offset + r + c * total_rows] = data[r.min(dr - 1) + c * dr];
-            }
-        }
-        row_offset += dr;
-    }
-    Ok(Value::Double(NumericArray::from_column_major(
-        Dims::matrix(total_rows, cols.max(1)),
-        out,
-    )))
-}
-
-/// Builtin `cat`.
-pub fn cat(args: &[Value]) -> R {
-    let dim = int_of(first(args)?, "cat")?;
-    if dim >= 3 {
-        let arrays: Vec<(Dims, Vec<f64>)> =
-            args[1..].iter().map(real_data).collect::<Result<_, _>>()?;
-        if arrays.is_empty() {
-            return Ok(Value::empty_double());
-        }
-        let nd = arrays
-            .iter()
-            .map(|(d, _)| d.ndims())
-            .max()
-            .unwrap_or(2)
-            .max(dim);
-        let mut out_shape = vec![1usize; nd];
-        let mut dim_offset = 0usize;
-        for (d, _) in &arrays {
-            let ds = d.as_slice();
-            for k in 0..nd {
-                let v = ds.get(k).copied().unwrap_or(1);
-                if k == dim - 1 {
-                    dim_offset += v;
-                } else if v > out_shape[k] {
-                    out_shape[k] = v;
-                }
-            }
-        }
-        out_shape[dim - 1] = dim_offset.max(1);
-        let total: usize = out_shape.iter().product();
-        let mut out = vec![0.0; total];
-        let mut offset = 0usize;
-        for (d, data) in &arrays {
-            let ds = d.as_slice();
-            let dim_len = ds.get(dim - 1).copied().unwrap_or(1);
-            let mut strides = vec![1usize; nd];
-            for k in 1..nd {
-                strides[k] = strides[k - 1] * ds.get(k - 1).copied().unwrap_or(1);
-            }
+        let ds = d.as_slice();
+        let dim_len = ds.get(dim - 1).copied().unwrap_or(1);
+        if d.numel() > 0 {
             for (lin, &val) in data.iter().enumerate() {
                 let mut rem = lin;
                 let mut dst = 0usize;
@@ -1241,13 +1206,18 @@ pub fn cat(args: &[Value]) -> R {
                     out[dst] = val;
                 }
             }
-            offset += dim_len;
         }
-        return Ok(Value::Double(NumericArray::from_column_major(
-            Dims::new(out_shape),
-            out,
-        )));
+        offset += dim_len;
     }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::new(out_shape),
+        out,
+    )))
+}
+
+/// Builtin `cat`.
+pub fn cat(args: &[Value]) -> R {
+    let dim = int_of(first(args)?, "cat")? as usize;
     cat_along(dim, &args[1..])
 }
 

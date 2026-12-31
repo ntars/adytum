@@ -223,3 +223,4 @@ toolbox2/matlab_kde_mds_lyap_batch
 toolbox2/matlab_morph_hmax_batch
 toolbox2/matlab_control_eval_batch
 toolbox2/matlab_sos_convert_batch
+toolbox2/matlab_r5_p_wave
