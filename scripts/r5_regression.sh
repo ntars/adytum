@@ -124,5 +124,29 @@ M
 out=$(runfile "$tmp/s50.m")
 check S50 "1 2 1" "$out"
 
+# ---------------- S wave: linalg/math ----------------
+out=$(ev "A=[1 0;0 2;0 0]; [U,S,V]=svd(A); fprintf('%dx%d %dx%d %dx%d r=%d ',size(U,1),size(U,2),size(S,1),size(S,2),size(V,1),size(V,2),norm(U*S*V'-A)<1e-9); [U2,S2,V2]=svd(A,'econ'); fprintf('%dx%d %dx%d r=%d\n',size(U2,1),size(U2,2),size(S2,1),size(S2,2),norm(U2*S2*V2'-A)<1e-9);")
+check S22 "3x3 3x2 2x2 r=1 3x2 2x2 r=1" "$out"
+out=$(ev "A=[1 0;0 2;0 0]; [U,S,V]=svd(A,0); fprintf('%dx%d %dx%d\n',size(S,1),size(S,2),size(U,1),size(U,2));")
+check S22b "2x2 3x2" "$out"
+out=$(ev "[U,T]=schur([0 1;-1 0]); fprintf('real=%d,%d r=%d\n',isreal(U),isreal(T),norm(U*T*U'-[0 1;-1 0])<1e-9);")
+check S23 "real=1,1 r=1" "$out"
+out=$(ev "X=sylvester([1 2;0 3],[4 0;0 5],eye(2)); fprintf('r=%d\n',norm([1 2;0 3]*X+X*[4 0;0 5]-eye(2))<1e-9);")
+check S24 "r=1" "$out"
+out=$(ev "K=kron([1 2;3 4],eye(2)); fprintf('%.0f %.0f %.0f ',K(1,3),K(3,1),K(4,4)); K2=kron([1 1i],[2 3]); fprintf('%dx%d %g %g %gi %gi\n',size(K2,1),size(K2,2),real(K2(1)),real(K2(2)),imag(K2(3)),imag(K2(4)));")
+check S25 "2 3 4 1x4 2 3 2i 3i" "$out"
+out=$(ev "A=reshape(1:24,2,3,4); C=cat(2,A,2*A); A3=reshape(1:6,1,2,3); F=cat(2,A3); fprintf('%dx%dx%d %dx%dx%d n=%d\n',size(C,1),size(C,2),size(C,3),size(F,1),size(F,2),size(F,3),numel(F));")
+check S26 "2x6x4 1x2x3 n=6" "$out"
+out=$(ev "fprintf('%.4f %.4f %.4f\n',gammaln(10),gammaln(100),gammaln(1000));")
+check S27 "12.8018 359.1342 5905.2204" "$out"
+out=$(ev "fprintf('%.6f %.6f %.6f\n',expint(1),expint(2),expint(3));")
+check S28 "0.219384 0.048901 0.013048" "$out"
+out=$(ev "fprintf('factorial(170)=%g factorial(171)=%g\n',factorial(170),factorial(171));")
+check S29 "factorial(170)=7.25742e+306 factorial(171)=Inf" "$out"
+out=$(ev "C=nchoosek([1 2 3 4],2); fprintf('%dx%d sum=%.0f %.0f,%.0f,%.0f\n',size(C,1),size(C,2),sum(C(:)),C(1,1),C(1,2),C(6,2));")
+check S30 "6x2 sum=30 1,2,4" "$out"
+out=$(ev "q=quantile([1 2 3 4 5],[0.25 0.5 0.75]); fprintf('%.4f %.4f %.4f q25=%.4f iqr=%.4f\n',q,quantile([1 2 3 4],0.25),iqr([1 2 3 4 5]));")
+check S31 "1.7500 3.0000 4.2500 q25=1.5000 iqr=2.5000" "$out"
+
 echo "r5_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

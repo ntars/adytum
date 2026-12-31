@@ -1,6 +1,6 @@
 function y = expint(x)
-% EXPINT  Exponential integral E1(x) for positive x.
-y = zeros(size(x));
+% EXPINT  Exponential integral E1(x) for positive real x.
+y = NaN(size(x));
 for k = 1:numel(x)
     z = x(k);
     if z < 0
@@ -10,25 +10,27 @@ for k = 1:numel(x)
     elseif z <= 1
         s = -0.5772156649015329 - log(z);
         term = 1;
-        for n = 1:100
+        for n = 1:200
             term = -term * z / n;
             s = s - term / n;
-            if abs(term / n) < 1e-16
+            if abs(term / n) < 1e-17 * max(1, abs(s))
                 break;
             end
         end
         y(k) = s;
     else
-        s = 0; term = 1; fact = 1;
-        for n = 1:40
-            fact = fact * n;
-            term = term / (-z);
-            s = s + fact * term;
-            if abs(fact * term) < 1e-16 * abs(s) && n > 2
-                break;
+        % Continued fraction: E1(z) = exp(-z) * 1/(z+1 - 1/(z+3 - 4/(z+5 - ...)))
+        val = 0;
+        for n = 200:-1:1
+            den = z + 2 * n - 1;
+            if n == 1
+                num = 1;
+            else
+                num = (n - 1) * (n - 1);
             end
+            val = num / (den - val);
         end
-        y(k) = exp(-z) / z * (1 + s);
+        y(k) = val * exp(-z);
     end
 end
 end

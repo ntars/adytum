@@ -971,10 +971,19 @@ pub fn intersect(args: &[Value]) -> R {
 pub fn factorial(args: &[Value]) -> R {
     let value = first(args)?;
     let compute = |n: f64| -> f64 {
-        if n < 0.0 || n.fract() != 0.0 || n > 170.0 {
+        if n < 0.0 || n.fract() != 0.0 {
             return f64::NAN;
         }
-        (1..=(n as u64)).product::<u64>() as f64
+        if n > 170.0 {
+            return f64::INFINITY;
+        }
+        let mut acc = 1.0f64;
+        let mut k = 2.0f64;
+        while k <= n {
+            acc *= k;
+            k += 1.0;
+        }
+        acc
     };
     let (dims, data) = real_data(value)?;
     let out: Vec<f64> = data.iter().map(|&x| compute(x)).collect();
@@ -983,8 +992,55 @@ pub fn factorial(args: &[Value]) -> R {
 
 /// Builtin `nchoosek`.
 pub fn nchoosek(args: &[Value]) -> R {
-    let n = int_of(first(args)?, "nchoosek")? as u64;
-    let k = int_of(second(args)?, "nchoosek")? as u64;
+    let first_arg = first(args)?;
+    let k = int_of(second(args)?, "nchoosek")?;
+    // Vector input: all k-element combinations as rows.
+    if let Value::Double(arr) = first_arg {
+        if arr.numel() > 1 {
+            let n = arr.numel();
+            if k > n {
+                return Ok(Value::Double(NumericArray::zeros(Dims::matrix(0, k))));
+            }
+            if k == 0 {
+                return Ok(Value::Double(NumericArray::zeros(Dims::matrix(1, 0))));
+            }
+            let data = arr.data();
+            let mut combos: Vec<Vec<usize>> = Vec::new();
+            let mut cur: Vec<usize> = Vec::with_capacity(k);
+            fn rec(
+                start: usize,
+                n: usize,
+                k: usize,
+                cur: &mut Vec<usize>,
+                out: &mut Vec<Vec<usize>>,
+            ) {
+                if cur.len() == k {
+                    out.push(cur.clone());
+                    return;
+                }
+                let need = k - cur.len();
+                for i in start..=(n - need) {
+                    cur.push(i);
+                    rec(i + 1, n, k, cur, out);
+                    cur.pop();
+                }
+            }
+            rec(0, n, k, &mut cur, &mut combos);
+            let rows = combos.len();
+            let mut out = vec![0.0; rows * k];
+            for (r, combo) in combos.iter().enumerate() {
+                for (c, &idx) in combo.iter().enumerate() {
+                    out[c * rows + r] = data[idx];
+                }
+            }
+            return Ok(Value::Double(NumericArray::from_column_major(
+                Dims::matrix(rows, k),
+                out,
+            )));
+        }
+    }
+    let n = int_of(first_arg, "nchoosek")? as u64;
+    let k = k as u64;
     if k > n {
         return Ok(Value::scalar(0.0));
     }

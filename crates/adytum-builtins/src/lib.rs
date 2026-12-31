@@ -1244,7 +1244,18 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             })
         }
         "svd" => {
-            let values = adytum_linalg::svd(first_arg(args)?, nout.max(1))?;
+            let econ = match args.get(1) {
+                Some(Value::Double(a)) if a.numel() == 1 => a.data()[0] == 0.0,
+                Some(Value::Char(a)) => a
+                    .as_string()
+                    .eq_ignore_ascii_case("econ"),
+                Some(Value::String(a)) => a
+                    .data()
+                    .first()
+                    .is_some_and(|t| t.eq_ignore_ascii_case("econ")),
+                _ => false,
+            };
+            let values = adytum_linalg::svd_with(first_arg(args)?, nout.max(1), econ)?;
             Ok(BuiltinResult {
                 values,
                 text: String::new(),

@@ -1369,6 +1369,170 @@ pub fn hess(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
     }
 }
 
+/// Reduces an isolated real 2×2 block to upper triangular form when its
+/// eigenvalues are real; complex-conjugate pairs stay as a 2×2 block.
+fn reduce_real_2x2(h: &mut Mat, u: &mut Mat, l: usize) {
+    let a = h.get(l, l).re;
+    let b = h.get(l, l + 1).re;
+    let c = h.get(l + 1, l).re;
+    let d = h.get(l + 1, l + 1).re;
+    let disc = (a - d) * (a - d) + 4.0 * b * c;
+    if disc < 0.0 || c.abs() <= 1e-15 {
+        return;
+    }
+    let tr = a + d;
+    let l1 = (tr + disc.sqrt()) * 0.5;
+    let mut v0 = b;
+    let mut v1 = l1 - a;
+    let nrm = (v0 * v0 + v1 * v1).sqrt();
+    if nrm < 1e-15 {
+        v0 = 1.0;
+        v1 = 0.0;
+    } else {
+        v0 /= nrm;
+        v1 /= nrm;
+    }
+    let g00 = v0;
+    let g10 = v1;
+    let g01 = -v1;
+    let g11 = v0;
+    let z = Complex::default;
+    for j in 0..h.cols {
+        let r0 = h.get(l, j);
+        let r1 = h.get(l + 1, j);
+        h.set(l, j, r0.scale(g00) + r1.scale(g10));
+        h.set(l + 1, j, r0.scale(g01) + r1.scale(g11));
+    }
+    for i in 0..h.rows {
+        let c0 = h.get(i, l);
+        let c1 = h.get(i, l + 1);
+        h.set(i, l, c0.scale(g00) + c1.scale(g10));
+        h.set(i, l + 1, c0.scale(g01) + c1.scale(g11));
+    }
+    for i in 0..u.rows {
+        let c0 = u.get(i, l);
+        let c1 = u.get(i, l + 1);
+        u.set(i, l, c0.scale(g00) + c1.scale(g10));
+        u.set(i, l + 1, c0.scale(g01) + c1.scale(g11));
+    }
+    h.set(l + 1, l, Complex::default());
+    let _ = z;
+}
+
+/// Real Schur decomposition A = U*T*U^T with U orthogonal real and T upper
+/// quasi-triangular (2×2 blocks for complex conjugate eigenvalue pairs).
+fn real_schur_matrix(a: &Mat) -> (Mat, Mat) {
+    let n = a.rows;
+    if n == 0 {
+        return (Mat::zeros(0, 0), Mat::zeros(0, 0));
+    }
+    if n == 1 {
+        return (Mat::identity(1), a.clone());
+    }
+    let (mut u, mut h) = hessenberg_with_q(a);
+    let mut hi = n;
+    let max_iter = 200 * n + 200;
+    let mut iter = 0usize;
+    while hi > 1 {
+        let sub = h.get(hi - 1, hi - 2).re.abs();
+        let dd = h.get(hi - 1, hi - 1).re.abs() + h.get(hi - 2, hi - 2).re.abs();
+        if sub <= 1e-14 * dd.max(1e-14) {
+            h.set(hi - 1, hi - 2, Complex::default());
+            hi -= 1;
+            continue;
+        }
+        // Find the top of the unreduced bottom block.
+        let mut l = hi - 1;
+        while l > 0 {
+            let s = h.get(l, l - 1).re.abs();
+            let d = h.get(l, l).re.abs() + h.get(l - 1, l - 1).re.abs();
+            if s <= 1e-14 * d.max(1e-14) {
+                h.set(l, l - 1, Complex::default());
+                break;
+            }
+            l -= 1;
+        }
+        if hi - l == 2 {
+            reduce_real_2x2(&mut h, &mut u, l);
+            hi = l;
+            continue;
+        }
+        if iter >= max_iter {
+            break;
+        }
+        iter += 1;
+        let a11 = h.get(hi - 2, hi - 2).re;
+        let a12 = h.get(hi - 2, hi - 1).re;
+        let a21 = h.get(hi - 1, hi - 2).re;
+        let a22 = h.get(hi - 1, hi - 1).re;
+        let tr = a11 + a22;
+        let det = a11 * a22 - a12 * a21;
+        let s = hi - l;
+        let mut b = Mat::zeros(s, s);
+        for j in 0..s {
+            for i in 0..s {
+                b.set(i, j, h.get(l + i, l + j));
+            }
+        }
+        let mut poly = mat_mul(&b, &b);
+        for j in 0..s {
+            for i in 0..s {
+                let mut v = poly.get(i, j) - b.get(i, j).scale(tr);
+                if i == j {
+                    v = v + Complex::new(det, 0.0);
+                }
+                poly.set(i, j, v);
+            }
+        }
+        let qr = qr_factor(&poly);
+        let qb = qr.q;
+        // Left multiply rows l..l+s by Qb^T.
+        for j in 0..n {
+            let old: Vec<Complex> = (0..s).map(|i| h.get(l + i, j)).collect();
+            for i in 0..s {
+                let mut acc = Complex::default();
+                for k in 0..s {
+                    acc = acc + qb.get(k, i).conj() * old[k];
+                }
+                h.set(l + i, j, acc);
+            }
+        }
+        // Right multiply columns l..l+s by Qb.
+        for i in 0..n {
+            let old: Vec<Complex> = (0..s).map(|j| h.get(i, l + j)).collect();
+            for j in 0..s {
+                let mut acc = Complex::default();
+                for k in 0..s {
+                    acc = acc + old[k] * qb.get(k, j);
+                }
+                h.set(i, l + j, acc);
+            }
+        }
+        for i in 0..n {
+            let old: Vec<Complex> = (0..s).map(|j| u.get(i, l + j)).collect();
+            for j in 0..s {
+                let mut acc = Complex::default();
+                for k in 0..s {
+                    acc = acc + old[k] * qb.get(k, j);
+                }
+                u.set(i, l + j, acc);
+            }
+        }
+    }
+    for j in 0..n {
+        for i in (j + 2)..n {
+            h.set(i, j, Complex::default());
+        }
+    }
+    for z in h.data.iter_mut() {
+        z.im = 0.0;
+    }
+    for z in u.data.iter_mut() {
+        z.im = 0.0;
+    }
+    (u, h)
+}
+
 /// Linear-algebra builtin `schur`: `[U,T] = schur(A)` with U'*A*U = T.
 pub fn schur(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
     let m = to_mat(a)?;
@@ -1386,6 +1550,13 @@ pub fn schur(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
         } else {
             vec![from_mat(t)]
         });
+    }
+    let all_real = m.data.iter().all(|z| z.im == 0.0);
+    if all_real {
+        let (u, t) = real_schur_matrix(&m);
+        let uv = from_mat(u);
+        let tv = from_mat(t);
+        return Ok(if nout >= 2 { vec![uv, tv] } else { vec![tv] });
     }
     if is_hermitian(&m) {
         let (mut vals, vecs) = eig_hermitian(&m);
@@ -1412,24 +1583,96 @@ pub fn schur(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
     }
 }
 
-/// Linear-algebra builtin `svd`.
+/// Completes the orthonormal columns of `base` to a `rows × target_cols`
+/// orthonormal matrix (Gram-Schmidt over standard basis vectors).
+fn complete_orthonormal(base: &Mat, target_cols: usize) -> Mat {
+    let rows = base.rows;
+    let mut cols: Vec<Vec<Complex>> = Vec::new();
+    let mut scale = 1.0f64;
+    for &z in &base.data {
+        scale = scale.max(z.abs());
+    }
+    let tol = 1e-12 * scale;
+    for c in 0..base.cols {
+        if cols.len() >= target_cols {
+            break;
+        }
+        let mut v: Vec<Complex> = (0..rows).map(|r| base.get(r, c)).collect();
+        let nrm = v.iter().map(|z| z.abs().powi(2)).sum::<f64>().sqrt();
+        if nrm > tol && nrm > 0.0 {
+            for z in v.iter_mut() {
+                *z = z.scale(1.0 / nrm);
+            }
+            cols.push(v);
+        }
+    }
+    for j in 0..rows {
+        if cols.len() >= target_cols {
+            break;
+        }
+        let mut v = vec![Complex::default(); rows];
+        v[j] = Complex::new(1.0, 0.0);
+        for _ in 0..2 {
+            for c in &cols {
+                let mut dot = Complex::default();
+                for i in 0..rows {
+                    dot = dot + c[i].conj() * v[i];
+                }
+                for i in 0..rows {
+                    v[i] = v[i] - c[i] * dot;
+                }
+            }
+        }
+        let nrm = v.iter().map(|z| z.abs().powi(2)).sum::<f64>().sqrt();
+        if nrm > 1e-8 {
+            for z in v.iter_mut() {
+                *z = z.scale(1.0 / nrm);
+            }
+            cols.push(v);
+        }
+    }
+    let mut out = Mat::zeros(rows, target_cols);
+    for (c, col) in cols.iter().enumerate().take(target_cols) {
+        for (r, z) in col.iter().enumerate() {
+            out.set(r, c, *z);
+        }
+    }
+    out
+}
+
+/// Linear-algebra builtin `svd` (full decomposition by default).
 pub fn svd(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
+    svd_with(a, nout, false)
+}
+
+/// SVD with the MATLAB `'econ'`/`0` economy flag: full U/V unless `econ`.
+pub fn svd_with(a: &Value, nout: usize, econ: bool) -> Result<Vec<Value>, AdytumError> {
     let m = to_mat(a)?;
     let (u, s, v) = svd_economy(&m);
+    let k = s.len();
     if nout <= 1 {
         let data: Vec<Complex> = s.into_iter().map(|x| Complex::new(x, 0.0)).collect();
         return Ok(vec![crate::vec_to_col(data)]);
     }
-    let k = s.len();
-    let mut smat = Mat::zeros(m.rows, m.cols.min(k.max(1)));
-    for i in 0..k.min(smat.cols) {
-        smat.set(i, i, Complex::new(s[i], 0.0));
-    }
+    let (ufull, vfull, smat) = if econ {
+        let mut smat = Mat::zeros(k.max(0), k.max(0));
+        for i in 0..k {
+            smat.set(i, i, Complex::new(s[i], 0.0));
+        }
+        (u, v, smat)
+    } else {
+        let ufull = complete_orthonormal(&u, m.rows);
+        let vfull = complete_orthonormal(&v, m.cols);
+        let mut smat = Mat::zeros(m.rows, m.cols);
+        for i in 0..k.min(m.rows).min(m.cols) {
+            smat.set(i, i, Complex::new(s[i], 0.0));
+        }
+        (ufull, vfull, smat)
+    };
     if nout == 2 {
-        // [U, S] is not standard; MATLAB's 2-output is not defined; return U, S.
-        return Ok(vec![from_mat(u), from_mat(smat)]);
+        return Ok(vec![from_mat(ufull), from_mat(smat)]);
     }
-    Ok(vec![from_mat(u), from_mat(smat), from_mat(v)])
+    Ok(vec![from_mat(ufull), from_mat(smat), from_mat(vfull)])
 }
 
 fn poly_times_x_minus(p: &[Complex], d: Complex) -> Vec<Complex> {
@@ -1634,7 +1877,7 @@ pub fn kron(a: &Value, b: &Value) -> Result<Value, AdytumError> {
             for rx in 0..x.rows {
                 for ry in 0..y.rows {
                     let v = x.get(rx, cx) * y.get(ry, cy);
-                    out.set(rx + ry * x.rows, cx + cy * x.cols, v);
+                    out.set(rx * y.rows + ry, cx * y.cols + cy, v);
                 }
             }
         }

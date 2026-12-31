@@ -8282,6 +8282,15 @@
       "sha256": "2db2f0a472b732705df4a07f2c683d2395650966621e1af98c773e3a30d16088",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r5_s_linalg.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r5_s_linalg",
+      "expect": "ok",
+      "sha256": "acb73f7a98d1d62fb44b790896ae1841dbbb6a4f52b5558e7476f96fbad42300",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -2,6 +2,8 @@ function y = quantile(x, p)
 % QUANTILE  Quantiles along the first non-singleton dimension (columns for matrices).
 %   y = quantile(x)      median (p = 0.5).
 %   y = quantile(x, p)   quantile(s) at probability p (0 <= p <= 1).
+% Uses the MATLAB default plotting-position algorithm: the i-th order
+% statistic sits at probability (i - 0.5) / n.
 if nargin < 2
     p = 0.5;
 end
@@ -31,10 +33,10 @@ elseif n == 1
     y = x(1) * ones(size(ps));
     return;
 end
-pos = 1 + (n - 1) * ps;
-lo = floor(pos);
-hi = ceil(pos);
-frac = pos - lo;
+h = n * ps + 0.5;
+lo = floor(h);
+hi = ceil(h);
+frac = h - lo;
 lo = max(1, min(n, lo));
 hi = max(1, min(n, hi));
 y = (1 - frac) .* x(lo) + frac .* x(hi);

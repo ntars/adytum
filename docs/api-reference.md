@@ -2882,7 +2882,7 @@ EXPFIT  Exponential distribution mean parameter estimate.
 
 `function y = expint(x)`
 
-EXPINT  Exponential integral E1(x) for positive x.
+EXPINT  Exponential integral E1(x) for positive real x.
 
 ### expinv
 
@@ -3230,7 +3230,7 @@ GAMMAINCINV  Inverse regularized lower incomplete gamma function.
 
 `function y = gammaln(x)`
 
-GAMMALN  log(gamma(x)) elementwise.
+GAMMALN  log(gamma(x)) elementwise via the Lanczos approximation.
 
 ### gampdf
 
