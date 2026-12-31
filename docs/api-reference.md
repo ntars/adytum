@@ -3588,15 +3588,15 @@ INITIAL  Free response of a state-space/tf system from initial state x0.
 
 ### insertAfter
 
-`function out = insertAfter(str, pat, ins)`
+`function out = insertAfter(str, pat, newstr)`
 
-INSERTAFTER  Insert text after the first occurrence of pat.
+INSERTAFTER  Insert text after occurrences of a pattern.
 
 ### insertBefore
 
-`function out = insertBefore(str, pat, ins)`
+`function out = insertBefore(str, pat, newstr)`
 
-INSERTBEFORE  Insert text before the first occurrence of pat.
+INSERTBEFORE  Insert text before occurrences of a pattern.
 
 ### integral
 

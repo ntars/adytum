@@ -7994,6 +7994,15 @@
       "sha256": "0ae28487f76e2f5b467ee0ed436ced2114730590e8d04611c70c27eda6fad06a",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_insert_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_insert_batch",
+      "expect": "ok",
+      "sha256": "f3afd909e6adea51fe73703e66968e5182661807e089cef18255d1513e81a3f6",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
