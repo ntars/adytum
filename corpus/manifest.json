@@ -6923,6 +6923,15 @@
       "sha256": "adb5572a032e0f7af7405f0971922892e33d75e25cf6d60daae3348beea3fc32",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/r3_12_misc.m",
+      "suite": "builtins",
+      "topic": "r3_12_misc",
+      "expect": "ok",
+      "sha256": "db4715238a27534949b67b32850079be59a4499e2e14eb7259180b0d2b905e55",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

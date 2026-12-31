@@ -6206,15 +6206,59 @@ fn shift_datetime(s: &StructArray, months: f64, days: f64) -> Option<Value> {
     Some(Value::Struct(out))
 }
 
+fn calendar_struct(months: f64, days: f64, ms: f64) -> Value {
+    Value::Struct(StructArray::from_column_major(
+        Dims::scalar(),
+        vec![
+            "CalendarDuration".into(),
+            "Months".into(),
+            "Days".into(),
+            "Milliseconds".into(),
+        ],
+        vec![
+            Value::scalar(1.0),
+            Value::scalar(months),
+            Value::scalar(days),
+            Value::scalar(ms),
+        ],
+    ))
+}
+
 /// `datetime + calendarDuration` / `datetime - calendarDuration`.
 fn calendar_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
     match op {
         BinOp::Add => {
             if let (Value::Struct(s), Some((mo, da))) = (a, calendar_parts(b)) {
-                return shift_datetime(s, mo, da);
+                if let Some(out) = shift_datetime(s, mo, da) {
+                    return Some(out);
+                }
             }
             if let (Some((mo, da)), Value::Struct(s)) = (calendar_parts(a), b) {
-                return shift_datetime(s, mo, da);
+                if let Some(out) = shift_datetime(s, mo, da) {
+                    return Some(out);
+                }
+            }
+            if let (Some((mo, da)), Some(secs)) = (calendar_parts(a), duration_seconds_of(b)) {
+                let days = da + secs / 86400.0;
+                if days.fract() == 0.0 {
+                    return Some(calendar_struct(mo, days, 0.0));
+                }
+                return Some(calendar_struct(
+                    mo,
+                    days.floor(),
+                    (days - days.floor()) * 86400000.0,
+                ));
+            }
+            if let (Some(secs), Some((mo, da))) = (duration_seconds_of(a), calendar_parts(b)) {
+                let days = da + secs / 86400.0;
+                if days.fract() == 0.0 {
+                    return Some(calendar_struct(mo, days, 0.0));
+                }
+                return Some(calendar_struct(
+                    mo,
+                    days.floor(),
+                    (days - days.floor()) * 86400000.0,
+                ));
             }
             None
         }

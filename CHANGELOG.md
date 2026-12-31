@@ -169,6 +169,8 @@ and versions follow Semantic Versioning without a `v` prefix.
 - R3-10: CLI help wording (self-developed), path-independent `doc`
   (exe/share/manual search), remove MATLAB-compatible wording + verify assertion.
 - R3-09: warning on/off/query state machine; lastwarn records suppressed warnings.
+- R3-12: isinteger/isfloat/isbetween/months/celldisp/axes/quadl/writecell,
+  typecast, CSV readcell, calendarDuration+duration; onCleanup/timer N.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

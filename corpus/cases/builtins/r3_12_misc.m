@@ -1,0 +1,12 @@
+ok1 = typecast(single(1), 'uint32') == 1065353216;
+ok2 = isinteger(int8(1)) && ~isinteger(1) && isfloat(1) && isfloat(single(1)) && ~isfloat(int8(1));
+ok3 = isbetween(5, 1, 10) && ~isbetween(0, 1, 10);
+m = months(3) + days(15);
+ok4 = m.Months == 3 && m.Days == 15;
+ok5 = abs(quadl(@(x) x.^2, 0, 1) - 1/3) < 1e-9;
+writecell({'a', 1; 'b, c', 2}, '/tmp/r3_12.csv');
+C = readcell('/tmp/r3_12.csv');
+ok6 = strcmp(C{1,1}, 'a') && C{1,2} == 1 && strcmp(C{2,1}, 'b, c') && C{2,2} == 2;
+h = axes;
+celldisp({1});
+result = double([ok1 ok2 ok3 ok4 ok5 ok6]);

@@ -2097,6 +2097,54 @@ pub fn num2cell(args: &[Value]) -> R {
     Ok(Value::Cell(CellArray::from_column_major(dims, cells)))
 }
 
+/// Builtin `typecast`: reinterpret raw bytes as another numeric class.
+pub fn typecast_fn(args: &[Value]) -> R {
+    let x = first(args)?;
+    let cls = match args.get(1) {
+        Some(Value::Char(a)) => a.as_string(),
+        Some(Value::String(sa)) => sa.data().first().cloned().unwrap_or_default(),
+        _ => {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "typecast: expected class name",
+            ));
+        }
+    };
+    match (x, cls.as_str()) {
+        (Value::Single(a), "uint32") => {
+            let bits: Vec<i64> = a.data().iter().map(|&f| f.to_bits() as i64).collect();
+            Ok(Value::Int(
+                adytum_core::IntArray::from_column_major_saturating(
+                    adytum_core::IntKind::U32,
+                    a.dims().clone(),
+                    bits,
+                ),
+            ))
+        }
+        (Value::Double(a), "uint64") => {
+            let bits: Vec<i64> = a.data().iter().map(|&f| f.to_bits() as i64).collect();
+            Ok(Value::Int(
+                adytum_core::IntArray::from_column_major_saturating(
+                    adytum_core::IntKind::U64,
+                    a.dims().clone(),
+                    bits,
+                ),
+            ))
+        }
+        (Value::Int(a), "single") => {
+            let data: Vec<f32> = a.data().iter().map(|&v| f32::from_bits(v as u32)).collect();
+            Ok(Value::Single(adytum_core::SingleArray::from_column_major(
+                a.dims().clone(),
+                data,
+            )))
+        }
+        _ => Err(rt_error(
+            "Adytum:InvalidArgument",
+            "typecast: unsupported source/target class pair",
+        )),
+    }
+}
+
 /// Builtin `cell2mat`.
 pub fn cell2mat(args: &[Value]) -> R {
     let cell = match first(args)? {
