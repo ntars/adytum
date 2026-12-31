@@ -7796,6 +7796,15 @@
       "sha256": "cb73c632b533b39bbfa2775f6a7650e553d4e57525c0a51830d4e7bedc47b446",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_istat_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_istat_batch",
+      "expect": "ok",
+      "sha256": "53f1f0565d33f061ef8a729ac628a0feb08676dcfa3c8c9544f35d6ccc771329",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

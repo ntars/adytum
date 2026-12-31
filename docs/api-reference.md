@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (686)
+## Standard library functions (691)
 
 ### MException
 
@@ -2287,6 +2287,12 @@ CONVERTVARS  Convert selected table variables to a target class.
 `function r = corr(x, y)`
 
 CORR  Pearson correlation coefficient of two vectors.
+
+### corr2
+
+`function r = corr2(A, B)`
+
+CORR2  2-D correlation coefficient between matrices.
 
 ### corrcoef
 
@@ -3396,6 +3402,12 @@ IMGRADIENTXY  Image gradients via central differences.
 
 IMHIST  Image histogram counts and bin locations.
 
+### immse
+
+`function mse = immse(A, B)`
+
+IMMSE  Mean squared error between two images.
+
 ### imnoise
 
 `function out = imnoise(img, type, a, b)`
@@ -3987,6 +3999,12 @@ MAPSTD  Standardize values to zero mean and unit std (or given mean/std).
 `function J = mat2gray(A, lim)`
 
 MAT2GRAY  Normalize matrix to [0,1] (optionally with explicit limits).
+
+### mean2
+
+`function m = mean2(A)`
+
+MEAN2  Mean of all matrix elements.
 
 ### medfilt1
 
@@ -4602,6 +4620,12 @@ PRCTILE  Percentiles of a data vector.
 
 PSI  Digamma function (derivative of log gamma), vectorized.
 
+### psnr
+
+`function p = psnr(A, ref, peak)`
+
+PSNR  Peak signal-to-noise ratio.
+
 ### pwelch
 
 `function P = pwelch(x)`
@@ -5183,6 +5207,12 @@ STANDARDIZE  Center to zero mean and scale to unit standard deviation.
 `function B = standardizeMissing(A, indicator)`
 
 STANDARDIZEMISSING  Replace standard missing values with a chosen marker.
+
+### std2
+
+`function s = std2(A)`
+
+STD2  Standard deviation of all matrix elements.
 
 ### step
 
