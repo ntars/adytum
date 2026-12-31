@@ -172,6 +172,7 @@ pub fn builtin_names() -> &'static [&'static str] {
         "squeeze",
         "tril",
         "typecast",
+        "swapbytes",
         "triu",
         "logspace",
         "meshgrid",
@@ -756,6 +757,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             }
         }
         "typecast" => single(extra::typecast_fn(args)?),
+        "swapbytes" => single(extra::swapbytes_fn(args)?),
         "double" | "single" => single(cast_float(first_arg(args)?, name)),
         "logical" => single(cast_logical(first_arg(args)?)),
         "char" => single(cast_char(first_arg(args)?)),

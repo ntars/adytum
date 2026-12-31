@@ -1,0 +1,14 @@
+ok1 = double(swapbytes(uint16(258))) == 513;
+ok2 = abs(double(swapbytes(single(1))) - 4.600602988224807e-41) < 1e-45;
+figure;
+fplot3(@(t) sin(t), @(t) cos(t), @(t) t, [0 2*pi]);
+saveas(gcf, '/tmp/r3_fplot3_case.png');
+f1 = fopen('/tmp/r3_fplot3_case.png', 'r'); ok3 = f1 >= 0; fclose(f1);
+figure;
+compass([1 0], [0 1]);
+saveas(gcf, '/tmp/r3_compass_case.png');
+f2 = fopen('/tmp/r3_compass_case.png', 'r'); ok4 = f2 >= 0; fclose(f2);
+ok5 = abs(quad2d(@(x, y) x + y, 0, 1, 0, 1) - 1) < 1e-9;
+ok6 = double(swapbytes(int16(258))) == 513;
+close all;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6]);

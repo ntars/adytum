@@ -6995,6 +6995,15 @@
       "sha256": "63d68e4f6ce974cbceb00330cf808ce35ddceb23ee8600c5777cbb98d31dc583",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_numeric_plot_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_numeric_plot_batch",
+      "expect": "ok",
+      "sha256": "ad5b3b995bf74241bcf840eb40e7c4d0899a366023a6470695d51a4151524ccb",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

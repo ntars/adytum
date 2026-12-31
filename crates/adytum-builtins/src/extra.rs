@@ -2097,6 +2097,80 @@ pub fn num2cell(args: &[Value]) -> R {
     Ok(Value::Cell(CellArray::from_column_major(dims, cells)))
 }
 
+/// Builtin `swapbytes`: swap byte ordering of numeric arrays.
+pub fn swapbytes_fn(args: &[Value]) -> R {
+    let x = first(args)?;
+    match x {
+        Value::Double(a) => {
+            let data: Vec<f64> = a
+                .data()
+                .iter()
+                .map(|&v| f64::from_bits(v.to_bits().swap_bytes()))
+                .collect();
+            Ok(Value::Double(adytum_core::NumericArray::from_column_major(
+                a.dims().clone(),
+                data,
+            )))
+        }
+        Value::Single(a) => {
+            let data: Vec<f32> = a
+                .data()
+                .iter()
+                .map(|&v| f32::from_bits(v.to_bits().swap_bytes()))
+                .collect();
+            Ok(Value::Single(adytum_core::SingleArray::from_column_major(
+                a.dims().clone(),
+                data,
+            )))
+        }
+        Value::Int(a) => {
+            let kind = a.kind();
+            let bits = match kind {
+                adytum_core::IntKind::I8 | adytum_core::IntKind::U8 => 8,
+                adytum_core::IntKind::I16 | adytum_core::IntKind::U16 => 16,
+                adytum_core::IntKind::I32 | adytum_core::IntKind::U32 => 32,
+                adytum_core::IntKind::I64 | adytum_core::IntKind::U64 => 64,
+            };
+            let data: Vec<i64> = a
+                .data()
+                .iter()
+                .map(|&v| {
+                    let raw = v as u64;
+                    let swapped = match bits {
+                        8 => raw,
+                        16 => ((raw & 0xFF) << 8) | ((raw >> 8) & 0xFF),
+                        32 => {
+                            let r = raw as u32;
+                            r.swap_bytes() as u64
+                        }
+                        _ => raw.swap_bytes(),
+                    };
+                    let signed = matches!(
+                        kind,
+                        adytum_core::IntKind::I8
+                            | adytum_core::IntKind::I16
+                            | adytum_core::IntKind::I32
+                            | adytum_core::IntKind::I64
+                    );
+                    if signed && bits < 64 && (swapped & (1u64 << (bits - 1))) != 0 {
+                        (swapped | (!0u64 << bits)) as i64
+                    } else {
+                        swapped as i64
+                    }
+                })
+                .collect();
+            Ok(Value::Int(
+                adytum_core::IntArray::from_column_major_saturating(kind, a.dims().clone(), data),
+            ))
+        }
+        Value::Char(a) => Ok(Value::Char(a.clone())),
+        _ => Err(rt_error(
+            "Adytum:InvalidArgument",
+            "swapbytes: expected a numeric array",
+        )),
+    }
+}
+
 /// Builtin `typecast`: reinterpret raw bytes as another numeric class.
 pub fn typecast_fn(args: &[Value]) -> R {
     let x = first(args)?;

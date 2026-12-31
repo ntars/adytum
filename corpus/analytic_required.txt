@@ -83,3 +83,4 @@ toolbox2/r3_gap_closure
 toolbox2/matlab_gap_final
 toolbox2/matlab_alignment_batch
 toolbox2/matlab_special_batch
+toolbox2/matlab_numeric_plot_batch
