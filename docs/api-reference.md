@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (812)
+## Standard library functions (816)
 
 ### MException
 
@@ -5122,6 +5122,18 @@ PRINCOMP  Legacy alias for pca.
 
 PSI  Digamma function (derivative of log gamma), vectorized.
 
+### pskdemod
+
+`function z = pskdemod(y, M, varargin)`
+
+PSKDEMOD  Phase shift keying demodulation.
+
+### pskmod
+
+`function y = pskmod(x, M, varargin)`
+
+PSKMOD  Phase shift keying modulation.
+
 ### psnr
 
 `function p = psnr(A, ref, peak)`
@@ -5133,6 +5145,18 @@ PSNR  Peak signal-to-noise ratio with class-dependent default peak.
 `function P = pwelch(x)`
 
 PWELCH  Windowed periodogram estimate (single Hamming-windowed segment).
+
+### qamdemod
+
+`function z = qamdemod(y, M, varargin)`
+
+QAMDEMOD  Quadrature amplitude demodulation (square QAM).
+
+### qammod
+
+`function y = qammod(x, M, varargin)`
+
+QAMMOD  Quadrature amplitude modulation (square QAM).
 
 ### qmr
 

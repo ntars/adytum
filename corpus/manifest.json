@@ -8363,6 +8363,15 @@
       "sha256": "a8c7cd2be88cc016a3ceaa437a039dde5240f05d7e62033b5c4c6ac8855abb22",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_modulation_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_modulation_batch",
+      "expect": "ok",
+      "sha256": "e25797aa654cd0dd8f4ad35900855da78c8019c319b9061b1f14be30ae3ea06e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
