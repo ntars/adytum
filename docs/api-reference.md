@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (670)
+## Standard library functions (671)
 
 ### MException
 
@@ -1845,6 +1845,12 @@ AUDIOINFO  Basic audio file metadata.
 `function h = axes(varargin)`
 
 AXES  Return the current axes handle (headless graphics model).
+
+### balance
+
+`function [T, B] = balance(A)`
+
+BALANCE  Diagonal scaling to improve matrix conditioning.
 
 ### bartlett
 

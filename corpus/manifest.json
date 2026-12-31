@@ -7733,6 +7733,15 @@
       "sha256": "aa6305778fb710759857e565a49bc5c717a864cc61fc0c8055e88d16ba11bcab",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_balance_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_balance_batch",
+      "expect": "ok",
+      "sha256": "057f0f4ce34e9cfac6fdf71a798c10d30e04a3627db24fc692e240bec2cf254c",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
