@@ -160,5 +160,45 @@ check S33 "same=0 ok=1" "$out"
 out=$(ev "A=[1 2;3 4;5 6]; [Q,R,P]=qr(A); fprintf('P=%dx%d ok=%d\n', size(P,1), size(P,2), norm(A*P-Q*R)<1e-10);")
 check S34 "P=2x2 ok=1" "$out"
 
+# ---------------- E wave part 1 ----------------
+out=$(ev "x=1./[1 2]; fprintf('%g %g\n', x(1), x(2));")
+check E01 "1 0.5" "$out"
+out=$(ev "x=idivide(int32(7),int32(2),'floor'); y=idivide(int32(-7),int32(2),'fix'); fprintf('%s:%g %g\n', class(x), x, y);")
+check E02 "int32:3 -3" "$out"
+out=$(ev "f=@(x) @(y) x+y; g=f(3); fprintf('%d\n', g(4));")
+check E04 "7" "$out"
+out=$(ev "A=reshape(1:6,[],2); B=reshape(1:6,2,[]); fprintf('%dx%d %dx%d\n', size(A,1),size(A,2),size(B,1),size(B,2));")
+check E05 "3x2 2x3" "$out"
+out=$(ev "D=[1i 0;0 -1i]; d=diag(D); fprintf('%g %g\n', real(d(1)), imag(d(1)));")
+check E06 "0 1" "$out"
+out=$(ev "S=sparse([1 2],[2 3],[5 7],2,3); [i,j,v]=find(S); fprintf('%d %d %g\n', i(1), j(1), v(1));")
+check E07 "1 2 5" "$out"
+out=$(ev "[h,p,ci,st]=ttest([1 2 3 4 5],0); fprintf('%d %d %d\n', h, numel(ci), st.df);")
+check E08 "1 2 4" "$out"
+out=$(ev "[h,p,ci,st]=ttest2([1 2 3],[4 5 6]); fprintf('%d %d\n', h, st.df);")
+check E08b "1 4" "$out"
+out=$(ev "x=[1;2;3;4]; y=[3;5;7;9]; lm=fitlm(x,y); fprintf('%g %g %g\n', lm.Coefficients.Estimate(1), lm.Coefficients.Estimate(2), lm.Rsquared.Ordinary);")
+check E09 "1 2 1" "$out"
+out=$(ev "R=corrcoef([1 2 3],[2 4 6]); C=cov([1 2 3],[2 4 6]); fprintf('%g %g\n', R(1,2), C(1,2));")
+check E10 "1 2" "$out"
+out=$(ev "n=histcounts([1 2 2 3],[1 2 3]); p=histcounts([1 2 2 3],[1 2 3],'Normalization','probability'); fprintf('%d %d %g %g\n', n(1),n(2),p(1),p(2));")
+check E11 "1 3 0.25 0.75" "$out"
+out=$(ev "[lo,hi]=bounds([1 5 3]); [l2,h2]=bounds([1 5;3 2]); fprintf('%g %g %g %g\n', lo, hi, l2(1), h2(2));")
+check E12 "1 5 1 5" "$out"
+out=$(ev "c=conv([1 2 3],[1 1],'same'); v=conv([1 2 3],[1 1],'valid'); c2=conv2([1 2;3 4],eye(2),'same'); im=imfilter(ones(2),eye(3),'replicate'); fprintf('%g %g %g %g %g %dx%d %g\n', c(1),c(2),c(3),v(1),v(2),size(c2,1),size(c2,2),im(1,1));")
+check E13 "3 5 3 3 5 2x2 3" "$out"
+out=$(ev "[b,a]=butter(2,0.5,'high'); [b2,a2]=butter(2,[0.2 0.5]); fprintf('%d %d\n', abs(sum(b)/sum(a))<1e-9, abs(sum(b2)/sum(a2))<1e-9);")
+check E14 "1 1" "$out"
+out=$(ev "v=interp1([0 1],[0 1],2,'linear','extrap'); fprintf('%g\n', v);")
+check E15 "2" "$out"
+out=$(ev "[X,Y]=meshgrid(0:2,0:2); Z=2*X+3*Y+1; v=interp2(X,Y,Z,0.5,0.5); v2=interp2(X,Y,Z,0.5,0.5,'linear'); fprintf('%g %g\n', v, v2);")
+check E16 "3.5 3.5" "$out"
+out=$(ev "fprintf('%d %d %d %d %d %d\n', exist('atan2d'), exist('NaT'), exist('missing'), exist('head'), exist('tail'), exist('summary')); fprintf('%g %g\n', atan2d(1,1), isnan(missing()));")
+check E18 "$(printf '2 2 2 2 2 2\n45 1')" "$out"
+out=$(ev "A=cat(3,ones(2,2),ones(2,2)); fprintf('%dx%dx%d\n', size(A,1),size(A,2),size(A,3));")
+check E25 "2x2x2" "$out"
+out=$(ev "T=table([1;2],{'a';'b'},'VariableNames',{'ID','Name'}); Ts=sortrows(T,'ID','descend'); fprintf('%d %d\n', Ts.ID(1), Ts.ID(2));")
+check E30 "2 1" "$out"
+
 echo "r4_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

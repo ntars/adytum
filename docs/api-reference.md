@@ -1696,11 +1696,17 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (764)
+## Standard library functions (770)
 
 ### MException
 
 `function obj = MException(id, msg)`
+
+### NaT
+
+`function d = NaT(varargin)`
+
+NAT  Not-a-Time datetime value (scalar or requested size).
 
 ### accumarray
 
@@ -1827,6 +1833,12 @@ ASINH  Inverse hyperbolic sine (complex-capable, elementwise).
 `function y = associatedLaguerre(n, alpha, x)`
 
 ASSOCIATEDLAGUERRE  Generalized Laguerre polynomial L_n^alpha(x).
+
+### atan2d
+
+`function y = atan2d(y0, x)`
+
+ATAN2D  Four-quadrant inverse tangent in degrees.
 
 ### atand
 
@@ -2052,15 +2064,15 @@ BOHMAN  Bohman window.
 
 ### bounds
 
-`function b = bounds(x)`
+`function [lo, hi] = bounds(x, dim)`
 
-BOUNDS  [minimum, maximum] of the elements of x.
+BOUNDS  Minimum and maximum along the first non-singleton dimension.
 
 ### butter
 
-`function [b, a] = butter(n, Wn)`
+`function [b, a] = butter(n, Wn, varargin)`
 
-BUTTER  Digital Butterworth low-pass filter (bilinear transform).
+BUTTER  Digital Butterworth filter (lowpass/highpass/bandpass/bandstop).
 
 ### bwarea
 
@@ -2310,13 +2322,15 @@ CONNCOMP  Connected components of a graph descriptor.
 
 ### conv
 
-`function y = conv(a, b)`
+`function y = conv(a, b, shape)`
+
+CONV  1-D convolution (full, same, or valid).
 
 ### conv2
 
-`function C = conv2(A, B)`
+`function C = conv2(A, B, shape)`
 
-CONV2  2-D convolution (full) of matrices A and B.
+CONV2  2-D convolution (full, same, or valid).
 
 ### convertvars
 
@@ -2338,9 +2352,9 @@ CORR2  2-D correlation coefficient between matrices.
 
 ### corrcoef
 
-`function r = corrcoef(x)`
+`function r = corrcoef(x, y)`
 
-Correlation matrix of the columns of x.
+CORRCOEF  Correlation matrix of columns of x, or corrcoef(x, y).
 
 ### cosd
 
@@ -2392,9 +2406,9 @@ COUNTCATS  Counts of observations per category.
 
 ### cov
 
-`function c = cov(x)`
+`function c = cov(x, y)`
 
-Covariance matrix of the columns of x (or variance of a vector).
+COV  Covariance matrix of columns of x, or cov(x, y) for two vectors.
 
 ### cross
 
@@ -2496,7 +2510,7 @@ DATESTR  Format a datetime struct (or datenum) as a date string.
 
 `function d = datetime(s, varargin)`
 
-DATETIME  Datetime struct from date strings, numeric date vectors, or datenums.
+DATETIME  Datetime array/struct from date strings, numeric components or datenums.
 
 ### datevec
 
@@ -3300,6 +3314,12 @@ HANNING  Symmetric Hann window (alias of hann).
 
 HARMMEAN  Harmonic mean.
 
+### head
+
+`function R = head(A, k)`
+
+HEAD  First k rows of a table/array (default 8).
+
 ### hermite
 
 `function y = hermite(n, x)`
@@ -3334,7 +3354,7 @@ HILBERT  Analytic signal of a real vector via the FFT.
 
 `function [N, edges] = histcounts(x, varargin)`
 
-HISTCOUNTS  Histogram counts with equal-width bins.
+HISTCOUNTS  Histogram counts with explicit edges or equal-width bins.
 
 ### histcounts2
 
@@ -3392,9 +3412,9 @@ IDCT2  Inverse 2-D discrete cosine transform.
 
 ### idivide
 
-`function y = idivide(a, b)`
+`function y = idivide(a, b, op)`
 
-IDIVIDE  Integer division rounded toward zero.
+IDIVIDE  Integer division with rounding mode ('fix' default, 'floor','ceil','round').
 
 ### idwt
 
@@ -3518,9 +3538,9 @@ IMFILL  Fill holes in a binary image.
 
 ### imfilter
 
-`function B = imfilter(A, h)`
+`function B = imfilter(A, h, varargin)`
 
-IMDIRFILTER  Simple 2-D filter (same as filter2(h, A)) with zero padding.
+IMFILTER  Correlate image A with kernel h (same size), with padding options.
 
 ### imfinfo
 
@@ -3716,7 +3736,7 @@ INTERP1  1-D interpolation: linear (default), nearest, spline, pchip.
 
 `function ZI = interp2(varargin)`
 
-INTERP2  Two-dimensional bilinear interpolation.
+INTERP2  Two-dimensional interpolation (linear or nearest).
 
 ### interp3
 
@@ -4305,6 +4325,12 @@ MINUTE  Minute component of a datetime struct or date string.
 `function d = minutes(x)`
 
 MINUTES  Duration of x minutes; a duration input yields the minutes.
+
+### missing
+
+`function v = missing(varargin)`
+
+MISSING  Missing value placeholder (numeric NaN in this runtime).
 
 ### mkpp
 
@@ -5444,7 +5470,7 @@ SNR  Signal-to-noise ratio in dB.
 
 ### sortrows
 
-`function B = sortrows(A, spec)`
+`function B = sortrows(A, spec, direction)`
 
 SORTROWS  Sort matrix rows or table rows by columns / variable names.
 
@@ -5664,6 +5690,12 @@ SUBSPACE  Angle between column spaces of A and B.
 
 SUBSTR  Substring starting at 1-based offset with length len.
 
+### summary
+
+`function s = summary(A)`
+
+SUMMARY  Compact summary struct for a table or array.
+
 ### svds
 
 `function s = svds(A, k)`
@@ -5711,6 +5743,12 @@ TABLE2STRUCT  Convert a table into a struct array (one element per row).
 `function M = tabulate(x)`
 
 TABULATE  Frequency table [value, count, percent] for numeric/cellstr vector.
+
+### tail
+
+`function R = tail(A, k)`
+
+TAIL  Last k rows of a table/array (default 8).
 
 ### tand
 
@@ -5786,9 +5824,9 @@ TIMEOFDAY  Duration since midnight of a datetime struct.
 
 ### timetable
 
-`function T = timetable(t, v)`
+`function T = timetable(t, varargin)`
 
-TIMETABLE  Minimal timetable struct: a time column and a data matrix.
+TIMETABLE  Minimal timetable struct: a time column plus data variable(s).
 
 ### tinv
 
@@ -5846,13 +5884,13 @@ TRND  Student's t random numbers.
 
 ### ttest
 
-`function [h, p] = ttest(x, m)`
+`function [h, p, ci, stats] = ttest(x, m, alpha, tail)`
 
 TTEST  One-sample t-test of the mean against m (default 0).
 
 ### ttest2
 
-`function [h, p] = ttest2(x, y)`
+`function [h, p, ci, stats] = ttest2(x, y, alpha, tail)`
 
 TTEST2  Two-sample t-test (equal variances assumed).
 

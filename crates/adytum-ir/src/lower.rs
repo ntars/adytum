@@ -1422,7 +1422,6 @@ fn lower_expr(
         ExprKind::AnonFunc { params, body, text } => {
             let mut captured = Vec::new();
             collect_free_vars(body, params, &mut captured);
-            let index = functions.len();
             let mut anon = FunctionCode {
                 name: "anonymous".into(),
                 outputs: vec!["__anon__".into()],
@@ -1455,6 +1454,9 @@ fn lower_expr(
             );
             anon.code.push(Insn::Store("__anon__".into()));
             anon.code.push(Insn::Halt);
+            // Allocate the body index after lowering the body so nested
+            // anonymous functions get their own earlier table entries.
+            let index = functions.len();
             functions.push(anon);
             // Captured values are snapshotted by the VM from the current
             // frame at AnonFunc time; names that do not name a variable

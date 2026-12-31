@@ -1,4 +1,4 @@
-function B = sortrows(A, spec)
+function B = sortrows(A, spec, direction)
 % SORTROWS  Sort matrix rows or table rows by columns / variable names.
 %   B = sortrows(A)
 %   B = sortrows(A, cols)            % cols: numeric vector, +/- = asc/desc
@@ -7,6 +7,9 @@ function B = sortrows(A, spec)
 % Stable lexicographic sort (ties keep original row order).
 if nargin < 2
     spec = [];
+end
+if nargin < 3
+    direction = [];
 end
 if istable(A)
     names = A.Properties.VariableNames;
@@ -27,6 +30,11 @@ if istable(A)
                 error('Adytum:InvalidArgument', 'sortrows: unknown variable name');
             end
             colnums = idx; signs = 1;
+            if ~isempty(direction) && (ischar(direction) || isstring(direction))
+                if strcmpi(char(direction), 'descend')
+                    signs = -1;
+                end
+            end
         end
     elseif iscell(spec)
         colnums = []; signs = [];

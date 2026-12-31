@@ -5345,7 +5345,7 @@
       "suite": "toolbox2",
       "topic": "pca_fitlm_bessel",
       "expect": "ok",
-      "sha256": "6a8e50a36509fdc3d33d23579e1a56a7bb156f2374c75c409b954a376c952b38",
+      "sha256": "7c6fd3915b2971c828478b4929d36c0ef48251d9781deaee4405b7a1f9c3379f",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8145,6 +8145,15 @@
       "topic": "matlab_r4_s2_wave",
       "expect": "ok",
       "sha256": "c59116d8cedfb59f2879f03905bf37fcdd8b434cbfffdb695ef05ace0ea02d82",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r4_e1_wave.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r4_e1_wave",
+      "expect": "ok",
+      "sha256": "47ee00f8c151b90472e880b0ca982dd5499d83ce82ced89784573ef21db6b219",
       "license": "MIT",
       "origin": "self-authored"
     }

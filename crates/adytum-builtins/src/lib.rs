@@ -1400,54 +1400,44 @@ fn linspace(args: &[Value]) -> Result<Value, AdytumError> {
 
 fn diag(args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
-    let (dims, data) = real_vec(value)?;
+    let (dims, data) = complex_parts(value).ok_or_else(|| {
+        rt_error("Adytum:InvalidArgument", "diag: expected a numeric array")
+    })?;
     let k = args
         .get(1)
         .and_then(|v| v.as_f64())
         .map(|x| x.round() as i64)
         .unwrap_or(0);
     let abs_k = k.unsigned_abs() as usize;
+    let zero = Complex::new(0.0, 0.0);
     if dims.ndims() == 2 && (dims.rows() == 1 || dims.cols() == 1) {
         let n = dims.numel();
         if n == 0 {
-            return Ok(Value::Double(NumericArray::from_column_major(
-                Dims::matrix(0, 0),
-                Vec::new(),
-            )));
+            return Ok(from_complex(Dims::matrix(0, 0), Vec::new()));
         }
         let size = n + abs_k;
-        let mut out = vec![0.0; size * size];
+        let mut out = vec![zero; size * size];
         for (i, &v) in data.iter().enumerate() {
             let row = i + if k < 0 { abs_k } else { 0 };
             let col = i + if k > 0 { abs_k } else { 0 };
             out[row + col * size] = v;
         }
-        Ok(Value::Double(NumericArray::from_column_major(
-            Dims::matrix(size, size),
-            out,
-        )))
+        Ok(from_complex(Dims::matrix(size, size), out))
     } else {
         let (rows, cols) = (dims.rows(), dims.cols());
         let row0 = if k < 0 { abs_k } else { 0 };
         let col0 = if k > 0 { abs_k } else { 0 };
         if rows <= row0 || cols <= col0 {
-            return Ok(Value::Double(NumericArray::from_column_major(
-                Dims::matrix(0, 1),
-                Vec::new(),
-            )));
+            return Ok(from_complex(Dims::matrix(0, 1), Vec::new()));
         }
         let n = (rows - row0).min(cols - col0);
         let mut out = Vec::with_capacity(n);
         for i in 0..n {
             out.push(data[(i + row0) + (i + col0) * rows]);
         }
-        Ok(Value::Double(NumericArray::from_column_major(
-            Dims::matrix(n, 1),
-            out,
-        )))
+        Ok(from_complex(Dims::matrix(n, 1), out))
     }
 }
-
 fn real_vec(value: &Value) -> Result<(Dims, Vec<f64>), AdytumError> {
     match value {
         Value::Double(a) => Ok((a.dims().clone(), a.data().to_vec())),
@@ -1787,10 +1777,23 @@ fn minmax_complex(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumEr
 
 fn reshape(args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
-    let dims = if args.len() == 2 {
+    let total = value.numel();
+    // Collect requested dimensions; `[]` is an inferred-size placeholder.
+    let mut requested: Vec<Option<usize>> = Vec::new();
+    let mut legacy_scalar = false;
+    if args.len() == 2 {
         match &args[1] {
+            Value::Double(a) if a.numel() == 0 => requested.push(None),
             Value::Double(a) if a.numel() > 1 => {
-                Dims::new(a.data().iter().map(|&x| x.max(0.0) as usize).collect())
+                for &x in a.data() {
+                    if !x.is_finite() || x < 0.0 {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            "reshape: size must be non-negative integers",
+                        ));
+                    }
+                    requested.push(Some(x as usize));
+                }
             }
             other => {
                 let n = other
@@ -1800,25 +1803,78 @@ fn reshape(args: &[Value]) -> Result<Value, AdytumError> {
                     .ok_or_else(|| {
                         rt_error("Adytum:InvalidArgument", "reshape: invalid size argument")
                     })?;
-                let total = value.numel();
-                if total % n != 0 {
-                    return Err(rt_error(
-                        "Adytum:ReshapeError",
-                        format!("reshaping {total} elements into {n} elements"),
-                    ));
-                }
-                Dims::matrix(n, (total / n).max(1))
+                legacy_scalar = true;
+                requested.push(Some(n));
             }
         }
     } else {
-        dims_from_shape(args, 1)?
-    };
-    if dims.numel() != value.numel() {
+        for arg in args.iter().skip(1) {
+            match arg {
+                Value::Double(a) if a.numel() == 0 => requested.push(None),
+                Value::Double(a) => {
+                    for &x in a.data() {
+                        if !x.is_finite() || x < 0.0 || x.fract() != 0.0 {
+                            return Err(rt_error(
+                                "Adytum:InvalidArgument",
+                                "reshape: size must be non-negative integers",
+                            ));
+                        }
+                        requested.push(Some(x as usize));
+                    }
+                }
+                other => {
+                    let x = other.as_f64().filter(|x| *x >= 0.0 && x.fract() == 0.0)
+                        .ok_or_else(|| {
+                            rt_error(
+                                "Adytum:InvalidArgument",
+                                "reshape: size must be non-negative integers",
+                            )
+                        })?;
+                    requested.push(Some(x as usize));
+                }
+            }
+        }
+    }
+    if legacy_scalar {
+        let n = requested[0].unwrap_or(1).max(1);
+        if total % n != 0 {
+            return Err(rt_error(
+                "Adytum:ReshapeError",
+                format!("reshaping {total} elements into {n} elements"),
+            ));
+        }
+        requested = vec![Some(n), Some((total / n).max(1))];
+    }
+    let known: usize = requested.iter().filter_map(|x| *x).product();
+    let placeholders = requested.iter().filter(|x| x.is_none()).count();
+    let mut shape: Vec<usize> = Vec::with_capacity(requested.len());
+    if placeholders > 1 {
+        return Err(rt_error(
+            "Adytum:ReshapeError",
+            "reshape: only one dimension can be inferred",
+        ));
+    } else if placeholders == 1 {
+        if known == 0 || total % known != 0 {
+            return Err(rt_error(
+                "Adytum:ReshapeError",
+                format!("reshaping {total} elements into {known} elements"),
+            ));
+        }
+        let inferred = total / known;
+        for r in requested {
+            shape.push(r.unwrap_or(inferred));
+        }
+    } else {
+        for r in requested {
+            shape.push(r.unwrap_or(1));
+        }
+    }
+    let dims = Dims::new(shape);
+    if dims.numel() != total {
         return Err(rt_error(
             "Adytum:ReshapeError",
             format!(
-                "reshaping {} elements into {} elements",
-                value.numel(),
+                "reshaping {total} elements into {} elements",
                 dims.numel()
             ),
         ));
@@ -1890,7 +1946,6 @@ fn reshape(args: &[Value]) -> Result<Value, AdytumError> {
 
 fn repmat(args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
-    let (src_dims, data) = real_vec(value)?;
     let (tr, tc) = if args.len() == 2 {
         let n = int_arg(&args[1], "repmat")?;
         (n, n)
@@ -1902,6 +1957,34 @@ fn repmat(args: &[Value]) -> Result<Value, AdytumError> {
             "repmat needs a repeat factor",
         ));
     };
+    if let Value::Struct(a) = value {
+        let src_dims = a.dims();
+        let rows = src_dims.rows();
+        let cols = src_dims.cols();
+        let new_r = rows * tr;
+        let new_c = cols * tc;
+        let nf = a.nfields();
+        // Column-major output element order: for each output column, rows.
+        let mut data = Vec::with_capacity(new_r * new_c * nf);
+        for _bc in 0..tc {
+            for c in 0..cols {
+                for _br in 0..tr {
+                    for r in 0..rows {
+                        let src_elem = r + c * rows;
+                        for f in 0..nf {
+                            data.push(a.data()[src_elem * nf + f].clone());
+                        }
+                    }
+                }
+            }
+        }
+        return Ok(Value::Struct(StructArray::from_column_major(
+            Dims::matrix(new_r, new_c),
+            a.fields().to_vec(),
+            data,
+        )));
+    }
+    let (src_dims, data) = real_vec(value)?;
     let rows = src_dims.rows();
     let cols = src_dims.cols();
     let new_r = rows * tr;
@@ -2869,7 +2952,25 @@ fn pick_minmax(data: &[f64], is_min: bool, skip_nan: bool) -> (f64, f64) {
 }
 
 fn find(args: &[Value]) -> Result<Value, AdytumError> {
-    let value = first_arg(args)?;
+    let raw = first_arg(args)?;
+    let dense;
+    let value = if let Value::Sparse(sp) = raw {
+        let (rows, cols, re, im) = sp.to_dense();
+        dense = if im.iter().any(|&x| x != 0.0) {
+            Value::Complex(ComplexArray::from_column_major(
+                Dims::matrix(rows, cols),
+                re.into_iter()
+                    .zip(im)
+                    .map(|(a, b)| Complex::new(a, b))
+                    .collect(),
+            ))
+        } else {
+            Value::Double(NumericArray::from_column_major(Dims::matrix(rows, cols), re))
+        };
+        &dense
+    } else {
+        raw
+    };
     let (dims, data) = real_vec(value)?;
     let mut idx = Vec::new();
     for (i, &v) in data.iter().enumerate() {
@@ -3010,7 +3111,25 @@ fn cast_int(value: &Value, kind: IntKind) -> Value {
 
 /// Multi-output `find`: returns `[row, col, value]` (linear scan order).
 fn find_multi(args: &[Value], nout: usize) -> Result<Vec<Value>, AdytumError> {
-    let value = first_arg(args)?;
+    let raw = first_arg(args)?;
+    let dense;
+    let value = if let Value::Sparse(sp) = raw {
+        let (rows, cols, re, im) = sp.to_dense();
+        dense = if im.iter().any(|&x| x != 0.0) {
+            Value::Complex(ComplexArray::from_column_major(
+                Dims::matrix(rows, cols),
+                re.into_iter()
+                    .zip(im)
+                    .map(|(a, b)| Complex::new(a, b))
+                    .collect(),
+            ))
+        } else {
+            Value::Double(NumericArray::from_column_major(Dims::matrix(rows, cols), re))
+        };
+        &dense
+    } else {
+        raw
+    };
     let (dims, data) = real_vec(value)?;
     let rows = dims.rows().max(1);
     let mut hits: Vec<usize> = data

@@ -1189,11 +1189,66 @@ fn cat_along(dim: usize, args: &[Value]) -> R {
 /// Builtin `cat`.
 pub fn cat(args: &[Value]) -> R {
     let dim = int_of(first(args)?, "cat")?;
-    if !(1..=2).contains(&dim) {
-        return Err(rt_error(
-            "Adytum:Unsupported",
-            "cat supports dimensions 1 and 2",
-        ));
+    if dim >= 3 {
+        let arrays: Vec<(Dims, Vec<f64>)> = args[1..]
+            .iter()
+            .map(real_data)
+            .collect::<Result<_, _>>()?;
+        if arrays.is_empty() {
+            return Ok(Value::empty_double());
+        }
+        let nd = arrays
+            .iter()
+            .map(|(d, _)| d.ndims())
+            .max()
+            .unwrap_or(2)
+            .max(dim);
+        let mut out_shape = vec![1usize; nd];
+        let mut dim_offset = 0usize;
+        for (d, _) in &arrays {
+            let ds = d.as_slice();
+            for k in 0..nd {
+                let v = ds.get(k).copied().unwrap_or(1);
+                if k == dim - 1 {
+                    dim_offset += v;
+                } else if v > out_shape[k] {
+                    out_shape[k] = v;
+                }
+            }
+        }
+        out_shape[dim - 1] = dim_offset.max(1);
+        let total: usize = out_shape.iter().product();
+        let mut out = vec![0.0; total];
+        let mut offset = 0usize;
+        for (d, data) in &arrays {
+            let ds = d.as_slice();
+            let dim_len = ds.get(dim - 1).copied().unwrap_or(1);
+            let mut strides = vec![1usize; nd];
+            for k in 1..nd {
+                strides[k] = strides[k - 1] * ds.get(k - 1).copied().unwrap_or(1);
+            }
+            for (lin, &val) in data.iter().enumerate() {
+                let mut rem = lin;
+                let mut dst = 0usize;
+                let mut stride_out = 1usize;
+                for k in 0..nd {
+                    let len = ds.get(k).copied().unwrap_or(1);
+                    let idx = rem % len;
+                    rem /= len;
+                    let dst_idx = if k == dim - 1 { idx + offset } else { idx };
+                    dst += dst_idx * stride_out;
+                    stride_out *= out_shape[k];
+                }
+                if dst < out.len() {
+                    out[dst] = val;
+                }
+            }
+            offset += dim_len;
+        }
+        return Ok(Value::Double(NumericArray::from_column_major(
+            Dims::new(out_shape),
+            out,
+        )));
     }
     cat_along(dim, &args[1..])
 }

@@ -1,24 +1,85 @@
 function [N, edges] = histcounts(x, varargin)
-% HISTCOUNTS  Histogram counts with equal-width bins.
-    if nargin < 2
-        nbins = 10;
+% HISTCOUNTS  Histogram counts with explicit edges or equal-width bins.
+x = x(:);
+edges = [];
+nbins = [];
+normalize = 'count';
+i = 1;
+if nargin >= 2 && isnumeric(varargin{1})
+    v = varargin{1};
+    if numel(v) > 1
+        edges = v(:);
+        i = 2;
     else
-        nbins = varargin{1};
+        nbins = v;
+        i = 2;
     end
-    x = x(:);
-    mn = min(x);
-    mx = max(x);
-    edges = linspace(mn, mx, nbins + 1);
-    N = zeros(1, nbins);
-    for k = 1:numel(x)
-        v = x(k);
-        if v == mx
-            N(nbins) = N(nbins) + 1;
-        else
-            idx = floor((v - mn) / (mx - mn) * nbins) + 1;
-            if idx < 1, idx = 1; end
-            if idx > nbins, idx = nbins; end
-            N(idx) = N(idx) + 1;
+end
+while i <= numel(varargin)
+    if (ischar(varargin{i}) || isstring(varargin{i})) && i < numel(varargin)
+        key = lower(char(varargin{i}));
+        if strcmp(key, 'normalization')
+            normalize = lower(char(varargin{i + 1}));
+            i = i + 2;
+            continue;
+        elseif strcmp(key, 'binedges')
+            edges = varargin{i + 1}(:);
+            i = i + 2;
+            continue;
+        elseif strcmp(key, 'numbins')
+            nbins = varargin{i + 1};
+            i = i + 2;
+            continue;
         end
     end
+    i = i + 1;
+end
+if isempty(edges)
+    if isempty(nbins)
+        nbins = 10;
+    end
+    mn = min(x);
+    mx = max(x);
+    if mn == mx
+        edges = linspace(mn - 0.5, mx + 0.5, nbins + 1)';
+    else
+        edges = linspace(mn, mx, nbins + 1)';
+    end
+end
+nb = numel(edges) - 1;
+N = zeros(1, nb);
+for k = 1:numel(x)
+    v = x(k);
+    if isnan(v) || v < edges(1) || v > edges(end)
+        continue;
+    end
+    if v == edges(end)
+        idx = nb;
+    else
+        idx = find(v >= edges(1:nb) & v < edges(2:end), 1);
+        if isempty(idx)
+            idx = nb;
+        end
+    end
+    N(idx) = N(idx) + 1;
+end
+total = sum(N);
+switch normalize
+    case 'count'
+    case 'probability'
+        if total > 0
+            N = N / total;
+        end
+    case 'pdf'
+        widths = diff(edges)';
+        if total > 0
+            N = N ./ (total .* widths);
+        end
+    case 'cdf'
+        if total > 0
+            N = cumsum(N) / total;
+        end
+    case 'cumcount'
+        N = cumsum(N);
+end
 end
