@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (762)
+## Standard library functions (764)
 
 ### MException
 
@@ -3227,6 +3227,12 @@ GRAY  Linear grayscale colormap from black to white.
 `function [X, map] = gray2ind(I, n)`
 
 GRAY2IND  Convert grayscale image to indexed image.
+
+### graycomatrix
+
+`function glcm = graycomatrix(I, varargin)`
+
+GRAYCOMATRIX  Gray-level co-occurrence matrix of a grayscale image.
 
 ### graycoprops
 
@@ -4949,6 +4955,12 @@ QUADV  Vectorized adaptive numerical integration (delegates to integral).
 `function y = quantile(x, p)`
 
 QUANTILE  Quantiles of a data vector (linear interpolation).
+
+### quantiz
+
+`function [index, quants] = quantiz(sig, partition, codebook)`
+
+QUANTIZ  Quantize a signal using a partition and codebook.
 
 ### quarter
 

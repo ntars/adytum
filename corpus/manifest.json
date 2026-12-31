@@ -8111,6 +8111,15 @@
       "sha256": "abdca0cc98c76548cd015827c7abf941fe5b4fd922cb9d5a4ddac9a8f0e2980f",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_glcm_quantiz_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_glcm_quantiz_batch",
+      "expect": "ok",
+      "sha256": "d00feaaa8704365a6cf4588fd089e64c9fea16a85c7aa4e1714fb4f76d525b10",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

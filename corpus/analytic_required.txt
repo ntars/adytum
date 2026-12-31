@@ -207,3 +207,4 @@ toolbox2/matlab_moment_regex_batch
 toolbox2/matlab_control_margin_batch
 toolbox2/matlab_image_yuv_batch
 toolbox2/matlab_num2hex_batch
+toolbox2/matlab_glcm_quantiz_batch
