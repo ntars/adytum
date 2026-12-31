@@ -4798,6 +4798,11 @@ pub fn imwrite(args: &[Value]) -> R {
             .ok_or_else(|| rt_error("Adytum:InvalidCall", "imwrite: expected (A, filename)"))?,
         "imwrite",
     )?;
+    let lower = path.to_ascii_lowercase();
+    if lower.ends_with(".png") {
+        imwrite_png(&path, &dims, &data)?;
+        return Ok(Value::empty_double());
+    }
     let (rows, cols) = (dims.rows(), dims.cols());
     let color = dims.ndims() >= 3 && dims.as_slice()[2] == 3;
     let mut out = if color {
@@ -4838,6 +4843,9 @@ pub fn imread(args: &[Value]) -> R {
             format!("imread: cannot read {path}: {e}"),
         )
     })?;
+    if bytes.len() >= 8 && &bytes[0..8] == b"\x89PNG\r\n\x1a\n" {
+        return imread_png(&bytes);
+    }
     let mut pos = 0usize;
     let magic = img_next_token(&bytes, &mut pos)
         .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: empty file"))?;
@@ -4938,6 +4946,249 @@ fn img_next_token(bytes: &[u8], pos: &mut usize) -> Option<String> {
         *pos += 1;
     }
     Some(String::from_utf8_lossy(&bytes[start..*pos]).into_owned())
+}
+
+fn png_u32(bytes: &[u8], off: usize) -> Option<u32> {
+    if off + 4 > bytes.len() {
+        return None;
+    }
+    Some(u32::from_be_bytes([
+        bytes[off],
+        bytes[off + 1],
+        bytes[off + 2],
+        bytes[off + 3],
+    ]))
+}
+
+fn png_chunk_crc(typ: &[u8], data: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for &b in typ.iter().chain(data.iter()) {
+        crc ^= b as u32;
+        for _ in 0..8 {
+            if crc & 1 != 0 {
+                crc = (crc >> 1) ^ 0xEDB8_8320;
+            } else {
+                crc >>= 1;
+            }
+        }
+    }
+    !crc
+}
+
+fn png_push_chunk(out: &mut Vec<u8>, typ: &[u8; 4], data: &[u8]) {
+    out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+    out.extend_from_slice(typ);
+    out.extend_from_slice(data);
+    out.extend_from_slice(&png_chunk_crc(typ, data).to_be_bytes());
+}
+
+fn png_paeth(a: u8, b: u8, c: u8) -> u8 {
+    let p = a as i32 + b as i32 - c as i32;
+    let pa = (p - a as i32).abs();
+    let pb = (p - b as i32).abs();
+    let pc = (p - c as i32).abs();
+    if pa <= pb && pa <= pc {
+        a
+    } else if pb <= pc {
+        b
+    } else {
+        c
+    }
+}
+
+fn imread_png(bytes: &[u8]) -> R {
+    use std::io::Read;
+    let mut pos = 8usize;
+    let mut width = 0usize;
+    let mut height = 0usize;
+    let mut bit_depth = 0u8;
+    let mut color_type = 0u8;
+    let mut interlace = 0u8;
+    let mut idat: Vec<u8> = Vec::new();
+    loop {
+        let len = png_u32(bytes, pos)
+            .ok_or_else(|| rt_error("Adytum:ImageFormat", "png: truncated chunk"))?
+            as usize;
+        if pos + 8 + len + 4 > bytes.len() {
+            return Err(rt_error("Adytum:ImageFormat", "png: truncated chunk data"));
+        }
+        let typ = &bytes[pos + 4..pos + 8];
+        let data = &bytes[pos + 8..pos + 8 + len];
+        pos += 12 + len;
+        if typ == b"IHDR" {
+            if len < 13 {
+                return Err(rt_error("Adytum:ImageFormat", "png: bad IHDR"));
+            }
+            width = png_u32(data, 0).unwrap_or(0) as usize;
+            height = png_u32(data, 4).unwrap_or(0) as usize;
+            bit_depth = data[8];
+            color_type = data[9];
+            interlace = data[12];
+        } else if typ == b"IDAT" {
+            idat.extend_from_slice(data);
+        } else if typ == b"IEND" {
+            break;
+        }
+    }
+    if width == 0 || height == 0 {
+        return Err(rt_error("Adytum:ImageFormat", "png: missing IHDR"));
+    }
+    if bit_depth != 8 || interlace != 0 {
+        return Err(rt_error(
+            "Adytum:ImageFormat",
+            "png: only 8-bit non-interlaced PNG is supported",
+        ));
+    }
+    let channels = match color_type {
+        0 => 1,
+        2 => 3,
+        4 => 2,
+        6 => 4,
+        _ => {
+            return Err(rt_error(
+                "Adytum:ImageFormat",
+                "png: unsupported color type",
+            ));
+        }
+    };
+    let mut z = flate2::read::ZlibDecoder::new(&idat[..]);
+    let mut raw = Vec::new();
+    z.read_to_end(&mut raw)
+        .map_err(|_| rt_error("Adytum:ImageFormat", "png: bad compressed data"))?;
+    let bpp = channels;
+    let row_len = width * bpp;
+    if raw.len() < height * (row_len + 1) {
+        return Err(rt_error("Adytum:ImageFormat", "png: truncated scanlines"));
+    }
+    let mut pixels = vec![0u8; height * row_len];
+    let mut p = 0usize;
+    for y in 0..height {
+        let filter = raw[p];
+        p += 1;
+        let row = &raw[p..p + row_len];
+        p += row_len;
+        for x in 0..row_len {
+            let a = if x >= bpp {
+                pixels[y * row_len + x - bpp]
+            } else {
+                0
+            };
+            let b = if y > 0 {
+                pixels[(y - 1) * row_len + x]
+            } else {
+                0
+            };
+            let c = if x >= bpp && y > 0 {
+                pixels[(y - 1) * row_len + x - bpp]
+            } else {
+                0
+            };
+            let v = row[x];
+            let rec = match filter {
+                0 => v,
+                1 => v.wrapping_add(a),
+                2 => v.wrapping_add(b),
+                3 => v.wrapping_add(((a as u16 + b as u16) / 2) as u8),
+                4 => v.wrapping_add(png_paeth(a, b, c)),
+                _ => return Err(rt_error("Adytum:ImageFormat", "png: bad filter")),
+            };
+            pixels[y * row_len + x] = rec;
+        }
+    }
+    if channels == 1 {
+        let mut data = vec![0.0f64; width * height];
+        for r in 0..height {
+            for c in 0..width {
+                data[c * height + r] = pixels[r * row_len + c] as f64;
+            }
+        }
+        return Ok(Value::Double(NumericArray::from_column_major(
+            Dims::matrix(height, width),
+            data,
+        )));
+    }
+    let mut data = vec![0.0f64; width * height * channels];
+    for r in 0..height {
+        for c in 0..width {
+            for k in 0..channels {
+                data[r + c * height + k * height * width] =
+                    pixels[(r * width + c) * channels + k] as f64;
+            }
+        }
+    }
+    if channels == 2 {
+        Ok(Value::Double(NumericArray::from_column_major(
+            Dims::new(vec![height, width, 2]),
+            data,
+        )))
+    } else {
+        Ok(Value::Double(NumericArray::from_column_major(
+            Dims::new(vec![height, width, channels]),
+            data,
+        )))
+    }
+}
+
+fn imwrite_png(path: &str, dims: &Dims, data: &[f64]) -> Result<(), AdytumError> {
+    use std::io::Write;
+    let rows = dims.rows();
+    let cols = dims.cols();
+    let channels = if dims.ndims() >= 3 {
+        dims.as_slice()[2]
+    } else {
+        1
+    };
+    if channels != 1 && channels != 3 && channels != 4 {
+        return Err(rt_error(
+            "Adytum:ImageFormat",
+            "imwrite: PNG supports 1, 3 or 4 channels",
+        ));
+    }
+    let mut raw = Vec::with_capacity(rows * (cols * channels + 1));
+    for r in 0..rows {
+        raw.push(0u8);
+        for c in 0..cols {
+            for k in 0..channels {
+                let idx = if channels == 1 {
+                    c * rows + r
+                } else {
+                    r + c * rows + k * rows * cols
+                };
+                let v = data[idx].round().clamp(0.0, 255.0) as u8;
+                raw.push(v);
+            }
+        }
+    }
+    let mut enc = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    enc.write_all(&raw)
+        .map_err(|e| rt_error("Adytum:ImageFormat", format!("png: {e}")))?;
+    let comp = enc
+        .finish()
+        .map_err(|e| rt_error("Adytum:ImageFormat", format!("png: {e}")))?;
+    let color_type: u8 = match channels {
+        1 => 0,
+        3 => 2,
+        _ => 6,
+    };
+    let mut out = Vec::new();
+    out.extend_from_slice(b"\x89PNG\r\n\x1a\n");
+    let mut ihdr = Vec::with_capacity(13);
+    ihdr.extend_from_slice(&(cols as u32).to_be_bytes());
+    ihdr.extend_from_slice(&(rows as u32).to_be_bytes());
+    ihdr.push(8);
+    ihdr.push(color_type);
+    ihdr.push(0);
+    ihdr.push(0);
+    ihdr.push(0);
+    png_push_chunk(&mut out, b"IHDR", &ihdr);
+    png_push_chunk(&mut out, b"IDAT", &comp);
+    png_push_chunk(&mut out, b"IEND", &[]);
+    std::fs::write(path, out).map_err(|e| {
+        rt_error(
+            "Adytum:FileWrite",
+            format!("imwrite: cannot write {path}: {e}"),
+        )
+    })
 }
 
 /// Builtin `imshow(A)`: displays a matrix through the wireframe image plot.
