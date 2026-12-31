@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (417)
+## Standard library functions (424)
 
 ### MException
 
@@ -3840,6 +3840,18 @@ SPLITVARS  Split a table variable of vectors into multiple variables.
 
 SQUARE  Square wave with period 2*pi: 1 for sin(t) >= 0, -1 otherwise.
 
+### ss
+
+`function sys = ss(A, B, C, D)`
+
+SS  State-space descriptor struct (A/B/C/D).
+
+### ss2tf
+
+`function [num, den] = ss2tf(A, B, C, D, iu)`
+
+SS2TF  Convert state-space system to transfer function (input iu).
+
 ### stack
 
 `function S = stack(T, vars, varargin)`
@@ -3947,6 +3959,24 @@ TEMPDIR  Temporary directory path (TMPDIR or /tmp), with trailing separator.
 `function C = textscan(src, fmt, varargin)`
 
 TEXTSCAN  Read formatted data into a cell array of columns.
+
+### tf
+
+`function sys = tf(num, den)`
+
+TF  Transfer function descriptor struct (Num/Den).
+
+### tf2ss
+
+`function [A, B, C, D] = tf2ss(num, den)`
+
+TF2SS  Convert transfer function to controller canonical state space.
+
+### tf2zp
+
+`function [z, p, k] = tf2zp(num, den)`
+
+TF2ZP  Convert transfer function numerator/denominator to zeros, poles, gain.
 
 ### timeofday
 
@@ -4181,6 +4211,18 @@ YEARS  Duration of x years.
 `function h = yline(y, varargin)`
 
 YLINE  Horizontal line at y in the current axes.
+
+### zp2tf
+
+`function [num, den] = zp2tf(z, p, k)`
+
+ZP2TF  Convert zeros, poles, gain to transfer function polynomials.
+
+### zpk
+
+`function sys = zpk(z, p, k)`
+
+ZPK  Zero-pole-gain descriptor struct.
 
 ### zscore
 

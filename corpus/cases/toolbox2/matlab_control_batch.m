@@ -1,0 +1,17 @@
+[z, p, k] = tf2zp([2 3], [1 1]);
+ok1 = abs(z - (-1.5)) < 1e-12 && abs(p - (-1)) < 1e-12 && abs(k - 2) < 1e-12;
+[n2, d2] = zp2tf(z, p, k);
+ok2 = max(abs(n2 - [2 3])) < 1e-12 && max(abs(d2 - [1 1])) < 1e-12;
+[A, B, C, D] = tf2ss([2 3], [1 1]);
+s = 2i;
+H1 = polyval([2 3], s) / polyval([1 1], s);
+H2 = C * inv(s*eye(1) - A) * B + D;
+ok3 = abs(H1 - H2) < 1e-12;
+[n3, d3] = ss2tf(A, B, C, D, 1);
+ok4 = max(abs(n3 - [2 3])) < 1e-12 && max(abs(d3 - [1 1])) < 1e-12;
+sys = tf([1], [1 1]);
+ok5 = strcmp(sys.Type, 'tf') && sys.Den(2) == 1;
+sy2 = ss(A, B, C, D);
+gz = zpk(z, p, k);
+ok6 = strcmp(sy2.Type, 'ss') && strcmp(gz.Type, 'zpk') && abs(gz.K - 2) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6]);
