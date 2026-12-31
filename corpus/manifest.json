@@ -7364,6 +7364,15 @@
       "sha256": "a593f5b02985c44298899974a651ba1746229a4272071b1c725dcdd183c18fdb",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_type_pred_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_type_pred_batch",
+      "expect": "ok",
+      "sha256": "e5f3d7baa89a3e4c22a1d55235d6c4fd3e324ec454ba34c57a87cc423da295cf",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (573)
+## Standard library functions (576)
 
 ### MException
 
@@ -3352,6 +3352,12 @@ ISCATEGORICAL  True when x is a categorical array (struct with
 
 ISCELLSTR  True when c is a cell array of character vectors.
 
+### isdatetime
+
+`function tf = isdatetime(x)`
+
+ISDATETIME  True when x is a datetime value.
+
 ### isdeployed
 
 `function tf = isdeployed()`
@@ -3369,6 +3375,12 @@ ISDIAG  True when all off-diagonal elements of A are zero.
 `function tf = isdir(path)`
 
 ISDIR  True when path is an existing folder.
+
+### isduration
+
+`function tf = isduration(x)`
+
+ISDURATION  True when x is a duration value.
 
 ### isfloat
 
@@ -4925,6 +4937,12 @@ UNSTACK  Spread one column of values into multiple table variables.
 `function y = unwrap(x, tol)`
 
 UNWRAP  Unwrap phase angles by removing jumps greater than tol (default pi).
+
+### validatestring
+
+`function out = validatestring(str, validStrings)`
+
+VALIDATESTRING  Match a string against a list (case-insensitive prefix).
 
 ### vander
 

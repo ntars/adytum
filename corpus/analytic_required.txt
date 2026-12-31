@@ -124,3 +124,4 @@ toolbox2/matlab_control_access_batch
 toolbox2/matlab_c2d_batch
 toolbox2/matlab_info_batch
 toolbox2/matlab_imread_formats_batch
+toolbox2/matlab_type_pred_batch
