@@ -7868,6 +7868,15 @@
       "sha256": "5261455bd10a14c3529563508b05f2f164a8725d469f5fc62ed0269c23573629",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_ycbcr_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_ycbcr_batch",
+      "expect": "ok",
+      "sha256": "8527113706d5f89d273aac3465ab6e572d0af528e0691d2ea7fb8fa977d46fd3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

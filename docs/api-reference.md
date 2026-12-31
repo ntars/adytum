@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (702)
+## Standard library functions (704)
 
 ### MException
 
@@ -4938,6 +4938,12 @@ RGB2HSV  Convert RGB image (MxNx3, [0,1]) to HSV.
 
 RGB2IND  Convert RGB image to indexed image via uniform color quantization.
 
+### rgb2ycbcr
+
+`function YCbCr = rgb2ycbcr(RGB)`
+
+RGB2YCBGR  Convert RGB image to YCbCr color space.
+
 ### rmmissing
 
 `function y = rmmissing(x)`
@@ -5825,6 +5831,12 @@ XLSWRITE  Write a numeric matrix to a single-sheet .xlsx file.
 `function v = xticks(varargin)`
 
 XTICKS  Set or query axes XTick ticks.
+
+### ycbcr2rgb
+
+`function RGB = ycbcr2rgb(YCbCr)`
+
+YCBCR2RGB  Convert YCbCr image to RGB color space.
 
 ### year
 
