@@ -1,0 +1,11 @@
+A = [1 2 3; 4 5 6];
+B = imresize(A, [1 3]);
+ok1 = size(B, 1) == 1 && size(B, 2) == 3;
+C = imresize(2 * ones(3, 3), [5 5], 'bilinear');
+ok2 = size(C, 1) == 5 && size(C, 2) == 5 && max(abs(C(:) - 2)) < 1e-12;
+R = zeros(2, 2, 3); R(:, :, 1) = 1;
+R2 = imresize(R, [4 4], 'bilinear');
+ok3 = size(R2, 1) == 4 && size(R2, 2) == 4 && size(R2, 3) == 3;
+D = imresize(A, 2);
+ok4 = size(D, 1) == 4 && size(D, 2) == 6;
+result = double([ok1 ok2 ok3 ok4]);

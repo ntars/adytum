@@ -189,3 +189,4 @@ toolbox2/matlab_mahal_batch
 toolbox2/matlab_dwt_batch
 toolbox2/matlab_wrap_batch
 toolbox2/matlab_dwt2_batch
+toolbox2/matlab_imresize_batch

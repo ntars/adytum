@@ -3518,9 +3518,9 @@ IMREGIONALMIN  Regional minima of an image (8-neighbourhood).
 
 ### imresize
 
-`function out = imresize(img, scale)`
+`function out = imresize(img, arg, method)`
 
-IMRESIZE  Nearest-neighbour image resize by scale factor.
+IMRESIZE  Resize image by scale factor or [rows cols] (nearest/bilinear).
 
 ### imrotate
 

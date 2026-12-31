@@ -7949,6 +7949,15 @@
       "sha256": "919f30f54fd6cd4addf3384949e1a56d4e26c5087c22526c885ccf7f9b64b424",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_imresize_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_imresize_batch",
+      "expect": "ok",
+      "sha256": "c0b0fa017a70070ff1c18139ad64c42319d88b0774389f5d163c1845edc0eaad",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
