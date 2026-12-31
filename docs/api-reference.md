@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (370)
+## Standard library functions (374)
 
 ### MException
 
@@ -2690,6 +2690,12 @@ IMRESIZE  Nearest-neighbour image resize by scale factor.
 
 IMROTATE  Nearest-neighbour image rotation by ang degrees (same size).
 
+### imwarp
+
+`function B = imwarp(A, tform, varargin)`
+
+IMWARP  Nearest-neighbour affine image warp.
+
 ### inputParser
 
 `function obj = inputParser()`
@@ -3164,6 +3170,12 @@ OPTIMSET  Solver options struct.
 
 `function obj = ordinal(x, levels)`
 
+### outerjoin3
+
+`function J = outerjoin3(A, B, C, varargin)`
+
+OUTERJOIN3  Outer-join three tables (left-associative outerjoin).
+
 ### padarray
 
 `function B = padarray(A, padsize, padval)`
@@ -3494,6 +3506,12 @@ ROOTS  Roots of polynomial p (descending powers): companion eigenvalues
 
 ROWFUN  Apply fn to each row of a table, returning a column vector.
 
+### rowfun2
+
+`function out = rowfun2(fun, T, varargin)`
+
+ROWFUN2  Apply a function to each row of a table (alias of rowfun).
+
 ### rref
 
 `function [R, piv] = rref(A)`
@@ -3583,6 +3601,12 @@ SORTROWS  Sort matrix rows or table rows by columns / variable names.
 `function sound(y, fs)`
 
 SOUND  Audio playback (headless runtime: validate input, no audio device).
+
+### sparse2
+
+`function S = sparse2(A, varargin)`
+
+SPARSE2  Construct a sparse matrix from a dense matrix (alias of sparse).
 
 ### spectrogram
 

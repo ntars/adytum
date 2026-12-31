@@ -1,0 +1,12 @@
+S = sparse2([1 0; 0 2]);
+ok1 = sum(sum(full(S) == [1 0; 0 2])) == 4;
+B = imwarp([1 2; 3 4], [1 0 1; 0 1 0; 0 0 1]);
+ok2 = sum(sum(B == [0 1; 0 3])) == 4;
+T1 = table([1; 2], 'VariableNames', {'K'});
+T2 = table([2; 3], 'VariableNames', {'K'});
+T3 = table([3; 4], 'VariableNames', {'K'});
+J = outerjoin3(T1, T2, T3);
+ok3 = height(J) == 4 && width(J) == 1;
+R = rowfun2(@(x) x + 1, table([1; 2], 'VariableNames', {'X'}));
+ok4 = sum(R == [2; 3]) == 2;
+result = double([ok1 ok2 ok3 ok4]);

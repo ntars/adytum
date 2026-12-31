@@ -6968,6 +6968,15 @@
       "sha256": "5f3113166fe354ac21b9a7621c414b84a2595aa57485ad20723b0d3a6e3eca84",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_gap_final.m",
+      "suite": "toolbox2",
+      "topic": "matlab_gap_final",
+      "expect": "ok",
+      "sha256": "16af8e715f66ed3875fd9eeb0f7c4f0f0e0b1c88fa0ca299cb90dd6624257765",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
