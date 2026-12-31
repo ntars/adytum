@@ -1230,3 +1230,7 @@ probe turns green and a regression test guards it.
 - 离线包：`bash scripts/build_offline.sh --out /tmp/adtdist` → `adytum-offline-1.0.0.tar.gz`；解包后 `bin/adytum --version` → `adytum 1.0.0`；`doc sin` 成功
 - Docker：`command -v docker` 不可用，Dockerfile 构建冒烟跳过（记录环境缺 docker）；不推 tag/Release（按用户口径发布类不做），外部发布步骤（tag + GitHub Release + 安装升级验证）待重试
 - 结论：仍为 1.0.0 预览版；U1–U6 ✓，M1–M4/M6/M8 ✓，M5 安装/离线已实测（tag/Release 外部步骤待重试），M7 生态按 1.x 非目标；`bash scripts/verify_claims.sh` consistent、`doc_claims_check` ok、`golden_gate` 784/0、`independent_probes --ci` 18/18、`usability_gate` all pass、`make ci` rc 0
+
+### 2026-12-31 清单最终收口（R3-01…R3-14 全 ✅）
+- 清单 §1.5（59 RT 子卡）+ §1.6（14 R3 卡）全部 ✅，有效待办为空；§0.0.2 U1–U6 ✓，§0.0.5 M1–M4/M6/M8 ✓、M5 安装/离线实测通过（tag/Release 按用户口径不做）、M7 1.x 非目标。
+- 最终门禁：`verify_claims` consistent (1.0.0, 17 crates, 784 goldens)；`golden_gate` 784/0；`test_counts` 418 tests doc in sync；`doc_claims_check` ok；`panic_scan` 210/210；`usability_gate` all pass；`make ci` rc=0。
