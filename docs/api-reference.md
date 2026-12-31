@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (668)
+## Standard library functions (670)
 
 ### MException
 
@@ -4059,6 +4059,18 @@ MOVSTD  Centered moving standard deviation (n-1).
 `function y = movvar(x, k)`
 
 MOVVAR  Centered moving variance (n-1 normalisation).
+
+### mvnpdf
+
+`function y = mvnpdf(X, mu, Sigma)`
+
+MVNPDF  Multivariate normal probability density.
+
+### mvnrnd
+
+`function X = mvnrnd(mu, Sigma, n)`
+
+MVNRND  Multivariate normal random samples.
 
 ### nanmax
 
