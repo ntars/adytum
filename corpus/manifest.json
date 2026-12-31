@@ -7541,7 +7541,7 @@
       "suite": "toolbox2",
       "topic": "matlab_real_batch",
       "expect": "ok",
-      "sha256": "15d2793d7c22163c959ac63abea35d8a97470842e1d8865b1a51a13b5352f919",
+      "sha256": "a14e64f362203226fe8598a9a7009163669aa7e2a05f87af22246ccf61035e8f",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8127,6 +8127,15 @@
       "topic": "matlab_r4_p_wave",
       "expect": "ok",
       "sha256": "bc5cce602ac91b876b61528d31b3aecfb65d8746c08341899c4e80d128a906fc",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r4_s1_wave.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r4_s1_wave",
+      "expect": "ok",
+      "sha256": "1241613147a0e44b510fe791089849b1818e007fccf01f8fc5c55080ec89c555",
       "license": "MIT",
       "origin": "self-authored"
     }

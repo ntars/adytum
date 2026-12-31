@@ -100,9 +100,10 @@ fn text_arg(v: &Value, name: &str) -> Result<String, AdytumError> {
 fn as_text(v: &Value, name: &str) -> Result<String, AdytumError> {
     match v {
         Value::Char(a) => Ok(a.as_string()),
+        Value::String(a) if a.numel() == 1 => Ok(a.data().first().cloned().unwrap_or_default()),
         _ => Err(rt_error(
             "Adytum:InvalidArgument",
-            format!("{name}: expected a char value"),
+            format!("{name}: expected a char or string value"),
         )),
     }
 }
@@ -737,16 +738,34 @@ pub fn unique(args: &[Value]) -> R {
         return complex_unique_array(a);
     }
     let (dims, data) = real_data(first(args)?)?;
-    let mut sorted = data;
-    // NaN sorts last (MATLAB/Octave), and duplicate NaNs collapse.
-    sorted.sort_by(|a, b| match (a.is_nan(), b.is_nan()) {
-        (true, true) => std::cmp::Ordering::Equal,
-        (true, false) => std::cmp::Ordering::Greater,
-        (false, true) => std::cmp::Ordering::Less,
-        _ => a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal),
+    let stable = args.iter().skip(1).any(|v| match v {
+        Value::Char(a) => a.as_string().eq_ignore_ascii_case("stable"),
+        Value::String(a) => a
+            .data()
+            .first()
+            .is_some_and(|s| s.eq_ignore_ascii_case("stable")),
+        _ => false,
     });
-    // NaN ~= NaN, so duplicate NaNs are kept (Octave-compatible).
-    sorted.dedup();
+    let sorted = if stable {
+        let mut seen: Vec<f64> = Vec::new();
+        for &v in &data {
+            if !seen.iter().any(|&u| same_number(u, v)) {
+                seen.push(v);
+            }
+        }
+        seen
+    } else {
+        let mut sorted = data;
+        // NaN sorts last (MATLAB/Octave), and duplicate NaNs collapse.
+        sorted.sort_by(|a, b| match (a.is_nan(), b.is_nan()) {
+            (true, true) => std::cmp::Ordering::Equal,
+            (true, false) => std::cmp::Ordering::Greater,
+            (false, true) => std::cmp::Ordering::Less,
+            _ => a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal),
+        });
+        sorted.dedup();
+        sorted
+    };
     if is_row_vector(&dims) {
         Ok(row(sorted))
     } else {
@@ -769,13 +788,23 @@ pub fn unique_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
         return complex_unique_outputs(a);
     }
     let (dims, data) = real_data(first(args)?)?;
+    let stable = args.iter().skip(1).any(|v| match v {
+        Value::Char(a) => a.as_string().eq_ignore_ascii_case("stable"),
+        Value::String(a) => a
+            .data()
+            .first()
+            .is_some_and(|s| s.eq_ignore_ascii_case("stable")),
+        _ => false,
+    });
     let mut pairs: Vec<(f64, usize)> = data
         .iter()
         .copied()
         .enumerate()
         .map(|(i, v)| (v, i))
         .collect();
-    pairs.sort_by(|a, b| sort_cmp(a.0, b.0, false));
+    if !stable {
+        pairs.sort_by(|a, b| sort_cmp(a.0, b.0, false));
+    }
     let mut uniq: Vec<(f64, usize)> = Vec::new();
     for &(v, i) in &pairs {
         let is_new = match uniq.last() {
@@ -1423,16 +1452,20 @@ pub fn ipermute(args: &[Value]) -> R {
 
 /// Builtin `squeeze`.
 pub fn squeeze(args: &[Value]) -> R {
-    let (dims, data) = real_data(first(args)?)?;
-    let rows = dims.rows();
-    let cols = dims.cols();
-    if rows == 1 && cols > 1 {
-        Ok(row(data))
-    } else if cols == 1 && rows > 1 {
-        Ok(col(data))
-    } else {
-        Ok(Value::Double(NumericArray::from_column_major(dims, data)))
+    let value = first(args)?;
+    let dims = value.dims();
+    if dims.ndims() <= 2 {
+        return Ok(value.clone());
     }
+    let mut kept: Vec<usize> = dims.as_slice().iter().copied().filter(|&d| d != 1).collect();
+    if kept.is_empty() {
+        kept = vec![1, 1];
+    } else if kept.len() == 1 {
+        kept.push(1);
+    }
+    let new_dims = Dims::new(kept);
+    let (_, data) = real_data(value)?;
+    Ok(Value::Double(NumericArray::from_column_major(new_dims, data)))
 }
 
 /// Builtin `tril`.
@@ -1902,10 +1935,16 @@ pub fn strjoin(args: &[Value]) -> R {
 
 /// Builtin `strtrim`.
 pub fn strtrim(args: &[Value]) -> R {
-    let text = as_text(first(args)?, "strtrim")?;
-    Ok(Value::Char(CharArray::row(
-        text.trim_matches(|c: char| c == ' ' || c == '\t'),
-    )))
+    let value = first(args)?;
+    let text = as_text(value, "strtrim")?;
+    let trimmed = text.trim_matches(|c: char| c == ' ' || c == '\t');
+    if matches!(value, Value::String(_)) {
+        Ok(Value::String(adytum_core::StringArray::scalar(
+            trimmed.to_string(),
+        )))
+    } else {
+        Ok(Value::Char(CharArray::row(trimmed)))
+    }
 }
 
 /// Builtin `blanks_fn`.
@@ -3440,7 +3479,13 @@ fn bit_ints(value: &Value) -> Result<Vec<i64>, AdytumError> {
 
 /// Bitwise builtins (`bitand bitor bitxor bitshift bitcmp`).
 pub fn bit_op(name: &str, args: &[Value]) -> R {
-    let a = bit_ints(first(args)?)?;
+    let first_val = first(args)?;
+    let int_kind = match first_val {
+        Value::Int(a) => Some(a.kind()),
+        _ => None,
+    };
+    let dims = first_val.dims();
+    let a = bit_ints(first_val)?;
     let n = a.len();
     let mut out = Vec::with_capacity(n);
     match name {
@@ -3482,8 +3527,44 @@ pub fn bit_op(name: &str, args: &[Value]) -> R {
             }
         }
     }
+    if let Some(kind) = int_kind {
+        let min = kind.min();
+        let max = kind.max();
+        let is_signed = min < 0;
+        let wrapped: Vec<i64> = out
+            .iter()
+            .map(|&x| {
+                if x >= min && x <= max {
+                    x
+                } else if is_signed {
+                    // Signed overflow saturates to the class limit.
+                    x.clamp(min, max)
+                } else {
+                    // Unsigned bit shifts discard bits beyond the word width.
+                    let bits = if max <= u8::MAX as i64 {
+                        8
+                    } else if max <= u16::MAX as i64 {
+                        16
+                    } else if max <= u32::MAX as i64 {
+                        32
+                    } else {
+                        64
+                    };
+                    let mask: i64 = if bits == 64 {
+                        i64::MAX
+                    } else {
+                        (1i64 << bits) - 1
+                    };
+                    x & mask
+                }
+            })
+            .collect();
+        return Ok(Value::Int(adytum_core::IntArray::from_column_major_saturating(
+            kind, dims, wrapped,
+        )));
+    }
     Ok(Value::Double(NumericArray::from_column_major(
-        Dims::matrix(1, out.len()),
+        dims,
         out.into_iter().map(|x| x as f64).collect(),
     )))
 }
@@ -5093,6 +5174,13 @@ fn bmp_u32(bytes: &[u8], off: usize) -> Option<u32> {
     ]))
 }
 
+fn image_uint_value(dims: Dims, data: Vec<f64>, kind: adytum_core::IntKind) -> Value {
+    let ints: Vec<i64> = data.iter().map(|&v| v.round() as i64).collect();
+    Value::Int(adytum_core::IntArray::from_column_major_saturating(
+        kind, dims, ints,
+    ))
+}
+
 fn imread_bmp(bytes: &[u8]) -> R {
     if bytes.len() < 54 || &bytes[0..2] != b"BM" {
         return Err(rt_error("Adytum:ImageFormat", "bmp: invalid header"));
@@ -5142,10 +5230,11 @@ fn imread_bmp(bytes: &[u8]) -> R {
             data[idx + 2 * height * width] = b;
         }
     }
-    Ok(Value::Double(NumericArray::from_column_major(
+    Ok(image_uint_value(
         Dims::new(vec![height, width, 3]),
         data,
-    )))
+        adytum_core::IntKind::U8,
+    ))
 }
 
 fn imwrite_bmp(path: &str, dims: &Dims, data: &[f64]) -> Result<(), AdytumError> {
@@ -5314,10 +5403,12 @@ fn imread_png(bytes: &[u8]) -> R {
                 data[c * height + r] = sample(r, c, 0);
             }
         }
-        return Ok(Value::Double(NumericArray::from_column_major(
-            Dims::matrix(height, width),
-            data,
-        )));
+        let kind = if bit_depth == 8 {
+            adytum_core::IntKind::U8
+        } else {
+            adytum_core::IntKind::U16
+        };
+        return Ok(image_uint_value(Dims::matrix(height, width), data, kind));
     }
     let mut data = vec![0.0f64; width * height * channels];
     for r in 0..height {
@@ -5327,10 +5418,16 @@ fn imread_png(bytes: &[u8]) -> R {
             }
         }
     }
-    Ok(Value::Double(NumericArray::from_column_major(
+    let kind = if bit_depth == 8 {
+        adytum_core::IntKind::U8
+    } else {
+        adytum_core::IntKind::U16
+    };
+    Ok(image_uint_value(
         Dims::new(vec![height, width, channels]),
         data,
-    )))
+        kind,
+    ))
 }
 
 fn imwrite_png(path: &str, dims: &Dims, data: &[f64]) -> Result<(), AdytumError> {

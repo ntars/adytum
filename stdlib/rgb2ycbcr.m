@@ -1,14 +1,21 @@
 function YCbCr = rgb2ycbcr(RGB)
-% RGB2YCBGR  Convert RGB image to YCbCr color space.
-if ndims(RGB) ~= 3 || size(RGB, 3) ~= 3
-    error('Adytum:InvalidArgument', 'rgb2ycbcr: expected MxNx3 RGB image');
+% RGB2YCBCR  Convert RGB (MxNx3 or Nx3/1x3) to YCbCr.
+D = double(RGB);
+sz = size(D);
+if ndims(D) == 3 && sz(3) == 3
+    R = D(:, :, 1); G = D(:, :, 2); B = D(:, :, 3);
+elseif ismatrix(D) && sz(2) == 3
+    R = D(:, 1); G = D(:, 2); B = D(:, 3);
+else
+    error('Adytum:InvalidArgument', 'rgb2ycbcr: expected MxNx3 or Nx3 RGB input');
 end
-R = double(RGB(:, :, 1)); G = double(RGB(:, :, 2)); B = double(RGB(:, :, 3));
 Y = 16/255 + (65.481 * R + 128.553 * G + 24.966 * B) / 255;
 Cb = 128/255 + (-37.797 * R - 74.203 * G + 112.0 * B) / 255;
 Cr = 128/255 + (112.0 * R - 93.786 * G - 18.214 * B) / 255;
-YCbCr = zeros(size(RGB));
-YCbCr(:, :, 1) = Y;
-YCbCr(:, :, 2) = Cb;
-YCbCr(:, :, 3) = Cr;
+if ndims(D) == 3
+    YCbCr = zeros(sz);
+    YCbCr(:, :, 1) = Y; YCbCr(:, :, 2) = Cb; YCbCr(:, :, 3) = Cr;
+else
+    YCbCr = [Y, Cb, Cr];
+end
 end

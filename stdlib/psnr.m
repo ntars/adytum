@@ -1,9 +1,20 @@
 function p = psnr(A, ref, peak)
-% PSNR  Peak signal-to-noise ratio.
+% PSNR  Peak signal-to-noise ratio with class-dependent default peak.
 if nargin < 3 || isempty(peak)
-    peak = max(1, max([A(:); ref(:)]));
+    cls = class(A);
+    if strcmp(cls, 'uint8')
+        peak = 255;
+    elseif strcmp(cls, 'uint16')
+        peak = 65535;
+    elseif strcmp(cls, 'int16')
+        peak = 32767;
+    else
+        peak = 1;
+    end
 end
-mse = immse(A, ref);
+Ad = double(A);
+Rd = double(ref);
+mse = mean((Ad(:) - Rd(:)).^2);
 if mse == 0
     p = Inf;
 else

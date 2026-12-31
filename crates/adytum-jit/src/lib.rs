@@ -179,10 +179,18 @@ extern "C" fn adytum_math_sign(x: f64) -> f64 {
     }
 }
 extern "C" fn adytum_math_mod(x: f64, y: f64) -> f64 {
-    x - (x / y).floor() * y
+    if y == 0.0 {
+        x
+    } else {
+        x - (x / y).floor() * y
+    }
 }
 extern "C" fn adytum_math_rem(x: f64, y: f64) -> f64 {
-    x - (x / y).trunc() * y
+    if y == 0.0 {
+        x
+    } else {
+        x - (x / y).trunc() * y
+    }
 }
 
 extern "C" fn adytum_math_isnan(x: f64) -> f64 {

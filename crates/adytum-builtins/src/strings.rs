@@ -147,6 +147,30 @@ pub fn dispatch(name: &str, args: &[Value]) -> Option<R> {
     }
 }
 
+fn format_complex_text(z: adytum_core::Complex) -> String {
+    let fmt = |x: f64| {
+        if x.fract() == 0.0 && x.abs() < 1e15 {
+            format!("{}", x as i64)
+        } else {
+            format!("{x}")
+        }
+    };
+    if z.im == 0.0 {
+        return fmt(z.re);
+    }
+    let im_abs = fmt(z.im.abs());
+    if z.re == 0.0 {
+        if z.im < 0.0 {
+            format!("-{im_abs}i")
+        } else {
+            format!("{im_abs}i")
+        }
+    } else {
+        let sign = if z.im < 0.0 { "-" } else { "+" };
+        format!("{}{}{}i", fmt(z.re), sign, im_abs)
+    }
+}
+
 fn string_ctor(args: &[Value]) -> R {
     let v = string_arg(args, 0, "string")?;
     match &v {
@@ -179,6 +203,18 @@ fn string_ctor(args: &[Value]) -> R {
         }
         Value::Int(a) => {
             let data: Vec<String> = a.data().iter().map(|x| x.to_string()).collect();
+            one(string_array_like(&v, data))
+        }
+        Value::Logical(a) => {
+            let data: Vec<String> = a
+                .data()
+                .iter()
+                .map(|&b| if b { "true".to_string() } else { "false".to_string() })
+                .collect();
+            one(string_array_like(&v, data))
+        }
+        Value::Complex(a) => {
+            let data: Vec<String> = a.data().iter().map(|z| format_complex_text(*z)).collect();
             one(string_array_like(&v, data))
         }
         Value::Cell(c) => {

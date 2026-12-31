@@ -1,19 +1,29 @@
 function LAB = rgb2lab(RGB)
-% RGB2LAB  Convert sRGB image to CIE L*a*b* (D65).
+% RGB2LAB  Convert sRGB (MxNx3 or Nx3/1x3) to CIE L*a*b* (D65).
 XYZ = rgb2xyz(RGB);
-[m, n, ~] = size(XYZ);
-LAB = zeros(m, n, 3);
 Xn = 0.95047; Yn = 1.0; Zn = 1.08883;
-for i = 1:m
-    for j = 1:n
-        fx = lab_f(XYZ(i, j, 1) / Xn);
-        fy = lab_f(XYZ(i, j, 2) / Yn);
-        fz = lab_f(XYZ(i, j, 3) / Zn);
-        LAB(i, j, 1) = 116 * fy - 16;
-        LAB(i, j, 2) = 500 * (fx - fy);
-        LAB(i, j, 3) = 200 * (fy - fz);
+sz = size(XYZ);
+if ndims(XYZ) == 3 && sz(3) == 3
+    m = sz(1); n = sz(2);
+    LAB = zeros(m, n, 3);
+    for i = 1:m
+        for j = 1:n
+            LAB(i, j, :) = xyz_to_lab_one(XYZ(i, j, 1), XYZ(i, j, 2), XYZ(i, j, 3), Xn, Yn, Zn);
+        end
     end
+elseif ismatrix(XYZ) && sz(2) == 3
+    LAB = zeros(sz);
+    for i = 1:sz(1)
+        LAB(i, :) = xyz_to_lab_one(XYZ(i, 1), XYZ(i, 2), XYZ(i, 3), Xn, Yn, Zn);
+    end
+else
+    error('Adytum:InvalidArgument', 'rgb2lab: expected MxNx3 or Nx3 RGB input');
 end
+end
+
+function out = xyz_to_lab_one(x, y, z, Xn, Yn, Zn)
+fx = lab_f(x / Xn); fy = lab_f(y / Yn); fz = lab_f(z / Zn);
+out = [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
 end
 
 function f = lab_f(t)

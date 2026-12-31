@@ -3365,7 +3365,14 @@ impl<'a> Vm<'a> {
                     return Ok(Some(vec![Value::Struct(st)]));
                 }
                 let (id, message) = match a1 {
-                    Some(msg) => (a0.clone(), msg),
+                    Some(msg) => {
+                        let formatted = if args.len() > 2 {
+                            adytum_builtins::format_printf(&msg, &args[2..])?
+                        } else {
+                            msg
+                        };
+                        (a0.clone(), formatted)
+                    }
                     None => (String::new(), a0.clone()),
                 };
                 self.last_warning = Some((message.clone(), id.clone()));
@@ -3406,10 +3413,17 @@ impl<'a> Vm<'a> {
             "assert" => {
                 let cond = args.first().and_then(Value::as_bool).unwrap_or(false);
                 if !cond {
-                    let message = args
-                        .get(1)
-                        .map(char_value_text)
-                        .unwrap_or_else(|| "assertion failed".to_string());
+                    let message = match args.get(1) {
+                        Some(v) => {
+                            let fmt = char_value_text(v);
+                            if args.len() > 2 {
+                                adytum_builtins::format_printf(&fmt, &args[2..])?
+                            } else {
+                                fmt
+                            }
+                        }
+                        None => "assertion failed".to_string(),
+                    };
                     return Err(rt_error("Adytum:AssertionFailed", message));
                 }
                 Ok(Some(Vec::new()))
@@ -4761,10 +4775,12 @@ impl<'a> Vm<'a> {
                     return Ok(None);
                 }
                 let value = args[0].clone();
-                let text = if let Value::Char(a) = &value {
-                    a.as_string()
-                } else {
-                    adytum_builtins::display::format_value(&value, self.format)
+                let text = match &value {
+                    Value::Char(a) => a.as_string(),
+                    Value::String(a) if a.numel() == 1 => {
+                        a.data().first().cloned().unwrap_or_default()
+                    }
+                    _ => adytum_builtins::display::format_value(&value, self.format),
                 };
                 self.emit(&text);
                 self.emit("\n");
@@ -7819,7 +7835,10 @@ fn index_read(target: &Value, args: &[Value], brace: bool) -> Result<Value, Adyt
                     if positions.len() == 1 {
                         let p = positions[0];
                         check_bound(p, n)?;
-                        return element_at_generic(target, p - 1);
+                        if brace {
+                            return element_at_generic(target, p - 1);
+                        }
+                        return gather_linear(target, &[p - 1], Dims::scalar());
                     }
                     let shape = if matches!(args[0], Value::Logical(_)) {
                         if dims.ndims() == 2 && dims.rows() == 1 {

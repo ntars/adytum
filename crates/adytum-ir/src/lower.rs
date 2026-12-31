@@ -725,7 +725,11 @@ fn lower_stmt(
                             for element in row {
                                 code.push(Insn::Dup);
                                 lower_expr(element, code, scope, functions, temps);
-                                code.push(Insn::Bin(BinOp::Eq));
+                                code.push(Insn::Call {
+                                    name: "isequal".into(),
+                                    nargs: 2,
+                                    nout: 1,
+                                });
                                 let slot = temps.alloc();
                                 code.push(Insn::StoreTemp(slot));
                                 match_temps.push(slot);
@@ -745,7 +749,11 @@ fn lower_stmt(
                     }
                     _ => {
                         lower_expr(case_expr, code, scope, functions, temps);
-                        code.push(Insn::Bin(BinOp::Eq));
+                        code.push(Insn::Call {
+                            name: "isequal".into(),
+                            nargs: 2,
+                            nout: 1,
+                        });
                     }
                 }
                 let skip = code.len();
@@ -1356,7 +1364,7 @@ fn lower_expr(
                         }
                     }
                     lower_expr(target, code, scope, functions, temps);
-                    if field_root_assigned {
+                    if field_root_assigned && !*brace {
                         // `s.a(end, 2)`: CallOrIndex pops the end marker, so
                         // push it and lower index args through `end` support.
                         let linear = args.len() == 1;

@@ -2568,7 +2568,7 @@ DECIMATE  Downsample by factor r (simple decimation).
 
 `function [q, r] = deconv(b, a)`
 
-DECONV  Polynomial division: b = conv(a, q) + r.
+DECONV  Polynomial division: b = conv(a, q) + r (r has the length of b).
 
 ### deg2km
 
@@ -2598,7 +2598,7 @@ DEL2  Discrete 2-D Laplacian (4U - neighbours)/4, replicated edges.
 
 `function y = detrend(x)`
 
-DETREND  Remove a least-squares linear trend from x.
+DETREND  Remove a least-squares linear trend from x (column-wise for matrices).
 
 ### dicteq
 
@@ -2888,9 +2888,9 @@ FILLOUTLIERS  Replace outliers (3 scaled MAD) with scalar fill value.
 
 ### filter
 
-`function y = filter(b, a, x)`
+`function [y, zf] = filter(b, a, x, zi)`
 
-Direct-form IIR filter: y(n) = sum b(k)x(n-k) - sum a(k)y(n-k)
+FILTER  Direct-form IIR filter; optional initial state zi (DF2T).
 
 ### filter2
 
@@ -2902,7 +2902,7 @@ FILTER2  2-D correlation of A with kernel h (conv2 of A and rot180(h)).
 
 `function y = filtfilt(b, a, x)`
 
-FILTFILT  Zero-phase forward-backward filtering.
+FILTFILT  Zero-phase forward-backward filtering with steady-state
 
 ### fimplicit
 
@@ -3376,7 +3376,7 @@ HSV  Hue-saturation-value colormap cycling through red, yellow, green,
 
 `function RGB = hsv2rgb(H)`
 
-HSV2RGB  Convert HSV image (MxNx3) to RGB.
+HSV2RGB  Convert HSV (MxNx3 or Nx3/1x3) to RGB in [0,1].
 
 ### idct
 
@@ -3562,7 +3562,7 @@ IMHIST  Image histogram counts and bin locations.
 
 `function mse = immse(A, B)`
 
-IMMSE  Mean squared error between two images.
+IMMSE  Mean squared error between two images (computed in double precision).
 
 ### imnoise
 
@@ -3708,9 +3708,9 @@ INTEGRAL3  Adaptive 3-D quadrature over a box [xmin,xmax]x[ymin,ymax]x[zmin,zmax
 
 ### interp1
 
-`function yi = interp1(x, y, xi, method)`
+`function yi = interp1(x, y, xi, method, extrap)`
 
-INTERP1  1-D interpolation: linear (default), 'spline' or 'pchip'.
+INTERP1  1-D interpolation: linear (default), nearest, spline, pchip.
 
 ### interp2
 
@@ -4040,7 +4040,7 @@ KURTOSIS  Sample excess kurtosis (fourth standardized moment - 3).
 
 `function RGB = lab2rgb(LAB)`
 
-LAB2RGB  Convert CIE L*a*b* (D65) image to sRGB.
+LAB2RGB  Convert CIE L*a*b* (D65) (MxNx3 or Nx3/1x3) to sRGB.
 
 ### lab2xyz
 
@@ -4508,7 +4508,7 @@ NORMALIZE  Center and scale data to zero mean and unit standard deviation
 
 `function y = normcdf(x, mu, sigma)`
 
-NORMCDF  Normal cumulative distribution function (A&S erf approximation).
+NORMCDF  Normal cumulative distribution function (high-accuracy erfc).
 
 ### normest
 
@@ -4526,7 +4526,7 @@ NORMFIT  Normal distribution parameter estimates.
 
 `function x = norminv(p, mu, sigma)`
 
-Inverse normal CDF via Newton iteration on normcdf.
+NORMINV  Inverse normal CDF via erfinv with boundary handling.
 
 ### normpdf
 
@@ -4882,7 +4882,7 @@ PPVAL  Evaluate a piecewise polynomial structure at points x.
 
 `function y = prctile(x, p)`
 
-PRCTILE  Percentiles of a data vector.
+PRCTILE  Percentiles of a data vector or along columns of a matrix.
 
 ### princomp
 
@@ -4900,7 +4900,7 @@ PSI  Digamma function (derivative of log gamma), vectorized.
 
 `function p = psnr(A, ref, peak)`
 
-PSNR  Peak signal-to-noise ratio.
+PSNR  Peak signal-to-noise ratio with class-dependent default peak.
 
 ### pwelch
 
@@ -4954,7 +4954,7 @@ QUADV  Vectorized adaptive numerical integration (delegates to integral).
 
 `function y = quantile(x, p)`
 
-QUANTILE  Quantiles of a data vector (linear interpolation).
+QUANTILE  Quantiles along the first non-singleton dimension (columns for matrices).
 
 ### quantiz
 
@@ -5194,7 +5194,7 @@ RGB2GRAY  Convert an RGB image (MxNx3 or Nx3) to grayscale luma.
 
 `function H = rgb2hsv(RGB)`
 
-RGB2HSV  Convert RGB image (MxNx3, [0,1]) to HSV.
+RGB2HSV  Convert RGB (MxNx3 or Nx3/1x3) to HSV in [0,1].
 
 ### rgb2ind
 
@@ -5206,7 +5206,7 @@ RGB2IND  Convert RGB image to indexed image via uniform color quantization.
 
 `function LAB = rgb2lab(RGB)`
 
-RGB2LAB  Convert sRGB image to CIE L*a*b* (D65).
+RGB2LAB  Convert sRGB (MxNx3 or Nx3/1x3) to CIE L*a*b* (D65).
 
 ### rgb2ntsc
 
@@ -5218,13 +5218,13 @@ RGB2NTSC  Convert RGB values to NTSC YIQ color space.
 
 `function XYZ = rgb2xyz(RGB)`
 
-RGB2XYZ  Convert sRGB image to CIE XYZ (D65).
+RGB2XYZ  Convert sRGB (MxNx3 or Nx3/1x3) to CIE XYZ (D65).
 
 ### rgb2ycbcr
 
 `function YCbCr = rgb2ycbcr(RGB)`
 
-RGB2YCBGR  Convert RGB image to YCbCr color space.
+RGB2YCBCR  Convert RGB (MxNx3 or Nx3/1x3) to YCbCr.
 
 ### rgb2yuv
 
@@ -6184,13 +6184,13 @@ XYZ2LAB  Convert CIE XYZ (D65) to CIE L*a*b*.
 
 `function RGB = xyz2rgb(XYZ)`
 
-XYZ2RGB  Convert CIE XYZ (D65) to sRGB image.
+XYZ2RGB  Convert CIE XYZ (D65) to sRGB (MxNx3 or Nx3/1x3).
 
 ### ycbcr2rgb
 
 `function RGB = ycbcr2rgb(YCbCr)`
 
-YCBCR2RGB  Convert YCbCr image to RGB color space.
+YCBCR2RGB  Convert YCbCr (MxNx3 or Nx3/1x3) to RGB.
 
 ### year
 

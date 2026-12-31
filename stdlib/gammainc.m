@@ -3,7 +3,9 @@ function p = gammainc(x, a)
 p = zeros(size(x));
 for k = 1:numel(x)
     xv = x(k);
-    if xv <= 0
+    if isinf(xv) && xv > 0
+        p(k) = 1;
+    elseif xv <= 0
         p(k) = 0;
     elseif xv < a + 1
         ap = a;

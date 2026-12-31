@@ -479,8 +479,8 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
     match name {
         "realmax" => single(Value::scalar(f64::MAX)),
         "realmin" => single(Value::scalar(f64::MIN_POSITIVE)),
-        "intmax" => single(Value::scalar(int_extrema(args, true))),
-        "intmin" => single(Value::scalar(int_extrema(args, false))),
+        "intmax" => single(int_extrema_value(args, true)),
+        "intmin" => single(int_extrema_value(args, false)),
         "sscanf" => {
             let text = match args.first() {
                 Some(Value::Char(a)) => a.as_string(),
@@ -716,10 +716,12 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         }
         "disp" => {
             let value = first_arg(args)?;
-            let text = if let Value::Char(a) = value {
-                a.as_string()
-            } else {
-                display::format_value(value, display::Format::Short)
+            let text = match value {
+                Value::Char(a) => a.as_string(),
+                Value::String(a) if a.numel() == 1 => {
+                    a.data().first().cloned().unwrap_or_default()
+                }
+                _ => display::format_value(value, display::Format::Short),
             };
             Ok(BuiltinResult {
                 values: vec![Value::empty_double()],
@@ -1230,21 +1232,22 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
 
 use adytum_core::AdytumError;
 
-fn int_extrema(args: &[Value], is_max: bool) -> f64 {
+fn int_extrema_value(args: &[Value], is_max: bool) -> Value {
     let cls = match args.first() {
         Some(Value::Char(c)) => c.as_string(),
         Some(Value::String(a)) => a.data().first().cloned().unwrap_or_default(),
+        Some(Value::Int(a)) => a.kind().class_name().to_string(),
         _ => "int32".to_string(),
     };
-    if let Some(kind) = adytum_core::IntKind::from_class(&cls) {
-        if is_max {
-            kind.max() as f64
-        } else {
-            kind.min() as f64
-        }
-    } else {
-        if is_max { f64::MAX } else { f64::MIN }
-    }
+    let Some(kind) = adytum_core::IntKind::from_class(&cls) else {
+        return Value::scalar(if is_max { f64::MAX } else { f64::MIN });
+    };
+    let v = if is_max { kind.max() } else { kind.min() };
+    Value::Int(IntArray::from_column_major_saturating(
+        kind,
+        Dims::scalar(),
+        vec![v],
+    ))
 }
 
 fn first_arg(args: &[Value]) -> Result<&Value, AdytumError> {
@@ -1268,9 +1271,10 @@ fn int_arg(value: &Value, name: &str) -> Result<usize, AdytumError> {
 fn string_arg(value: &Value, name: &str) -> Result<String, AdytumError> {
     match value {
         Value::Char(a) => Ok(a.as_string()),
+        Value::String(a) if a.numel() == 1 => Ok(a.data().first().cloned().unwrap_or_default()),
         _ => Err(rt_error(
             "Adytum:InvalidArgument",
-            format!("{name}: expected a char argument"),
+            format!("{name}: expected a char or string argument"),
         )),
     }
 }
@@ -2060,9 +2064,13 @@ fn pairwise(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
                 format!("{name}: array sizes must match"),
             ));
         }
-        out.push(match name {
-            "mod" => x - (x / y).floor() * y,
-            _ => x - (x / y).trunc() * y,
+        out.push(if y == 0.0 {
+            x
+        } else {
+            match name {
+                "mod" => x - (x / y).floor() * y,
+                _ => x - (x / y).trunc() * y,
+            }
         });
     }
     let dims = if va.len() == 1 {
@@ -2589,7 +2597,7 @@ fn reduction(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
     let opts = parse_reduce_opts(args, 1)?;
     let is_sum = name == "sum";
     let identity = if is_sum { 0.0 } else { 1.0 };
-    if dims.numel() == 0 {
+    if dims.numel() == 0 && opts.dim.is_none() && !opts.all {
         return Ok(Value::scalar(identity));
     }
     if opts.all {
@@ -2664,7 +2672,7 @@ fn mean(args: &[Value]) -> Result<Value, AdytumError> {
     }
     let (dims, data) = real_vec(value)?;
     let opts = parse_reduce_opts(args, 1)?;
-    if data.is_empty() {
+    if dims.numel() == 0 && opts.dim.is_none() && !opts.all {
         return Ok(Value::scalar(f64::NAN));
     }
     if opts.all {
@@ -2676,9 +2684,12 @@ fn mean(args: &[Value]) -> Result<Value, AdytumError> {
     }
     let dim = opts.dim.unwrap_or_else(|| first_non_singleton(&dims));
     if !opts.omitnan {
-        let count = dims.as_slice().get(dim - 1).copied().unwrap_or(1).max(1) as f64;
+        let count = dims.as_slice().get(dim - 1).copied().unwrap_or(1) as f64;
         let (out_dims, out) = reduce_along(&dims, &data, dim, 0.0, |a, b| a + b);
-        let scaled: Vec<f64> = out.into_iter().map(|x| x / count).collect();
+        let scaled: Vec<f64> = out
+            .into_iter()
+            .map(|x| if count == 0.0 { f64::NAN } else { x / count })
+            .collect();
         return Ok(Value::Double(NumericArray::from_column_major(
             out_dims, scaled,
         )));
@@ -3239,6 +3250,9 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
                     index += 1;
                     let text = match &v {
                         Value::Char(a) => a.as_string(),
+                        Value::String(a) if a.numel() == 1 => {
+                            a.data().first().cloned().unwrap_or_default()
+                        }
                         other => display::format_value(other, display::Format::Short),
                     };
                     let width: usize = spec.trim_start_matches('-').parse().unwrap_or(0);
