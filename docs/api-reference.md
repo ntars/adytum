@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (580)
+## Standard library functions (585)
 
 ### MException
 
@@ -3932,11 +3932,41 @@ NUMGRAD  Central finite-difference gradient of f at row vector x.
 
 OBSV  Observability matrix [C; C*A; ...; C*A^(n-1)].
 
+### ode113
+
+`function [t, y] = ode113(f, tspan, y0, varargin)`
+
+ODE113  ODE solver (delegates to adaptive ode45).
+
+### ode15s
+
+`function [t, y] = ode15s(f, tspan, y0, varargin)`
+
+ODE15S  ODE solver (delegates to adaptive ode45).
+
 ### ode23
 
 `function [t, y] = ode23(f, tspan, y0, varargin)`
 
 ODE23  Adaptive Bogacki-Shampine 3(2) Runge-Kutta solver for y' = f(t, y).
+
+### ode23s
+
+`function [t, y] = ode23s(f, tspan, y0, varargin)`
+
+ODE23S  ODE solver (delegates to adaptive ode45).
+
+### ode23t
+
+`function [t, y] = ode23t(f, tspan, y0, varargin)`
+
+ODE23T  ODE solver (delegates to adaptive ode45).
+
+### ode23tb
+
+`function [t, y] = ode23tb(f, tspan, y0, varargin)`
+
+ODE23TB  ODE solver (delegates to adaptive ode45).
 
 ### ode45
 

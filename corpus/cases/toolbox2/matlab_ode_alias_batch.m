@@ -1,0 +1,11 @@
+[t1, y1] = ode15s(@(t, y) -y, [0 1], 1);
+ok1 = abs(y1(end) - exp(-1)) < 1e-3;
+[t2, y2] = ode23s(@(t, y) -y, [0 1], 1);
+ok2 = abs(y2(end) - exp(-1)) < 1e-3;
+[t3, y3] = ode113(@(t, y) -y, [0 1], 1);
+ok3 = abs(y3(end) - exp(-1)) < 1e-3;
+[t4, y4] = ode23t(@(t, y) -y, [0 1], 1);
+ok4 = abs(y4(end) - exp(-1)) < 1e-3;
+[t5, y5] = ode23tb(@(t, y) -y, [0 1], 1);
+ok5 = abs(y5(end) - exp(-1)) < 1e-3;
+result = double([ok1 ok2 ok3 ok4 ok5]);

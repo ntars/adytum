@@ -128,3 +128,4 @@ toolbox2/matlab_type_pred_batch
 toolbox2/matlab_imwrite_rgb_batch
 toolbox2/matlab_matrix_special_batch
 toolbox2/matlab_ortho_poly2_batch
+toolbox2/matlab_ode_alias_batch

@@ -7400,6 +7400,15 @@
       "sha256": "c9ec20c7058b8a0e18211868115ed22814beb6e60daf8d16617b46475ad19590",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_ode_alias_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_ode_alias_batch",
+      "expect": "ok",
+      "sha256": "4c4e0c0e9d0c2b648bfe8ea15ce0fa75ba5d0abbed0aad79ae090fb5a326bc3b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
