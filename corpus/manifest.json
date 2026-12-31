@@ -7679,6 +7679,15 @@
       "sha256": "9c5b61be32a5177c47107fd42f5bef4f00be9d19ed41497fd2a0a764ee109840",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_sinpi_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_sinpi_batch",
+      "expect": "ok",
+      "sha256": "e57fd72eab12169c77f27132bed59759ccdeb3403ee1244d9ae3696ce0697884",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

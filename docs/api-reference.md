@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (651)
+## Standard library functions (655)
 
 ### MException
 
@@ -2287,6 +2287,12 @@ COSD  Cosine of degrees.
 `function y = cosint(x)`
 
 COSINT  Cosine integral Ci(x) for positive x.
+
+### cospi
+
+`function y = cospi(x)`
+
+COSPI  cos(pi*x) with exact values at half-integers.
 
 ### cot
 
@@ -4614,6 +4620,12 @@ READTABLE  Read a delimited text file into a table with CSV quoting.
 
 REALLOG  Natural logarithm restricted to real results.
 
+### realpow
+
+`function y = realpow(x, b)`
+
+REALPOW  Elementwise power restricted to real results.
+
 ### realsqrt
 
 `function y = realsqrt(x)`
@@ -4859,6 +4871,12 @@ SIND  Sine of degrees.
 `function y = sinint(x)`
 
 SININT  Sine integral Si(x).
+
+### sinpi
+
+`function y = sinpi(x)`
+
+SINPI  sin(pi*x) with exact zeros at integers.
 
 ### skewness
 
@@ -5129,6 +5147,12 @@ TABULATE  Frequency table [value, count, percent] for numeric/cellstr vector.
 `function y = tand(x)`
 
 TAND  Tangent of degrees.
+
+### tanpi
+
+`function y = tanpi(x)`
+
+TANPI  tan(pi*x).
 
 ### tcdf
 
