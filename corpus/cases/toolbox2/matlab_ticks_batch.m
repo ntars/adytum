@@ -1,0 +1,13 @@
+figure;
+plot(1:3);
+xticks([1 2 3]);
+x = get(gca, 'XTick');
+ok1 = max(abs(x - [1 2 3])) == 0;
+yticks([0 0.5 1]);
+y = get(gca, 'YTick');
+ok2 = max(abs(y - [0 0.5 1])) == 0;
+ok3 = max(abs(xticks() - [1 2 3])) == 0;
+saveas(gcf, '/tmp/r3_ticks.png');
+fid = fopen('/tmp/r3_ticks.png', 'r'); ok4 = fid >= 0; fclose(fid);
+close all;
+result = double([ok1 ok2 ok3 ok4]);

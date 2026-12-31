@@ -7787,6 +7787,15 @@
       "sha256": "04aea79fe77c971d59337235705bb11adb37c5b1d77aaf1a49ce2e4c9e9b83f1",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_ticks_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_ticks_batch",
+      "expect": "ok",
+      "sha256": "cb73c632b533b39bbfa2775f6a7650e553d4e57525c0a51830d4e7bedc47b446",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

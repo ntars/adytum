@@ -571,6 +571,8 @@ struct Axes {
     shapes: Vec<RectShape>,
     polygons: Vec<PolyShape>,
     zlim: Option<(f64, f64)>,
+    xticks: Option<Vec<f64>>,
+    yticks: Option<Vec<f64>>,
 }
 
 impl Axes {
@@ -1297,6 +1299,19 @@ fn lim_value(v: Option<(f64, f64)>) -> Value {
     }
 }
 
+fn ticks_value(v: Option<&Vec<f64>>) -> Value {
+    match v {
+        Some(vals) => Value::Double(adytum_core::NumericArray::from_column_major(
+            adytum_core::Dims::matrix(1, vals.len()),
+            vals.clone(),
+        )),
+        None => Value::Double(adytum_core::NumericArray::from_column_major(
+            adytum_core::Dims::empty(),
+            Vec::new(),
+        )),
+    }
+}
+
 fn rgb_value(c: [u8; 3]) -> Value {
     Value::Double(adytum_core::NumericArray::from_column_major(
         adytum_core::Dims::matrix(1, 3),
@@ -1379,6 +1394,24 @@ pub fn set_fn(args: &[Value]) -> R {
                     "ylim" => ax.ylim = Some(parse_limits("set", "YLim", &val)?),
                     "zlim" => ax.zlim = Some(parse_limits("set", "ZLim", &val)?),
                     "clim" => ax.clim = Some(parse_limits("set", "CLim", &val)?),
+                    "xtick" => {
+                        let vals = vector_f64(&val).ok_or_else(|| {
+                            rt_error(
+                                "Adytum:InvalidArgument",
+                                "set: XTick must be a numeric vector",
+                            )
+                        })?;
+                        ax.xticks = Some(vals);
+                    }
+                    "ytick" => {
+                        let vals = vector_f64(&val).ok_or_else(|| {
+                            rt_error(
+                                "Adytum:InvalidArgument",
+                                "set: YTick must be a numeric vector",
+                            )
+                        })?;
+                        ax.yticks = Some(vals);
+                    }
                     "title" => ax.title = text_of(&val),
                     "xlabel" => ax.xlabel = text_of(&val),
                     "ylabel" => ax.ylabel = text_of(&val),
@@ -1444,6 +1477,8 @@ pub fn get_fn(args: &[Value]) -> R {
                 "ylim" => Ok(lim_value(ax.ylim)),
                 "zlim" => Ok(lim_value(ax.zlim)),
                 "clim" => Ok(lim_value(ax.clim)),
+                "xtick" => Ok(ticks_value(ax.xticks.as_ref())),
+                "ytick" => Ok(ticks_value(ax.yticks.as_ref())),
                 "title" => Ok(Value::Char(adytum_core::CharArray::row(&ax.title))),
                 "xlabel" => Ok(Value::Char(adytum_core::CharArray::row(&ax.xlabel))),
                 "ylabel" => Ok(Value::Char(adytum_core::CharArray::row(&ax.ylabel))),

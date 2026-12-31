@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (684)
+## Standard library functions (686)
 
 ### MException
 
@@ -5724,6 +5724,12 @@ XLSREAD  Numeric data from an .xlsx workbook (first sheet).
 
 XLSWRITE  Write a numeric matrix to a single-sheet .xlsx file.
 
+### xticks
+
+`function v = xticks(varargin)`
+
+XTICKS  Set or query axes XTick ticks.
+
 ### year
 
 `function y = year(d)`
@@ -5747,6 +5753,12 @@ YEARS  Duration of x years.
 `function h = yline(y, varargin)`
 
 YLINE  Horizontal line at y in the current axes.
+
+### yticks
+
+`function v = yticks(varargin)`
+
+YTICKS  Set or query axes YTick ticks.
 
 ### zero
 

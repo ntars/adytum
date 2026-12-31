@@ -171,3 +171,4 @@ toolbox2/matlab_lqr_batch
 toolbox2/matlab_dare_batch
 toolbox2/matlab_imfinfo_batch
 toolbox2/matlab_fit_batch
+toolbox2/matlab_ticks_batch
