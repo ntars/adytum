@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (806)
+## Standard library functions (809)
 
 ### MException
 
@@ -2400,11 +2400,17 @@ CONVMTX  Convolution matrix.
 
 CONVN  N-dimensional convolution (full, same, or valid).
 
+### cool
+
+`function c = cool(n)`
+
+COOL  Cyan-to-magenta colormap.
+
 ### corr
 
-`function r = corr(x, y)`
+`function r = corr(x, y, varargin)`
 
-CORR  Pearson correlation coefficient of two vectors.
+CORR  Correlation coefficient of two vectors (Pearson or Spearman).
 
 ### corr2
 
@@ -3078,9 +3084,9 @@ FMESH  Mesh plot of a function of two variables.
 
 ### fminbnd
 
-`function [x, fval] = fminbnd(fun, a, b)`
+`function [x, fval] = fminbnd(fun, a, b, options)`
 
-Golden-section search on [a b].
+FMINBND  Golden-section search on [a b] with optional optimset options.
 
 ### fmincon
 
@@ -3456,7 +3462,7 @@ HILBERT  Analytic signal of a real vector via the FFT.
 
 ### histcounts
 
-`function [N, edges] = histcounts(x, varargin)`
+`function [N, edges, bin] = histcounts(x, varargin)`
 
 HISTCOUNTS  Histogram counts with explicit edges or equal-width bins.
 
@@ -4135,6 +4141,12 @@ ISWEEKEND  True when date falls on Saturday or Sunday.
 `function y = jacobiP(n, a, b, x)`
 
 JACOBIP  Jacobi polynomial P_n^{(a,b)}(x).
+
+### jet
+
+`function c = jet(n)`
+
+JET  Standard jet colormap (blue-cyan-yellow-red).
 
 ### juliandate
 
@@ -4864,6 +4876,12 @@ PAGEMTIMES  Page-wise matrix product for 3-D arrays (2-D = one page).
 
 PARALLEL  Parallel connection (sum) of two tf systems.
 
+### parula
+
+`function c = parula(n)`
+
+PARULA  Perceptually uniform blue-to-yellow colormap.
+
 ### pascal
 
 `function P = pascal(n)`
@@ -5022,7 +5040,7 @@ Derivative of polynomial p (descending powers).
 
 ### polyfit
 
-`function p = polyfit(x, y, n)`
+`function [p, S, mu] = polyfit(x, y, n)`
 
 POLYFIT  Least-squares polynomial fit (descending powers).
 

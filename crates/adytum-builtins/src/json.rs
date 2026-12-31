@@ -293,11 +293,30 @@ fn from_json(json: &Json) -> Result<Value, AdytumError> {
     }
 }
 
-/// Builtin `jsonencode(value)`.
+/// Builtin `jsonencode(value [, 'PrettyPrint', tf])`.
 pub fn jsonencode(args: &[Value]) -> R {
     let value = first(args)?;
     let json = to_json(value)?;
-    Ok(Value::Char(CharArray::row(json.to_string().as_str())))
+    let mut pretty = false;
+    let mut i = 1usize;
+    while i + 1 < args.len() {
+        let key = match &args[i] {
+            Value::Char(a) => a.as_string(),
+            Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+            _ => String::new(),
+        };
+        if key.eq_ignore_ascii_case("PrettyPrint") {
+            pretty = args[i + 1].as_bool().unwrap_or(false);
+        }
+        i += 2;
+    }
+    let text = if pretty {
+        serde_json::to_string_pretty(&json)
+            .map_err(|e| rt_error("Adytum:InvalidJSON", format!("jsonencode: {e}")))?
+    } else {
+        json.to_string()
+    };
+    Ok(Value::Char(CharArray::row(&text)))
 }
 
 /// Builtin `jsondecode(text)`.

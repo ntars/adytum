@@ -169,11 +169,17 @@ function T = readtable(filename, varargin)
         return;
     end
 
-    % Determine number of columns from first row.
-    ncols = numel(rows{1});
+    % Determine number of columns from the widest row; pad ragged rows
+    % with empty fields (missing values become NaN / '' after inference).
+    ncols = 0;
     for r = 1:numel(rows)
-        if numel(rows{r}) ~= ncols
-            error('Adytum:TableParseError', sprintf('readtable: row %d has %d fields, expected %d', r, numel(rows{r}), ncols));
+        if numel(rows{r}) > ncols
+            ncols = numel(rows{r});
+        end
+    end
+    for r = 1:numel(rows)
+        while numel(rows{r}) < ncols
+            rows{r}{end + 1} = '';
         end
     end
 

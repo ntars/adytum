@@ -38,6 +38,7 @@ fn lerp_rgb(a: [u8; 3], b: [u8; 3], t: f64) -> [u8; 3] {
 #[derive(Clone)]
 struct Cmap {
     lut: [[u8; 3]; CMAP_LEVELS],
+    raw: Option<Vec<[f64; 3]>>,
 }
 
 impl Cmap {
@@ -100,9 +101,71 @@ impl Cmap {
                     ];
                 }
             }
+            "cool" => {
+                for (i, slot) in lut.iter_mut().enumerate() {
+                    let t = i as f64 / (CMAP_LEVELS - 1) as f64;
+                    *slot = [
+                        (t * 255.0).round() as u8,
+                        ((1.0 - t) * 255.0).round() as u8,
+                        255,
+                    ];
+                }
+            }
             _ => return None,
         }
-        Some(Cmap { lut })
+        Some(Cmap { lut, raw: None })
+    }
+
+    fn from_matrix(rows: &[[f64; 3]]) -> Option<Self> {
+        if rows.is_empty() {
+            return None;
+        }
+        let mut lut = [[0u8; 3]; CMAP_LEVELS];
+        for (i, slot) in lut.iter_mut().enumerate() {
+            let t = i as f64 / (CMAP_LEVELS - 1) as f64;
+            let pos = t * (rows.len() - 1) as f64;
+            let lo = pos.floor() as usize;
+            let hi = (lo + 1).min(rows.len() - 1);
+            let frac = pos - lo as f64;
+            let mut rgb = [0u8; 3];
+            for k in 0..3 {
+                let v = rows[lo][k] * (1.0 - frac) + rows[hi][k] * frac;
+                rgb[k] = (clamp01(v) * 255.0).round() as u8;
+            }
+            *slot = rgb;
+        }
+        Some(Cmap {
+            lut,
+            raw: Some(rows.to_vec()),
+        })
+    }
+
+    fn to_value(&self) -> Value {
+        let rows: Vec<[f64; 3]> = if let Some(raw) = &self.raw {
+            raw.clone()
+        } else {
+            self.lut
+                .iter()
+                .map(|c| {
+                    [
+                        c[0] as f64 / 255.0,
+                        c[1] as f64 / 255.0,
+                        c[2] as f64 / 255.0,
+                    ]
+                })
+                .collect()
+        };
+        let n = rows.len();
+        let mut data = Vec::with_capacity(n * 3);
+        for c in 0..3 {
+            for row in &rows {
+                data.push(row[c]);
+            }
+        }
+        Value::Double(adytum_core::NumericArray::from_column_major(
+            adytum_core::Dims::matrix(n, 3),
+            data,
+        ))
     }
 }
 
@@ -110,6 +173,7 @@ impl Default for Cmap {
     fn default() -> Self {
         Cmap::by_name("adytum").unwrap_or(Cmap {
             lut: [[0u8; 3]; CMAP_LEVELS],
+            raw: None,
         })
     }
 }
@@ -573,6 +637,11 @@ struct Axes {
     zlim: Option<(f64, f64)>,
     xticks: Option<Vec<f64>>,
     yticks: Option<Vec<f64>>,
+    font_size: Option<f64>,
+    axis_off: bool,
+    axis_equal: bool,
+    axis_square: bool,
+    axis_tight: bool,
 }
 
 impl Axes {
@@ -981,7 +1050,10 @@ pub fn plot(args: &[Value]) -> R {
             axes.lines.push(line);
         }
     }
-    Ok(graphics_handle("line"))
+    let id = current_figure_mut(&mut st)
+        .map(|f| f.cur_mut().lines.len() as f64)
+        .unwrap_or(1.0);
+    Ok(graphics_handle_id("line", id))
 }
 
 /// Builtin `line(x, y, ...)`: appends a styled line without clearing the axes
@@ -1002,7 +1074,10 @@ pub fn line(args: &[Value]) -> R {
             axes.lines.push(l);
         }
     }
-    Ok(graphics_handle("line"))
+    let id = current_figure_mut(&mut st)
+        .map(|f| f.cur_mut().lines.len() as f64)
+        .unwrap_or(1.0);
+    Ok(graphics_handle_id("line", id))
 }
 
 /// Parses trailing Name-Value pairs into (lowercase name, value) pairs.
@@ -1397,6 +1472,14 @@ pub fn set_fn(args: &[Value]) -> R {
     let pairs = collect_nv("set", args, 1)?;
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
+    if let Some(id) = args[0].as_f64() {
+        if id >= 1.0 && id.fract() == 0.0 && st.figures.iter().any(|(i, _)| *i == id as usize) {
+            st.current = id as usize;
+        }
+    }
+    if ty == "axes" {
+        select_axes_from_handle(&mut st, &args[0]);
+    }
     let Some(fig) = current_figure_mut(&mut st) else {
         return Ok(Value::empty_double());
     };
@@ -1445,6 +1528,15 @@ pub fn set_fn(args: &[Value]) -> R {
                         })?;
                         ax.yticks = Some(vals);
                     }
+                    "fontsize" => {
+                        let size = val.as_f64().filter(|s| *s > 0.0).ok_or_else(|| {
+                            rt_error(
+                                "Adytum:InvalidArgument",
+                                "set: FontSize must be a positive number",
+                            )
+                        })?;
+                        ax.font_size = Some(size);
+                    }
                     "title" => ax.title = text_of(&val),
                     "xlabel" => ax.xlabel = text_of(&val),
                     "ylabel" => ax.ylabel = text_of(&val),
@@ -1458,6 +1550,68 @@ pub fn set_fn(args: &[Value]) -> R {
                         return Err(rt_error(
                             "Adytum:InvalidProperty",
                             format!("set: unknown axes property '{other}'"),
+                        ));
+                    }
+                }
+            }
+        }
+        "line" => {
+            let id = handle_id(&args[0]).unwrap_or(0.0) as usize;
+            let ax = fig.cur_mut();
+            let idx = if id == 0 {
+                ax.lines.len().saturating_sub(1)
+            } else {
+                id - 1
+            };
+            let Some(line) = ax.lines.get_mut(idx) else {
+                return Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    "set: invalid line handle",
+                ));
+            };
+            for (key, val) in pairs {
+                match key.as_str() {
+                    "color" => {
+                        line.color_rgb = parse_colorish(&val).ok_or_else(|| {
+                            rt_error("Adytum:InvalidArgument", "set: invalid line Color")
+                        })?;
+                    }
+                    "linewidth" => {
+                        let w = val.as_f64().filter(|w| *w > 0.0).ok_or_else(|| {
+                            rt_error(
+                                "Adytum:InvalidArgument",
+                                "set: LineWidth must be positive",
+                            )
+                        })?;
+                        line.width = w;
+                    }
+                    "linestyle" => {
+                        line.style = parse_style_value(&val).ok_or_else(|| {
+                            rt_error(
+                                "Adytum:InvalidArgument",
+                                "set: LineStyle must be '-', '--', ':' or '-.'",
+                            )
+                        })?;
+                    }
+                    "marker" => {
+                        let name = text_of(&val);
+                        line.marker = marker_from_name(&name).ok_or_else(|| {
+                            rt_error("Adytum:InvalidArgument", "set: unknown Marker value")
+                        })?;
+                    }
+                    "markersize" => {
+                        let ms = val.as_f64().filter(|m| *m > 0.0).ok_or_else(|| {
+                            rt_error(
+                                "Adytum:InvalidArgument",
+                                "set: MarkerSize must be positive",
+                            )
+                        })?;
+                        line.marker_size = ms;
+                    }
+                    other => {
+                        return Err(rt_error(
+                            "Adytum:InvalidProperty",
+                            format!("set: unknown line property '{other}'"),
                         ));
                     }
                 }
@@ -1485,6 +1639,9 @@ pub fn get_fn(args: &[Value]) -> R {
     let prop = text_of(&args[1]).to_ascii_lowercase();
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
+    if ty == "axes" {
+        select_axes_from_handle(&mut st, &args[0]);
+    }
     let Some(fig) = current_figure_mut(&mut st) else {
         return Ok(Value::empty_double());
     };
@@ -1538,6 +1695,7 @@ pub fn get_fn(args: &[Value]) -> R {
                         Ok(ticks_value(Some(&vals)))
                     }
                 }
+                "fontsize" => Ok(Value::scalar(ax.font_size.unwrap_or(10.0))),
                 "title" => Ok(Value::Char(adytum_core::CharArray::row(&ax.title))),
                 "xlabel" => Ok(Value::Char(adytum_core::CharArray::row(&ax.xlabel))),
                 "ylabel" => Ok(Value::Char(adytum_core::CharArray::row(&ax.ylabel))),
@@ -1546,6 +1704,50 @@ pub fn get_fn(args: &[Value]) -> R {
                 other => Err(rt_error(
                     "Adytum:InvalidProperty",
                     format!("get: unknown axes property '{other}'"),
+                )),
+            }
+        }
+        "line" => {
+            let id = handle_id(&args[0]).unwrap_or(0.0) as usize;
+            let ax = fig.cur_mut();
+            let idx = if id == 0 {
+                ax.lines.len().saturating_sub(1)
+            } else {
+                id - 1
+            };
+            let Some(line) = ax.lines.get(idx) else {
+                return Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    "get: invalid line handle",
+                ));
+            };
+            match prop.as_str() {
+                "color" => Ok(rgb_value(line.color_rgb)),
+                "linewidth" => Ok(Value::scalar(line.width)),
+                "linestyle" => {
+                    let text = match line.style {
+                        LineStyle::Solid => "-",
+                        LineStyle::Dashed => "--",
+                        LineStyle::Dotted => ":",
+                        LineStyle::DashDot => "-.",
+                    };
+                    Ok(Value::Char(adytum_core::CharArray::row(text)))
+                }
+                "marker" => {
+                    let text = match line.marker {
+                        Marker::None => "none",
+                        Marker::Circle => "o",
+                        Marker::Square => "s",
+                        Marker::Diamond => "d",
+                        Marker::Plus => "+",
+                    };
+                    Ok(Value::Char(adytum_core::CharArray::row(text)))
+                }
+                "markersize" => Ok(Value::scalar(line.marker_size)),
+                "type" => Ok(Value::Char(adytum_core::CharArray::row("line"))),
+                other => Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    format!("get: unknown line property '{other}'"),
                 )),
             }
         }
@@ -2365,6 +2567,7 @@ pub fn gca(_args: &[Value]) -> R {
     let fields = vec![
         "Type".to_string(),
         "Id".to_string(),
+        "FontSize".to_string(),
         "Title".to_string(),
         "XLabel".to_string(),
         "YLabel".to_string(),
@@ -2374,9 +2577,13 @@ pub fn gca(_args: &[Value]) -> R {
         "ZLim".to_string(),
         "CLim".to_string(),
     ];
+    let font_size = current_figure_mut(&mut st)
+        .map(|f| f.cur_mut().font_size.unwrap_or(10.0))
+        .unwrap_or(10.0);
     let data = vec![
         Value::Char(adytum_core::CharArray::row("axes")),
         Value::scalar((fig_id as f64) * 1000.0 + (ax_id as f64) + 1.0),
+        Value::scalar(font_size),
         Value::Char(adytum_core::CharArray::row(&title)),
         Value::Char(adytum_core::CharArray::row(&xlabel)),
         Value::Char(adytum_core::CharArray::row(&ylabel)),
@@ -2563,26 +2770,53 @@ pub fn pcolor(args: &[Value]) -> R {
     imagesc_impl("pcolor", args)
 }
 
-/// Builtin `colormap(name)`: sets the colour map for the current axes.
+/// Builtin `colormap`: query the current map, set a named map, or set an m×3 matrix.
 pub fn colormap(args: &[Value]) -> R {
-    let name = match args.first() {
-        Some(Value::Char(a)) => a.as_string(),
-        Some(Value::String(a)) => a.data().first().cloned().unwrap_or_default(),
-        _ => {
-            return Err(rt_error(
-                "Adytum:InvalidCall",
-                "colormap: expected a colormap name",
-            ));
-        }
-    };
-    let cmap = Cmap::by_name(&name).ok_or_else(|| {
-        rt_error(
-            "Adytum:InvalidArgument",
-            format!("colormap: unknown colormap '{name}' (adytum, gray, hot, jet, parula)"),
-        )
-    })?;
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
+    if args.is_empty() {
+        let fig = current_figure_mut(&mut st)
+            .ok_or_else(|| rt_error("Adytum:InvalidCall", "colormap: no current figure"))?;
+        return Ok(fig.cur_mut().cmap.to_value());
+    }
+    let cmap = match &args[0] {
+        Value::Char(a) => Cmap::by_name(&a.as_string()),
+        Value::String(a) => Cmap::by_name(&a.data().first().cloned().unwrap_or_default()),
+        Value::Double(a) => {
+            let dims = a.dims();
+            let (rows, cols) = (dims.rows(), dims.cols());
+            if rows == 0 || cols != 3 {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    "colormap: matrix must be m-by-3",
+                ));
+            }
+            let data = a.data();
+            let mut table = Vec::with_capacity(rows);
+            for r in 0..rows {
+                let mut row = [0.0f64; 3];
+                for c in 0..3 {
+                    let v = data[r + c * rows];
+                    if !v.is_finite() || !(0.0..=1.0).contains(&v) {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            "colormap: matrix values must be in [0,1]",
+                        ));
+                    }
+                    row[c] = v;
+                }
+                table.push(row);
+            }
+            Cmap::from_matrix(&table)
+        }
+        _ => None,
+    }
+    .ok_or_else(|| {
+        rt_error(
+            "Adytum:InvalidArgument",
+            "colormap: expected a colormap name or m-by-3 matrix (adytum, gray, hot, jet, parula, cool)",
+        )
+    })?;
     let fig = current_figure_mut(&mut st)
         .ok_or_else(|| rt_error("Adytum:InvalidCall", "colormap: no current figure"))?;
     fig.cur_mut().cmap = cmap;
@@ -2764,21 +2998,68 @@ pub fn legend(args: &[Value]) -> R {
     Ok(graphics_handle("legend"))
 }
 
-/// Builtin `axis`: sets axis limits from a 4-element `[xmin xmax ymin ymax]`.
+/// Builtin `axis`: numeric limits or string modes (`equal/off/on/square/tight/auto`).
 pub fn axis(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
-    if let Some(arg) = args.first() {
-        if let Value::Char(a) = arg {
-            let s = a.as_string();
-            if s.eq_ignore_ascii_case("auto") {
-                if let Some(fig) = current_figure_mut(&mut st) {
-                    let axes = fig.cur_mut();
+    let mut rest: &[Value] = args;
+    if !rest.is_empty() && is_axes_handle(&rest[0]) {
+        select_axes_from_handle(&mut st, &rest[0]);
+        rest = &rest[1..];
+    }
+    if rest.is_empty() {
+        let lim = current_figure_mut(&mut st)
+            .map(|fig| tight_bounds(fig.cur_mut()))
+            .unwrap_or([0.0, 1.0, 0.0, 1.0]);
+        return Ok(Value::Double(adytum_core::NumericArray::from_column_major(
+            adytum_core::Dims::matrix(1, 4),
+            lim.to_vec(),
+        )));
+    }
+    for arg in rest {
+        let is_text = matches!(arg, Value::Char(_) | Value::String(_));
+        if is_text {
+            let mode = text_of(arg).to_ascii_lowercase();
+            let Some(fig) = current_figure_mut(&mut st) else {
+                break;
+            };
+            let axes = fig.cur_mut();
+            match mode.as_str() {
+                "auto" => {
                     axes.xlim = None;
                     axes.ylim = None;
+                    axes.axis_equal = false;
+                    axes.axis_square = false;
+                    axes.axis_tight = false;
                 }
-                return Ok(Value::empty_double());
+                "equal" => axes.axis_equal = true,
+                "square" => axes.axis_square = true,
+                "tight" => {
+                    axes.axis_tight = true;
+                    let tb = tight_bounds(axes);
+                    axes.xlim = Some((tb[0], tb[1]));
+                    axes.ylim = Some((tb[2], tb[3]));
+                }
+                "off" => axes.axis_off = true,
+                "on" => axes.axis_off = false,
+                "normal" => {
+                    axes.axis_equal = false;
+                    axes.axis_square = false;
+                    axes.axis_tight = false;
+                }
+                "image" => {
+                    axes.axis_equal = true;
+                    axes.axis_tight = true;
+                }
+                "ij" | "xy" | "vis3d" => {}
+                other => {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        format!("axis: unknown mode '{other}'"),
+                    ));
+                }
             }
+            continue;
         }
         let lim = real_vec(arg)?;
         if lim.len() >= 4 {
@@ -2789,66 +3070,80 @@ pub fn axis(args: &[Value]) -> R {
             }
         } else if lim.len() == 2 {
             if let Some(fig) = current_figure_mut(&mut st) {
-                let axes = fig.cur_mut();
-                axes.xlim = Some((lim[0], lim[1]));
+                fig.cur_mut().xlim = Some((lim[0], lim[1]));
             }
+        } else {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "axis: expected [xmin xmax ymin ymax] or a mode string",
+            ));
         }
     }
     Ok(Value::empty_double())
 }
 
-/// Builtin `xlim([xmin xmax])` or `x = xlim`.
+/// Builtin `xlim([xmin xmax])`, `xlim(ax, ...)` or `x = xlim`.
 pub fn xlim(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
-    if let Some(arg) = args.first() {
-        if let Value::Char(a) = arg {
-            if a.as_string().eq_ignore_ascii_case("auto") {
-                if let Some(fig) = current_figure_mut(&mut st) {
-                    fig.cur_mut().xlim = None;
-                }
-                return Ok(Value::empty_double());
-            }
-        }
-        let lim = real_vec(arg)?;
-        if lim.len() >= 2 {
-            if let Some(fig) = current_figure_mut(&mut st) {
-                fig.cur_mut().xlim = Some((lim[0], lim[1]));
-            }
+    let mut rest: &[Value] = args;
+    if !rest.is_empty() && is_axes_handle(&rest[0]) {
+        select_axes_from_handle(&mut st, &rest[0]);
+        rest = &rest[1..];
+    }
+    if rest.is_empty() {
+        let lim = current_figure_mut(&mut st)
+            .map(|fig| tight_bounds(fig.cur_mut()))
+            .unwrap_or([0.0, 1.0, 0.0, 1.0]);
+        return Ok(lim_value(Some((lim[0], lim[1]))));
+    }
+    if matches!(&rest[0], Value::Char(_) | Value::String(_))
+        && text_of(&rest[0]).eq_ignore_ascii_case("auto")
+    {
+        if let Some(fig) = current_figure_mut(&mut st) {
+            fig.cur_mut().xlim = None;
         }
         return Ok(Value::empty_double());
     }
-    let lim = current_figure_mut(&mut st)
-        .map(|fig| tight_bounds(fig.cur_mut()))
-        .unwrap_or([0.0, 1.0, 0.0, 1.0]);
-    Ok(lim_value(Some((lim[0], lim[1]))))
+    let lim = real_vec(&rest[0])?;
+    if lim.len() >= 2 {
+        if let Some(fig) = current_figure_mut(&mut st) {
+            fig.cur_mut().xlim = Some((lim[0], lim[1]));
+        }
+    }
+    Ok(Value::empty_double())
 }
 
-/// Builtin `ylim([ymin ymax])` or `y = ylim`.
+/// Builtin `ylim([ymin ymax])`, `ylim(ax, ...)` or `y = ylim`.
 pub fn ylim(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
-    if let Some(arg) = args.first() {
-        if let Value::Char(a) = arg {
-            if a.as_string().eq_ignore_ascii_case("auto") {
-                if let Some(fig) = current_figure_mut(&mut st) {
-                    fig.cur_mut().ylim = None;
-                }
-                return Ok(Value::empty_double());
-            }
-        }
-        let lim = real_vec(arg)?;
-        if lim.len() >= 2 {
-            if let Some(fig) = current_figure_mut(&mut st) {
-                fig.cur_mut().ylim = Some((lim[0], lim[1]));
-            }
+    let mut rest: &[Value] = args;
+    if !rest.is_empty() && is_axes_handle(&rest[0]) {
+        select_axes_from_handle(&mut st, &rest[0]);
+        rest = &rest[1..];
+    }
+    if rest.is_empty() {
+        let lim = current_figure_mut(&mut st)
+            .map(|fig| tight_bounds(fig.cur_mut()))
+            .unwrap_or([0.0, 1.0, 0.0, 1.0]);
+        return Ok(lim_value(Some((lim[2], lim[3]))));
+    }
+    if matches!(&rest[0], Value::Char(_) | Value::String(_))
+        && text_of(&rest[0]).eq_ignore_ascii_case("auto")
+    {
+        if let Some(fig) = current_figure_mut(&mut st) {
+            fig.cur_mut().ylim = None;
         }
         return Ok(Value::empty_double());
     }
-    let lim = current_figure_mut(&mut st)
-        .map(|fig| tight_bounds(fig.cur_mut()))
-        .unwrap_or([0.0, 1.0, 0.0, 1.0]);
-    Ok(lim_value(Some((lim[2], lim[3]))))
+    let lim = real_vec(&rest[0])?;
+    if lim.len() >= 2 {
+        if let Some(fig) = current_figure_mut(&mut st) {
+            fig.cur_mut().ylim = Some((lim[0], lim[1]));
+        }
+    }
+    Ok(Value::empty_double())
 }
 
 /// Bar width derived from the spacing of consecutive x positions.
@@ -4961,6 +5256,56 @@ fn graphics_handle(kind: &str) -> Value {
         vec!["Type".to_string()],
         vec![Value::Char(adytum_core::CharArray::row(kind))],
     ))
+}
+
+fn graphics_handle_id(kind: &str, id: f64) -> Value {
+    Value::Struct(adytum_core::StructArray::from_column_major(
+        adytum_core::Dims::scalar(),
+        vec!["Type".to_string(), "Id".to_string()],
+        vec![
+            Value::Char(adytum_core::CharArray::row(kind)),
+            Value::scalar(id),
+        ],
+    ))
+}
+
+fn handle_id(v: &Value) -> Option<f64> {
+    let Value::Struct(st) = v else {
+        return None;
+    };
+    let slot = st.slot_of("Id")?;
+    st.data().get(slot).and_then(Value::as_f64)
+}
+
+fn is_axes_handle(v: &Value) -> bool {
+    matches!(v, Value::Struct(st)
+        if st.slot_of("Type").and_then(|i| st.data().get(i)).map(text_of).as_deref() == Some("axes"))
+}
+
+/// Selects the figure/axes referenced by an axes handle struct.
+fn select_axes_from_handle(st: &mut State, v: &Value) -> bool {
+    if !is_axes_handle(v) {
+        return false;
+    }
+    let Some(id) = handle_id(v) else {
+        return false;
+    };
+    if id < 1.0 || id.fract() != 0.0 {
+        return false;
+    }
+    let raw = (id as usize) - 1;
+    let fig_id = raw / 1000;
+    let ax_idx = raw % 1000;
+    if st.figures.iter().any(|(i, _)| *i == fig_id) {
+        st.current = fig_id;
+        if let Some((_, fig)) = st.figures.iter_mut().find(|(i, _)| *i == fig_id) {
+            if ax_idx < fig.axes.len() {
+                fig.current = ax_idx;
+            }
+        }
+        return true;
+    }
+    false
 }
 
 /// True for graphics handle structs returned by plot/legend/gca/etc.

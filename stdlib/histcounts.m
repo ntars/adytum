@@ -1,5 +1,6 @@
-function [N, edges] = histcounts(x, varargin)
+function [N, edges, bin] = histcounts(x, varargin)
 % HISTCOUNTS  Histogram counts with explicit edges or equal-width bins.
+orig_size = size(x);
 x = x(:);
 edges = [];
 nbins = [];
@@ -48,9 +49,11 @@ if isempty(edges)
 end
 nb = numel(edges) - 1;
 N = zeros(1, nb);
+bin = zeros(numel(x), 1);
 for k = 1:numel(x)
     v = x(k);
     if isnan(v) || v < edges(1) || v > edges(end)
+        bin(k) = 0;
         continue;
     end
     if v == edges(end)
@@ -61,8 +64,10 @@ for k = 1:numel(x)
             idx = nb;
         end
     end
+    bin(k) = idx;
     N(idx) = N(idx) + 1;
 end
+bin = reshape(bin, orig_size);
 total = sum(N);
 switch normalize
     case 'count'

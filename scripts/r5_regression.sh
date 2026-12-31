@@ -311,5 +311,34 @@ check E19 "timetable 1" "$out"
 out=$(ev "[G,ID]=findgroups({'b';'a';'b'}); fprintf('%d %d %d %d %s %s\n',numel(G),G(1),G(2),G(3),ID{1},ID{2});")
 check E20 "3 2 1 2 a b" "$out"
 
+# ---------------- E wave 3: IO/JSON/graphics/numeric APIs ----------------
+printf 'x,y\n1,2\n3\n' > "$tmp/ragged.csv"
+out=$(ev "T=readtable('$tmp/ragged.csv'); fprintf('%dx%d %g %d\n',height(T),width(T),T.x(2),isnan(T.y(2)));")
+check E21 "2x2 3 1" "$out"
+out=$(ev "s=jsonencode(struct('a',1,'b',2),'PrettyPrint',true); fprintf('%d %s\n',any(s==char(10)),class(s));")
+check E22 "1 char" "$out"
+out=$(ev "f=figure('Visible','off'); plot(1:3); axis equal; axis off; axis on; axis square; axis tight; axis('equal'); fprintf('ok\n'); close(f);")
+check E23 "ok" "$out"
+out=$(ev "f=figure('Visible','off'); plot(1:3); ax=gca(); xl=xlim(ax); xlim(ax,[0 4]); axis(ax,[0 4 0 4]); fprintf('%d %d %d\n',numel(xl),isequal(xlim(),[0 4]),isequal(ylim(),[0 4])); close(f);")
+check E24 "2 1 1" "$out"
+out=$(ev "f=figure('Visible','off'); h=plot(1:3); set(h,'Color',[1 0 0],'LineWidth',2); c=get(h,'Color'); fprintf('%g %.1f %.1f %s %s\n',get(h,'LineWidth'),c(1),c(2),get(h,'Marker'),get(h,'LineStyle')); close(f);")
+check E25 "2 1.0 0.0 none -" "$out"
+out=$(ev "f=figure('Visible','off'); plot(1:3); set(gca,'FontSize',14); fprintf('%g\n',get(gca,'FontSize')); close(f);")
+check E26 "14" "$out"
+out=$(ev "f=figure('Visible','off'); plot(1:3); colormap('jet'); c=colormap(); fprintf('%dx%d %.2f %.2f\n',size(c,1),size(c,2),c(1,1),c(end,1)); close(f);")
+check E27 "64x3 0.00 0.50" "$out"
+out=$(ev "f=figure('Visible','off'); plot(1:3); fprintf('%d %d ',exist('jet'),exist('parula')); c=jet(64); fprintf('%dx%d %.2f ',size(c,1),size(c,2),c(1,1)); colormap('cool'); cm=colormap(); fprintf('%d %.2f %.2f\n',size(cm,2),cm(1,1),cm(1,2)); close(f);")
+check E28 "2 2 64x3 0.00 3 0.00 1.00" "$out"
+out=$(ev "f=figure('Visible','off'); plot(1:3); colormap([1 0 0;0 1 0]); cm=colormap(); fprintf('%dx%d %.1f %.1f %.1f\n',size(cm,1),size(cm,2),cm(1,1),cm(1,2),cm(2,2)); close(f);")
+check E29 "2x3 1.0 0.0 1.0" "$out"
+out=$(ev "[n,e,b]=histcounts([1 2 2 3],[1 2 3]); fprintf('%d %d | %g %g | %d %d %d %d\n',n(1),n(2),e(1),e(3),b(1),b(2),b(3),b(4));")
+check E30 "1 3 | 1 3 | 1 2 2 2" "$out"
+out=$(ev "fprintf('%.4f %.4f\n',corr([1;2;3],[1;3;2],'Type','Spearman'),corr([1;2;3],[1;2;4],'Type','Spearman'));")
+check E31 "0.5000 1.0000" "$out"
+out=$(ev "[p,S,mu]=polyfit([1 2 3],[2 4 6],1); fprintf('%.4f %.4f | %.4f %.4f\n',S.normr,p(1),mu(1),mu(2));")
+check E32 "0.0000 2.0000 | 2.0000 1.0000" "$out"
+out=$(ev "opts=optimset('TolX',1e-10); x=fminbnd(@(x)cos(x),0,3,opts); y=fminbnd(@(x)cos(x),0,4,opts); fprintf('%.6f %.6f\n',x,y);")
+check E33 "3.000000 3.141593" "$out"
+
 echo "r5_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]
