@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (645)
+## Standard library functions (648)
 
 ### MException
 
@@ -3150,6 +3150,12 @@ HISTCOUNTS2  2-D histogram counts with explicit bin edges.
 
 HISTEQ  Histogram equalisation of an intensity image.
 
+### home
+
+`function home()`
+
+HOME  Move cursor to top of command window (headless no-op).
+
 ### hour
 
 `function h = hour(d)`
@@ -3233,6 +3239,12 @@ IMAGE  Display an image / matrix as a heatmap (delegates to imagesc).
 `function B = imbinarize(A, level)`
 
 IMBINARIZE  Binarize an image using Otsu threshold (or given level).
+
+### imbothat
+
+`function B = imbothat(A, se)`
+
+IMBOTHAT  Bottom-hat transform: closing(A) - A.
 
 ### imclearborder
 
@@ -3359,6 +3371,12 @@ IMROTATE  Nearest-neighbour image rotation by ang degrees (same size).
 `function B = imsharpen(A)`
 
 IMSHARPEN  Unsharp-mask sharpening.
+
+### imtophat
+
+`function B = imtophat(A, se)`
+
+IMTOPHAT  Top-hat transform: A - opening(A).
 
 ### imwarp
 

@@ -7652,6 +7652,15 @@
       "sha256": "6ca8baf5140653c2241bcabb735c029d83bb7e4d8e209a76a8f429bb7718e588",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_morph2_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_morph2_batch",
+      "expect": "ok",
+      "sha256": "fcde855f93c5931b757f6b2990e48f9583a69a4e8c0eaecc46baf463aef2afc8",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

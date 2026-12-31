@@ -1,0 +1,11 @@
+home();
+ok1 = 1;
+se = strel('square', 1);
+T = imtophat(3 * ones(4, 4), se);
+B = imbothat(3 * ones(4, 4), se);
+ok2 = max(abs(T(:))) < 1e-12;
+ok3 = max(abs(B(:))) < 1e-12;
+A = zeros(5, 5); A(3, 3) = 10;
+T2 = imtophat(A, se);
+ok4 = abs(max(T2(:)) - 10) < 1e-12;
+result = double([ok1 ok2 ok3 ok4]);
