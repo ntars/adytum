@@ -1,0 +1,12 @@
+RGB = zeros(2, 2, 3);
+RGB(1, 1, 1) = 1;
+RGB(1, 2, 2) = 1;
+RGB(2, 1, 3) = 1;
+[X, map] = rgb2ind(RGB, 8);
+ok1 = size(X, 1) == 2 && size(X, 2) == 2 && size(map, 1) == 8;
+R = ind2rgb(X, map);
+ok2 = abs(R(1, 1, 1) - 1) < 1e-12 && abs(R(1, 2, 2) - 1) < 1e-12 && abs(R(2, 1, 3) - 1) < 1e-12;
+ok3 = X(1, 1) ~= X(1, 2) && X(1, 2) ~= X(2, 1);
+[X2, map2] = rgb2ind(RGB);
+ok4 = size(map2, 1) == 216;
+result = double([ok1 ok2 ok3 ok4]);

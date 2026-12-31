@@ -7832,6 +7832,15 @@
       "sha256": "b913fe50be08368d5185dace2c4b2a47bb34dea5d38f83428b577dc492ba63f9",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_rgb2ind_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_rgb2ind_batch",
+      "expect": "ok",
+      "sha256": "e3bea35328af832eb8980416c4e5d82d52674453c9e655fb83bbf6c82b5066b6",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

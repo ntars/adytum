@@ -176,3 +176,4 @@ toolbox2/matlab_istat_batch
 toolbox2/matlab_ssim_batch
 toolbox2/matlab_group_batch
 toolbox2/matlab_rgb2gray_batch
+toolbox2/matlab_rgb2ind_batch

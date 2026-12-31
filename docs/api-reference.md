@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (695)
+## Standard library functions (696)
 
 ### MException
 
@@ -4895,6 +4895,12 @@ RGB2GRAY  Convert an RGB image (MxNx3 or Nx3) to grayscale luma.
 `function H = rgb2hsv(RGB)`
 
 RGB2HSV  Convert RGB image (MxNx3, [0,1]) to HSV.
+
+### rgb2ind
+
+`function [X, map] = rgb2ind(RGB, n)`
+
+RGB2IND  Convert RGB image to indexed image via uniform color quantization.
 
 ### rmmissing
 
