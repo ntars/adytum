@@ -7670,6 +7670,15 @@
       "sha256": "ad52154c2f675012a5832add5bbba81aceaa81e56249b6739aa7027f251a471c",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_vartest_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_vartest_batch",
+      "expect": "ok",
+      "sha256": "9c5b61be32a5177c47107fd42f5bef4f00be9d19ed41497fd2a0a764ee109840",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

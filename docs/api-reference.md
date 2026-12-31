@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (649)
+## Standard library functions (651)
 
 ### MException
 
@@ -5357,6 +5357,18 @@ VALIDATESTRING  Match a string against a list (case-insensitive prefix).
 `function V = vander(x, n)`
 
 VANDER  Vandermonde matrix (columns x.^(n-1) ... x.^0).
+
+### vartest
+
+`function [h, p, ci, stat] = vartest(x, v, alpha, tail)`
+
+VARTEST  One-sample chi-square variance test.
+
+### vartest2
+
+`function [h, p, ci, stat] = vartest2(x, y, alpha, tail)`
+
+VARTEST2  Two-sample F-test for equal variances.
 
 ### vecnorm
 
