@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (629)
+## Standard library functions (632)
 
 ### MException
 
@@ -3604,6 +3604,12 @@ ISUNDEFINED  Logical map of missing/undefined entries.
 
 ISUPPER  True for uppercase letters.
 
+### isweekend
+
+`function tf = isweekend(d)`
+
+ISWEEKEND  True when date falls on Saturday or Sunday.
+
 ### jacobiP
 
 `function y = jacobiP(n, a, b, x)`
@@ -4403,6 +4409,12 @@ QUADV  Vectorized adaptive numerical integration (delegates to integral).
 `function y = quantile(x, p)`
 
 QUANTILE  Quantiles of a data vector (linear interpolation).
+
+### quarter
+
+`function q = quarter(d)`
+
+QUARTER  Quarter of year for a date.
 
 ### qz
 
@@ -5285,6 +5297,12 @@ WBLPDF  Weibull probability density (scale a, shape b).
 `function r = wblrnd(a, b)`
 
 WBLRND  Weibull random numbers (scale a, shape b).
+
+### week
+
+`function w = week(d)`
+
+WEEK  Week number of year for a date.
 
 ### weekday
 

@@ -7607,6 +7607,15 @@
       "sha256": "33aeac65d40d6e7c421f7ca00e968de481800a441ea132a6a4eb6f1e08d97098",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_date_more_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_date_more_batch",
+      "expect": "ok",
+      "sha256": "0876c7bcc5ee637b7e8c14d8ef5b13f3d3518f2241c060046d93eaf694f6bedd",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
