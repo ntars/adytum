@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (506)
+## Standard library functions (510)
 
 ### MException
 
@@ -1833,6 +1833,12 @@ BARTLETT  Bartlett (triangular) window.
 `function n = base2dec(s, base)`
 
 BASE2DEC  Convert a base-B digit string to a decimal number.
+
+### besselh
+
+`function H = besselh(nu, k, z)`
+
+BESSELH  Hankel function H1/H2 = J_nu(z) +/- i Y_nu(z).
 
 ### besseli
 
@@ -2191,6 +2197,12 @@ Correlation matrix of the columns of x.
 `function y = cosd(x)`
 
 COSD  Cosine of degrees.
+
+### cosint
+
+`function y = cosint(x)`
+
+COSINT  Cosine integral Ci(x) for positive x.
 
 ### cot
 
@@ -2693,6 +2705,12 @@ FREQRESP  Frequency response H(jw) of a tf/ss/zpk descriptor.
 `function H = freqz(b, a, n)`
 
 FREQZ  Frequency response of a digital filter on n points in [0, pi].
+
+### fresnel
+
+`function [S, C] = fresnel(z)`
+
+FRESNEL  Fresnel integrals S(z) and C(z) via convergent series.
 
 ### frnd
 
@@ -4193,6 +4211,12 @@ SINC  Normalized sinc: sin(pi*x)/(pi*x), with sinc(0) = 1.
 `function y = sind(x)`
 
 SIND  Sine of degrees.
+
+### sinint
+
+`function y = sinint(x)`
+
+SININT  Sine integral Si(x).
 
 ### skewness
 

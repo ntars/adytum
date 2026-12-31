@@ -1,0 +1,9 @@
+ok1 = abs(sinint(1) - 0.946083070367183) < 1e-9;
+ok2 = abs(cosint(1) - 0.337403922900968) < 1e-9;
+[S, C] = fresnel(1);
+ok3 = abs(S - 0.438259147390355) < 1e-9 && abs(C - 0.779893400376823) < 1e-9;
+H1 = besselh(0, 1, 1);
+ok4 = abs(real(H1) - 0.765197686557967) < 1e-9 && abs(imag(H1) - 0.088256964215677) < 1e-9;
+H2 = besselh(0, 2, 1);
+ok5 = abs(imag(H2) + 0.088256964215677) < 1e-9;
+result = double([ok1 ok2 ok3 ok4 ok5]);

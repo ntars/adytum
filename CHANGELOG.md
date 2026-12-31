@@ -209,6 +209,7 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Reciprocal/degree trig: cscd/secd/cotd, coth/sech/csch, acot.
 - Linalg more: linsolve, sylvester, lyap, rcond, condest.
 - Orthogonal polynomials: chebyshevT/U, hermite, laguerre, jacobiP.
+- Special functions: sinint, cosint, fresnel, besselh.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in
