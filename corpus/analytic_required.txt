@@ -170,3 +170,4 @@ toolbox2/matlab_graph_lap_batch
 toolbox2/matlab_lqr_batch
 toolbox2/matlab_dare_batch
 toolbox2/matlab_imfinfo_batch
+toolbox2/matlab_fit_batch

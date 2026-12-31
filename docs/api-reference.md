@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (678)
+## Standard library functions (684)
 
 ### MException
 
@@ -1977,6 +1977,12 @@ BILINPOLY  Substitute s = (1 - z^-1)/(1 + z^-1) into a polynomial in s,
 `function y = binocdf(k, n, p)`
 
 BINOCDF  Binomial cumulative distribution function.
+
+### binofit
+
+`function [phat, pci] = binofit(x, n, alpha)`
+
+BINOFIT  Binomial probability estimate and confidence interval.
 
 ### binoinv
 
@@ -2682,6 +2688,12 @@ EXCELTIME  Excel serial date number (days since 1899-12-30).
 
 EXPCDF  Exponential cumulative distribution with mean mu (default 1).
 
+### expfit
+
+`function muhat = expfit(x)`
+
+EXPFIT  Exponential distribution mean parameter estimate.
+
 ### expint
 
 `function y = expint(x)`
@@ -2987,6 +2999,12 @@ FZERO  Root of a scalar function of one variable.
 `function y = gamcdf(x, a, b)`
 
 GAMCDF  Gamma cumulative distribution.
+
+### gamfit
+
+`function [ahat, bhat] = gamfit(x)`
+
+GAMFIT  Gamma distribution moment estimates (shape, scale).
 
 ### gaminv
 
@@ -4234,6 +4252,12 @@ NORMCDF  Normal cumulative distribution function (A&S erf approximation).
 
 NORMEST  Estimate the 2-norm of A.
 
+### normfit
+
+`function [muhat, sigmahat, muci, sigmaci] = normfit(x, alpha)`
+
+NORMFIT  Normal distribution parameter estimates.
+
 ### norminv
 
 `function x = norminv(p, mu, sigma)`
@@ -4457,6 +4481,12 @@ PLACE  Pole placement (SISO via Ackermann; full-state feedback).
 `function p = poisscdf(k, lam)`
 
 POISSCDF  Poisson cumulative distribution function.
+
+### poissfit
+
+`function lambdahat = poissfit(x)`
+
+POISSFIT  Poisson rate estimate.
 
 ### poissinv
 
@@ -5447,6 +5477,12 @@ UNIFCDF  Continuous uniform cumulative distribution on [a, b].
 `function x = unifinv(p, a, b)`
 
 UNIFINV  Inverse uniform CDF.
+
+### unifit
+
+`function [ahat, bhat] = unifit(x)`
+
+UNIFIT  Uniform distribution endpoint estimates.
 
 ### unifpdf
 

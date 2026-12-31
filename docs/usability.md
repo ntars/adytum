@@ -30,7 +30,7 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | U3 data and strings | `regexp('a1b22','[0-9]+','match')`, `class("abc") == "string"`, `table([1;2], 'VariableNames', {'A'})`, `readmatrix('a.xlsx')` | ok |
 | U4 help, errors and plots | `help plot`, `adytum help disp`, `run` no spurious `ans = []`, `oracle run --suite plot` → 20/20 frozen SVG goldens | ok |
 | U5 performance harness | `adytum bench --suite smoke --json` → 13/13; `--suite perf --json` → 13/13 (see §3; capture-path numbers, not user-path) | ok (capture path only) |
-| U6 regression gate | `adytum oracle run --suite <name>` → 12 suites, 875/875 goldens | ok |
+| U6 regression gate | `adytum oracle run --suite <name>` → 12 suites, 876/876 goldens | ok |
 
 ## 2. Beyond-the-reference capabilities
 
@@ -41,7 +41,7 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 | 3 | No license fee, no activation | MIT; the runtime does not phone home or read a license file | yes |
 | 4 | Browser REPL via WASM | `scripts/build_wasm.sh` (release, 1.74 MB raw / 605 KB gzip); `scripts/wasm_smoke.sh` (headless Chromium) | yes |
 | 5 | Embeddable C ABI | `include/adytum.h`, `libadytum` (cdylib/staticlib): eval/get/set/delete/list/clear/run_file, ABI version 2 | yes |
-| 6 | Deterministic self-developed golden corpus | `scripts/golden_gate.py` → 875 goldens, 0 problems; `adytum oracle run` 875/875 | yes |
+| 6 | Deterministic self-developed golden corpus | `scripts/golden_gate.py` → 876 goldens, 0 problems; `adytum oracle run` 876/876 | yes |
 | 7 | Direct script invocation | `adytum file.m`, shebang line accepted by the lexer; `adytum run file.m` prints no spurious `ans =` | yes |
 | 8 | Machine-readable reports | `bench --json`, `oracle run --json`, `parse --json` (`adytum.*/v1` schemas) | yes |
 | 9 | Open, auditable provenance | public repository; `docs/provenance.md` + `scripts/cleanroom_check.sh` | yes |
@@ -105,7 +105,7 @@ Bench run: macos-aarch64-18cpu · 2026-12-31 · commit eb93a5d · `adytum bench 
 <!-- PERF_TABLE_END -->
 
 `perf.csv_read_10mb` uses a self-generated 10.8 MB CSV fixture written by
-the benchmark to `/tmp/adytum_bench_10mb.csv` (columns `123,464,875`,
+the benchmark to `/tmp/adytum_bench_10mb.csv` (columns `123,464,876`,
 900 000 rows) and reads its bytes with `fread`.
 
 Maximum resident set size (`/usr/bin/time -l`, release build, 2026-12-27):

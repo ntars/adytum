@@ -1,0 +1,10 @@
+[mu, sg] = normfit([1 2 3 4 5]);
+ok1 = abs(mu - 3) < 1e-12 && abs(sg - sqrt(2.5)) < 1e-12;
+ok2 = abs(expfit([1 2 3]) - 2) < 1e-12;
+[a, b] = unifit([2 5 3]);
+ok3 = a == 2 && b == 5;
+ok4 = abs(poissfit([1 2 3]) - 2) < 1e-12;
+ok5 = abs(binofit(3, 10) - 0.3) < 1e-12;
+[ga, gb] = gamfit([1 2 3 4 5]);
+ok6 = abs(ga - 3.6) < 1e-12 && abs(gb - 5/6) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6]);
