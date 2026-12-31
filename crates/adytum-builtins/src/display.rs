@@ -122,9 +122,7 @@ pub fn format_value(value: &Value, format: Format) -> String {
         Value::String(a) => format_string_array(a),
         Value::Cell(a) => format_cell(a, format),
         Value::Struct(a) if adytum_core::is_duration_struct(a) => format_duration(a),
-        Value::Struct(a) if adytum_core::is_datetime_struct(a) && datetime_nat(a) => {
-            "NaT".to_string()
-        }
+        Value::Struct(a) if adytum_core::is_datetime_struct(a) => format_datetime_struct(a),
         Value::Struct(a) if adytum_core::is_calendar_duration_struct(a) => {
             format_calendar_duration(a)
         }
@@ -659,18 +657,6 @@ pub fn format_datetime_elements(a: &StructArray) -> Vec<String> {
     out
 }
 
-fn datetime_nat(st: &StructArray) -> bool {
-    st.slot_of("NaT")
-        .and_then(|i| st.data().get(i))
-        .map(|v| match v {
-            Value::Logical(l) => l.data().first().copied().unwrap_or(false),
-            Value::Double(a) => a.data().first().map(|x| *x != 0.0).unwrap_or(false),
-            _ => false,
-        })
-        .unwrap_or(false)
-}
-
-#[allow(dead_code)]
 fn format_datetime_struct(a: &StructArray) -> String {
     let cells = format_datetime_elements(a);
     if cells.is_empty() {

@@ -214,5 +214,15 @@ check E23 "1 1" "$out"
 out=$(ev "d=datetime({'2020-01-01';'2020-01-02'})+caldays(1); d2=datetime({'2020-01-31';'2020-02-29'})+calmonths(1); fprintf('%d %d\n', numel(d), numel(d2));")
 check E29 "2 2" "$out"
 
+# ---------------- D wave ----------------
+out=$(ev "disp(datetime(2020,1,15));")
+check D01a "2020-01-15 00:00:00" "$out"
+out=$(ev "disp(datetime({'2020-01-01';'2020-01-02'}));")
+check D01b "$(printf '2020-01-01 00:00:00  2020-01-02 00:00:00')" "$out"
+out=$(ev "A=1; save('$tmp/v_data.mat','A'); ZZZZ=42; whos('-file','$tmp/v_data.mat');")
+check D02 "$(printf '  Name      Size            Bytes  Class\n  A         1x1                  8  double')" "$out"
+out=$(ev "[b,a]=butter(2,0.5); h=freqz(b,a); fprintf('n=%d\n', numel(h));")
+check D03 "n=512" "$out"
+
 echo "r4_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

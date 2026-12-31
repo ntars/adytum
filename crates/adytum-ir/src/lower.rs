@@ -597,6 +597,21 @@ fn lower_stmt(
             );
         }
         StmtKind::Expr(expr) => {
+            // `whos(...)` as a statement prints its table (MATLAB command
+            // semantics); as an assignment target it returns a struct array.
+            if let ExprKind::Index { target, args, brace: false } = &expr.kind {
+                if matches!(&target.kind, ExprKind::Ident(name) if name == "whos" && !scope.assigned.contains(name)) {
+                    for arg in args {
+                        lower_expandable_arg(arg, code, scope, functions, temps);
+                    }
+                    code.push(Insn::Call {
+                        name: "whos".into(),
+                        nargs: args.len(),
+                        nout: 0,
+                    });
+                    return;
+                }
+            }
             lower_expr(expr, code, scope, functions, temps);
             // Procedures with no MATLAB output argument must not create `ans`.
             // `disp(...)` prints its own text and returns nothing; emitting

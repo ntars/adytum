@@ -4,7 +4,7 @@ if nargin < 2
   a = 1;
 end
 if nargin < 3
-  n = 256;
+  n = 512;
 end
 w = linspace(0, pi, n);
 H = zeros(size(w));

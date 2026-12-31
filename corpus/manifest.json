@@ -8165,6 +8165,15 @@
       "sha256": "f4c3ca2be45d68bc6d3f08ad25a5ddd885c3198ac36a02834cd8a30ccb26e0ba",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r4_d_wave.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r4_d_wave",
+      "expect": "ok",
+      "sha256": "e22916bf0cd431985cf42118e3b45c7b8ebd45710dabb9cf7d14e07cbc1059a6",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
