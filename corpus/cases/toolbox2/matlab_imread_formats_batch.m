@@ -1,0 +1,15 @@
+fid = fopen('/tmp/r3_img.pgm', 'w');
+fprintf(fid, 'P2\n2 2\n255\n1 2 3 4\n');
+fclose(fid);
+A = imread('/tmp/r3_img.pgm');
+i1 = imfinfo('/tmp/r3_img.pgm');
+ok1 = size(A, 1) == 2 && size(A, 2) == 2 && A(1, 1) == 1 && A(2, 2) == 4;
+ok2 = i1.Width == 2 && i1.Height == 2 && strcmp(i1.ColorType, 'grayscale');
+fid = fopen('/tmp/r3_img.ppm', 'w');
+fprintf(fid, 'P3\n2 1\n255\n10 20 30 40 50 60\n');
+fclose(fid);
+B = imread('/tmp/r3_img.ppm');
+ok3 = size(B, 1) == 1 && size(B, 2) == 2 && size(B, 3) == 3;
+ok4 = B(1, 1, 1) == 10 && B(1, 1, 2) == 20 && B(1, 1, 3) == 30;
+ok5 = B(1, 2, 1) == 40 && B(1, 2, 2) == 50 && B(1, 2, 3) == 60;
+result = double([ok1 ok2 ok3 ok4 ok5]);

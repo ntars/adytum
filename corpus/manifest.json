@@ -7355,6 +7355,15 @@
       "sha256": "6e653c0d553a902b425c4ad57dcec84676908c32a9268ac91e6f41d9bfe32096",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_imread_formats_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_imread_formats_batch",
+      "expect": "ok",
+      "sha256": "a593f5b02985c44298899974a651ba1746229a4272071b1c725dcdd183c18fdb",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -123,3 +123,4 @@ toolbox2/matlab_meshgrid3d_batch
 toolbox2/matlab_control_access_batch
 toolbox2/matlab_c2d_batch
 toolbox2/matlab_info_batch
+toolbox2/matlab_imread_formats_batch

@@ -4816,55 +4816,117 @@ pub fn imwrite(args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
-/// Builtin `imread(filename)`: reads a P2 (ASCII) PGM grayscale image into a
-/// double matrix (rows x cols).
+/// Reads a PGM/PPM image (P2/P3 ASCII, P5/P6 binary) into a double array.
 pub fn imread(args: &[Value]) -> R {
     let path = as_text(first(args)?, "imread")?;
-    let text = std::fs::read_to_string(&path).map_err(|e| {
+    let bytes = std::fs::read(&path).map_err(|e| {
         rt_error(
             "Adytum:FileRead",
             format!("imread: cannot read {path}: {e}"),
         )
     })?;
-    let mut tokens = text.split_whitespace();
-    match tokens.next() {
-        Some("P2") => {}
-        _ => {
-            return Err(rt_error(
-                "Adytum:ImageFormat",
-                "imread: only P2 (ASCII PGM) images are supported",
-            ));
-        }
-    }
-    let w: usize = tokens
-        .next()
-        .and_then(|t| t.parse().ok())
-        .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: bad width"))?;
-    let h: usize = tokens
-        .next()
-        .and_then(|t| t.parse().ok())
-        .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: bad height"))?;
-    let _max: f64 = tokens
-        .next()
-        .and_then(|t| t.parse().ok())
-        .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: bad maxval"))?;
-    let pixels: Vec<f64> = tokens.filter_map(|t| t.parse::<f64>().ok()).collect();
-    if pixels.len() < w * h {
+    let mut pos = 0usize;
+    let magic = img_next_token(&bytes, &mut pos)
+        .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: empty file"))?;
+    let binary = matches!(magic.as_str(), "P5" | "P6");
+    let color = matches!(magic.as_str(), "P3" | "P6");
+    if !matches!(magic.as_str(), "P2" | "P3" | "P5" | "P6") {
         return Err(rt_error(
             "Adytum:ImageFormat",
-            "imread: truncated pixel data",
+            "imread: only P2/P3/P5/P6 PGM/PPM images are supported",
         ));
     }
-    let mut data = vec![0.0f64; w * h];
-    for r in 0..h {
-        for c in 0..w {
-            data[c * h + r] = pixels[r * w + c];
+    let w: usize = img_next_token(&bytes, &mut pos)
+        .and_then(|t| t.parse().ok())
+        .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: bad width"))?;
+    let h: usize = img_next_token(&bytes, &mut pos)
+        .and_then(|t| t.parse().ok())
+        .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: bad height"))?;
+    let _max: f64 = img_next_token(&bytes, &mut pos)
+        .and_then(|t| t.parse().ok())
+        .ok_or_else(|| rt_error("Adytum:ImageFormat", "imread: bad maxval"))?;
+    if binary {
+        if pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
+            pos += 1;
         }
     }
-    Ok(Value::Double(NumericArray::from_column_major(
-        Dims::matrix(h, w),
-        data,
-    )))
+    let channels = if color { 3 } else { 1 };
+    let total = w * h * channels;
+    let values: Vec<f64> = if binary {
+        if pos + total > bytes.len() {
+            return Err(rt_error(
+                "Adytum:ImageFormat",
+                "imread: truncated pixel data",
+            ));
+        }
+        bytes[pos..pos + total].iter().map(|&b| b as f64).collect()
+    } else {
+        let mut out = Vec::with_capacity(total);
+        while out.len() < total {
+            let Some(tok) = img_next_token(&bytes, &mut pos) else {
+                break;
+            };
+            if let Ok(v) = tok.parse::<f64>() {
+                out.push(v);
+            }
+        }
+        if out.len() < total {
+            return Err(rt_error(
+                "Adytum:ImageFormat",
+                "imread: truncated pixel data",
+            ));
+        }
+        out
+    };
+    if channels == 1 {
+        let mut data = vec![0.0f64; w * h];
+        for r in 0..h {
+            for c in 0..w {
+                data[c * h + r] = values[r * w + c];
+            }
+        }
+        Ok(Value::Double(NumericArray::from_column_major(
+            Dims::matrix(h, w),
+            data,
+        )))
+    } else {
+        let mut data = vec![0.0f64; w * h * 3];
+        for r in 0..h {
+            for c in 0..w {
+                for k in 0..3 {
+                    let src = (r * w + c) * 3 + k;
+                    data[r + c * h + k * h * w] = values[src];
+                }
+            }
+        }
+        Ok(Value::Double(NumericArray::from_column_major(
+            Dims::new(vec![h, w, 3]),
+            data,
+        )))
+    }
+}
+
+fn img_next_token(bytes: &[u8], pos: &mut usize) -> Option<String> {
+    while *pos < bytes.len() {
+        let b = bytes[*pos];
+        if b == b'#' {
+            while *pos < bytes.len() && bytes[*pos] != b'\n' {
+                *pos += 1;
+            }
+        } else if b.is_ascii_whitespace() {
+            *pos += 1;
+        } else {
+            break;
+        }
+    }
+    if *pos >= bytes.len() {
+        return None;
+    }
+    let start = *pos;
+    while *pos < bytes.len() && !bytes[*pos].is_ascii_whitespace() && bytes[*pos] != b'#' {
+        *pos += 1;
+    }
+    Some(String::from_utf8_lossy(&bytes[start..*pos]).into_owned())
 }
 
 /// Builtin `imshow(A)`: displays a matrix through the wireframe image plot.
