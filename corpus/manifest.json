@@ -8192,6 +8192,15 @@
       "sha256": "0322f9baa2edfd4339d7786fe561048d0bd5fd42ea648c4cc27f57f87b4f82c0",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_thresh_morph_num_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_thresh_morph_num_batch",
+      "expect": "ok",
+      "sha256": "8234a2f3b193e0010552c0a8e0e25fded0eeb9e50ec498b5500e73d01d3251f4",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

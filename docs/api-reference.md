@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (778)
+## Standard library functions (782)
 
 ### MException
 
@@ -2049,6 +2049,12 @@ BITSET  Set bit at position bit to val (default 1).
 `function w = blackman(n, sflag)`
 
 BLACKMAN  Blackman window.
+
+### blackmanharris
+
+`function w = blackmanharris(n, style)`
+
+BLACKMANHARRIS  Four-term Blackman-Harris window.
 
 ### bode
 
@@ -3662,6 +3668,12 @@ IMPZ  Impulse response of a digital filter.
 
 IMQUANTIZE  Quantize image intensities using threshold levels.
 
+### imreconstruct
+
+`function J = imreconstruct(marker, mask, conn)`
+
+IMARECONSTRUCT  Morphological reconstruction by geodesic dilation.
+
 ### imregionalmax
 
 `function B = imregionalmax(A)`
@@ -4560,6 +4572,12 @@ NEIGHBORS  Neighbor node indices of a node.
 
 NEWLINE  Newline character.
 
+### nextprime
+
+`function p = nextprime(n)`
+
+NEXTPRIME  Smallest prime strictly greater than n.
+
 ### nichols
 
 `function h = nichols(sys, w)`
@@ -4717,6 +4735,12 @@ ORDFILT2  2-D order-statistic filtering.
 ### ordinal
 
 `function obj = ordinal(x, levels)`
+
+### otsuthresh
+
+`function T = otsuthresh(counts)`
+
+OTSUTHRESH  Global Otsu threshold from histogram counts.
 
 ### outerjoin3
 
