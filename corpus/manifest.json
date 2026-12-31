@@ -7004,6 +7004,15 @@
       "sha256": "ad5b3b995bf74241bcf840eb40e7c4d0899a366023a6470695d51a4151524ccb",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_matrix_stats_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_matrix_stats_batch",
+      "expect": "ok",
+      "sha256": "a923231fd00661f2501fe8737b025c7ea45a7b4cc087a2f7f5007ad2ab841d83",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

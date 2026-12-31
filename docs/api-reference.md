@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (393)
+## Standard library functions (399)
 
 ### MException
 
@@ -2818,6 +2818,12 @@ INTLINPROG  Small mixed-integer LP: enumerate the integer variables in
 
 IQR  Interquartile range (p75 - p25).
 
+### isbanded
+
+`function tf = isbanded(A, lower, upper)`
+
+ISBANDED  True when A is square and all nonzeros lie in the band.
+
 ### isbetween
 
 `function tf = isbetween(x, lo, hi, inclusive)`
@@ -2853,6 +2859,12 @@ ISDIAG  True when all off-diagonal elements of A are zero.
 `function tf = isfloat(x)`
 
 ISFLOAT  True when x is a floating-point array (double/single).
+
+### ishermitian
+
+`function tf = ishermitian(A)`
+
+ISHERMITIAN  True when A == A' (conjugate transpose).
 
 ### isinteger
 
@@ -2895,6 +2907,12 @@ ISOUTLIER  Outliers via 3 scaled MADs from the median.
 `function tf = isstrprop(str, category)`
 
 ISSTRPROP  Logical array marking characters of the given class.
+
+### issymmetric
+
+`function tf = issymmetric(A)`
+
+ISSYMMETRIC  True when A == A.' (non-conjugate transpose).
 
 ### istril
 
@@ -3275,6 +3293,12 @@ PCG  Preconditioned conjugate gradient (no preconditioner) for SPD systems.
 `function yi = pchip(x, y, xi)`
 
 PCHIP  Shape-preserving piecewise cubic Hermite interpolation.
+
+### peak2peak
+
+`function y = peak2peak(x)`
+
+PEAK2PEAK  Maximum minus minimum value.
 
 ### penalty
 
@@ -3732,6 +3756,12 @@ SQUARE  Square wave with period 2*pi: 1 for sin(t) >= 0, -1 otherwise.
 
 STACK  Stack multiple table variables into one data variable.
 
+### standardize
+
+`function z = standardize(x)`
+
+STANDARDIZE  Center to zero mean and scale to unit standard deviation.
+
 ### standardizeMissing
 
 `function B = standardizeMissing(A, indicator)`
@@ -3929,6 +3959,12 @@ UNWRAP  Unwrap phase angles by removing jumps greater than tol (default pi).
 `function V = vander(x, n)`
 
 VANDER  Vandermonde matrix (columns x.^(n-1) ... x.^0).
+
+### vecnorm
+
+`function y = vecnorm(A, p, dim)`
+
+VECNORM  Vector-wise norm along a dimension (default p=2, dim=1).
 
 ### watershed
 
