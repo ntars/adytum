@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (698)
+## Standard library functions (700)
 
 ### MException
 
@@ -1911,6 +1911,12 @@ BETACDF  Beta cumulative distribution.
 `function h = betacf(a, b, x)`
 
 BETACF  Continued fraction for the incomplete beta function (Lentz).
+
+### betafit
+
+`function [ahat, bhat] = betafit(x)`
+
+BETAFIT  Beta distribution parameter estimates via method of moments.
 
 ### betainc
 
@@ -4757,6 +4763,12 @@ RATS  Rational string representation (via rat).
 `function y = raylcdf(x, sigma)`
 
 RAYLCDF  Rayleigh cumulative distribution.
+
+### raylfit
+
+`function sigmahat = raylfit(x)`
+
+RAYLFIT  Rayleigh distribution scale estimate (MLE).
 
 ### raylinv
 

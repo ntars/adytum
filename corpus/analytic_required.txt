@@ -178,3 +178,4 @@ toolbox2/matlab_group_batch
 toolbox2/matlab_rgb2gray_batch
 toolbox2/matlab_rgb2ind_batch
 toolbox2/matlab_pca_batch
+toolbox2/matlab_fit2_batch

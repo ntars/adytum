@@ -7850,6 +7850,15 @@
       "sha256": "175e712258668eb077652bb2309de3c58f9b7dc53c70b0cec09925207174c6f3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_fit2_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_fit2_batch",
+      "expect": "ok",
+      "sha256": "3d0cdeed2097ae0273871a9cd52622be852903912dd8e7d6e1570f559c978a6b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
