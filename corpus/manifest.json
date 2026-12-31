@@ -7958,6 +7958,15 @@
       "sha256": "c0b0fa017a70070ff1c18139ad64c42319d88b0774389f5d163c1845edc0eaad",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_imrotate_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_imrotate_batch",
+      "expect": "ok",
+      "sha256": "bc8cc5cd1d03b415f68539db4ad306e88223f3326a059bc00c5f269e533fb9e8",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

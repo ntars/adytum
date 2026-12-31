@@ -1,0 +1,10 @@
+A = zeros(3, 3); A(2, 2) = 5;
+B = imrotate(A, 90);
+ok1 = B(2, 2) == 5 && sum(B(:)) == 5;
+C = imrotate(2 * ones(3, 3), 30, 'bilinear');
+ok2 = abs(C(2, 2) - 2) < 1e-12;
+ok3 = size(C, 1) == 3 && size(C, 2) == 3;
+R = zeros(3, 3, 3); R(2, 2, 1) = 1;
+R2 = imrotate(R, 45, 'nearest');
+ok4 = max(abs(R2(2, 2, :) - reshape([1 0 0], 1, 1, 3))) < 1e-12;
+result = double([ok1 ok2 ok3 ok4]);

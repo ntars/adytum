@@ -3524,9 +3524,9 @@ IMRESIZE  Resize image by scale factor or [rows cols] (nearest/bilinear).
 
 ### imrotate
 
-`function out = imrotate(img, ang)`
+`function out = imrotate(img, ang, method, bbox)`
 
-IMROTATE  Nearest-neighbour image rotation by ang degrees (same size).
+IMROTATE  Rotate image by ang degrees (nearest or bilinear, same size).
 
 ### imsharpen
 
