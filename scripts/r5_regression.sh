@@ -59,5 +59,70 @@ check S21 "14" "$out"
 out=$(ev "fprintf('%c','a'); s=sprintf('%c-%c','a',98); fprintf('|%d\n',double(s(1)));")
 check S49 "a|97" "$out"
 
+# ---------------- S wave: language/scope/errors ----------------
+cat > "$tmp/s02.m" <<'M'
+classdef PB < PA
+  methods
+    function r=who(obj)
+      r=[who@PA(obj) '-child'];
+    end
+  end
+end
+classdef PA
+  methods
+    function r=who(obj)
+      r='parent';
+    end
+  end
+end
+b = PB();
+disp(b.who());
+M
+out=$(runfile "$tmp/s02.m")
+check S02 "parent-child" "$out"
+cat > "$tmp/s03.m" <<'M'
+function show(a)
+  fprintf('[%s]', inputname(1));
+end
+x = 42;
+show(x);
+show(7);
+fprintf('\n');
+M
+out=$(runfile "$tmp/s03.m")
+check S03 "[x][]" "$out"
+out=$(ev "try, eval('error(''X:x'',''bad'')'); fprintf('after;'); catch e, fprintf('caught;'); end")
+check S04 "caught;" "$out"
+out=$(ev "qa=5; v=evalin('caller','qa'); fprintf('v=%g\n', v);")
+check S05a "v=5" "$out"
+cat > "$tmp/s05b.m" <<'M'
+function t_s05b()
+  assignin('base','BV',11);
+  v = evalin('base','BV');
+  fprintf('v=%g\n', v);
+end
+M
+out=$(runfile "$tmp/s05b.m")
+check S05b "v=11" "$out"
+out=$(ev "warning('off','all'); warning('W:a','one'); [m,id]=lastwarn; [m2,id2]=lastwarn; fprintf('1=[%s] 2=[%s]\n', m, m2);")
+check S06 "1=[one] 2=[]" "$out"
+out=$(ev "warning('off','all'); st=warning('query','W:x'); fprintf('%s\n',st.state);")
+check S07 "off" "$out"
+cat > "$tmp/s50.m" <<'M'
+function t_s50()
+  fprintf('%d %d', counter(), counter());
+  clear counter
+  fprintf(' %d\n', counter());
+end
+function r = counter()
+  persistent n
+  if isempty(n), n=0; end
+  n = n + 1;
+  r = n;
+end
+M
+out=$(runfile "$tmp/s50.m")
+check S50 "1 2 1" "$out"
+
 echo "r5_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]
