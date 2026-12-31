@@ -57,14 +57,22 @@ while k <= numel(varargin)
     k = k + 1;
 end
 if iscell(s)
-    d = [];
-    for k = 1:numel(s)
-        e = datetime(s{k}, varargin{:});
-        if k == 1
-            d = e;
-        else
-            d(k) = e;
+    [nr, nc] = size(s);
+    if nr == 0 || nc == 0
+        d = datetime('NaT');
+        return;
+    end
+    rows = cell(1, nr);
+    for r = 1:nr
+        row = datetime(s{r}, varargin{:});
+        for c = 2:nc
+            row = [row datetime(s{r + (c - 1) * nr}, varargin{:})];
         end
+        rows{r} = row;
+    end
+    d = rows{1};
+    for r = 2:nr
+        d = [d; rows{r}];
     end
     return;
 end

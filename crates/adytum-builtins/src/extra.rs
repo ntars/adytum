@@ -733,9 +733,96 @@ pub fn sortrows(args: &[Value]) -> R {
 }
 
 /// Builtin `unique`.
+
+fn unique_stable_flag(args: &[Value]) -> bool {
+    args.iter().skip(1).any(|v| match v {
+        Value::Char(a) => a.as_string().eq_ignore_ascii_case("stable"),
+        Value::String(a) => a
+            .data()
+            .first()
+            .is_some_and(|s| s.eq_ignore_ascii_case("stable")),
+        _ => false,
+    })
+}
+
+fn same_api_number(a: f64, b: f64) -> bool {
+    (a.is_nan() && b.is_nan()) || a == b
+}
+
+/// Unique elements of a datetime struct array; returns (C, ia, ic).
+fn datetime_unique_outputs(
+    st: &adytum_core::StructArray,
+    stable: bool,
+) -> (Value, Value, Value) {
+    let n = st.numel();
+    let nf = st.nfields();
+    let mut order: Vec<usize> = (0..n).collect();
+    if !stable {
+        order.sort_by(|&x, &y| {
+            let sx = datetime_serial_at(st, x).unwrap_or(f64::NAN);
+            let sy = datetime_serial_at(st, y).unwrap_or(f64::NAN);
+            match (sx.is_nan(), sy.is_nan()) {
+                (true, true) => std::cmp::Ordering::Equal,
+                (true, false) => std::cmp::Ordering::Greater,
+                (false, true) => std::cmp::Ordering::Less,
+                _ => sx.partial_cmp(&sy).unwrap_or(std::cmp::Ordering::Equal),
+            }
+        });
+    }
+    let mut uniq_order: Vec<usize> = Vec::new();
+    let mut uniq_serial: Vec<f64> = Vec::new();
+    let mut ic = vec![0.0f64; n];
+    for &idx in &order {
+        let serial = datetime_serial_at(st, idx).unwrap_or(f64::NAN);
+        let found = uniq_serial
+            .iter()
+            .position(|&u| same_api_number(u, serial));
+        if let Some(pos) = found {
+            ic[idx] = (pos + 1) as f64;
+        } else {
+            let pos = uniq_order.len();
+            uniq_order.push(idx);
+            uniq_serial.push(serial);
+            ic[idx] = (pos + 1) as f64;
+        }
+    }
+    let k = uniq_order.len();
+    let mut data = Vec::with_capacity(k * nf);
+    for &idx in &uniq_order {
+        data.extend_from_slice(&st.data()[idx * nf..(idx + 1) * nf]);
+    }
+    let dims = if st.dims().rows() == 1 && st.dims().cols() > 1 {
+        Dims::matrix(1, k)
+    } else {
+        Dims::matrix(k, 1)
+    };
+    let c_val = Value::Struct(adytum_core::StructArray::from_column_major(
+        dims,
+        st.fields().to_vec(),
+        data,
+    ));
+    let ia: Vec<f64> = uniq_order.iter().map(|&i| (i + 1) as f64).collect();
+    let ia_val = Value::Double(NumericArray::from_column_major(
+        Dims::matrix(1, ia.len()),
+        ia,
+    ));
+    let ic_val = Value::Double(NumericArray::from_column_major(
+        Dims::matrix(n, 1),
+        ic,
+    ));
+    (c_val, ia_val, ic_val)
+}
+/// Builtin `unique`: sorted unique elements (supports datetime arrays).
 pub fn unique(args: &[Value]) -> R {
     if let Some(Value::Complex(a)) = args.first() {
         return complex_unique_array(a);
+    }
+    if let Some(Value::Struct(st)) = args.first() {
+        if is_datetime_like(st) {
+            let stable = unique_stable_flag(args);
+            let (c, _, _) = datetime_unique_outputs(st, stable);
+            return Ok(c);
+        }
     }
     let (dims, data) = real_data(first(args)?)?;
     let stable = args.iter().skip(1).any(|v| match v {
@@ -786,6 +873,13 @@ fn same_number(a: f64, b: f64) -> bool {
 pub fn unique_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
     if let Some(Value::Complex(a)) = args.first() {
         return complex_unique_outputs(a);
+    }
+    if let Some(Value::Struct(st)) = args.first() {
+        if is_datetime_like(st) {
+            let stable = unique_stable_flag(args);
+            let (c, ia, ic) = datetime_unique_outputs(st, stable);
+            return Ok(vec![c, ia, ic]);
+        }
     }
     let (dims, data) = real_data(first(args)?)?;
     let stable = args.iter().skip(1).any(|v| match v {

@@ -3020,7 +3020,7 @@ FIMPLICIT  Plot the implicit curve f(x,y)=0 over interval [xmin xmax ymin ymax].
 
 `function [G, ID] = findgroups(x)`
 
-FINDGROUPS  Group indices from grouping vector.
+FINDGROUPS  Group indices from grouping vector (numeric, cellstr or string).
 
 ### findpeaks
 
@@ -4062,7 +4062,7 @@ ISNAT  True when a datetime value is NaT.
 
 `function tf = isordinal(o)`
 
-ISORDINAL  True when o is an ordinal array.
+ISORDINAL  True when o is an ordinal categorical array.
 
 ### isoutlier
 
@@ -4938,9 +4938,9 @@ PERIODOGRAM  Power spectral density estimate via the FFT.
 
 ### pivot
 
-`function W = pivot(S, var, data, varargin)`
+`function W = pivot(S, data, var, varargin)`
 
-PIVOT  Synonym wrapper for unstack (legacy name).
+PIVOT  Synonym wrapper for unstack (data column first, indicator second).
 
 ### place
 
@@ -5382,9 +5382,9 @@ RESIDUEZ  Partial fraction expansion of a rational function in z^-1.
 
 ### retime
 
-`function R = retime(T, tq)`
+`function R = retime(T, tq, method)`
 
-RETIME  Nearest-neighbour resampling of a timetable onto query times tq.
+RETIME  Resample a timetable onto query times tq.
 
 ### rgb2gray
 
@@ -6180,7 +6180,7 @@ UNMKPP  Extract the pieces of a piecewise polynomial structure.
 
 ### unstack
 
-`function W = unstack(S, var, data, varargin)`
+`function W = unstack(S, data, var, varargin)`
 
 UNSTACK  Spread one column of values into multiple table variables.
 

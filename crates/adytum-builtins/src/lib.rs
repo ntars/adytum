@@ -651,6 +651,9 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 Value::Struct(st) if adytum_core::is_categorical_struct(st) => {
                     "categorical".to_string()
                 }
+                Value::Struct(st) if adytum_core::is_timetable_struct(st) => {
+                    "timetable".to_string()
+                }
                 other => other.class_name().to_string(),
             };
             single(Value::Char(CharArray::row(&name)))
@@ -3191,6 +3194,42 @@ fn cast_logical(value: &Value) -> Value {
 }
 
 fn cast_char(value: &Value) -> Value {
+    if let Value::Struct(st) = value {
+        if adytum_core::is_categorical_struct(st) {
+            if let Some(slot) = st.slot_of("Values") {
+                if let Some(Value::Cell(cell)) = st.data().get(slot) {
+                    let rows: Vec<String> = cell
+                        .data()
+                        .iter()
+                        .map(|e| match e {
+                            Value::Char(a) => a.as_string(),
+                            Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+                            _ => String::new(),
+                        })
+                        .collect();
+                    if rows.len() == 1 {
+                        return Value::Char(CharArray::row(&rows[0]));
+                    }
+                    let maxlen = rows
+                        .iter()
+                        .map(|r| r.encode_utf16().count())
+                        .max()
+                        .unwrap_or(0);
+                    let nrows = rows.len();
+                    let mut units = vec![32u16; nrows * maxlen];
+                    for (r, text) in rows.iter().enumerate() {
+                        for (j, u) in text.encode_utf16().enumerate() {
+                            units[r + j * nrows] = u;
+                        }
+                    }
+                    return Value::Char(CharArray::from_column_major(
+                        Dims::matrix(nrows, maxlen),
+                        units,
+                    ));
+                }
+            }
+        }
+    }
     match value {
         Value::Char(_) => value.clone(),
         Value::Double(a) => {

@@ -184,6 +184,48 @@ fn format_complex_text(z: adytum_core::Complex) -> String {
     }
 }
 
+
+fn format_duration_seconds(secs: f64) -> String {
+    if secs.is_nan() {
+        return "NaN".to_string();
+    }
+    if secs.is_infinite() {
+        return if secs > 0.0 { "Inf".to_string() } else { "-Inf".to_string() };
+    }
+    let sign = if secs < 0.0 { "-" } else { "" };
+    let abs = secs.abs();
+    let total = abs.floor();
+    let frac = abs - total;
+    let hours = (total / 3600.0).floor() as i64;
+    let minutes = ((total - hours as f64 * 3600.0) / 60.0).floor() as i64;
+    let seconds = total - hours as f64 * 3600.0 - minutes as f64 * 60.0;
+    if frac.abs() > 1e-12 {
+        format!(
+            "{sign}{:02}:{:02}:{:02}.{}",
+            hours,
+            minutes,
+            seconds as i64,
+            format!("{frac:.6}").trim_start_matches("0.").trim_end_matches('0')
+        )
+    } else {
+        format!("{sign}{:02}:{:02}:{:02}", hours, minutes, seconds as i64)
+    }
+}
+
+fn duration_string_elements(st: &adytum_core::StructArray) -> Vec<String> {
+    let nf = st.nfields();
+    let slot = st.slot_of("Seconds");
+    (0..st.numel())
+        .map(|i| {
+            let secs = slot
+                .and_then(|s| st.data().get(i * nf + s))
+                .and_then(Value::as_f64)
+                .unwrap_or(f64::NAN);
+            format_duration_seconds(secs)
+        })
+        .collect()
+}
+
 fn string_ctor(args: &[Value]) -> R {
     let v = string_arg(args, 0, "string")?;
     match &v {
@@ -238,6 +280,13 @@ fn string_ctor(args: &[Value]) -> R {
         }
         Value::Struct(a) if adytum_core::is_datetime_struct(a) => {
             let data = crate::display::format_datetime_elements(a);
+            one(Value::String(StringArray::from_column_major(
+                a.dims().clone(),
+                data,
+            )))
+        }
+        Value::Struct(a) if adytum_core::is_duration_struct(a) => {
+            let data = duration_string_elements(a);
             one(Value::String(StringArray::from_column_major(
                 a.dims().clone(),
                 data,
@@ -362,6 +411,42 @@ fn char_ctor(args: &[Value]) -> R {
         return one(char_matrix_from_rows(&rows));
     }
     let v = string_arg(args, 0, "char")?;
+    if let Value::Struct(st) = &v {
+        if adytum_core::is_categorical_struct(st) {
+            if let Some(slot) = st.slot_of("Values") {
+                if let Some(Value::Cell(cell)) = st.data().get(slot) {
+                    let rows: Vec<String> = cell
+                        .data()
+                        .iter()
+                        .map(|e| match e {
+                            Value::Char(a) => a.as_string(),
+                            Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+                            _ => String::new(),
+                        })
+                        .collect();
+                    if rows.len() == 1 {
+                        return one(Value::Char(CharArray::row(&rows[0])));
+                    }
+                    let maxlen = rows
+                        .iter()
+                        .map(|r| r.encode_utf16().count())
+                        .max()
+                        .unwrap_or(0);
+                    let nrows = rows.len();
+                    let mut units = vec![32u16; nrows * maxlen];
+                    for (r, text) in rows.iter().enumerate() {
+                        for (j, u) in text.encode_utf16().enumerate() {
+                            units[r + j * nrows] = u;
+                        }
+                    }
+                    return one(Value::Char(CharArray::from_column_major(
+                        Dims::matrix(nrows, maxlen),
+                        units,
+                    )));
+                }
+            }
+        }
+    }
     match &v {
         Value::Char(_) => one(v),
         Value::Struct(a) if adytum_core::is_datetime_struct(a) => {

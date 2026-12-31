@@ -57,8 +57,9 @@ if isempty(valueset)
             cats{end + 1} = v;
         end
     end
-    % Default categories are sorted lexicographically (MATLAB convention).
-    if numel(cats) > 1
+    % Default categories are sorted lexicographically, except ordinal
+    % arrays without an explicit valueset keep appearance order.
+    if numel(cats) > 1 && ~ordinal
         cats = sort(cats);
     end
 else

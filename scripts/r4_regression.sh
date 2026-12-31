@@ -218,7 +218,7 @@ check E29 "2 2" "$out"
 out=$(ev "disp(datetime(2020,1,15));")
 check D01a "2020-01-15 00:00:00" "$out"
 out=$(ev "disp(datetime({'2020-01-01';'2020-01-02'}));")
-check D01b "$(printf '2020-01-01 00:00:00  2020-01-02 00:00:00')" "$out"
+check D01b "$(printf '2020-01-01 00:00:00\n2020-01-02 00:00:00')" "$out"
 out=$(ev "A=1; save('$tmp/v_data.mat','A'); ZZZZ=42; whos('-file','$tmp/v_data.mat');")
 check D02 "$(printf '  Name      Size            Bytes  Class\n  A         1x1                  8  double')" "$out"
 out=$(ev "[b,a]=butter(2,0.5); h=freqz(b,a); fprintf('n=%d\n', numel(h));")

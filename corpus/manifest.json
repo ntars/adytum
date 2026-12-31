@@ -6632,7 +6632,7 @@
       "suite": "toolbox2",
       "topic": "stack_unstack_roundtrip",
       "expect": "ok",
-      "sha256": "395e02399ebda2b3519a6e2516f02141b9deeed24bf0f2ccaa5bc08d6f82ea67",
+      "sha256": "7b0f64c1fd9b88b6b7f7510f9f77a2638a9319235e0c328de285d4a210158662",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8325,6 +8325,15 @@
       "topic": "matlab_r5_e_lang",
       "expect": "ok",
       "sha256": "c8aea072dc8daed82f2f308060b33aa4c605d5779faad4a3ed2a59bdd6addb8d",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r5_e_datatypes.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r5_e_datatypes",
+      "expect": "ok",
+      "sha256": "c1469fbaff2026ca28c10e113225cdfe7fc4c80ca1ce354a6359f5086ff6e7a8",
       "license": "MIT",
       "origin": "self-authored"
     }

@@ -287,5 +287,29 @@ M
 out=$(runfile "$tmp/e34.m")
 check E34 "1" "$out"
 
+# ---------------- E wave 2: datetime/categorical/timetable/table ----------------
+out=$(ev "u=unique(datetime({'2020-01-02';'2020-01-01';'2020-01-02'})); fprintf('%d %d %d\n',numel(u),u(1).Day,u(2).Day);")
+check E10 "2 1 2" "$out"
+out=$(ev "d=datetime({'2020-01-01';'2020-01-02'}); t=d'; fprintf('%s %dx%d %d\n',class(t),size(t,1),size(t,2),t(2).Day);")
+check E11 "datetime 1x2 2" "$out"
+out=$(ev "d=duration(1,2,3); s=string(d); fprintf('%s|%s\n',class(s),s);")
+check E12 "string|01:02:03" "$out"
+out=$(ev "c=categorical({'a','b'}); x=char(c(1)); fprintf('%s [%s]\n',class(x),x);")
+check E13 "char [a]" "$out"
+out=$(ev "c=categorical({'low','high'},'Ordinal',true); fprintf('%d %d %d\n',isordinal(c),c(1)<c(2),c(2)>c(1));")
+check E14 "1 1 1" "$out"
+out=$(ev "c=categorical({'a','b'}); c(1)='b'; fprintf('%s %s\n',char(c(1)),char(c(2)));")
+check E15 "b b" "$out"
+out=$(ev "T=table([1;1;2;2],{'a';'b';'a';'b'},[10;20;30;40],'VariableNames',{'ID','Name','Val'}); U=unstack(T,'Val','Name'); fprintf('w=%d vars=%s v=%g,%g\n',width(U),strjoin(U.Properties.VariableNames,','),U.a(2),U.b(2));")
+check E16 "w=3 vars=ID,a,b v=30,40" "$out"
+out=$(ev "T=timetable([1 2 3],[10;20;30]); R=retime(T,[1.4 2.6],'nearest'); fprintf('%d %g %g\n',numel(R.Time),R.Data(1),R.Data(2));")
+check E17 "2 10 30" "$out"
+out=$(ev "t1=datetime({'2020-01-01';'2020-01-02'}); TT1=timetable(t1,[1;2],'VariableNames',{'A'}); t2=datetime({'2020-01-02';'2020-01-03'}); TT2=timetable(t2,[20;30],'VariableNames',{'B'}); J=synchronize(TT1,TT2); fprintf('%d %d %g %g\n',numel(J.Time),J.Time(1).Day,J.DataA(1),J.DataB(1));")
+check E18 "1 2 2 20" "$out"
+out=$(ev "TT=timetable(datetime(2020,1,1),5); fprintf('%s %d\n',class(TT),isfield(TT.Properties,'VariableNames'));")
+check E19 "timetable 1" "$out"
+out=$(ev "[G,ID]=findgroups({'b';'a';'b'}); fprintf('%d %d %d %d %s %s\n',numel(G),G(1),G(2),G(3),ID{1},ID{2});")
+check E20 "3 2 1 2 a b" "$out"
+
 echo "r5_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

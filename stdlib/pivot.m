@@ -1,8 +1,7 @@
-function W = pivot(S, var, data, varargin)
-% PIVOT  Synonym wrapper for unstack (legacy name).
-%   W = pivot(S, var, data, ...) calls unstack(S, var, data, ...).
+function W = pivot(S, data, var, varargin)
+% PIVOT  Synonym wrapper for unstack (data column first, indicator second).
     if nargin < 3
-        error('Adytum:InvalidArgument', 'pivot: expected (T, var, data)');
+        error('Adytum:InvalidArgument', 'pivot: expected (T, data, var)');
     end
-    W = unstack(S, var, data, varargin{:});
+    W = unstack(S, data, var, varargin{:});
 end

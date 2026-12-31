@@ -5260,6 +5260,9 @@ impl<'a> Vm<'a> {
                         Value::Struct(st) if other == "categorical" => {
                             adytum_core::is_categorical_struct(st)
                         }
+                        Value::Struct(st) if other == "timetable" => {
+                            adytum_core::is_timetable_struct(st)
+                        }
                         Value::ClassObject(obj) => {
                             // isa(obj, 'Child') is true for the class and ancestors.
                             let mut current = Some(obj.class.clone());
@@ -7037,6 +7040,49 @@ fn datetime_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
             return Some(assemble_struct_array(dims, elems));
         }
     }
+    if let (Some((da, dts)), Some((db, dbs))) = (datetime_vec(a), datetime_vec(b)) {
+        if (da.numel() > 1 || db.numel() > 1)
+            && matches!(
+                op,
+                BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge | BinOp::Sub
+            )
+        {
+            let dims = broadcast_pair_dims(&da, &db)?;
+            let n = dims.numel();
+            let pick_idx = |len: usize, i: usize| if len == 1 { 0 } else { i };
+            if op == BinOp::Sub {
+                let mut vals = Vec::with_capacity(n);
+                for i in 0..n {
+                    let ta = datetime_serial(&dts[pick_idx(dts.len(), i)])?;
+                    let tb = datetime_serial(&dbs[pick_idx(dbs.len(), i)])?;
+                    vals.push(((ta - tb) * 86400.0 * 1000.0).round() / 1000.0);
+                }
+                return Some(make_duration_vec(dims, vals));
+            }
+            let mut flags = Vec::with_capacity(n);
+            for i in 0..n {
+                let ea = &dts[pick_idx(dts.len(), i)];
+                let eb = &dbs[pick_idx(dbs.len(), i)];
+                let nat = datetime_is_nat(ea) || datetime_is_nat(eb);
+                let flag = if nat {
+                    matches!(op, BinOp::Ne)
+                } else {
+                    let ta = datetime_serial(ea)?;
+                    let tb = datetime_serial(eb)?;
+                    match op {
+                        BinOp::Eq => ta == tb,
+                        BinOp::Ne => ta != tb,
+                        BinOp::Lt => ta < tb,
+                        BinOp::Le => ta <= tb,
+                        BinOp::Gt => ta > tb,
+                        _ => ta >= tb,
+                    }
+                };
+                flags.push(flag);
+            }
+            return Some(Value::Logical(LogicalArray::from_column_major(dims, flags)));
+        }
+    }
     let (Value::Struct(sa), Value::Struct(sb)) = (a, b) else {
         return None;
     };
@@ -7074,7 +7120,94 @@ fn datetime_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
 
 /// Elementwise `==`/`~=` between a categorical struct and a string, compared
 /// through the `Values` cell (MB-01 first-class categorical surface).
+fn categorical_parts(
+    st: &StructArray,
+) -> Option<(bool, Vec<String>, Dims, Vec<String>)> {
+    let cats_slot = st.slot_of("Categories")?;
+    let vals_slot = st.slot_of("Values")?;
+    let cats: Vec<String> = match st.data().get(cats_slot)? {
+        Value::Cell(c) => c
+            .data()
+            .iter()
+            .map(|e| match e {
+                Value::Char(a) => a.as_string(),
+                Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+                _ => String::new(),
+            })
+            .collect(),
+        Value::String(a) => a.data().to_vec(),
+        Value::Char(a) => vec![a.as_string()],
+        _ => return None,
+    };
+    let Value::Cell(cell) = st.data().get(vals_slot)? else {
+        return None;
+    };
+    let vals: Vec<String> = cell
+        .data()
+        .iter()
+        .map(|e| match e {
+            Value::Char(a) => a.as_string(),
+            Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+            _ => String::new(),
+        })
+        .collect();
+    let ordinal = st
+        .slot_of("Ordinal")
+        .and_then(|i| st.data().get(i))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    Some((ordinal, cats, cell.dims().clone(), vals))
+}
+
 fn categorical_compare(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
+    if let (Value::Struct(sa), Value::Struct(sb)) = (a, b) {
+        if adytum_core::is_categorical_struct(sa) && adytum_core::is_categorical_struct(sb) {
+            let (oa, cats_a, da, va) = categorical_parts(sa)?;
+            let (ob, cats_b, db, vb) = categorical_parts(sb)?;
+            let ordering = !matches!(op, BinOp::Eq | BinOp::Ne);
+            if ordering && !(oa && ob) {
+                return None;
+            }
+            let dims = if da == db {
+                da.clone()
+            } else if da.numel() == 1 {
+                db.clone()
+            } else if db.numel() == 1 || da.numel() == db.numel() {
+                da.clone()
+            } else {
+                return None;
+            };
+            let n = dims.numel();
+            let pick_idx = |len: usize, i: usize| if len == 1 { 0 } else { i };
+            let rank = |cats: &[String], text: &str| -> Option<usize> {
+                cats.iter().position(|c| c == text)
+            };
+            let mut flags = Vec::with_capacity(n);
+            for i in 0..n {
+                let xi = pick_idx(va.len(), i);
+                let yi = pick_idx(vb.len(), i);
+                let x = va.get(xi).map(String::as_str).unwrap_or("");
+                let y = vb.get(yi).map(String::as_str).unwrap_or("");
+                let eq = x == y;
+                let flag = match op {
+                    BinOp::Eq => eq,
+                    BinOp::Ne => !eq,
+                    _ => {
+                        let rx = rank(&cats_a, x).unwrap_or(0);
+                        let ry = rank(&cats_b, y).unwrap_or(0);
+                        match op {
+                            BinOp::Lt => rx < ry,
+                            BinOp::Le => rx <= ry,
+                            BinOp::Gt => rx > ry,
+                            _ => rx >= ry,
+                        }
+                    }
+                };
+                flags.push(flag);
+            }
+            return Some(Value::Logical(LogicalArray::from_column_major(dims, flags)));
+        }
+    }
     let (st, other) = match (a, b) {
         (Value::Struct(st), Value::Char(c)) => (st, c.as_string()),
         (Value::Struct(st), Value::String(t)) => {
@@ -8235,6 +8368,24 @@ fn transpose(value: &Value, conjugate: bool) -> Result<Value, AdytumError> {
             }
             Ok(Value::Cell(adytum_core::CellArray::from_column_major(
                 new_dims, out,
+            )))
+        }
+        Value::Struct(a) => {
+            let nf = a.nfields();
+            let mut out = vec![Value::empty_double(); a.numel() * nf];
+            for c in 0..cols {
+                for r in 0..rows {
+                    let src = r + c * rows;
+                    let dst = c + r * cols;
+                    for f in 0..nf {
+                        out[dst * nf + f] = a.data()[src * nf + f].clone();
+                    }
+                }
+            }
+            Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+                new_dims,
+                a.fields().to_vec(),
+                out,
             )))
         }
         other => Err(rt_error(
@@ -9420,6 +9571,58 @@ fn index_write(
         ));
     }
     if let Value::Struct(st) = &target {
+        if !brace && adytum_core::is_categorical_struct(st) && args.len() == 1 {
+            let text = match &value {
+                Value::Char(a) => a.as_string(),
+                Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+                Value::Struct(vs) if adytum_core::is_categorical_struct(vs) => {
+                    categorical_parts(vs)
+                        .and_then(|(_, _, _, vals)| vals.into_iter().next())
+                        .unwrap_or_default()
+                }
+                other => {
+                    return Err(rt_error(
+                        "Adytum:InvalidAssignment",
+                        format!(
+                            "cannot assign a {} value into a categorical array",
+                            other.class_name()
+                        ),
+                    ));
+                }
+            };
+            let (ordinal, cats, _, _) = categorical_parts(st).ok_or_else(|| {
+                rt_error("Adytum:InvalidArgument", "categorical: malformed array")
+            })?;
+            let mut updated = st.clone();
+            if !cats.iter().any(|c| c == &text) {
+                if ordinal {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        "cannot add a new category to an ordinal categorical array",
+                    ));
+                }
+                let mut new_cats: Vec<Value> =
+                    cats.iter().map(|c| Value::Char(CharArray::row(c))).collect();
+                new_cats.push(Value::Char(CharArray::row(&text)));
+                if let Some(slot) = updated.slot_of("Categories") {
+                    updated.data_mut()[slot] = Value::Cell(CellArray::from_column_major(
+                        Dims::matrix(1, new_cats.len()),
+                        new_cats,
+                    ));
+                }
+            }
+            let vslot = updated.slot_of("Values").unwrap();
+            let Value::Cell(cell) = updated.data()[vslot].clone() else {
+                return Err(rt_error("Adytum:InvalidArgument", "categorical: missing Values"));
+            };
+            let new_cell = cell_assign(
+                Value::Cell(cell),
+                args,
+                Value::Char(CharArray::row(&text)),
+            )?;
+            updated.data_mut()[vslot] = new_cell;
+            return Ok(Value::Struct(updated));
+        }
         if !brace {
             return struct_index_write(st.clone(), args, value);
         }
@@ -10318,7 +10521,41 @@ fn apply_table_properties(
     Ok(())
 }
 
+fn timetable_properties_value(st: &StructArray) -> Value {
+    let mut names: Vec<String> = st
+        .fields()
+        .iter()
+        .filter(|f| f.as_str() != "Time" && f.as_str() != "Data" && f.as_str() != "Properties")
+        .cloned()
+        .collect();
+    if names.is_empty() {
+        names.push("Data".to_string());
+    }
+    let var_names = cell_of_rows(&names);
+    let dim_names = cell_of_rows(&["Time".to_string(), "Variables".to_string()]);
+    Value::Struct(StructArray::from_column_major(
+        Dims::scalar(),
+        vec![
+            "VariableNames".into(),
+            "DimensionNames".into(),
+            "Description".into(),
+            "UserData".into(),
+        ],
+        vec![
+            var_names,
+            dim_names,
+            Value::Char(CharArray::row("")),
+            Value::empty_double(),
+        ],
+    ))
+}
+
 fn field_read(target: &Value, name: &str) -> Result<Value, AdytumError> {
+    if let Value::Struct(st) = target {
+        if adytum_core::is_timetable_struct(st) && name == "Properties" {
+            return Ok(timetable_properties_value(st));
+        }
+    }
     if let Value::Table(t) = target {
         if name == "Properties" {
             return Ok(table_properties_value(t));

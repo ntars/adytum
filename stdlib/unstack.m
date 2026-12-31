@@ -1,18 +1,18 @@
-function W = unstack(S, var, data, varargin)
+function W = unstack(S, data, var, varargin)
 % UNSTACK  Spread one column of values into multiple table variables.
-%   W = unstack(S, var, data) uses the indicator variable 'var' (values
-%   become new variable names) and '"data"' values to fill them. Other
-%   variables form the key rows (unique, sorted ascending).
+%   W = unstack(S, data, var) uses the indicator variable 'var' (values
+%   become new variable names) and the data variable 'data' (values fill
+%   them). Other variables form the key rows (unique, sorted ascending).
 %   'NewVariableNames' overrides the generated names: cellstr matching the
 %   sorted unique indicator values.
     if nargin < 3
-        error('Adytum:InvalidArgument', 'unstack: expected (T, var, data)');
+        error('Adytum:InvalidArgument', 'unstack: expected (T, data, var)');
     end
     if ~istable(S)
         error('Adytum:InvalidArgument', 'unstack: first argument must be a table');
     end
     if ~ischar(var) || ~ischar(data)
-        error('Adytum:InvalidArgument', 'unstack: var and data must be variable names');
+        error('Adytum:InvalidArgument', 'unstack: data and var must be variable names');
     end
     newNamesOpt = {};
     i = 1;
