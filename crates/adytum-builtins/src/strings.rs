@@ -245,6 +245,47 @@ fn char_ctor(args: &[Value]) -> R {
                 units,
             )))
         }
+        Value::Cell(c) => {
+            let mut rows: Vec<String> = Vec::with_capacity(c.data().len());
+            for el in c.data() {
+                let s = match el {
+                    Value::Char(a) => a.as_string(),
+                    Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+                    Value::Double(a) => {
+                        let x = a.data().first().copied().unwrap_or(0.0);
+                        if x.fract() == 0.0 && x.abs() < 1e15 {
+                            format!("{}", x as i64)
+                        } else {
+                            format!("{x}")
+                        }
+                    }
+                    _ => {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            "char: cannot convert cell element to char",
+                        ));
+                    }
+                };
+                rows.push(s);
+            }
+            let nrows = rows.len();
+            let max_len = rows
+                .iter()
+                .map(|s| s.encode_utf16().count())
+                .max()
+                .unwrap_or(0);
+            let mut units = vec![32u16; nrows * max_len];
+            for (r, text) in rows.iter().enumerate() {
+                let row: Vec<u16> = text.encode_utf16().collect();
+                for (j, ch) in row.iter().enumerate() {
+                    units[r + j * nrows] = *ch;
+                }
+            }
+            one(Value::Char(CharArray::from_column_major(
+                Dims::matrix(nrows, max_len),
+                units,
+            )))
+        }
         Value::Double(a) => {
             let units: Vec<u16> = a
                 .data()

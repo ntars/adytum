@@ -215,6 +215,7 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Clustering: kmedoids, silhouette.
 - Stat tests: ztest, ranksum, kruskalwallis.
 - string constructor: cell and integer array conversion.
+- char constructor: cell -> char matrix with space padding.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

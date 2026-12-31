@@ -7238,6 +7238,15 @@
       "sha256": "31340949aadd1ccc754ec7fc2d99f8233ff47468f480745b90783e8303596f35",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_char_cell_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_char_cell_batch",
+      "expect": "ok",
+      "sha256": "36f215007c081958d3511f9d43138ec91ab6833cec237f9b29415316451f2206",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
