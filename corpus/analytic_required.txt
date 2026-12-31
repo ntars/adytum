@@ -135,3 +135,4 @@ toolbox2/matlab_bmp_batch
 toolbox2/matlab_quadrature_batch
 toolbox2/matlab_lambertw_batch
 toolbox2/matlab_rand_more_batch
+toolbox2/matlab_linalg_misc_batch

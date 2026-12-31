@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (597)
+## Standard library functions (601)
 
 ### MException
 
@@ -2531,6 +2531,12 @@ DURATION  Duration (typed struct with a Seconds field).
 `function out = edge(img)`
 
 EDGE  Sobel gradient-magnitude edge map (threshold 0.15).
+
+### eigs
+
+`function d = eigs(A, k, sigma)`
+
+EIGS  Select k eigenvalues by magnitude (full eig fallback).
 
 ### ellipj
 
@@ -3934,6 +3940,12 @@ NORMALIZE  Center and scale data to zero mean and unit standard deviation
 
 NORMCDF  Normal cumulative distribution function (A&S erf approximation).
 
+### normest
+
+`function n = normest(A, tol)`
+
+NORMEST  Estimate the 2-norm of A.
+
 ### norminv
 
 `function x = norminv(p, mu, sigma)`
@@ -4794,6 +4806,12 @@ STRIP  Remove leading and trailing whitespace (same as strtrim).
 
 STRUCT2TABLE  Convert a struct array into a table (one typed column per field).
 
+### subspace
+
+`function theta = subspace(A, B)`
+
+SUBSPACE  Angle between column spaces of A and B.
+
 ### substr
 
 `function out = substr(str, offset, len)`
@@ -5183,6 +5201,12 @@ WRITETABLE  Write a table to a delimited text file (header + rows).
 `function r = xcorr(x, y)`
 
 XCORR  Cross-correlation of two real vectors via convolution.
+
+### xcorr2
+
+`function C = xcorr2(A, B)`
+
+XCORR2  Two-dimensional cross-correlation.
 
 ### xcov
 
