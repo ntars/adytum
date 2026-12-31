@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (719)
+## Standard library functions (721)
 
 ### MException
 
@@ -1749,6 +1749,12 @@ ACSC  Inverse cosecant.
 `function y = acsch(x)`
 
 ACSCH  Inverse hyperbolic cosecant.
+
+### adapthisteq
+
+`function J = adapthisteq(I, varargin)`
+
+ADAPTHISTEQ  Contrast-limited adaptive histogram equalization (global fallback).
 
 ### addcats
 
@@ -5387,6 +5393,12 @@ STR2NUM  Convert a text numeric expression (e.g. '[1 2 3]') to a value.
 `function se = strel(kind, r)`
 
 STREL  Structuring element descriptor struct.
+
+### stretchlim
+
+`function lim = stretchlim(I, tol)`
+
+STRETCHLIM  Contrast limits for imadjust (percentile clipping).
 
 ### strip
 

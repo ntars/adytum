@@ -191,3 +191,4 @@ toolbox2/matlab_wrap_batch
 toolbox2/matlab_dwt2_batch
 toolbox2/matlab_imresize_batch
 toolbox2/matlab_imrotate_batch
+toolbox2/matlab_contrast_batch

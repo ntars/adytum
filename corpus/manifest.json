@@ -7967,6 +7967,15 @@
       "sha256": "bc8cc5cd1d03b415f68539db4ad306e88223f3326a059bc00c5f269e533fb9e8",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_contrast_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_contrast_batch",
+      "expect": "ok",
+      "sha256": "32ece76c2be3b4a604d43520ee063cb382c00380375cfac83d004a0418d56433",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
