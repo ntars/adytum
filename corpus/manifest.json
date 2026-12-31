@@ -8399,6 +8399,15 @@
       "sha256": "d10b98df33a8a0dcc2e8bb33ea3cff4acfaba37e5313cab5a2848289a456122e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_image_stats_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_image_stats_batch",
+      "expect": "ok",
+      "sha256": "95bc4cbc17172ccc6f31f7763491a5a8ae32ad83857d58bae3f25848920a2bd6",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

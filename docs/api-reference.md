@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (828)
+## Standard library functions (832)
 
 ### MException
 
@@ -2141,6 +2141,12 @@ BWPACK  Pack a binary image into uint32 words (column-major bit order).
 `function B = bwperim(BW)`
 
 BWPERIM  Boundary pixels of a binary image.
+
+### bwskel
+
+`function B = bwskel(A)`
+
+BWSKEL  Reduce a binary image to a one-pixel-wide skeleton.
 
 ### bwunpack
 
@@ -2658,6 +2664,12 @@ DECIMATE  Downsample by factor r (simple decimation).
 
 DECONV  Polynomial division: b = conv(a, q) + r (r has the length of b).
 
+### decorrstretch
+
+`function B = decorrstretch(A)`
+
+DECORRSTRETCH  Decorrelate the bands of a multiband image.
+
 ### deg2km
 
 `function km = deg2km(deg, radius)`
@@ -3160,6 +3172,12 @@ FREQZ  Frequency response of a digital filter on n points in [0, pi].
 
 FRESNEL  Fresnel integrals S(z) and C(z) via convergent series.
 
+### friedman
+
+`function p = friedman(X, reps, displayopt)`
+
+FRIEDMAN  Friedman test for nonparametric two-way analysis of variance.
+
 ### frnd
 
 `function r = frnd(d1, d2)`
@@ -3495,6 +3513,12 @@ HISTFIT  Histogram of data plus a fitted normal density curve.
 `function home()`
 
 HOME  Move cursor to top of command window (headless no-op).
+
+### hough
+
+`function [H, theta, rho] = hough(BW, varargin)`
+
+HOUGH  Hough transform for line detection in a binary image.
 
 ### hour
 
