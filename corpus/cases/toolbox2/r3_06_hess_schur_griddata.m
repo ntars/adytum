@@ -1,0 +1,11 @@
+A = [1 2 3; 4 5 6; 7 8 10];
+[P, H] = hess(A);
+ok1 = norm(P'*A*P - H) < 1e-9 && norm(P'*P - eye(3)) < 1e-9;
+[U, T] = schur(A);
+ok2 = norm(U'*A*U - T) < 1e-9 && norm(U'*U - eye(3)) < 1e-9;
+S = [2 1; 1 2];
+[U2, T2] = schur(S);
+ok3 = norm(U2'*S*U2 - T2) < 1e-9 && norm(U2'*U2 - eye(2)) < 1e-9;
+zi = griddata([0 1 0 1], [0 0 1 1], [1 2 3 4], 0.1, 0.1, 'nearest');
+ok4 = zi == 1;
+result = double([ok1 ok2 ok3 ok4]);

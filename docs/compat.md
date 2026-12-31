@@ -112,6 +112,7 @@ the reason and the supported alternative; the runtime keeps returning
 | `bicg`, `gmres`, `minres`, `pcg`, `fimplicit`, `imwarp`, `outerjoin3`, `regress`, `rowfun2`, `sparse2` | not targeted in 1.x (coverage matrix N class; iterative solvers / implicit plots / table joins / regression remain gaps) | `fsolve`/`fzero`/`fmincon`, `outerjoin`, manual tables / scripts |
 | `onCleanup`, `timer` | no callback/event scheduler in 1.x (N class) | explicit cleanup after use (try/catch or script structure); script loops |
 | `qz`, `gsvd` | generalized Schur/SVD decomposition not implemented in 1.x | `eig(A,B)`, `svd`, `svds` |
+| `griddata` (linear) | linear scattered interpolation needs Delaunay triangulation (not implemented in 1.x); `griddata(...,'nearest')` works | `griddata(...,'nearest')`, `interp2` on a regular grid |
 | `readlines`, `writelines`, `readstruct`, `writestruct` | deferred to RT-10c | `fileread` / `fscanf` / `jsondecode` |
 
 ## How to add a row

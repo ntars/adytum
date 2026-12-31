@@ -1164,6 +1164,135 @@ pub fn eig_generalized(a: &Value, b: &Value, nout: usize) -> Result<Vec<Value>, 
     eig(&from_mat(c), nout)
 }
 
+fn hessenberg_with_q(a: &Mat) -> (Mat, Mat) {
+    let n = a.rows;
+    let mut h = a.clone();
+    let mut q = Mat::identity(n);
+    for k in 0..n.saturating_sub(2) {
+        let mut norm2 = 0.0;
+        for i in (k + 1)..n {
+            norm2 += h.get(i, k).abs().powi(2);
+        }
+        let norm = norm2.sqrt();
+        if norm == 0.0 {
+            continue;
+        }
+        let x0 = h.get(k + 1, k);
+        let phase = if x0.abs() == 0.0 {
+            Complex::new(1.0, 0.0)
+        } else {
+            x0.scale(1.0 / x0.abs())
+        };
+        let alpha = phase.scale(-norm);
+        let mut v: Vec<Complex> = (k + 1..n).map(|i| h.get(i, k)).collect();
+        v[0] = v[0] - alpha;
+        let vnorm2: f64 = v.iter().map(|z| z.abs().powi(2)).sum();
+        if vnorm2 == 0.0 {
+            continue;
+        }
+        for j in 0..n {
+            let mut dot = Complex::default();
+            for (idx, i) in (k + 1..n).enumerate() {
+                dot = dot + v[idx].conj() * h.get(i, j);
+            }
+            let f = dot.scale(2.0 / vnorm2);
+            for (idx, i) in (k + 1..n).enumerate() {
+                let val = h.get(i, j) - v[idx] * f;
+                h.set(i, j, val);
+            }
+        }
+        for i in 0..n {
+            let mut dot = Complex::default();
+            for (idx, j) in (k + 1..n).enumerate() {
+                dot = dot + h.get(i, j) * v[idx];
+            }
+            let f = dot.scale(2.0 / vnorm2);
+            for (idx, j) in (k + 1..n).enumerate() {
+                let val = h.get(i, j) - f * v[idx].conj();
+                h.set(i, j, val);
+            }
+        }
+        // Q = Q * M (right apply Householder on columns k+1..n).
+        for i in 0..n {
+            let mut dot = Complex::default();
+            for (idx, j) in (k + 1..n).enumerate() {
+                dot = dot + q.get(i, j) * v[idx];
+            }
+            let f = dot.scale(2.0 / vnorm2);
+            for (idx, j) in (k + 1..n).enumerate() {
+                let val = q.get(i, j) - f * v[idx].conj();
+                q.set(i, j, val);
+            }
+        }
+    }
+    for j in 0..n {
+        for i in (j + 2)..n {
+            h.set(i, j, Complex::default());
+        }
+    }
+    (q, h)
+}
+
+/// Linear-algebra builtin `hess`: `[P,H] = hess(A)` with P'*A*P = H.
+pub fn hess(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
+    let m = to_mat(a)?;
+    if !m.is_square() {
+        return Err(rt_error(
+            "Adytum:DimensionMismatch",
+            "hess: matrix must be square",
+        ));
+    }
+    let (q, h) = hessenberg_with_q(&m);
+    if nout >= 2 {
+        Ok(vec![from_mat(q), from_mat(h)])
+    } else {
+        Ok(vec![from_mat(h)])
+    }
+}
+
+/// Linear-algebra builtin `schur`: `[U,T] = schur(A)` with U'*A*U = T.
+pub fn schur(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
+    let m = to_mat(a)?;
+    if !m.is_square() {
+        return Err(rt_error(
+            "Adytum:DimensionMismatch",
+            "schur: matrix must be square",
+        ));
+    }
+    let n = m.rows;
+    if n == 0 {
+        let t = Mat::zeros(0, 0);
+        return Ok(if nout >= 2 {
+            vec![from_mat(t.clone()), from_mat(t)]
+        } else {
+            vec![from_mat(t)]
+        });
+    }
+    if is_hermitian(&m) {
+        let (mut vals, vecs) = eig_hermitian(&m);
+        let mut t = Mat::zeros(n, n);
+        for i in 0..n {
+            t.set(i, i, Complex::new(vals[i], 0.0));
+        }
+        vals.clear();
+        let u = from_mat(vecs);
+        let tv = from_mat(t);
+        return Ok(if nout >= 2 { vec![u, tv] } else { vec![tv] });
+    }
+    let values = eig_general_values(&m)?;
+    let v = eig_general_vectors(&m, &values)?;
+    let qr = qr_factor(&v);
+    let u = qr.q;
+    let t = mat_mul(&mat_mul(&u.ctranspose(), &m), &u);
+    let uv = from_mat(u);
+    let tv = from_mat(t);
+    if nout >= 2 {
+        Ok(vec![uv, tv])
+    } else {
+        Ok(vec![tv])
+    }
+}
+
 /// Linear-algebra builtin `svd`.
 pub fn svd(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
     let m = to_mat(a)?;

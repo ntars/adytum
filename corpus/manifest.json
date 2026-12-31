@@ -6941,6 +6941,15 @@
       "sha256": "b8fb8b1e5f0c565359dd399e6f1d6256ce9a0ec8cc8b888f8d8b3218195e7a9e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/r3_06_hess_schur_griddata.m",
+      "suite": "toolbox2",
+      "topic": "r3_06_hess_schur_griddata",
+      "expect": "ok",
+      "sha256": "c0982d4ebad1107dc4685b659ca2cfbd18475eb61cacf68cbc1e19984ec89214",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

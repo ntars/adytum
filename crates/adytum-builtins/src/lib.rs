@@ -450,6 +450,8 @@ pub fn builtin_names() -> &'static [&'static str] {
         "qr",
         "chol",
         "eig",
+        "hess",
+        "schur",
         "svd",
         "kron",
         "charpoly",
@@ -1198,6 +1200,20 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         }
         "svd" => {
             let values = adytum_linalg::svd(first_arg(args)?, nout.max(1))?;
+            Ok(BuiltinResult {
+                values,
+                text: String::new(),
+            })
+        }
+        "hess" => {
+            let values = adytum_linalg::hess(first_arg(args)?, nout.max(1))?;
+            Ok(BuiltinResult {
+                values,
+                text: String::new(),
+            })
+        }
+        "schur" => {
+            let values = adytum_linalg::schur(first_arg(args)?, nout.max(1))?;
             Ok(BuiltinResult {
                 values,
                 text: String::new(),
