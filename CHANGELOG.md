@@ -188,6 +188,7 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Special functions: psi, ellipke, besseli, besselk with known-value cases.
 - Builtin swapbytes; stdlib fplot3, compass, quad2d.
 - Matrix/stats batch: isbanded/issymmetric/ishermitian/vecnorm/peak2peak/standardize.
+- Image batch: imdilate/imerode/imopen/imclose/imfill/imgaussfilt/imbinarize/im2bw.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

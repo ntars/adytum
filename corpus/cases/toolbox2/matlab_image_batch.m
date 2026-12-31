@@ -1,0 +1,15 @@
+se = strel('square', 1);
+ok1 = sum(sum(imdilate(logical([1 0; 0 0]), se))) == 3;
+ok2 = sum(sum(imerode(logical(ones(2, 2)), se))) == 4;
+ok3 = sum(sum(imopen(logical(ones(2, 2)), se))) == 4;
+ok4 = sum(sum(imclose(logical(ones(2, 2)), se))) == 4;
+ring = logical([1 1 1; 1 0 1; 1 1 1]);
+F = imfill(ring);
+ok5 = F(2, 2) == 1;
+G = imgaussfilt(double(ones(5, 5)), 1);
+ok6 = G(3, 3) > 0.9 && G(3, 3) < 1.01;
+H = imbinarize([0 0 10 10]);
+ok7 = H(1) == 0 && H(4) == 1;
+K = im2bw([0 1], 0.5);
+ok8 = K(1) == 0 && K(2) == 1;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7 ok8]);

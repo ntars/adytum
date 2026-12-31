@@ -7013,6 +7013,15 @@
       "sha256": "a923231fd00661f2501fe8737b025c7ea45a7b4cc087a2f7f5007ad2ab841d83",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_image_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_image_batch",
+      "expect": "ok",
+      "sha256": "f96bda19d98f60f38dfe6a3c2de1a759003e3dba51a3b8c8e4cc4e6cdea0f6be",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

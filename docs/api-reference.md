@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (399)
+## Standard library functions (407)
 
 ### MException
 
@@ -2706,6 +2706,12 @@ IDIVIDE  Integer division rounded toward zero.
 
 IFFTSHIFT  Inverse of fftshift (for odd lengths the two differ).
 
+### im2bw
+
+`function BW = im2bw(A, level)`
+
+IM2BW  Convert image to binary using threshold level (default 0.5).
+
 ### imadjust
 
 `function out = imadjust(img, inrange, outrange)`
@@ -2718,11 +2724,41 @@ IMADJUST  Linear intensity adjustment from inrange to outrange.
 
 IMAGE  Display an image / matrix as a heatmap (delegates to imagesc).
 
+### imbinarize
+
+`function B = imbinarize(A, level)`
+
+IMBINARIZE  Binarize an image using Otsu threshold (or given level).
+
+### imclose
+
+`function B = imclose(A, se)`
+
+IMCLOSE  Morphological closing: dilation then erosion.
+
 ### imcrop
 
 `function out = imcrop(img, rect)`
 
 IMCROP  Crop an image to rect = [xmin ymin width height] (1-based).
+
+### imdilate
+
+`function B = imdilate(A, se)`
+
+IMDILATE  Binary/numeric morphological dilation with a strel struct.
+
+### imerode
+
+`function B = imerode(A, se)`
+
+IMERODE  Binary/numeric morphological erosion with a strel struct.
+
+### imfill
+
+`function B = imfill(A, varargin)`
+
+IMFILL  Fill holes in a binary image.
 
 ### imfilter
 
@@ -2730,11 +2766,23 @@ IMCROP  Crop an image to rect = [xmin ymin width height] (1-based).
 
 IMDIRFILTER  Simple 2-D filter (same as filter2(h, A)) with zero padding.
 
+### imgaussfilt
+
+`function B = imgaussfilt(A, sigma)`
+
+IMGAUSSFILT  2-D Gaussian smoothing filter.
+
 ### imnoise
 
 `function out = imnoise(img, type, a, b)`
 
 IMNOISE  Add noise: 'gaussian' (mean a, variance b) or 'uniform'.
+
+### imopen
+
+`function B = imopen(A, se)`
+
+IMOPEN  Morphological opening: erosion then dilation.
 
 ### imresize
 
