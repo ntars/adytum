@@ -11,7 +11,7 @@ PATTERNS = [
     (r'\bglobal\b', 'global variable'),
     (r'\beval\(', 'eval (dynamic code)'),
     (r'\b(loadlibrary|calllib)\b', 'FFI call'),
-    (r'#', 'hash comment dialect (not MATLAB-compatible)'),
+    (r'#', 'hash comment dialect (not MATLAB-style)'),
 ]
 
 def main() -> int:

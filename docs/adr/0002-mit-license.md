@@ -6,7 +6,7 @@
 ## Context
 
 The closest free `.m` runtime, GNU Octave, is GPLv3; Scilab is CeCILL-2.1;
-RunMat is BSL 1.1. A host that wants to embed a MATLAB-compatible runtime in a
+RunMat is BSL 1.1. A host that wants to embed a MATLAB-style runtime in a
 closed-source product has no permissive option. That gap is the reason Adytum
 exists.
 

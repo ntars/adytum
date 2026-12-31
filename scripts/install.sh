@@ -111,7 +111,7 @@ if [ "$from_release" -eq 1 ]; then
     fi
     [ "$actual" = "$expected" ] || fail "sha256 mismatch for $name.tar.gz (expected $expected, got $actual)"
     tar xzf "$tmp/$name.tar.gz" -C "$tmp"
-    install -d "$prefix/bin" "$prefix/share/adytum/stdlib"
+    install -d "$prefix/bin" "$prefix/share/adytum/stdlib" "$prefix/share/adytum/docs/manual"
     install -m 0755 "$tmp/$name/adytum" "$prefix/bin/adytum"
     if [ -d "$tmp/$name/stdlib" ]; then
         cp -R "$tmp/$name/stdlib/." "$prefix/share/adytum/stdlib/"
@@ -138,9 +138,10 @@ fi
 binary="$root/target/$profile/adytum"
 [ -f "$binary" ] || fail "binary not found at $binary (build it first or drop --no-build)"
 
-install -d "$prefix/bin" "$prefix/share/adytum/stdlib"
+install -d "$prefix/bin" "$prefix/share/adytum/stdlib" "$prefix/share/adytum/docs/manual"
 install -m 0755 "$binary" "$prefix/bin/adytum"
 cp -R "$root/stdlib/." "$prefix/share/adytum/stdlib/"
+cp -R "$root/docs/manual/." "$prefix/share/adytum/docs/manual/"
 install -m 0644 "$root/LICENSE" "$prefix/share/adytum/LICENSE"
 
 printf 'installed adytum into %s\n' "$prefix"

@@ -27,5 +27,5 @@ implementations cannot be guaranteed from the public contract.
 ## Consequences
 
 - Reproducibility within Adytum is guaranteed across platforms.
-- Switching to a MATLAB-compatible seeding/stream later is an additive
+- Switching to a MATLAB-style seeding/stream later is an additive
   change behind `rng(...)` options (e.g. `'twister'`).

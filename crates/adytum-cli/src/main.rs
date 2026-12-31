@@ -9,7 +9,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 const PARSE_SCHEMA: &str = "adytum.parse/v1";
 
 const USAGE: &str = "\
-adytum — MATLAB-compatible runtime (MIT)
+Adytum — a self-developed .m runtime aligned with MATLAB's observable behavior (preview, MIT)
 
 Usage:
   adytum <command> [options]
@@ -31,6 +31,7 @@ Commands:
   lint <file.m>               Parse diagnostics + simple textual warnings
   version                     Print the version
   help [<name>]               Print this help, or builtin help for <name>
+  doc <name>                  Print the manual chapter path and summary for <name>
 
 Options:
   --jit off|on                Disable/enable the Cranelift JIT (default on)
@@ -287,6 +288,36 @@ fn parse_command(args: &[String], check: bool) -> u8 {
 }
 
 /// 1-based `(line, column)` for a byte offset in `source`.
+fn manual_dir() -> Option<std::path::PathBuf> {
+    let mut cands: Vec<std::path::PathBuf> = Vec::new();
+    if let Ok(cwd) = std::env::current_dir() {
+        cands.push(cwd.join("docs").join("manual"));
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        let mut dir = exe.parent().map(|p| p.to_path_buf());
+        for _ in 0..6 {
+            if let Some(d) = &dir {
+                cands.push(d.join("docs").join("manual"));
+                cands.push(d.join("share").join("adytum").join("manual"));
+                cands.push(d.join("share").join("adytum").join("docs").join("manual"));
+                dir = d.parent().map(|p| p.to_path_buf());
+            } else {
+                break;
+            }
+        }
+    }
+    cands.push(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("docs")
+            .join("manual"),
+    );
+    cands
+        .into_iter()
+        .find(|c| c.join("01-language.md").exists())
+}
+
 /// RT-09e: `doc <name>` / `help -full <name>` — prints the manual chapter
 /// path and its first lines for the topic's function domain.
 fn doc_command(args: &[String]) -> u8 {
@@ -502,7 +533,7 @@ fn doc_command(args: &[String]) -> u8 {
     } else {
         "01-language.md"
     };
-    let path = format!("docs/manual/{chapter}");
+    let rel = format!("docs/manual/{chapter}");
     if topic.is_empty() {
         println!("docs/manual/");
         for entry in [
@@ -518,14 +549,17 @@ fn doc_command(args: &[String]) -> u8 {
         }
         return 0;
     }
-    println!("{path}");
-    match std::fs::read_to_string(&path) {
-        Ok(text) => {
+    println!("{rel}");
+    let text = manual_dir()
+        .map(|d| d.join(chapter))
+        .and_then(|p| std::fs::read_to_string(p).ok());
+    match text {
+        Some(text) => {
             for line in text.lines().take(6) {
                 println!("{line}");
             }
         }
-        Err(_) => println!("(manual chapter not found from the current directory)"),
+        None => println!("(manual chapter not found; see docs/manual in the source tree)"),
     }
     0
 }

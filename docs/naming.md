@@ -30,7 +30,7 @@ The name was adopted on 2026-12-18 after collision checks. Registration status (
 
 - **Description (bilingual merged format)**: English first (primary audience), then Simplified Chinese, separated by ` | `.
   `A self-developed .m runtime in Rust aligned with MATLAB's observable behavior (black-box target, not a clone): MIT, single binary, self-authored golden corpus — 1.0.0 preview, not production-ready | 自主研制的 Rust .m 运行时，以 MATLAB 外部行为为对标（黑盒对齐，非克隆/逆向）：MIT 许可、单一二进制、全自研语料与黄金值，1.0.0 预览版，未达生产可用`
-- **Wording rules for the description**: say "aligned with MATLAB's observable behavior / 对标" — never "MATLAB-compatible / MATLAB 兼容" and never claim production readiness; state the preview status; do not mention external comparison runtimes (differential testing against another runtime is not part of this project).
+- **Wording rules for the description**: say "aligned with MATLAB's observable behavior / 对标" — never "MATLAB 兼容" / "compatible with MATLAB" and never claim production readiness; state the preview status; do not mention external comparison runtimes (differential testing against another runtime is not part of this project).
 - **Topics** (lowercase English, hyphenated, maximum 20): `cli`, `golden-corpus`, `interpreter`, `linear-algebra`, `matlab`, `matlab-alternative`, `mit-license`, `numerical-computing`, `runtime`, `rust`, `scientific-computing`. Do not use `matlab-compatible`, `octave` or `differential-testing`.
 - The README header block, the README.zh-CN.md header block, the GitHub About description and this file must state the same description and topics (updated 2026-12-30).
 

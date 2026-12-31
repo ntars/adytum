@@ -2220,7 +2220,7 @@ FCDF  F cumulative distribution function.
 
 `function y = fftshift(x)`
 
-Swaps halves of a vector (or quadrants of a matrix), MATLAB-compatible.
+Swaps halves of a vector (or quadrants of a matrix), matching MATLAB.
 
 ### fileparts
 

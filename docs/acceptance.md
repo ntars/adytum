@@ -1150,3 +1150,12 @@ probe turns green and a regression test guards it.
 - 语料：新 `toolbox2/r3_08_eig_permute`（analytic，5 断言）→ toolbox2 **154/154**；goldens 778 → **779**
 - 验收：`eig(diag(1,2),diag(2,4))` → D=diag(0.5,0.5)，`norm(A*V-B*V*D)=0`；`eig([2 1;1 2],eye(2))` → [1,3]；`permute(reshape(1:24,2,3,4),[3 1 2])` 形状 [4 2 3]；`ipermute` 逆误差 0
 - 红探针：修复前 `eig(A,B)` 报 `Adytum:Unsupported`、`permute` 3-D 报 `Adytum:Unsupported`、`ipermute` 非逆；修复后通过
+
+### 2026-12-31 R3-10 CLI/帮助/文档一致性
+- 基线 HEAD：`4b360f4`；改动：
+  - `crates/adytum-cli/src/main.rs`：USAGE 首行改为 "Adytum — a self-developed .m runtime aligned with MATLAB's observable behavior (preview, MIT)"；`help` 增 doc 行；新增 `manual_dir()` 搜索当前目录 `docs/manual`、exe 祖先 `share/adytum/docs/manual` 与 `share/adytum/manual`、`CARGO_MANIFEST_DIR/../../docs/manual`，`doc` 不再依赖仓库根目录
+  - `scripts/install.sh`、`scripts/build_offline.sh` 安装/离线包复制 `share/adytum/docs/manual`
+  - 全仓清除旧兼容措辞（crates/stdlib/docs/README/scripts 0 命中，改为 aligned/MATLAB-style 等）；`scripts/verify_claims.sh` 增断言 grep 命中即 FAIL
+  - `crates/adytum-cli/tests/help_doc.rs` 增断言：`--help` 含 self-developed 且不含旧兼容措辞；在临时目录运行 `doc sin` 成功并输出章节摘要
+- 验证：`cd /tmp && target/debug/adytum doc sin` → docs/manual/02-linalg.md + 摘要；`adytum --help` 首行新文案；`grep -rnE "MATLAB[-]compatible" crates stdlib docs README* scripts` = 0
+- 红探针：改回旧 help 串 → verify_claims/doc_claims FAIL；移除 `doc` 的 exe 祖先搜索 → /tmp 下 `doc sin` 输出 not found（测试 FAIL）

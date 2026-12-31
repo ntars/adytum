@@ -125,7 +125,7 @@ Inf, NaN, abs, acos, addpath, all, and, angle, annotation, any, area, array2tabl
 | `year` `month` `day` `hour` `minute` `second` | component accessors (struct or date string) | builtins/81 |
 | `eomday` | last day of month (leap-aware) | builtins/82 |
 | `weekday` | 1 = Sunday ... 7 = Saturday | builtins/83 |
-| `datenum` | MATLAB-compatible serial date number (days since 0000-01-01) | builtins/84-85 |
+| `datenum` | MATLAB-style serial date number (days since 0000-01-01) | builtins/84-85 |
 | `dateshift` | start/end of year/month/day | builtins/86-87 |
 | `duration` | struct with `Seconds` | builtins/89 |
 | `between` | duration between two datetimes (seconds) | builtins/88 |
