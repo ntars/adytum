@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (662)
+## Standard library functions (665)
 
 ### MException
 
@@ -5453,6 +5453,24 @@ WATERSHED  Simplified immersion watershed: flood pixels in increasing
 `function [c, l] = wavedec(x, n)`
 
 WAVEDEC  Multi-level Haar wavelet decomposition ([c, l] = wavedec(x, n)).
+
+### wavplay
+
+`function wavplay(y, fs)`
+
+WAVPLAY  Legacy alias for sound.
+
+### wavread
+
+`function [y, fs] = wavread(filename)`
+
+WAVREAD  Legacy alias for audioread.
+
+### wavwrite
+
+`function wavwrite(y, fs, filename)`
+
+WAVWRITE  Legacy alias for audiowrite.
 
 ### wblcdf
 
