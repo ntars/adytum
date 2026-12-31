@@ -7805,6 +7805,15 @@
       "sha256": "53f1f0565d33f061ef8a729ac628a0feb08676dcfa3c8c9544f35d6ccc771329",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_ssim_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_ssim_batch",
+      "expect": "ok",
+      "sha256": "00f9d42b7d9661a87740065dda7ff9d854072a52db16fd248419e64665d95c7a",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

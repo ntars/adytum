@@ -173,3 +173,4 @@ toolbox2/matlab_imfinfo_batch
 toolbox2/matlab_fit_batch
 toolbox2/matlab_ticks_batch
 toolbox2/matlab_istat_batch
+toolbox2/matlab_ssim_batch

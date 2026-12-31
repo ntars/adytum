@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (691)
+## Standard library functions (693)
 
 ### MException
 
@@ -3784,6 +3784,12 @@ ISWEEKEND  True when date falls on Saturday or Sunday.
 
 JACOBIP  Jacobi polynomial P_n^{(a,b)}(x).
 
+### juliandate
+
+`function jd = juliandate(d)`
+
+JULIANDATE  Convert datetime/date to astronomical Julian date.
+
 ### kaiser
 
 `function w = kaiser(n, beta)`
@@ -5189,6 +5195,12 @@ SS2TF  Convert state-space system to transfer function (input iu).
 `function [A, B, C, D] = ssdata(sys)`
 
 SSDATA  Extract state-space matrices from an ss descriptor.
+
+### ssim
+
+`function s = ssim(A, B)`
+
+SSIM  Structural similarity index (global approximation).
 
 ### stack
 
