@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (824)
+## Standard library functions (828)
 
 ### MException
 
@@ -3902,6 +3902,12 @@ INTEGRAL3  Adaptive 3-D quadrature over a box [xmin,xmax]x[ymin,ymax]x[zmin,zmax
 
 INTERP1  1-D interpolation: linear (default), nearest, spline, pchip.
 
+### interp1q
+
+`function yi = interp1q(x, y, xi)`
+
+INTERP1Q  Fast 1-D linear interpolation for monotonically increasing X.
+
 ### interp2
 
 `function ZI = interp2(varargin)`
@@ -4453,6 +4459,12 @@ MARGIN  Gain and phase margins of a SISO system.
 `function J = mat2gray(A, lim)`
 
 MAT2GRAY  Normalize matrix to [0,1] (optionally with explicit limits).
+
+### matches
+
+`function [tf, loc] = matches(str, pat)`
+
+MATCHES  Determine whether a string matches any of a set of patterns.
 
 ### mean2
 
@@ -5860,6 +5872,12 @@ SPRANDN  Sparse normally distributed random matrix.
 
 SPRANDSYM  Symmetric sparse random matrix with density.
 
+### sprintfc
+
+`function c = sprintfc(fmt, A)`
+
+SPRINTFC  Format each element of an array into a cell array of strings.
+
 ### spy
 
 `function h = spy(S)`
@@ -6411,6 +6429,12 @@ WEEKDAY  Day of week for a datetime: 1 = Sunday ... 7 = Saturday.
 `function d = weeks(x)`
 
 WEEKS  Duration of x weeks.
+
+### what
+
+`function info = what(folder)`
+
+WHAT  List files by extension in a folder.
 
 ### wiener2
 

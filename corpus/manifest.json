@@ -8390,6 +8390,15 @@
       "sha256": "e7067e598ab334430637ad7922cb47ad145aa3d36fc66c6859ba91e5bb761c41",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_interp_string_io_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_interp_string_io_batch",
+      "expect": "ok",
+      "sha256": "d10b98df33a8a0dcc2e8bb33ea3cff4acfaba37e5313cab5a2848289a456122e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
