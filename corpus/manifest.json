@@ -7823,6 +7823,15 @@
       "sha256": "a34cff5ca614a15153568c9d2921fb7d8070b9e0cb5433c6021631925c39b9bb",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_rgb2gray_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_rgb2gray_batch",
+      "expect": "ok",
+      "sha256": "b913fe50be08368d5185dace2c4b2a47bb34dea5d38f83428b577dc492ba63f9",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

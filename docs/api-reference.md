@@ -4888,7 +4888,7 @@ RETIME  Nearest-neighbour resampling of a timetable onto query times tq.
 
 `function g = rgb2gray(img)`
 
-RGB2GRAY  Convert an RGB (N x 3) image to grayscale luma.
+RGB2GRAY  Convert an RGB image (MxNx3 or Nx3) to grayscale luma.
 
 ### rgb2hsv
 

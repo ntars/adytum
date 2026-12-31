@@ -1,0 +1,11 @@
+R = zeros(1, 1, 3); R(1, 1, 1) = 1;
+G = zeros(1, 1, 3); G(1, 1, 2) = 1;
+B = zeros(1, 1, 3); B(1, 1, 3) = 1;
+ok1 = abs(rgb2gray(R) - 0.2989) < 1e-12 && abs(rgb2gray(G) - 0.5870) < 1e-12 && abs(rgb2gray(B) - 0.1140) < 1e-12;
+P = [1 0 0; 0 1 0];
+g = rgb2gray(P);
+ok2 = abs(g(1) - 0.2989) < 1e-12 && abs(g(2) - 0.5870) < 1e-12;
+W = ones(2, 2, 3);
+ok3 = max(max(abs(rgb2gray(W) - 0.9999))) < 1e-12;
+ok4 = abs(im2gray(R) - 0.2989) < 1e-12;
+result = double([ok1 ok2 ok3 ok4]);
