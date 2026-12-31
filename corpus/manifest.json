@@ -8075,6 +8075,15 @@
       "sha256": "e4f7d64875493a80ba90b21219ddb86d699aa71a304632f83a1fcdea501c5668",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_moment_regex_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_moment_regex_batch",
+      "expect": "ok",
+      "sha256": "48823aed3fc520c6ec76a9f9623bd39d8b501600292b28e3ba694960ff3dc59b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (749)
+## Standard library functions (752)
 
 ### MException
 
@@ -4072,6 +4072,12 @@ LOGM  Matrix logarithm via repeated square roots and a power series.
 
 LOGNCDF  Lognormal cumulative distribution.
 
+### lognfit
+
+`function [muhat, sigmahat, muci, sigmaci] = lognfit(x, alpha)`
+
+LOGNFIT  Lognormal distribution parameter estimates.
+
 ### logninv
 
 `function x = logninv(p, mu, sigma)`
@@ -4263,6 +4269,12 @@ MINUTES  Duration of x minutes; a duration input yields the minutes.
 `function pp = mkpp(breaks, coefs)`
 
 MKPP  Piecewise polynomial structure with breaks and per-piece coefficients.
+
+### moment
+
+`function m = moment(x, k, dim)`
+
+MOMENT  Central moment of order k (default k = 2).
 
 ### month
 
@@ -5045,6 +5057,12 @@ RECTPULS  Rectangular pulse of width w centered at zero.
 `function w = rectwin(n)`
 
 RECTWIN  Rectangular window.
+
+### regexptranslate
+
+`function s = regexptranslate(op, str)`
+
+REGEXPTRANSLATE  Translate strings for use as regular expressions.
 
 ### regionprops
 
