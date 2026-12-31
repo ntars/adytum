@@ -1235,16 +1235,36 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             })
         }
         "qr" => {
-            let econ = match args.get(1) {
-                Some(Value::Double(a)) if a.numel() == 1 => a.data()[0] == 0.0,
-                Some(Value::Char(a)) => a.as_string().eq_ignore_ascii_case("econ"),
-                Some(Value::String(a)) => a
-                    .data()
-                    .first()
-                    .is_some_and(|t| t.eq_ignore_ascii_case("econ")),
-                _ => false,
-            };
-            let values = adytum_linalg::qr_with(first_arg(args)?, nout.max(1), econ)?;
+            let mut econ = false;
+            let mut vector = false;
+            for opt in args.iter().skip(1) {
+                match opt {
+                    Value::Double(a) if a.numel() == 1 => {
+                        if a.data()[0] == 0.0 {
+                            econ = true;
+                        }
+                    }
+                    Value::Char(a) => {
+                        let text = a.as_string();
+                        if text.eq_ignore_ascii_case("econ") {
+                            econ = true;
+                        } else if text.eq_ignore_ascii_case("vector") {
+                            vector = true;
+                        }
+                    }
+                    Value::String(a) => {
+                        let text = a.data().first().cloned().unwrap_or_default();
+                        if text.eq_ignore_ascii_case("econ") {
+                            econ = true;
+                        } else if text.eq_ignore_ascii_case("vector") {
+                            vector = true;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            let values =
+                adytum_linalg::qr_with(first_arg(args)?, nout.max(1), econ, vector)?;
             Ok(BuiltinResult {
                 values,
                 text: String::new(),

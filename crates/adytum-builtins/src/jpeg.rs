@@ -7,6 +7,7 @@
 
 use adytum_core::{AdytumError, rt_error};
 
+/// Decoded JPEG image samples and dimensions.
 pub struct JpegImage {
     /// Image width in pixels.
     pub width: usize,

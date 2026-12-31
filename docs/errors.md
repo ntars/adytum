@@ -27,6 +27,8 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:AccessViolation` | 访问权限违规 | 检查属性/方法的访问修饰符 |
 | `Adytum:ClassNotFound` | 继承的父类文件不在搜索路径（superclass/obj@Parent） | 把父类 `.m` 放到当前目录或 addpath 路径（错误列出搜索路径） |
 | `Adytum:ClassCycle` | 类继承成环（A<B<A 或自继承） | 检查 `classdef` 的 `<` 父类链 |
+| `Adytum:AbstractClass` | 实例化抽象类或存在未实现的抽象方法 | 实现所有 `methods (Abstract)` 方法或使用具体子类 |
+| `Adytum:SealedClass` | 继承 `classdef (Sealed)` 类 | 移除继承或去掉父类 `Sealed` 属性 |
 | `Adytum:AssertionFailed` | 断言失败 | 检查 assert 条件 |
 | `Adytum:AssignmentSize` | 赋值大小不匹配 | 检查左右两侧元素数 |
 | `Adytum:BenchFailed` | 运行时错误 | 读取错误消息中的 detail |
@@ -154,3 +156,5 @@ Total codes: 13 syntax + 67 runtime = 80
 | `E128` | `Adytum:InvalidFileId` | 无效文件句柄 | fopen 是否成功、是否已 fclose |
 | `E129` | `Adytum:InvalidIndex` | 索引无效 | 检查索引表达式 |
 | `E130` | `Adytum:InvalidJSON` | JSON 解析失败 | 检查 JSON 文本 |
+| `E131` | `Adytum:AbstractClass` | 抽象类不可实例化 | 实现所有抽象方法 |
+| `E132` | `Adytum:SealedClass` | 继承 sealed 类 | 移除继承关系 |

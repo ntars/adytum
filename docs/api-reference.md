@@ -1706,9 +1706,9 @@ NAT  Not-a-Time datetime value (scalar or requested size).
 
 ### accumarray
 
-`function out = accumarray(subs, vals)`
+`function out = accumarray(subs, vals, sz, func, fillval)`
 
-ACCUMARRAY  Sum values into bins given positive integer subscripts (1-D).
+ACCUMARRAY  Accumulate values into bins given subscript arrays.
 
 ### acker
 

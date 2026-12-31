@@ -372,6 +372,12 @@ pub struct ClassInfo {
     pub set_protected_properties: Vec<String>,
     /// `Dependent` properties (value computed by `get.Name`/`set.Name`).
     pub dependent_properties: Vec<String>,
+    /// True for `classdef (Sealed)`.
+    pub sealed: bool,
+    /// True for `classdef (Abstract)`.
+    pub abstract_class: bool,
+    /// Abstract method names requiring implementation in subclasses.
+    pub abstract_methods: Vec<String>,
 }
 
 /// File kind of a compiled unit.

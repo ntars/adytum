@@ -8318,6 +8318,15 @@
       "sha256": "526db3bc929cf0d479ad830ac29acd865cbf62de992ed9a0f4f5c3abe108e112",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r5_e_lang.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r5_e_lang",
+      "expect": "ok",
+      "sha256": "c8aea072dc8daed82f2f308060b33aa4c605d5779faad4a3ed2a59bdd6addb8d",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

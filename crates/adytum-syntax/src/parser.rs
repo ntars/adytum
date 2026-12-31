@@ -971,6 +971,23 @@ impl<'a> Parser<'a> {
     fn parse_classdef(&mut self) -> Stmt {
         let start = self.cur().span.start;
         self.bump(); // classdef
+        // Optional class attribute list `(Sealed)` / `(Abstract, ...)`.
+        let mut header_words: Vec<String> = Vec::new();
+        if matches!(self.cur().kind, TokenKind::LParen) {
+            self.bump();
+            let mut depth = 1usize;
+            while !self.at_eof() && depth > 0 {
+                match self.cur_kind() {
+                    TokenKind::LParen => depth += 1,
+                    TokenKind::RParen => depth -= 1,
+                    TokenKind::Ident(text) => header_words.push(text),
+                    _ => {}
+                }
+                self.bump();
+            }
+        }
+        let sealed = header_words.iter().any(|w| w == "Sealed");
+        let abstract_class = header_words.iter().any(|w| w == "Abstract");
         // Class name and optional "< handle" superclass marker.
         let name = match self.cur_kind() {
             TokenKind::Ident(text) => {
@@ -1008,6 +1025,7 @@ impl<'a> Parser<'a> {
         let mut enumeration: Vec<String> = Vec::new();
         let mut private_properties: Vec<String> = Vec::new();
         let mut private_methods: Vec<String> = Vec::new();
+        let mut abstract_methods: Vec<String> = Vec::new();
         let mut protected_properties: Vec<String> = Vec::new();
         let mut protected_methods: Vec<String> = Vec::new();
         let mut constant_properties: Vec<String> = Vec::new();
@@ -1301,6 +1319,7 @@ impl<'a> Parser<'a> {
                     let mut static_block = false;
                     let mut private_block = false;
                     let mut protected_block = false;
+                    let mut abstract_block = false;
                     if matches!(self.cur().kind, TokenKind::LParen) {
                         self.bump();
                         let mut depth = 1;
@@ -1315,6 +1334,7 @@ impl<'a> Parser<'a> {
                             self.bump();
                         }
                         static_block = words.iter().any(|w| w == "Static");
+                        abstract_block = words.iter().any(|w| w == "Abstract");
                         private_block = words.join(",").contains("private");
                         protected_block = words.join(",").contains("protected");
                     }
@@ -1331,17 +1351,54 @@ impl<'a> Parser<'a> {
                         if self.at_kw(Keyword::Function) {
                             let parsed = self.parse_function();
                             if let StmtKind::Function(def) = parsed.kind {
-                                if static_block {
-                                    static_methods.push(def.name.clone());
+                                if abstract_block {
+                                    if !abstract_methods.contains(&def.name) {
+                                        abstract_methods.push(def.name.clone());
+                                    }
+                                } else {
+                                    if static_block {
+                                        static_methods.push(def.name.clone());
+                                    }
+                                    if private_block {
+                                        private_methods.push(def.name.clone());
+                                    }
+                                    if protected_block {
+                                        protected_methods.push(def.name.clone());
+                                    }
+                                    methods.push(def);
                                 }
-                                if private_block {
-                                    private_methods.push(def.name.clone());
-                                }
-                                if protected_block {
-                                    protected_methods.push(def.name.clone());
-                                }
-                                methods.push(def);
                             }
+                        } else if abstract_block {
+                            // Signature-only abstract method: `area(obj);`
+                            if let TokenKind::Ident(mname) = self.cur_kind() {
+                                if matches!(self.peek_kind(1), TokenKind::LParen) {
+                                    if !abstract_methods.contains(&mname) {
+                                        abstract_methods.push(mname.clone());
+                                    }
+                                    self.bump();
+                                    if matches!(self.cur().kind, TokenKind::LParen) {
+                                        self.bump();
+                                        let mut depth = 1usize;
+                                        while !self.at_eof() && depth > 0 {
+                                            match self.cur_kind() {
+                                                TokenKind::LParen => depth += 1,
+                                                TokenKind::RParen => depth -= 1,
+                                                _ => {}
+                                            }
+                                            self.bump();
+                                        }
+                                    }
+                                    // Consume trailing ';' or newline separator.
+                                    if matches!(
+                                        self.cur().kind,
+                                        TokenKind::Semicolon | TokenKind::Newline
+                                    ) {
+                                        self.skip_seps();
+                                    }
+                                    continue;
+                                }
+                            }
+                            self.bump();
                         } else {
                             self.bump();
                         }
@@ -1373,6 +1430,9 @@ impl<'a> Parser<'a> {
                 get_protected_properties,
                 set_protected_properties,
                 dependent_properties,
+                sealed,
+                abstract_class,
+                abstract_methods,
             })),
             span,
         )

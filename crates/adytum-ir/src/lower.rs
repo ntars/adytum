@@ -219,6 +219,9 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
             get_protected_properties: class.get_protected_properties.clone(),
             set_protected_properties: class.set_protected_properties.clone(),
             dependent_properties: class.dependent_properties.clone(),
+            sealed: class.sealed,
+            abstract_class: class.abstract_class,
+            abstract_methods: class.abstract_methods.clone(),
         });
     }
 }

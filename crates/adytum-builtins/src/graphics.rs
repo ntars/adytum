@@ -2329,10 +2329,12 @@ pub fn sgtitle(args: &[Value]) -> R {
 pub fn gca(_args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
-    let (title, xlabel, ylabel, children, xlim, ylim, zlim, clim) = {
+    let fig_id = st.current;
+    let (title, xlabel, ylabel, children, xlim, ylim, zlim, clim, ax_id) = {
         let Some(fig) = current_figure_mut(&mut st) else {
             return Ok(Value::empty_double());
         };
+        let ax_index = fig.current;
         let ax = fig.cur_mut();
         let children = ax.lines.len() + ax.points.len() + ax.bars.len() + ax.lines3d.len();
         let tb = tight_bounds(ax);
@@ -2345,6 +2347,7 @@ pub fn gca(_args: &[Value]) -> R {
             Some((tb[2], tb[3])),
             ax.zlim,
             ax.clim,
+            ax_index,
         )
     };
     let lim = |v: Option<(f64, f64)>| -> Value {
@@ -2361,6 +2364,7 @@ pub fn gca(_args: &[Value]) -> R {
     };
     let fields = vec![
         "Type".to_string(),
+        "Id".to_string(),
         "Title".to_string(),
         "XLabel".to_string(),
         "YLabel".to_string(),
@@ -2372,6 +2376,7 @@ pub fn gca(_args: &[Value]) -> R {
     ];
     let data = vec![
         Value::Char(adytum_core::CharArray::row("axes")),
+        Value::scalar((fig_id as f64) * 1000.0 + (ax_id as f64) + 1.0),
         Value::Char(adytum_core::CharArray::row(&title)),
         Value::Char(adytum_core::CharArray::row(&xlabel)),
         Value::Char(adytum_core::CharArray::row(&ylabel)),

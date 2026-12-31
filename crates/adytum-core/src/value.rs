@@ -64,6 +64,15 @@ impl ClassObject {
         }
     }
 
+    /// True when both references point at the same shared handle object
+    /// (MATLAB handle-class `==` identity semantics).
+    pub fn same_handle(&self, other: &Self) -> bool {
+        self.handle
+            && other.handle
+            && self.class == other.class
+            && std::sync::Arc::ptr_eq(&self.fields, &other.fields)
+    }
+
     /// Class name (MATLAB `class()` returns the concrete class name).
     pub fn class_name(&self) -> &'static str {
         "object"

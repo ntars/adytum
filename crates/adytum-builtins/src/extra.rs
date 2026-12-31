@@ -2082,25 +2082,28 @@ pub fn strsplit(args: &[Value]) -> Result<crate::BuiltinResult, AdytumError> {
 
 /// Builtin `strjoin`.
 pub fn strjoin(args: &[Value]) -> R {
-    let cell = match first(args)? {
-        Value::Cell(c) => c.clone(),
-        _ => {
-            return Err(rt_error(
-                "Adytum:InvalidArgument",
-                "strjoin: expected a cell array",
-            ));
-        }
-    };
     let delim = match args.get(1) {
         Some(v) => text_arg(v, "strjoin")?,
         None => " ".to_string(),
     };
-    let parts: Vec<String> = cell
-        .data()
-        .iter()
-        .map(|v| text_arg(v, "strjoin").unwrap_or_default())
-        .collect();
-    Ok(Value::Char(CharArray::row(&parts.join(&delim))))
+    match first(args)? {
+        Value::Cell(cell) => {
+            let parts: Vec<String> = cell
+                .data()
+                .iter()
+                .map(|v| text_arg(v, "strjoin").unwrap_or_default())
+                .collect();
+            Ok(Value::Char(CharArray::row(&parts.join(&delim))))
+        }
+        Value::String(sa) => {
+            let text = sa.data().join(&delim);
+            Ok(Value::String(adytum_core::StringArray::scalar(text)))
+        }
+        _ => Err(rt_error(
+            "Adytum:InvalidArgument",
+            "strjoin: expected a cell array of character vectors or a string array",
+        )),
+    }
 }
 
 /// Builtin `strtrim`.

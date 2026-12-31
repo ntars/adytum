@@ -209,5 +209,83 @@ M
 out=$(runfile "$tmp/s01.m")
 check S01 "5 1" "$out"
 
+# ---------------- E wave 1: language/OOP/handles/containers ----------------
+cat > "$tmp/e01.m" <<'M'
+classdef (Sealed) R5SY
+  properties x = 1
+  end
+end
+s = R5SY();
+fprintf('%g ', s.x);
+classdef (Sealed) R5SEALED
+  properties x = 1
+  end
+end
+classdef R5SEALEDSUB < R5SEALED
+end
+caught = 0;
+try
+  q = R5SEALEDSUB();
+catch
+  caught = 1;
+end
+fprintf('%d\n', caught);
+M
+out=$(runfile "$tmp/e01.m")
+check E01 "1 1" "$out"
+cat > "$tmp/e02.m" <<'M'
+classdef R5H < handle
+  properties v = 1
+  end
+end
+a = R5H();
+b = a;
+fprintf('%d ', a == b);
+f = @sin;
+g = @sin;
+fprintf('%d ', f == g);
+fig = figure('Visible', 'off');
+plot(1:2);
+subplot(2,2,1); plot(1:2); a1 = gca();
+subplot(2,2,2); plot(2:3); a2 = gca();
+fprintf('%d %d %d\n', a1 ~= a2, a1 == a2, gca() == gca());
+close(fig);
+M
+out=$(runfile "$tmp/e02.m")
+check E02 "1 1 1 0 1" "$out"
+out=$(ev "r=cellfun(@(x) error('X:y','bad'),{1,2},'ErrorHandler',@(e,x) -1); fprintf('%d %d\n',r(1),r(2));")
+check E03 "-1 -1" "$out"
+out=$(ev "fprintf('%d ',exist('functions')); f=functions(@sin); fprintf('%s %s %s\n',class(f),f.function,f.type);")
+check E04 "5 struct sin simple" "$out"
+cat > "$tmp/mfname.m" <<'M'
+fprintf('[%s]\n', mfilename());
+M
+out=$(runfile "$tmp/mfname.m")
+check E05 "[mfname]" "$out"
+out=$(ev "r=regexprep({'a1','b2'},'\d','#'); fprintf('%s %s %s ',class(r),r{1},r{2}); s=strtrim({' a ',' b '}); fprintf('%s %s %s ',class(s),s{1},s{2}); c=contains({'abc','xyz'},'y'); fprintf('%d%d ',c(1),c(2)); p=replace({'ab','cb'},'b','X'); fprintf('%s %s ',p{1},p{2}); j=strjoin([\"a\" \"b\"],'-'); fprintf('%s %s ',class(j),j); z=str2double({'1','2'}); fprintf('%s %g %g\n',class(z),z(1),z(2));")
+check E06 "cell a# b# cell a b 01 aX cX string a-b double 1 2" "$out"
+out=$(ev "c=strsplit('a,b;c',{',',';'}); c2=strsplit('a1b2c','\d','DelimiterType','regularexpression'); fprintf('%d %d %s\n',numel(c),numel(c2),c2{2});")
+check E07 "3 3 b" "$out"
+out=$(ev "A=[1 2;3 4;5 6]; [Q,R,p]=qr(A,'vector'); fprintf('%s %d %d ok=%d\n',class(p),numel(p),size(p,1),norm(A(:,p)-Q*R)<1e-9);")
+check E08 "double 2 2 ok=1" "$out"
+out=$(ev "r=accumarray([1;1;2],[3;4;5],[3 1],@max); r2=accumarray([1 1;2 2],[1;2],[2 2]); fprintf('%g,%g,%g %g,%g,%g,%g\n',r(1),r(2),r(3),r2(1,1),r2(2,1),r2(1,2),r2(2,2));")
+check E09 "4,5,0 1,0,0,2" "$out"
+cat > "$tmp/e34.m" <<'M'
+classdef R5Abs
+  methods (Abstract)
+    area(obj)
+  end
+end
+caught = 0;
+try
+  a = R5Abs();
+catch
+  caught = 1;
+end
+fprintf('%d\n', caught);
+M
+out=$(runfile "$tmp/e34.m")
+check E34 "1" "$out"
+
 echo "r5_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

@@ -19,6 +19,19 @@ fn one(value: Value) -> R {
 fn strings_of(value: &Value) -> Option<Vec<String>> {
     match value {
         Value::String(a) => Some(a.data().to_vec()),
+        Value::Cell(c) => {
+            let mut out = Vec::with_capacity(c.numel());
+            for el in c.data() {
+                match el {
+                    Value::Char(a) => out.push(a.as_string()),
+                    Value::String(a) if a.numel() == 1 => {
+                        out.push(a.data().first().cloned().unwrap_or_default())
+                    }
+                    _ => return None,
+                }
+            }
+            Some(out)
+        }
         Value::Char(a) => {
             let rows = a.dims().rows();
             let cols = a.dims().cols();
@@ -517,6 +530,13 @@ fn replace_fn(args: &[Value]) -> R {
             Some(text) => Value::Char(CharArray::row(text)),
             None => Value::Char(CharArray::row("")),
         },
+        Value::Cell(c) => {
+            let parts: Vec<Value> = out
+                .iter()
+                .map(|t| Value::Char(CharArray::row(t)))
+                .collect();
+            Value::Cell(CellArray::from_column_major(c.dims().clone(), parts))
+        }
         _ => string_array_like(&v, out),
     };
     one(value)
@@ -875,6 +895,13 @@ fn pad_fn(args: &[Value]) -> R {
         Value::Char(_) => Value::Char(CharArray::row(
             out.first().cloned().unwrap_or_default().as_str(),
         )),
+        Value::Cell(c) => {
+            let parts: Vec<Value> = out
+                .iter()
+                .map(|t| Value::Char(CharArray::row(t)))
+                .collect();
+            Value::Cell(CellArray::from_column_major(c.dims().clone(), parts))
+        }
         _ => string_array_like(&v, out),
     };
     one(value)
@@ -892,6 +919,13 @@ fn erase_fn(args: &[Value]) -> R {
         Value::Char(_) => Value::Char(CharArray::row(
             out.first().cloned().unwrap_or_default().as_str(),
         )),
+        Value::Cell(c) => {
+            let parts: Vec<Value> = out
+                .iter()
+                .map(|t| Value::Char(CharArray::row(t)))
+                .collect();
+            Value::Cell(CellArray::from_column_major(c.dims().clone(), parts))
+        }
         _ => string_array_like(&v, out),
     };
     one(value)
@@ -1157,6 +1191,13 @@ fn regexprep_fn(args: &[Value]) -> R {
         Value::Char(_) => Value::Char(CharArray::row(
             out.first().cloned().unwrap_or_default().as_str(),
         )),
+        Value::Cell(c) => {
+            let parts: Vec<Value> = out
+                .iter()
+                .map(|t| Value::Char(CharArray::row(t)))
+                .collect();
+            Value::Cell(CellArray::from_column_major(c.dims().clone(), parts))
+        }
         _ => string_array_like(&v, out),
     };
     one(value)

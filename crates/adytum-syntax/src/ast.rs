@@ -174,6 +174,12 @@ pub struct ClassDef {
     pub set_protected_properties: Vec<String>,
     /// Optional superclass name (single inheritance).
     pub superclass: Option<String>,
+    /// True when declared `classdef (Sealed) ...`.
+    pub sealed: bool,
+    /// True when declared `classdef (Abstract) ...`.
+    pub abstract_class: bool,
+    /// Method names declared `methods (Abstract)` (unimplemented).
+    pub abstract_methods: Vec<String>,
 }
 
 /// One entry of an `arguments` block.

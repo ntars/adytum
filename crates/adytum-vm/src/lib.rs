@@ -649,6 +649,7 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "load",
     "lt",
     "methods",
+    "mfilename",
     "minus",
     "mldivide",
     "mpower",
@@ -837,6 +838,10 @@ impl<'a> Vm<'a> {
             FileKind::Script => {
                 let mut frame = Frame::new(&main);
                 frame.name = "<script>".into();
+                let mf = self.mfilename_string();
+                frame
+                    .locals
+                    .insert("mfilename".into(), Value::Char(CharArray::row(&mf)));
                 let _ = self.run_frame(&main, &mut frame)?;
                 frame.output
             }
@@ -1060,14 +1065,12 @@ impl<'a> Vm<'a> {
         frame
             .locals
             .insert("nargout".into(), Value::scalar(nout as f64));
-        frame.locals.insert(
-            "mfilename".into(),
-            Value::Char(CharArray::row(if func.is_function {
-                &func.name
-            } else {
-                ""
-            })),
-        );
+        {
+            let mf = self.mfilename_string();
+            frame
+                .locals
+                .insert("mfilename".into(), Value::Char(CharArray::row(&mf)));
+        }
         let result = (|| -> Result<Vec<Value>, AdytumError> {
             self.run_frame(func, &mut frame)?;
             let mut outputs = Vec::new();
@@ -1774,6 +1777,59 @@ impl<'a> Vm<'a> {
         self.ensure_class_loaded_rec(name, stack)
     }
 
+    /// Returns the MATLAB `mfilename()` string for the current unit.
+    fn mfilename_string(&self) -> String {
+        let raw = self.unit.name.trim();
+        let base = raw
+            .rsplit(['/', '\\'])
+            .next()
+            .unwrap_or(raw)
+            .trim_end_matches(".m");
+        if base.is_empty()
+            || base.starts_with('<')
+            || matches!(base, "eval" | "help" | "batch")
+        {
+            String::new()
+        } else {
+            base.to_string()
+        }
+    }
+
+    /// True when the class (or an ancestor) leaves abstract methods
+    /// unimplemented, or the class itself is declared `(Abstract)`.
+    fn class_is_abstract(&self, name: &str) -> bool {
+        let mut chain: Vec<String> = Vec::new();
+        let mut cur = Some(name.to_string());
+        let mut seen = std::collections::HashSet::new();
+        while let Some(c) = cur {
+            if !seen.insert(c.clone()) {
+                break;
+            }
+            chain.push(c.clone());
+            cur = self.classes.get(&c).and_then(|ci| ci.superclass.clone());
+        }
+        chain.reverse();
+        let mut required: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for cname in &chain {
+            if let Some(ci) = self.classes.get(cname) {
+                for m in &ci.abstract_methods {
+                    required.insert(m.clone());
+                }
+                for m in &ci.methods {
+                    if let Some(short) = m.rsplit('.').next() {
+                        required.remove(short);
+                    }
+                }
+            }
+        }
+        !required.is_empty()
+            || self
+                .classes
+                .get(name)
+                .map(|ci| ci.abstract_class)
+                .unwrap_or(false)
+    }
+
     fn construct_class(
         &mut self,
         name: &str,
@@ -1784,6 +1840,12 @@ impl<'a> Vm<'a> {
             let _ = self.ensure_class_loaded(name)?;
         }
         if let Some(class) = self.classes.get(name).cloned() {
+            if self.class_is_abstract(name) {
+                return Err(rt_error(
+                    "Adytum:AbstractClass",
+                    format!("cannot instantiate abstract class '{name}'"),
+                ));
+            }
             // Constructor: create an instance with default properties and
             // call the class method with the same name to initialise it.
             let mut all_props = Vec::new();
@@ -1803,6 +1865,12 @@ impl<'a> Vm<'a> {
                     ));
                 }
                 if let Some(parent) = self.classes.get(&cname) {
+                    if parent.sealed && cname != class.name {
+                        return Err(rt_error(
+                            "Adytum:SealedClass",
+                            format!("cannot inherit from sealed class '{cname}'"),
+                        ));
+                    }
                     for prop in &parent.properties {
                         if !all_props.contains(prop) {
                             all_props.push(prop.clone());
@@ -2251,14 +2319,12 @@ impl<'a> Vm<'a> {
         frame
             .locals
             .insert("nargout".into(), Value::scalar(nout as f64));
-        frame.locals.insert(
-            "mfilename".into(),
-            Value::Char(CharArray::row(if func.is_function {
-                &func.name
-            } else {
-                ""
-            })),
-        );
+        {
+            let mf = self.mfilename_string();
+            frame
+                .locals
+                .insert("mfilename".into(), Value::Char(CharArray::row(&mf)));
+        }
         let result = (|| -> Result<Vec<Value>, AdytumError> {
             self.run_frame(func, &mut frame)?;
             let mut outputs = Vec::new();
@@ -3791,12 +3857,44 @@ impl<'a> Vm<'a> {
                     .first()
                     .cloned()
                     .ok_or_else(|| rt_error("Adytum:InvalidCall", "cellfun needs a function"))?;
-                // Multiple cell inputs: cellfun(f, c1, c2, ..., 'UniformOutput', false)
+                // Multiple cell inputs plus optional 'UniformOutput' /
+                // 'ErrorHandler' name-value pairs.
                 let mut cells: Vec<adytum_core::CellArray> = Vec::new();
-                for arg in args.iter().skip(1) {
-                    match arg {
-                        Value::Cell(c) => cells.push(c.clone()),
-                        Value::Char(_) => break, // option string like 'UniformOutput'
+                let mut handler: Option<Value> = None;
+                let mut i = 1usize;
+                while i < args.len() {
+                    match &args[i] {
+                        Value::Cell(c) => {
+                            cells.push(c.clone());
+                            i += 1;
+                        }
+                        Value::Char(s) => {
+                            let key = s.as_string().to_ascii_lowercase();
+                            if key == "errorhandler" && i + 1 < args.len() {
+                                handler = Some(args[i + 1].clone());
+                                i += 2;
+                            } else if key == "uniformoutput" && i + 1 < args.len() {
+                                i += 2;
+                            } else {
+                                i += 1;
+                            }
+                        }
+                        Value::String(sa) => {
+                            let key = sa
+                                .data()
+                                .first()
+                                .cloned()
+                                .unwrap_or_default()
+                                .to_ascii_lowercase();
+                            if key == "errorhandler" && i + 1 < args.len() {
+                                handler = Some(args[i + 1].clone());
+                                i += 2;
+                            } else if key == "uniformoutput" && i + 1 < args.len() {
+                                i += 2;
+                            } else {
+                                i += 1;
+                            }
+                        }
                         other => {
                             return Err(rt_error(
                                 "Adytum:InvalidCall",
@@ -3827,9 +3925,32 @@ impl<'a> Vm<'a> {
                     for c in &cells {
                         call_args.push(c.data()[i].clone());
                     }
-                    let values = self.call_any(&func, call_args, 1)?;
+                    let result = match self.call_any(&func, call_args.clone(), 1) {
+                        Ok(values) => values,
+                        Err(err) if handler.is_some() && err.kind() == "runtime" => {
+                            let (id, message) = match &err {
+                                AdytumError::Runtime { id, message }
+                                | AdytumError::RuntimeAt { id, message, .. } => {
+                                    (id.clone(), message.clone())
+                                }
+                                _ => ("Adytum:Error".to_string(), err.to_string()),
+                            };
+                            let st = adytum_core::StructArray::from_column_major(
+                                Dims::scalar(),
+                                vec!["identifier".into(), "message".into()],
+                                vec![
+                                    Value::Char(CharArray::row(&id)),
+                                    Value::Char(CharArray::row(&message)),
+                                ],
+                            );
+                            let mut handler_args = vec![Value::Struct(st)];
+                            handler_args.extend(call_args);
+                            self.call_any(handler.as_ref().unwrap(), handler_args, 1)?
+                        }
+                        Err(err) => return Err(err),
+                    };
                     data.push(
-                        values
+                        result
                             .into_iter()
                             .next()
                             .unwrap_or_else(Value::empty_double),
@@ -4448,6 +4569,72 @@ impl<'a> Vm<'a> {
                 let text = adytum_builtins::format_printf(&fmt, &args[1..])?;
                 self.emit(&text);
                 Ok(Some(vec![Value::scalar(text.chars().count() as f64)]))
+            }
+            "functions" => {
+                let target = args.first().cloned().unwrap_or_else(Value::empty_double);
+                let (fname, ftype, file) = match &target {
+                    Value::Handle(adytum_core::FunctionHandle::Named(n)) => {
+                        (n.clone(), "simple".to_string(), String::new())
+                    }
+                    Value::Handle(adytum_core::FunctionHandle::Anon { text, .. }) => {
+                        (text.clone(), "anonymous".to_string(), String::new())
+                    }
+                    Value::Handle(adytum_core::FunctionHandle::Nested { name, .. }) => {
+                        (name.clone(), "scoped".to_string(), String::new())
+                    }
+                    Value::Handle(adytum_core::FunctionHandle::BoundMethod {
+                        class,
+                        method,
+                        ..
+                    }) => (
+                        format!("{class}.{method}"),
+                        "simple".to_string(),
+                        String::new(),
+                    ),
+                    Value::Char(a) => (a.as_string(), "simple".to_string(), String::new()),
+                    Value::String(a) => (
+                        a.data().first().cloned().unwrap_or_default(),
+                        "simple".to_string(),
+                        String::new(),
+                    ),
+                    other => {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            format!(
+                                "functions: expected a function handle or name, got {}",
+                                other.class_name()
+                            ),
+                        ));
+                    }
+                };
+                let st = adytum_core::StructArray::from_column_major(
+                    Dims::scalar(),
+                    vec!["function".into(), "type".into(), "file".into()],
+                    vec![
+                        Value::Char(CharArray::row(&fname)),
+                        Value::Char(CharArray::row(&ftype)),
+                        Value::Char(CharArray::row(&file)),
+                    ],
+                );
+                Ok(Some(vec![Value::Struct(st)]))
+            }
+            "mfilename" => {
+                let mode = args
+                    .first()
+                    .map(char_value_text)
+                    .unwrap_or_default()
+                    .to_ascii_lowercase();
+                let name = self.mfilename_string();
+                let text = if mode == "fullpath" && !name.is_empty() {
+                    if let Some(path) = self.loaded_paths.get(&name) {
+                        path.display().to_string()
+                    } else {
+                        name
+                    }
+                } else {
+                    name
+                };
+                Ok(Some(vec![Value::Char(CharArray::row(&text))]))
             }
             "str2func" => {
                 let text = args.first().map(char_value_text).unwrap_or_default();
@@ -7119,6 +7306,29 @@ fn binary_op(op: BinOp, a: &Value, b: &Value) -> Result<Value, AdytumError> {
     if let Some(result) = categorical_compare(op, a, b) {
         return Ok(result);
     }
+    // Default equality for handle/function/graphics handles.
+    if matches!(op, BinOp::Eq | BinOp::Ne) {
+        let handles = match (a, b) {
+            (Value::ClassObject(x), Value::ClassObject(y)) => {
+                let eq = if x.handle || y.handle {
+                    x.same_handle(y)
+                } else {
+                    x == y
+                };
+                Some(eq)
+            }
+            (Value::Handle(_), Value::Handle(_)) => Some(a == b),
+            (Value::Struct(x), Value::Struct(y))
+                if is_graphics_struct(x) && is_graphics_struct(y) =>
+            {
+                Some(graphics_handle_eq(x, y))
+            }
+            _ => None,
+        };
+        if let Some(eq) = handles {
+            return Ok(Value::logical_scalar(if op == BinOp::Eq { eq } else { !eq }));
+        }
+    }
     let (da_v, db_v) = (densify(a), densify(b));
     let (a, b) = (&da_v, &db_v);
     // String class operators: `+` concatenates, `==`/`~=` compare contents.
@@ -7678,6 +7888,56 @@ fn multiply(a: &Value, b: &Value) -> Result<Value, AdytumError> {
         }
     }
     Ok(wrap_result(Dims::matrix(m, n), out, tag))
+}
+
+/// True when `st` is a graphics handle struct (has a Type field with a
+/// known graphics kind).
+fn is_graphics_struct(st: &adytum_core::StructArray) -> bool {
+    let Some(slot) = st.slot_of("Type") else {
+        return false;
+    };
+    let Some(Value::Char(c)) = st.data().get(slot) else {
+        return false;
+    };
+    matches!(
+        c.as_string().to_ascii_lowercase().as_str(),
+        "line"
+            | "legend"
+            | "axes"
+            | "figure"
+            | "text"
+            | "patch"
+            | "surface"
+            | "bar"
+            | "colorbar"
+            | "image"
+            | "scatter"
+            | "histogram"
+            | "boxplot"
+    )
+}
+
+fn scoped_field_f64(st: &adytum_core::StructArray, name: &str) -> Option<f64> {
+    st.slot_of(name)
+        .and_then(|i| st.data().get(i))
+        .and_then(Value::as_f64)
+}
+
+fn graphics_handle_eq(a: &adytum_core::StructArray, b: &adytum_core::StructArray) -> bool {
+    if !is_graphics_struct(a) || !is_graphics_struct(b) {
+        return false;
+    }
+    let a_type = a.slot_of("Type").and_then(|i| a.data().get(i)).cloned();
+    let b_type = b.slot_of("Type").and_then(|i| b.data().get(i)).cloned();
+    if a_type != b_type {
+        return false;
+    }
+    let a_id = scoped_field_f64(a, "Id");
+    let b_id = scoped_field_f64(b, "Id");
+    match (a_id, b_id) {
+        (Some(x), Some(y)) => x == y,
+        _ => true,
+    }
 }
 
 fn compare_op(op: BinOp, a: &Value, b: &Value) -> Result<Value, AdytumError> {

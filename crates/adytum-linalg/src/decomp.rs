@@ -1076,11 +1076,11 @@ pub fn lu(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
 
 /// Linear-algebra builtin `qr` (full decomposition).
 pub fn qr(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
-    qr_with(a, nout, false)
+    qr_with(a, nout, false, false)
 }
 
 /// Column-pivoted Householder QR: A*P = Q*R with permutation matrix P.
-fn qr_pivoted(a: &Mat) -> (Mat, Mat, Mat) {
+fn qr_pivoted(a: &Mat) -> (Mat, Mat, Vec<usize>) {
     let m = a.rows;
     let n = a.cols;
     let mut r = a.clone();
@@ -1158,11 +1158,7 @@ fn qr_pivoted(a: &Mat) -> (Mat, Mat, Mat) {
             r.set(i, j, Complex::default());
         }
     }
-    let mut p = Mat::zeros(n, n);
-    for (col, &row) in perm.iter().enumerate() {
-        p.set(row, col, Complex::new(1.0, 0.0));
-    }
-    (q, r, p)
+    (q, r, perm)
 }
 
 fn mat_slice(m: &Mat, rows: usize, cols: usize) -> Mat {
@@ -1176,14 +1172,19 @@ fn mat_slice(m: &Mat, rows: usize, cols: usize) -> Mat {
 }
 
 /// Linear-algebra builtin `qr` with economy flag and optional 3rd permutation.
-pub fn qr_with(a: &Value, nout: usize, econ: bool) -> Result<Vec<Value>, AdytumError> {
+pub fn qr_with(
+    a: &Value,
+    nout: usize,
+    econ: bool,
+    vector: bool,
+) -> Result<Vec<Value>, AdytumError> {
     let m = to_mat(a)?;
     let (rows, cols) = (m.rows, m.cols);
-    let (q, r, p) = if nout >= 3 {
+    let (q, r, perm) = if nout >= 3 {
         qr_pivoted(&m)
     } else {
         let qr = qr_factor(&m);
-        (qr.q, qr.r, Mat::identity(0))
+        (qr.q, qr.r, Vec::new())
     };
     let k = rows.min(cols);
     let q_out = if econ { mat_slice(&q, rows, k) } else { q };
@@ -1191,7 +1192,27 @@ pub fn qr_with(a: &Value, nout: usize, econ: bool) -> Result<Vec<Value>, AdytumE
     match nout {
         0 | 1 => Ok(vec![from_mat(r_out)]),
         2 => Ok(vec![from_mat(q_out), from_mat(r_out)]),
-        _ => Ok(vec![from_mat(q_out), from_mat(r_out), from_mat(p)]),
+        _ => {
+            let p_out = if vector {
+                let data: Vec<Complex> = perm
+                    .iter()
+                    .map(|&idx| Complex::new((idx + 1) as f64, 0.0))
+                    .collect();
+                let n = data.len();
+                from_mat(Mat {
+                    rows: n,
+                    cols: 1,
+                    data,
+                })
+            } else {
+                let mut p = Mat::zeros(cols, cols);
+                for (col, &row) in perm.iter().enumerate() {
+                    p.set(row, col, Complex::new(1.0, 0.0));
+                }
+                from_mat(p)
+            };
+            Ok(vec![from_mat(q_out), from_mat(r_out), p_out])
+        }
     }
 }
 
