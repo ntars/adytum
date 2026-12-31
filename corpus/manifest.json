@@ -8228,6 +8228,15 @@
       "sha256": "34298d2f4fb5b27dac9412071dda6f137c81f767c1478db73fa6d2fecc91c7e9",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_morph_hmax_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_morph_hmax_batch",
+      "expect": "ok",
+      "sha256": "2696ac49247ffa4023d3d7ec9746751b7e055ee559b42550cc41421e11b83894",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

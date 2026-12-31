@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (793)
+## Standard library functions (797)
 
 ### MException
 
@@ -3614,6 +3614,18 @@ IMDILATE  Binary/numeric morphological dilation with a strel struct.
 
 IMERODE  Binary/numeric morphological erosion with a strel struct.
 
+### imextendedmax
+
+`function B = imextendedmax(I, h, conn)`
+
+IMEXTENDEDMAX  Extended maxima of a grayscale image.
+
+### imextendedmin
+
+`function B = imextendedmin(I, h, conn)`
+
+IMEXTENDEDMIN  Extended minima of a grayscale image.
+
 ### imfill
 
 `function B = imfill(A, varargin)`
@@ -3661,6 +3673,18 @@ IMGRADIENTXY  Image gradients via central differences.
 `function [counts, binloc] = imhist(I, n)`
 
 IMHIST  Image histogram counts and bin locations.
+
+### imhmax
+
+`function J = imhmax(I, h, conn)`
+
+IMHMAX  H-maxima transform (suppress shallow regional maxima).
+
+### imhmin
+
+`function J = imhmin(I, h, conn)`
+
+IMHMIN  H-minima transform (suppress shallow regional minima).
 
 ### immse
 
