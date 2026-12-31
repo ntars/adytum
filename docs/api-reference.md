@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (816)
+## Standard library functions (820)
 
 ### MException
 
@@ -2231,6 +2231,12 @@ CATEGORICAL  Categorical array (struct): Categories (sorted unique) + Values.
 `function c = categories(x)`
 
 CATEGORIES  Category names of a categorical array (cell array of strings).
+
+### cdf
+
+`function y = cdf(pd, x, varargin)`
+
+CDF  Cumulative distribution function of a distribution descriptor.
 
 ### cell2table
 
@@ -3514,6 +3520,12 @@ HSV  Hue-saturation-value colormap cycling through red, yellow, green,
 
 HSV2RGB  Convert HSV (MxNx3 or Nx3/1x3) to RGB in [0,1].
 
+### icdf
+
+`function x = icdf(pd, p, varargin)`
+
+ICDF  Inverse cumulative distribution function of a distribution descriptor.
+
 ### idct
 
 `function x = idct(y)`
@@ -4400,6 +4412,12 @@ MAG2DB  Convert magnitude to decibels.
 
 MAHAL  Mahalanobis distance from rows of X to sample Y.
 
+### makedist
+
+`function d = makedist(name, varargin)`
+
+MAKEDIST  Construct a probability distribution descriptor struct.
+
 ### mapminmax
 
 `function Y = mapminmax(X, ymin, ymax)`
@@ -4917,6 +4935,12 @@ PCG  Preconditioned conjugate gradient (no preconditioner) for SPD systems.
 `function yi = pchip(x, y, xi)`
 
 PCHIP  Shape-preserving piecewise cubic Hermite interpolation.
+
+### pdf
+
+`function y = pdf(pd, x, varargin)`
+
+PDF  Probability density (or mass) function of a distribution descriptor.
 
 ### pdist
 
