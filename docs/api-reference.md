@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (424)
+## Standard library functions (428)
 
 ### MException
 
@@ -2370,6 +2370,12 @@ EXTRACTBEFORE  Substring before the first occurrence of pat.
 
 FCDF  F cumulative distribution function.
 
+### feedback
+
+`function sys = feedback(sys1, sys2, sign)`
+
+FEEDBACK  Close feedback loop for tf descriptors (default negative).
+
 ### fftshift
 
 `function y = fftshift(x)`
@@ -2507,6 +2513,12 @@ FPLOT  Plot a function handle over [a b] with adaptive sampling.
 `function h = fplot3(fx, fy, fz, interval, varargin)`
 
 FPLOT3  Plot a parametric 3-D curve over an interval.
+
+### freqresp
+
+`function H = freqresp(sys, w)`
+
+FREQRESP  Frequency response H(jw) of a tf/ss/zpk descriptor.
 
 ### freqz
 
@@ -3432,6 +3444,12 @@ POL2CART  Convert polar/cylindrical to Cartesian coordinates.
 
 POLAR  Polar plot converted to Cartesian coordinates.
 
+### pole
+
+`function p = pole(sys)`
+
+POLE  Poles of a tf/ss/zpk system descriptor.
+
 ### poly
 
 `function p = poly(r)`
@@ -4211,6 +4229,12 @@ YEARS  Duration of x years.
 `function h = yline(y, varargin)`
 
 YLINE  Horizontal line at y in the current axes.
+
+### zero
+
+`function z = zero(sys)`
+
+ZERO  Zeros of a tf/ss/zpk system descriptor.
 
 ### zp2tf
 

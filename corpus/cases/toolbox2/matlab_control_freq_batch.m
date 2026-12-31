@@ -1,0 +1,15 @@
+sys = tf(1, [1 1]);
+H = freqresp(sys, 1);
+ok1 = abs(abs(H) - 1/sqrt(2)) < 1e-12 && abs(angle(H)*180/pi + 45) < 1e-9;
+p = pole(sys);
+z = zero(tf([2 3], [1 1]));
+ok2 = abs(p - (-1)) < 1e-12 && abs(z - (-1.5)) < 1e-12;
+[A, B, C, D] = tf2ss(1, [1 1]);
+ok3 = abs(pole(ss(A, B, C, D)) - (-1)) < 1e-12;
+fb = feedback(tf(1, [1 0]), tf(1, [1 1]));
+ok4 = max(abs(fb.Num - 1)) < 1e-12 && max(abs(fb.Den - [1 1 1])) < 1e-12;
+zs = zpk([], [-1], 1);
+Hz = freqresp(zs, 1);
+ok5 = abs(Hz - H) < 1e-12;
+ok6 = abs(freqresp(ss(A, B, C, D), 1) - H) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6]);
