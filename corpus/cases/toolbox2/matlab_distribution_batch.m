@@ -1,0 +1,10 @@
+ok1 = abs(lognpdf(1, 0, 1) - 1/sqrt(2*pi)) < 1e-12;
+ok2 = abs(logncdf(1, 0, 1) - 0.5) < 1e-12;
+ok3 = abs(logninv(0.5, 0, 1) - 1) < 1e-12;
+ok4 = abs(wblpdf(1, 1, 1) - exp(-1)) < 1e-12;
+ok5 = abs(wblcdf(1, 1, 1) - (1 - exp(-1))) < 1e-12;
+ok6 = abs(wblinv(1 - exp(-1), 1, 1) - 1) < 1e-12;
+ok7 = abs(raylpdf(1, 1) - exp(-0.5)) < 1e-12;
+ok8 = abs(raylcdf(1, 1) - (1 - exp(-0.5))) < 1e-12;
+ok9 = abs(raylinv(1 - exp(-0.5), 1) - 1) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7 ok8 ok9]);

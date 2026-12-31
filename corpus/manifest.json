@@ -7076,6 +7076,15 @@
       "sha256": "04334a9669213358d1314961c241458c0852d91f53b4e93cddd6c3832d545362",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_distribution_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_distribution_batch",
+      "expect": "ok",
+      "sha256": "02c7c69397d6cf8fb79564bc09ea67b96510a72ff26631c7537ea378907acc10",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

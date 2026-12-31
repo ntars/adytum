@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (442)
+## Standard library functions (451)
 
 ### MException
 
@@ -3118,6 +3118,24 @@ LOG1P  log(1 + x); Taylor series for |x| < 1e-5.
 
 LOGM  Matrix logarithm via repeated square roots and a power series.
 
+### logncdf
+
+`function y = logncdf(x, mu, sigma)`
+
+LOGNCDF  Lognormal cumulative distribution.
+
+### logninv
+
+`function x = logninv(p, mu, sigma)`
+
+LOGNINV  Inverse lognormal cumulative distribution.
+
+### lognpdf
+
+`function y = lognpdf(x, mu, sigma)`
+
+LOGNPDF  Lognormal probability density.
+
 ### lookup
 
 `function v = lookup(d, key)`
@@ -3659,6 +3677,24 @@ RAT  Rational approximation of x via continued fractions.
 `function s = rats(x)`
 
 RATS  Rational string representation (via rat).
+
+### raylcdf
+
+`function y = raylcdf(x, sigma)`
+
+RAYLCDF  Rayleigh cumulative distribution.
+
+### raylinv
+
+`function x = raylinv(p, sigma)`
+
+RAYLINV  Inverse Rayleigh cumulative distribution.
+
+### raylpdf
+
+`function y = raylpdf(x, sigma)`
+
+RAYLPDF  Rayleigh probability density.
 
 ### readcell
 
@@ -4211,6 +4247,24 @@ WATERSHED  Simplified immersion watershed: flood pixels in increasing
 `function [c, l] = wavedec(x, n)`
 
 WAVEDEC  Multi-level Haar wavelet decomposition ([c, l] = wavedec(x, n)).
+
+### wblcdf
+
+`function y = wblcdf(x, a, b)`
+
+WBLCDF  Weibull cumulative distribution.
+
+### wblinv
+
+`function x = wblinv(p, a, b)`
+
+WBLINV  Inverse Weibull cumulative distribution.
+
+### wblpdf
+
+`function y = wblpdf(x, a, b)`
+
+WBLPDF  Weibull probability density (scale a, shape b).
 
 ### weekday
 
