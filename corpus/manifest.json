@@ -7328,6 +7328,15 @@
       "sha256": "6d0f1e893137a9dec7a8f18094446319dac51fdfad1fe1132c3dfac38e8bac61",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_control_access_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_control_access_batch",
+      "expect": "ok",
+      "sha256": "c78baf05489b7ea4f88790c08739577308294d2fdb6678af89f037e947477834",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

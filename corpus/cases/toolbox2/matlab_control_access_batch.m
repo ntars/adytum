@@ -1,0 +1,14 @@
+sys = tf(1, [1 1]);
+[A0, B0, C0, D0] = tf2ss(1, [1 1]);
+ok1 = abs(dcgain(sys) - 1) < 1e-12 && abs(dcgain(ss(A0, B0, C0, D0)) - 1) < 1e-12;
+ok2 = abs(dcgain(zpk(-2, -1, 3)) - 6) < 1e-12;
+ok3 = isstable(sys) && ~isstable(tf(1, [1 -1]));
+[A, B, C, D] = ssdata(ss([-1], 1, 1, 0));
+ok4 = A == -1 && B == 1 && C == 1 && D == 0;
+[n, d] = tfdata(sys);
+ok5 = n == 1 && d(1) == 1 && d(2) == 1;
+[z, p, k] = zpkdata(zpk(-2, -1, 3));
+ok6 = z == -2 && p == -1 && k == 3;
+[wn, zeta] = damp(sys);
+ok7 = abs(wn - 1) < 1e-12 && abs(zeta - 1) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7]);

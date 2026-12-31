@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (562)
+## Standard library functions (568)
 
 ### MException
 
@@ -2336,6 +2336,12 @@ CTRB  Controllability matrix [B A*B ... A^(n-1)*B].
 
 Cumulative trapezoidal integration, preserving y's shape.
 
+### damp
+
+`function [wn, zeta, p] = damp(sys)`
+
+DAMP  Natural frequencies and damping ratios of system poles.
+
 ### datasample
 
 `function y = datasample(data, k)`
@@ -2383,6 +2389,12 @@ DAY  Day-of-month component of a datetime struct or date string.
 `function d = days(x)`
 
 DAYS  Duration of x days; a duration input yields the number of days.
+
+### dcgain
+
+`function g = dcgain(sys)`
+
+DCGAIN  DC gain H(0) of a tf/ss/zpk descriptor.
 
 ### dct
 
@@ -3393,6 +3405,12 @@ ISOUTLIER  Outliers via 3 scaled MADs from the median.
 `function tf = ispunct(c)`
 
 ISPUNCT  True for punctuation characters.
+
+### isstable
+
+`function tf = isstable(sys)`
+
+ISSTABLE  True when all poles have negative real part.
 
 ### isstrprop
 
@@ -4560,6 +4578,12 @@ SS  State-space descriptor struct (A/B/C/D).
 
 SS2TF  Convert state-space system to transfer function (input iu).
 
+### ssdata
+
+`function [A, B, C, D] = ssdata(sys)`
+
+SSDATA  Extract state-space matrices from an ss descriptor.
+
 ### stack
 
 `function S = stack(T, vars, varargin)`
@@ -4709,6 +4733,12 @@ TF2SS  Convert transfer function to controller canonical state space.
 `function [z, p, k] = tf2zp(num, den)`
 
 TF2ZP  Convert transfer function numerator/denominator to zeros, poles, gain.
+
+### tfdata
+
+`function [num, den] = tfdata(sys)`
+
+TFDATA  Extract numerator and denominator from a tf descriptor.
 
 ### tfqmr
 
@@ -5045,6 +5075,12 @@ ZP2TF  Convert zeros, poles, gain to transfer function polynomials.
 `function sys = zpk(z, p, k)`
 
 ZPK  Zero-pole-gain descriptor struct.
+
+### zpkdata
+
+`function [z, p, k] = zpkdata(sys)`
+
+ZPKDATA  Extract zeros, poles, gain from a zpk descriptor.
 
 ### zscore
 
