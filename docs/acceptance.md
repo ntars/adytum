@@ -1223,3 +1223,10 @@ probe turns green and a regression test guards it.
   - R3-12 `r3_12_misc` analytic（typecast/isinteger/isfloat/isbetween/months/quadl/writecell→readcell）
 - U/M 重判（见清单 §0.0.2/§0.0.5）：U1–U6 全 ✓（U2/U3/U4 由 R3-01…07/12 转正，U5 eval JIT 转正）；M1/M2/M3/M4/M6/M8 ✓；M5 安装/离线待 R3-14 实测（外部 tag/Release 按用户口径不做）；M7 生态（注册中心/远程安装）1.x 非目标（本地 pkg + C ABI/WASM）
 - 门禁：`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 784 goldens)；`bash scripts/doc_claims_check.sh` ok；`python3 scripts/golden_gate.py --allow-diff` 784/0；`bash scripts/independent_probes.sh --ci` 18/18；`bash scripts/usability_gate.sh` all pass；`make ci` rc 0
+
+### 2026-12-31 R3-14 最终独立盲测 + 安装/发布闭环
+- 盲测：新 `scripts/r3_14_blind_test.py`（固定种子 20261231；200 条生成表达式：整数/浮点算术、sin..round 10 内建、reshape/sum/numel/max/min 矩阵、比较逻辑；30 个真实风格 .m 小脚本含 for/while/if/函数/字符串/cell/struct）→ `blind_test: ok (200 exprs + 30 scripts, 0 silent-wrong, 0 panic)`；红探针 `--probe-inject`（翻转 1 条表达式与 sortv 期望）→ exit 1 `FAIL (2 failures)`，证明盲测有效
+- 安装实测：`bash scripts/install.sh --prefix /tmp/adtinst --no-build` → `installed adytum into /tmp/adtinst`；`/tmp/adtinst/bin/adytum --version` → `adytum 1.0.0`；从 `/tmp` 执行 `doc sin` → `docs/manual/02-linalg.md` + 摘要；`help sin` 4 行；`run` 脚本输出正确；`printf '1+2\nquit\n' | adytum repl` → `ans = 3`
+- 离线包：`bash scripts/build_offline.sh --out /tmp/adtdist` → `adytum-offline-1.0.0.tar.gz`；解包后 `bin/adytum --version` → `adytum 1.0.0`；`doc sin` 成功
+- Docker：`command -v docker` 不可用，Dockerfile 构建冒烟跳过（记录环境缺 docker）；不推 tag/Release（按用户口径发布类不做），外部发布步骤（tag + GitHub Release + 安装升级验证）待重试
+- 结论：仍为 1.0.0 预览版；U1–U6 ✓，M1–M4/M6/M8 ✓，M5 安装/离线已实测（tag/Release 外部步骤待重试），M7 生态按 1.x 非目标；`bash scripts/verify_claims.sh` consistent、`doc_claims_check` ok、`golden_gate` 784/0、`independent_probes --ci` 18/18、`usability_gate` all pass、`make ci` rc 0

@@ -178,6 +178,9 @@ and versions follow Semantic Versioning without a `v` prefix.
   polar/fill3 stdlib wrappers; R3-06 P-class closure.
 - R3-11: statement-level JIT for mixed `eval` scripts (loops JIT, calls VM);
   eval 1e6 loop ~0.005s; jit_consistency eval checks.
+- R3-13/R3-14: R3 acceptance summary + U/M re-evaluation; fresh blind test
+  scripts/r3_14_blind_test.py (200 expr + 30 scripts, 0 wrong/0 panic);
+  install/offline bundle verification (no tag/Release per policy).
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in
