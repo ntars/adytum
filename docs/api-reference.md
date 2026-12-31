@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (725)
+## Standard library functions (728)
 
 ### MException
 
@@ -3676,11 +3676,23 @@ ISBANDED  True when A is square and all nonzeros lie in the band.
 
 ISBETWEEN  Element-wise membership in [lo, hi] (or open interval).
 
+### iscalendarDuration
+
+`function tf = iscalendarDuration(c)`
+
+ISCALENDARDURATION  True when c is a calendarDuration descriptor.
+
 ### iscategorical
 
 `function tf = iscategorical(x)`
 
 ISCATEGORICAL  True when x is a categorical array (struct with
+
+### iscategory
+
+`function tf = iscategory(c)`
+
+ISCATEGORY  True when c is a categorical array descriptor.
 
 ### iscellstr
 
@@ -3795,6 +3807,12 @@ ISMISSING  True where elements are NaN (numeric arrays).
 `function tf = isnat(t)`
 
 ISNAT  True when a datetime value is NaT.
+
+### isordinal
+
+`function tf = isordinal(o)`
+
+ISORDINAL  True when o is an ordinal array.
 
 ### isoutlier
 

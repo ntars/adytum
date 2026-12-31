@@ -8012,6 +8012,15 @@
       "sha256": "d23c7b6b762866acc1039ad4518c5ff48b358e70ded8e8dffa13fa27cc68f0f2",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_typepred_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_typepred_batch",
+      "expect": "ok",
+      "sha256": "e4673f79d787ba6b121ab37b6f3346108cae7b439e434c0f5313b061e2eb73c8",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
