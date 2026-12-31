@@ -5236,12 +5236,13 @@ fn imread_png(bytes: &[u8]) -> R {
     if width == 0 || height == 0 {
         return Err(rt_error("Adytum:ImageFormat", "png: missing IHDR"));
     }
-    if bit_depth != 8 || interlace != 0 {
+    if (bit_depth != 8 && bit_depth != 16) || interlace != 0 {
         return Err(rt_error(
             "Adytum:ImageFormat",
-            "png: only 8-bit non-interlaced PNG is supported",
+            "png: only 8/16-bit non-interlaced PNG is supported",
         ));
     }
+    let bytes_ps = if bit_depth == 16 { 2 } else { 1 };
     let channels = match color_type {
         0 => 1,
         2 => 3,
@@ -5258,7 +5259,7 @@ fn imread_png(bytes: &[u8]) -> R {
     let mut raw = Vec::new();
     z.read_to_end(&mut raw)
         .map_err(|_| rt_error("Adytum:ImageFormat", "png: bad compressed data"))?;
-    let bpp = channels;
+    let bpp = channels * bytes_ps;
     let row_len = width * bpp;
     if raw.len() < height * (row_len + 1) {
         return Err(rt_error("Adytum:ImageFormat", "png: truncated scanlines"));
@@ -5298,11 +5299,19 @@ fn imread_png(bytes: &[u8]) -> R {
             pixels[y * row_len + x] = rec;
         }
     }
+    let sample = |row: usize, col: usize, ch: usize| -> f64 {
+        let off = row * row_len + (col * channels + ch) * bytes_ps;
+        if bit_depth == 8 {
+            pixels[off] as f64
+        } else {
+            (((pixels[off] as u16) << 8) | pixels[off + 1] as u16) as f64
+        }
+    };
     if channels == 1 {
         let mut data = vec![0.0f64; width * height];
         for r in 0..height {
             for c in 0..width {
-                data[c * height + r] = pixels[r * row_len + c] as f64;
+                data[c * height + r] = sample(r, c, 0);
             }
         }
         return Ok(Value::Double(NumericArray::from_column_major(
@@ -5314,22 +5323,14 @@ fn imread_png(bytes: &[u8]) -> R {
     for r in 0..height {
         for c in 0..width {
             for k in 0..channels {
-                data[r + c * height + k * height * width] =
-                    pixels[(r * width + c) * channels + k] as f64;
+                data[r + c * height + k * height * width] = sample(r, c, k);
             }
         }
     }
-    if channels == 2 {
-        Ok(Value::Double(NumericArray::from_column_major(
-            Dims::new(vec![height, width, 2]),
-            data,
-        )))
-    } else {
-        Ok(Value::Double(NumericArray::from_column_major(
-            Dims::new(vec![height, width, channels]),
-            data,
-        )))
-    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::new(vec![height, width, channels]),
+        data,
+    )))
 }
 
 fn imwrite_png(path: &str, dims: &Dims, data: &[f64]) -> Result<(), AdytumError> {

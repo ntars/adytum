@@ -1657,3 +1657,7 @@ probe turns green and a regression test guards it.
 - 新 stdlib：`gray2ind`、`ind2gray`、`imregionalmin`
 - 语料：新 `toolbox2/matlab_gray_batch`（analytic，4 断言）→ toolbox2 **242/242**；goldens 868 → **869**
 - 验收：gray2ind([0 .5 1],3)=[0 1 2] 且 map 端点 0/1；ind2gray 往返；imregionalmin 中心定位
+
+### 2026-12-31 MATLAB 16-bit PNG 解码扩展
+- `imread` 内建 PNG 解码支持 bit depth 16（灰度/RGB/RGBA，16-bit big-endian 样本转 double）；8-bit 路径保持
+- 手工验证：用 Python zlib 构造 2x2 16-bit灰度 PNG（0,1000,30000,65535），`imread` 返回 2x2 精确值
