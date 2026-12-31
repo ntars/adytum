@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (632)
+## Standard library functions (637)
 
 ### MException
 
@@ -2437,6 +2437,18 @@ DAY  Day-of-month component of a datetime struct or date string.
 `function d = days(x)`
 
 DAYS  Duration of x days; a duration input yields the number of days.
+
+### db2mag
+
+`function m = db2mag(db)`
+
+DB2MAG  Convert decibels to magnitude.
+
+### db2pow
+
+`function p = db2pow(db)`
+
+DB2POW  Convert decibels to power.
 
 ### dcgain
 
@@ -3778,6 +3790,12 @@ LYAP  Solve continuous Lyapunov equation A*X + X*A' + Q = 0.
 
 MAD  Mean absolute deviation from the mean.
 
+### mag2db
+
+`function db = mag2db(m)`
+
+MAG2DB  Convert magnitude to decibels.
+
 ### mapminmax
 
 `function Y = mapminmax(X, ymin, ymax)`
@@ -4224,6 +4242,12 @@ PDIST2  Pairwise distances between rows of X and rows of Y.
 
 PEAK2PEAK  Maximum minus minimum value.
 
+### peak2rms
+
+`function r = peak2rms(x)`
+
+PEAK2RMS  Ratio of peak magnitude to RMS value.
+
 ### penalty
 
 `function q = penalty(x, A, b)`
@@ -4337,6 +4361,12 @@ POSIXTIME  Seconds since 1970-01-01 00:00:00 (Unix time).
 `function y = pow2(x, e)`
 
 POW2  2.^x, or x .* 2.^e with two arguments.
+
+### pow2db
+
+`function db = pow2db(p)`
+
+POW2DB  Convert power to decibels.
 
 ### ppval
 
