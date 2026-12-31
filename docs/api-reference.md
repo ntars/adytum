@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (621)
+## Standard library functions (623)
 
 ### MException
 
@@ -3994,6 +3994,12 @@ NEIGHBORS  Neighbor node indices of a node.
 
 NEWLINE  Newline character.
 
+### nichols
+
+`function h = nichols(sys, w)`
+
+NICHOLS  Nichols chart (open-loop phase vs magnitude).
+
 ### normalize
 
 `function y = normalize(x)`
@@ -4051,6 +4057,12 @@ NUMENTRIES  Number of entries in a dictionary.
 `function g = numgrad(f, x)`
 
 NUMGRAD  Central finite-difference gradient of f at row vector x.
+
+### nyquist
+
+`function h = nyquist(sys, w)`
+
+NYQUIST  Nyquist frequency-response plot.
 
 ### obsv
 

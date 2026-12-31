@@ -1,0 +1,12 @@
+sys = tf(1, [1 1]);
+figure;
+nyquist(sys, [0.1 1 10]);
+saveas(gcf, '/tmp/r3_nyq.png');
+fid = fopen('/tmp/r3_nyq.png', 'r'); ok1 = fid >= 0; fclose(fid);
+figure;
+nichols(sys, [0.1 1 10]);
+saveas(gcf, '/tmp/r3_nic.png');
+fid = fopen('/tmp/r3_nic.png', 'r'); ok2 = fid >= 0; fclose(fid);
+ok3 = size(imread('/tmp/r3_nyq.png'), 1) > 10;
+close all;
+result = double([ok1 ok2 ok3]);

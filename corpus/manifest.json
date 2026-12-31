@@ -7562,6 +7562,15 @@
       "sha256": "276f957b23c231d3b1934ec2896c433db74b471d53bd211154f67489454317ca",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_nyquist_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_nyquist_batch",
+      "expect": "ok",
+      "sha256": "d5cd7052abb58ea0fcdb068e020b81a358c5b5f7ef1f36704e6fa092b4f24ea5",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
