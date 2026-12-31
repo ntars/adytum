@@ -234,3 +234,4 @@ toolbox2/matlab_r5_e_lang
 toolbox2/matlab_r5_e_datatypes
 toolbox2/matlab_r5_e_io_graphics
 toolbox2/matlab_r5_d_display
+toolbox2/matlab_poly_ops_batch

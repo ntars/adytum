@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (809)
+## Standard library functions (812)
 
 ### MException
 
@@ -5032,11 +5032,23 @@ POLY  Polynomial with the given roots (vector) or characteristic polynomial
 
 POLY2MASK  Convert a polygon to a region-of-interest mask.
 
+### polyadd
+
+`function c = polyadd(a, b)`
+
+POLYADD  Add two polynomials in descending powers.
+
 ### polyder
 
 `function q = polyder(p)`
 
 Derivative of polynomial p (descending powers).
+
+### polydiv
+
+`function [q, r] = polydiv(b, a)`
+
+POLYDIV  Divide polynomials in descending powers.
 
 ### polyfit
 
@@ -5049,6 +5061,12 @@ POLYFIT  Least-squares polynomial fit (descending powers).
 `function q = polyint(p, k)`
 
 Antiderivative of polynomial p with integration constant k (default 0).
+
+### polymul
+
+`function c = polymul(a, b)`
+
+POLYMUL  Multiply two polynomials in descending powers.
 
 ### polyval
 

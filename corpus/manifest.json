@@ -8354,6 +8354,15 @@
       "sha256": "b485c167282db3aac4e54e8e5c77700e77991b8cc51549cf9e2c082788ddca7a",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_poly_ops_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_poly_ops_batch",
+      "expect": "ok",
+      "sha256": "a8c7cd2be88cc016a3ceaa437a039dde5240f05d7e62033b5c4c6ac8855abb22",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
