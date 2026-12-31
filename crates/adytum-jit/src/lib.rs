@@ -255,6 +255,7 @@ fn scalar_builtin_eligible(name: &str, nargs: usize, nout: usize) -> bool {
 /// True when the instruction belongs to the straight-line scalar subset.
 fn eligible_insn(insn: &Insn) -> Option<&'static str> {
     match insn {
+        Insn::ArgNames(_) => None,
         Insn::Call { name, nargs, nout } if scalar_builtin_eligible(name, *nargs, *nout) => None,
         Insn::Const(Value::Double(a)) if a.numel() == 1 => None,
         Insn::Const(_) => Some("non-scalar constant"),
@@ -520,6 +521,7 @@ pub fn compile(func: &FunctionCode, out_var: &str) -> Result<JitResult, AdytumEr
                 }
             }
             match insn {
+                Insn::ArgNames(_) => {}
                 Insn::Const(Value::Double(a)) => {
                     let c = bcx.ins().f64const(a.data()[0]);
                     stack.push(StackVal::Scalar(c));

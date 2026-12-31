@@ -168,6 +168,9 @@ pub enum Insn {
         /// Requested output count.
         nout: usize,
     },
+    /// Caller-side argument variable names for `inputname` (metadata only,
+    /// no stack effect; ignored by the JIT code generator).
+    ArgNames(Vec<String>),
     /// Push a named function handle.
     HandleRef(String),
     /// Build an anonymous handle from function `index`, capturing `captured`.

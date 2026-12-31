@@ -242,6 +242,7 @@ pub fn compile_arrays(func: &FunctionCode, out_var: &str) -> Result<JitResult, A
                     available.push(name.clone());
                 }
             }
+            Insn::ArgNames(_) => {}
             Insn::StoreTemp(_) | Insn::LoadTemp(_) | Insn::Pop | Insn::EndPush | Insn::Halt => {}
             Insn::Jump(_) | Insn::JumpIfFalse(_) | Insn::LoopNext { .. } => {}
             Insn::EndPushVar(_) => {}
@@ -432,6 +433,7 @@ pub fn compile_arrays(func: &FunctionCode, out_var: &str) -> Result<JitResult, A
                 }
             }
             match insn {
+                Insn::ArgNames(_) => {}
                 Insn::Const(Value::Double(a)) => {
                     let c = bcx.ins().f64const(a.data()[0]);
                     stack.push(AVal::Scalar(c));

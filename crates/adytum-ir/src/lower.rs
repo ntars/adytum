@@ -940,11 +940,7 @@ fn push_arg_names(args: &[Expr], scope: &Scope, code: &mut Vec<Insn>) {
             _ => String::new(),
         })
         .collect();
-    code.push(Insn::Call {
-        name: format!("__adytum_argnames__:{}", names.join(",")),
-        nargs: 0,
-        nout: 0,
-    });
+    code.push(Insn::ArgNames(names));
 }
 
 /// Lowers a call-like expression with an explicit output count (multi-output

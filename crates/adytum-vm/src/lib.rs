@@ -2951,6 +2951,7 @@ impl<'a> Vm<'a> {
                     }
                     Err(err) => return Err(err),
                 };
+                self.pending_arg_names.clear();
                 stack.extend(values);
             }
             Insn::CallOrIndex { nargs, nout } => {
@@ -2998,6 +2999,9 @@ impl<'a> Vm<'a> {
                         }
                     }
                 }
+            }
+            Insn::ArgNames(names) => {
+                self.pending_arg_names = names.clone();
             }
             Insn::HandleRef(name) => {
                 // A handle to a nested function escapes with a snapshot of the
@@ -5450,15 +5454,6 @@ impl<'a> Vm<'a> {
                     data,
                 ));
                 Ok(Some(vec![st]))
-            }
-            _ if name.starts_with("__adytum_argnames__:") => {
-                let rest = &name["__adytum_argnames__:".len()..];
-                self.pending_arg_names = if rest.is_empty() {
-                    Vec::new()
-                } else {
-                    rest.split(',').map(|s| s.to_string()).collect()
-                };
-                Ok(Some(Vec::new()))
             }
             _ => Ok(None),
         }

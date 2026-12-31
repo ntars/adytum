@@ -1991,7 +1991,7 @@ probe turns green and a regression test guards it.
 - 门禁：`golden_gate.py` 931 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 931 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems。
 
 ### 2026-12-31 R5 修复波 S2（S02–S07, S50）
-- 修复点：`method@Super(obj,...)` 由 lowering 在方法名非局部变量时下发为 `Super.method` 调用（`adytum-ir/src/lower.rs`）；调用点通过零参标记指令传递实参变量名，`inputname` 返回调用方变量名、字面量/表达式返回 `''`（`lower.rs` + `adytum-vm/src/lib.rs`）；`eval` 执行时隔离调用方 `try/end/loop` 栈，错误正确抛给外层 `try/catch`；`evalin('caller'|'base')` 返回表达式值且在求值期间抑制自动 `ans` 显示（`eval_in_base_ws` 返回 Value）；`warning('on'|'off','all')` 清空并按具体 id 覆盖，`warning('query',id)` 在 `all=off` 时返回 `off`；`lastwarn` 带输出读取后清空；`clear <fn>` 清理该函数 persistent，`clear functions` 清理全部 persistent。
+- 修复点：`method@Super(obj,...)` 由 lowering 在方法名非局部变量时下发为 `Super.method` 调用（`adytum-ir/src/lower.rs`）；调用点通过 `Insn::ArgNames` 元数据指令（无栈效果，JIT 视为无操作，保持递归函数 JIT 性能）传递实参变量名，`inputname` 返回调用方变量名、字面量/表达式返回 `''`（`adytum-ir/src/bytecode.rs` + `lower.rs` + JIT + `adytum-vm/src/lib.rs`）；`eval` 执行时隔离调用方 `try/end/loop` 栈，错误正确抛给外层 `try/catch`；`evalin('caller'|'base')` 返回表达式值且在求值期间抑制自动 `ans` 显示（`eval_in_base_ws` 返回 Value）；`warning('on'|'off','all')` 清空并按具体 id 覆盖，`warning('query',id)` 在 `all=off` 时返回 `off`；`lastwarn` 带输出读取后清空；`clear <fn>` 清理该函数 persistent，`clear functions` 清理全部 persistent。
 - 行为变化：`eval` 内错误进入外层 catch；`evalin` 不再打印 `ans` 且返回数值；`inputname` 对变量实参返回真实变量名。
 - 语料：新 `toolbox2/matlab_r5_s_scope`（analytic，8 断言）→ toolbox2 304/304；goldens 930 → **931**；`scripts/r5_regression.sh` 新增 S02–S07/S50 断言（24 断言全过）。
 - 门禁：`golden_gate.py` 931 goldens / 0 problems；`verify_claims.sh` consistent（1.0.0, 17 crates, 931 goldens）；`doc_claims_check.sh` ok；`cleanroom_check.sh` 0 problems；11 个 oracle 套件全过。
