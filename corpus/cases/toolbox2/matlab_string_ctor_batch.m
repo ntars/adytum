@@ -1,0 +1,11 @@
+S = string({'a', 'b'});
+ok1 = strcmp(class(S), 'string') && size(S, 1) == 1 && size(S, 2) == 2 && strcmp(char(S(1)), 'a') && strcmp(char(S(2)), 'b');
+S2 = string({'a'; 'b'});
+ok2 = size(S2, 1) == 2 && size(S2, 2) == 1;
+S3 = string({1, 2});
+ok3 = strcmp(char(S3(1)), '1') && strcmp(char(S3(2)), '2');
+S4 = string(int32([3 4]));
+ok4 = strcmp(char(S4(1)), '3') && strcmp(char(S4(2)), '4');
+S5 = string([1.5 2]);
+ok5 = strcmp(char(S5(1)), '1.5') && strcmp(char(S5(2)), '2');
+result = double([ok1 ok2 ok3 ok4 ok5]);

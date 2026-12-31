@@ -7229,6 +7229,15 @@
       "sha256": "d674c9c6d5ae21c9380f9fb2fe56c261d8ffb6e6ed152c688a79117925b8c719",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_string_ctor_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_string_ctor_batch",
+      "expect": "ok",
+      "sha256": "31340949aadd1ccc754ec7fc2d99f8233ff47468f480745b90783e8303596f35",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

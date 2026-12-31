@@ -177,6 +177,38 @@ fn string_ctor(args: &[Value]) -> R {
                 .collect();
             one(string_array_like(&v, data))
         }
+        Value::Int(a) => {
+            let data: Vec<String> = a.data().iter().map(|x| x.to_string()).collect();
+            one(string_array_like(&v, data))
+        }
+        Value::Cell(c) => {
+            let mut data: Vec<String> = Vec::with_capacity(c.data().len());
+            for el in c.data() {
+                let s = match el {
+                    Value::Char(a) => a.as_string(),
+                    Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+                    Value::Double(a) => {
+                        let x = a.data().first().copied().unwrap_or(0.0);
+                        if x.fract() == 0.0 && x.abs() < 1e15 {
+                            format!("{}", x as i64)
+                        } else {
+                            format!("{x}")
+                        }
+                    }
+                    _ => {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            "string: cannot convert cell element to string",
+                        ));
+                    }
+                };
+                data.push(s);
+            }
+            one(Value::String(StringArray::from_column_major(
+                c.dims().clone(),
+                data,
+            )))
+        }
         _ => Err(rt_error(
             "Adytum:InvalidArgument",
             format!("string: cannot convert {} to string", v.class_name()),
