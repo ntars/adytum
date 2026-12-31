@@ -1496,6 +1496,36 @@ pub fn meshgrid(args: &[Value], nout: usize) -> Result<Vec<Value>, AdytumError> 
     };
     let cols = x.len();
     let rows = y.len();
+    if args.len() >= 3 {
+        let z = real_data(&args[2])?.1;
+        let pages = z.len();
+        let total = rows * cols * pages;
+        let mut xm = vec![0.0; total];
+        let mut ym = vec![0.0; total];
+        let mut zm = vec![0.0; total];
+        for p in 0..pages {
+            for c in 0..cols {
+                for r in 0..rows {
+                    let i = r + c * rows + p * rows * cols;
+                    xm[i] = x[c];
+                    ym[i] = y[r];
+                    zm[i] = z[p];
+                }
+            }
+        }
+        let dims = Dims::new(vec![rows, cols, pages]);
+        let vx = Value::Double(NumericArray::from_column_major(dims.clone(), xm));
+        let vy = Value::Double(NumericArray::from_column_major(dims.clone(), ym));
+        let vz = Value::Double(NumericArray::from_column_major(dims, zm));
+        let mut out = vec![vx];
+        if nout >= 2 {
+            out.push(vy);
+        }
+        if nout >= 3 {
+            out.push(vz);
+        }
+        return Ok(out);
+    }
     let mut xm = vec![0.0; rows * cols];
     let mut ym = vec![0.0; rows * cols];
     for c in 0..cols {

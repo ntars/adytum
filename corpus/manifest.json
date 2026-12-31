@@ -7319,6 +7319,15 @@
       "sha256": "6dce9b99556746958ccbfd010ce785a5d81980cade228041b9e2fe2d443066af",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_meshgrid3d_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_meshgrid3d_batch",
+      "expect": "ok",
+      "sha256": "6d0f1e893137a9dec7a8f18094446319dac51fdfad1fe1132c3dfac38e8bac61",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
