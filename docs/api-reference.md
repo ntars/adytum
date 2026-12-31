@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (738)
+## Standard library functions (741)
 
 ### MException
 
@@ -2080,6 +2080,12 @@ BWAREAOPEN  Remove connected components smaller than P pixels.
 
 BWCONNCOMP  4- or 8-connected component labelling metadata.
 
+### bwdist
+
+`function [D, idx] = bwdist(BW, method)`
+
+BWDIST  Distance transform of a binary image.
+
 ### bwlabel
 
 `function [L, num] = bwlabel(BW)`
@@ -2092,11 +2098,23 @@ BWLABEL  4-connected component labelling of a binary image.
 
 BWMORPH  Binary morphological operations with 3x3 structuring element.
 
+### bwpack
+
+`function BWP = bwpack(BW)`
+
+BWPACK  Pack a binary image into uint32 words (column-major bit order).
+
 ### bwperim
 
 `function B = bwperim(BW)`
 
 BWPERIM  Boundary pixels of a binary image.
+
+### bwunpack
+
+`function BW = bwunpack(BWP, m)`
+
+BWUNPACK  Unpack uint32 packed binary image into a logical matrix.
 
 ### c2d
 

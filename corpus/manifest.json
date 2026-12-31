@@ -8048,6 +8048,15 @@
       "sha256": "ef4a7791e114cc623355e9eac7753f6830dbc4980c7d4f08c916ac7bda4622c6",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_bwdist_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_bwdist_batch",
+      "expect": "ok",
+      "sha256": "fc348e2a559ad9b5e9dbc6c1a89ea0f8a292db57d099bf88c99bbf2354f7fbc8",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
