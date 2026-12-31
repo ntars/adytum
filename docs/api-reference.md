@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (774)
+## Standard library functions (778)
 
 ### MException
 
@@ -2182,6 +2182,12 @@ CALWEEKS  Calendar duration of n weeks (vector-aware).
 
 CALYEARS  Calendar duration of n years (vector-aware).
 
+### canoncorr
+
+`function [A, B, r, U, V] = canoncorr(X, Y)`
+
+CANONCORR  Canonical correlation analysis of two data matrices.
+
 ### care
 
 `function [X, L, G] = care(A, B, Q, R)`
@@ -2289,6 +2295,12 @@ CHI2RND  Chi-square random numbers via Marsaglia-Tsang gamma sampling.
 `function y = chirp(t, f0, t1, f1, method, phi)`
 
 CHIRP  Swept-frequency cosine signal.
+
+### cluster
+
+`function T = cluster(Z, varargin)`
+
+CLUSTER  Construct clusters from a hierarchical cluster tree.
 
 ### compan
 
@@ -2707,6 +2719,12 @@ DWT  One-level Haar discrete wavelet transform.
 `function [cA, cH, cV, cD] = dwt2(X, wname)`
 
 DWT2  One-level 2-D Haar discrete wavelet transform.
+
+### ecdf
+
+`function [f, x] = ecdf(y)`
+
+ECDF  Empirical cumulative distribution function.
 
 ### edge
 
@@ -4115,6 +4133,12 @@ LAPLACIAN  Graph Laplacian matrix D - A.
 `function p = legendre(n, x)`
 
 LEGENDRE  Legendre polynomial P_n(x).
+
+### linkage
+
+`function Z = linkage(X, method, metric)`
+
+LINKAGE  Agglomerative hierarchical cluster tree from pairwise distances.
 
 ### linprog
 

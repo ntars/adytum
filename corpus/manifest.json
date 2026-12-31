@@ -8183,6 +8183,15 @@
       "sha256": "52a9fd09526cdae3bcf9eb7f7314534f0f62a623047879c708fc443ed0843767",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_stats_ecdf_cca_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_stats_ecdf_cca_batch",
+      "expect": "ok",
+      "sha256": "0322f9baa2edfd4339d7786fe561048d0bd5fd42ea648c4cc27f57f87b4f82c0",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
