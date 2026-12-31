@@ -1,0 +1,12 @@
+BW = logical(eye(3));
+CC4 = bwconncomp(BW, 4);
+CC8 = bwconncomp(BW, 8);
+ok1 = CC4.NumObjects == 3 && CC8.NumObjects == 1;
+ok2 = numel(CC8.PixelIdxList{1}) == 3;
+ok3 = CC8.ImageSize(1) == 3 && CC8.Connectivity == 8;
+C = false(3, 3); C(2, 2) = true;
+ok4 = sum(bwmorph(C, 'dilate')(:)) == 9;
+ok5 = sum(bwmorph(logical(ones(3, 3)), 'erode')(:)) == 9;
+B = bwareafilt(logical([1 0 0; 0 0 0; 1 1 0]), [2 2]);
+ok6 = sum(B(:)) == 2;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6]);

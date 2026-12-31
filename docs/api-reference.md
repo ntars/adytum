@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (476)
+## Standard library functions (479)
 
 ### MException
 
@@ -1978,11 +1978,29 @@ BOUNDS  [minimum, maximum] of the elements of x.
 
 BUTTER  Digital Butterworth low-pass filter (bilinear transform).
 
+### bwareafilt
+
+`function B = bwareafilt(BW, range)`
+
+BWAREAOPTFILT  Keep connected components whose area lies in range.
+
+### bwconncomp
+
+`function CC = bwconncomp(BW, conn)`
+
+BWCONNCOMP  4- or 8-connected component labelling metadata.
+
 ### bwlabel
 
 `function [L, num] = bwlabel(BW)`
 
 BWLABEL  4-connected component labelling of a binary image.
+
+### bwmorph
+
+`function B = bwmorph(BW, op, n)`
+
+BWMORPH  Binary morphological operations with 3x3 structuring element.
 
 ### caldays
 

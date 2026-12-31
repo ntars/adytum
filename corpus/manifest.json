@@ -7121,6 +7121,15 @@
       "sha256": "9cb96ac875c3a3e1547fac5308e08fa496a1cc076836562a82860e2a10e5c17b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_binary_image_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_binary_image_batch",
+      "expect": "ok",
+      "sha256": "a7efccb9cdd944b87dfd489c84862bc3f56fc6638d465e1a6ed1c271e14903d7",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
