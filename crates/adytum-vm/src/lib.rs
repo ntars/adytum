@@ -603,6 +603,7 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "bsxfun",
     "cellfun",
     "clear",
+    "clearvars",
     "colon",
     "format",
     "who",
@@ -5051,7 +5052,7 @@ impl<'a> Vm<'a> {
                 }
                 Ok(Some(Vec::new()))
             }
-            "clear" => {
+            "clear" | "clearvars" => {
                 if args.is_empty() {
                     frame.locals.clear();
                 } else {

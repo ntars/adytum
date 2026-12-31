@@ -1,0 +1,11 @@
+ok1 = iskeyword('if') && iskeyword('for') && ~iskeyword('foo');
+a = 1; b = 2;
+clearvars a;
+ok2 = exist('a') == 0 && exist('b') == 1;
+c = 3;
+clear c;
+ok3 = exist('c') == 0;
+zzz = 5;
+clearvars zzz;
+ok4 = exist('zzz') == 0;
+result = double([ok1 ok2 ok3 ok4]);

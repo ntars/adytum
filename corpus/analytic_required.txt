@@ -139,3 +139,4 @@ toolbox2/matlab_linalg_misc_batch
 toolbox2/matlab_stepinfo_batch
 toolbox2/matlab_d2c_batch
 toolbox2/matlab_signal_filters_batch
+toolbox2/matlab_workspace_batch

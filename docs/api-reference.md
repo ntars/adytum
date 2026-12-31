@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (605)
+## Standard library functions (606)
 
 ### MException
 
@@ -3441,6 +3441,12 @@ ISHERMITIAN  True when A == A' (conjugate transpose).
 `function tf = isinteger(x)`
 
 ISINTEGER  True when x is an integer-class array.
+
+### iskeyword
+
+`function tf = iskeyword(s)`
+
+ISKEYWORD  True when string is a MATLAB language keyword.
 
 ### islower
 
