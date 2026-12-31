@@ -161,6 +161,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   supports table + column/direction keys (stdlib/sortrows.m).
 - R3-03: complex `sort`/`sort_indices`/`unique`/`unique_outputs` by
   (abs, angle); `sortrows` complex comparison.
+- R3-04: char-preserving flip/rot; cellstr/string upper/lower; full
+  `sscanf` parsing; `str2num`/`int2str`/`num2str` formatting fixes.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

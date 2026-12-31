@@ -1181,6 +1181,19 @@ pub fn vertcat_fn(args: &[Value]) -> R {
 
 /// Builtin `flipud`.
 pub fn flipud(args: &[Value]) -> R {
+    if let Value::Char(a) = first(args)? {
+        let dims = a.dims().clone();
+        let rows = dims.rows();
+        let cols = dims.cols();
+        let data = a.data();
+        let mut out = vec![0u16; data.len()];
+        for c in 0..cols {
+            for r in 0..rows {
+                out[r + c * rows] = data[(rows - 1 - r) + c * rows];
+            }
+        }
+        return Ok(Value::Char(CharArray::from_column_major(dims, out)));
+    }
     let (dims, data) = real_data(first(args)?)?;
     let rows = dims.rows();
     let cols = dims.cols();
@@ -1195,6 +1208,19 @@ pub fn flipud(args: &[Value]) -> R {
 
 /// Builtin `fliplr`.
 pub fn fliplr(args: &[Value]) -> R {
+    if let Value::Char(a) = first(args)? {
+        let dims = a.dims().clone();
+        let rows = dims.rows();
+        let cols = dims.cols();
+        let data = a.data();
+        let mut out = vec![0u16; data.len()];
+        for c in 0..cols {
+            for r in 0..rows {
+                out[r + c * rows] = data[r + (cols - 1 - c) * rows];
+            }
+        }
+        return Ok(Value::Char(CharArray::from_column_major(dims, out)));
+    }
     let (dims, data) = real_data(first(args)?)?;
     let rows = dims.rows();
     let cols = dims.cols();
@@ -1238,6 +1264,22 @@ pub fn rot90(args: &[Value]) -> R {
 }
 
 fn transpose_double(value: &Value) -> R {
+    if let Value::Char(a) = value {
+        let dims = a.dims().clone();
+        let rows = dims.rows();
+        let cols = dims.cols();
+        let data = a.data();
+        let mut out = vec![0u16; data.len()];
+        for c in 0..cols {
+            for r in 0..rows {
+                out[c + r * cols] = data[r + c * rows];
+            }
+        }
+        return Ok(Value::Char(CharArray::from_column_major(
+            Dims::matrix(cols, rows),
+            out,
+        )));
+    }
     let (dims, data) = real_data(value)?;
     let rows = dims.rows();
     let cols = dims.cols();
@@ -1790,27 +1832,66 @@ pub fn deblank(args: &[Value]) -> R {
 }
 
 /// Builtin `upper`.
-pub fn upper(args: &[Value]) -> R {
-    let is_string = matches!(first(args)?, Value::String(_));
-    let text = text_arg(first(args)?, "upper")?;
-    let out = text.to_uppercase();
-    if is_string {
-        Ok(Value::String(adytum_core::StringArray::scalar(out)))
-    } else {
-        Ok(Value::Char(CharArray::row(&out)))
+fn map_case(v: &Value, name: &str, upper: bool) -> Result<Value, AdytumError> {
+    let conv = |s: &str| -> String {
+        if upper {
+            s.to_uppercase()
+        } else {
+            s.to_lowercase()
+        }
+    };
+    match v {
+        Value::Cell(c) => {
+            let mut out = Vec::with_capacity(c.numel());
+            for item in c.data() {
+                match item {
+                    Value::Char(ch) => {
+                        out.push(Value::Char(CharArray::row(&conv(&ch.as_string()))))
+                    }
+                    Value::String(sa) => {
+                        let mut data = Vec::new();
+                        for t in sa.data() {
+                            data.push(conv(t));
+                        }
+                        out.push(Value::String(adytum_core::StringArray::from_column_major(
+                            sa.dims().clone(),
+                            data,
+                        )));
+                    }
+                    _ => {
+                        return Err(rt_error(
+                            "Adytum:InvalidArgument",
+                            format!("{name}: expected a char or string scalar"),
+                        ));
+                    }
+                }
+            }
+            Ok(Value::Cell(CellArray::from_column_major(
+                c.dims().clone(),
+                out,
+            )))
+        }
+        Value::String(sa) => {
+            let data: Vec<String> = sa.data().iter().map(|t| conv(t)).collect();
+            Ok(Value::String(adytum_core::StringArray::from_column_major(
+                sa.dims().clone(),
+                data,
+            )))
+        }
+        other => {
+            let text = text_arg(other, name)?;
+            Ok(Value::Char(CharArray::row(&conv(&text))))
+        }
     }
+}
+
+pub fn upper(args: &[Value]) -> R {
+    map_case(first(args)?, "upper", true)
 }
 
 /// Builtin `lower`.
 pub fn lower(args: &[Value]) -> R {
-    let is_string = matches!(first(args)?, Value::String(_));
-    let text = text_arg(first(args)?, "lower")?;
-    let out = text.to_lowercase();
-    if is_string {
-        Ok(Value::String(adytum_core::StringArray::scalar(out)))
-    } else {
-        Ok(Value::Char(CharArray::row(&out)))
-    }
+    map_case(first(args)?, "lower", false)
 }
 
 /// Builtin `isletter`.

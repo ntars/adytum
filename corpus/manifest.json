@@ -6887,6 +6887,15 @@
       "sha256": "ee48d72eb77b55313762bb90f87ee32134c1866f73f78e4e6ecdf7759edb0ec7",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/r3_04_strings.m",
+      "suite": "builtins",
+      "topic": "r3_04_strings",
+      "expect": "ok",
+      "sha256": "338eee826df0c30504b5833af41fc1ec85883672d97fa4f6dc673a12afe5ffaf",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

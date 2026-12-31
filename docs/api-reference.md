@@ -1680,7 +1680,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (331)
+## Standard library functions (332)
 
 ### MException
 
@@ -3409,6 +3409,12 @@ STANDARDIZEMISSING  Replace standard missing values with a chosen marker.
 `function S = stft(x, win, hop)`
 
 STFT  Short-time Fourier transform (Hann window, 50% overlap by default).
+
+### str2num
+
+`function x = str2num(s)`
+
+STR2NUM  Convert a text numeric expression (e.g. '[1 2 3]') to a value.
 
 ### strel
 

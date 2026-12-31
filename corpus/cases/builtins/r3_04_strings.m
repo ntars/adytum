@@ -1,0 +1,14 @@
+c1 = fliplr('abc');
+ok1 = ischar(c1) && strcmp(c1, 'cba');
+ok2 = ischar(flipud('abc')) && ischar(rot90('abc'));
+c = lower({'AB','CD'});
+ok3 = iscell(c) && strcmp(c{1}, 'ab') && strcmp(c{2}, 'cd');
+v = sscanf('1 2 3', '%d');
+ok4 = numel(v) == 3 && sum(v == [1; 2; 3]) == 3;
+[d, cnt] = sscanf('7 8 9', '%d');
+ok5 = numel(d) == 3 && cnt == 3;
+x = str2num('[1 2 3]');
+ok6 = numel(x) == 3 && x(1) == 1 && x(3) == 3;
+ok7 = strcmp(int2str(3.7), '4') && strcmp(int2str(-2.5), '-3');
+ok8 = strcmp(num2str([1.5 2.25]), '1.5  2.25');
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7 ok8]);

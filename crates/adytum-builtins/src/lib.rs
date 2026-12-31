@@ -489,8 +489,41 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 _ => "%f".to_string(),
             };
             let vals = crate::strings::scanf_bytes(&text, &fmt, None);
+            let numeric = !vals.is_empty() && vals.iter().all(|v| v.as_f64().is_some());
+            let data = if numeric {
+                let nums: Vec<f64> = vals.iter().filter_map(|v| v.as_f64()).collect();
+                Value::Double(NumericArray::from_column_major(
+                    Dims::matrix(nums.len(), 1),
+                    nums,
+                ))
+            } else if vals.len() == 1 {
+                vals[0].clone()
+            } else if vals.is_empty() {
+                Value::Double(NumericArray::from_column_major(
+                    Dims::matrix(0, 0),
+                    Vec::new(),
+                ))
+            } else {
+                let joined: String = vals
+                    .iter()
+                    .map(|v| match v {
+                        Value::Char(a) => a.as_string(),
+                        _ => String::new(),
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                Value::Char(CharArray::row(&joined))
+            };
+            let count = vals.len() as f64;
+            let mut outputs = vec![
+                data,
+                Value::scalar(count),
+                Value::Char(CharArray::row("")),
+                Value::scalar(text.chars().count() as f64),
+            ];
+            outputs.truncate(nout.max(1));
             Ok(BuiltinResult {
-                values: vals,
+                values: outputs,
                 text: String::new(),
             })
         }
@@ -704,8 +737,17 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         }
         "num2str" | "int2str" => {
             let value = first_arg(args)?;
-            if let Some(prec) = args.get(1).and_then(Value::as_f64) {
+            if name == "int2str" {
+                single(int2str(value))
+            } else if let Some(prec) = args.get(1).and_then(Value::as_f64) {
                 single(num2str_precision(value, prec.max(0.0) as usize))
+            } else if let Some(fmt) = args.get(1).and_then(|v| match v {
+                Value::Char(a) => Some(a.as_string()),
+                Value::String(sv) => sv.data().first().cloned(),
+                _ => None,
+            }) {
+                let text = format_printf(&fmt, std::slice::from_ref(value))?;
+                single(Value::Char(CharArray::row(&text)))
             } else {
                 single(num2str(value, name))
             }
@@ -3002,13 +3044,35 @@ fn num2str_precision(value: &Value, prec: usize) -> Value {
 fn num2str(value: &Value, _name: &str) -> Value {
     let text = match value {
         Value::Char(a) => a.as_string(),
-        Value::Double(a) if a.numel() == 1 => {
-            let x = a.data()[0];
-            if x.fract() == 0.0 && x.abs() < 1e15 {
-                format!("{}", x as i64)
-            } else {
-                format!("{x}")
-            }
+        Value::Double(a) => {
+            let parts: Vec<String> = a
+                .data()
+                .iter()
+                .map(|&x| {
+                    if x.fract() == 0.0 && x.abs() < 1e15 {
+                        format!("{}", x as i64)
+                    } else {
+                        format_significant(x, 5)
+                    }
+                })
+                .collect();
+            parts.join("  ")
+        }
+        other => display::format_value(other, display::Format::Short),
+    };
+    Value::Char(CharArray::row(&text))
+}
+
+fn int2str(value: &Value) -> Value {
+    let text = match value {
+        Value::Char(a) => a.as_string(),
+        Value::Double(a) => {
+            let parts: Vec<String> = a
+                .data()
+                .iter()
+                .map(|&x| format!("{}", x.round() as i64))
+                .collect();
+            parts.join("  ")
         }
         other => display::format_value(other, display::Format::Short),
     };
