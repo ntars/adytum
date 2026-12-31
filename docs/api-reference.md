@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (729)
+## Standard library functions (733)
 
 ### MException
 
@@ -2242,6 +2242,12 @@ CHI2PDF  Chi-square probability density function.
 
 CHI2RND  Chi-square random numbers via Marsaglia-Tsang gamma sampling.
 
+### chirp
+
+`function y = chirp(t, f0, t1, f1, method, phi)`
+
+CHIRP  Swept-frequency cosine signal.
+
 ### compan
 
 `function A = compan(p)`
@@ -2579,6 +2585,12 @@ DICTEQ  Key equality for dictionary: text-like keys compare by text.
 `function G = digraph(A, B)`
 
 DIGRAPH  Directed graph descriptor from adjacency matrix or edge lists.
+
+### diric
+
+`function y = diric(x, n)`
+
+DIRIC  Dirichlet function (periodic sinc) of order n.
 
 ### discretize
 
@@ -4956,6 +4968,12 @@ REALPOW  Elementwise power restricted to real results.
 
 REALSQRT  Square root restricted to real results.
 
+### rectpuls
+
+`function y = rectpuls(t, w)`
+
+RECTPULS  Rectangular pulse of width w centered at zero.
+
 ### rectwin
 
 `function w = rectwin(n)`
@@ -5633,6 +5651,12 @@ TRIANG  Triangular window.
 `function y = trimmean(x, p)`
 
 TRIMMEAN  Mean after discarding the top and bottom p percent.
+
+### tripuls
+
+`function y = tripuls(t, w, s)`
+
+TRIPULS  Triangular pulse of width w centered at zero with skew s.
 
 ### trnd
 

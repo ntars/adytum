@@ -8030,6 +8030,15 @@
       "sha256": "7753d72fac2b6fea6907fa8fee719d7442a3f5a29da1b993b91e55a70292f35b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_waveform_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_waveform_batch",
+      "expect": "ok",
+      "sha256": "6b8a34ad97dc63f2fda7cd5169905613b5e1a882d55fc076965f5efc3eb2f562",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

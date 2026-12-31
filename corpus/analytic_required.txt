@@ -198,3 +198,4 @@ toolbox2/matlab_insert_batch
 toolbox2/matlab_readvars_batch
 toolbox2/matlab_typepred_batch
 toolbox2/matlab_snr_batch
+toolbox2/matlab_waveform_batch
