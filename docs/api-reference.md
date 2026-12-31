@@ -2016,21 +2016,21 @@ DATESHIFT  Shift a datetime to the start or end of a time unit.
 
 ### datestr
 
-`function s = datestr(d)`
+`function s = datestr(d, fmt)`
 
-DATESTR  Format a datetime struct using its Format field.
+DATESTR  Format a datetime struct (or datenum) as a date string.
 
 ### datetime
 
 `function d = datetime(s, varargin)`
 
-DATETIME  Datetime struct from a date string.
+DATETIME  Datetime struct from date strings, numeric date vectors, or datenums.
 
 ### datevec
 
 `function v = datevec(d)`
 
-DATEVEC  [year month day hour minute second] for a datetime struct or string.
+DATEVEC  [year month day hour minute second] for a datetime struct, string or datenum.
 
 ### day
 
