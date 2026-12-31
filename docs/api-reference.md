@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (601)
+## Standard library functions (602)
 
 ### MException
 
@@ -4775,6 +4775,12 @@ STANDARDIZEMISSING  Replace standard missing values with a chosen marker.
 `function [y, t] = step(sys, varargin)`
 
 STEP  Step response of a continuous tf/ss/zpk system.
+
+### stepinfo
+
+`function S = stepinfo(sys, varargin)`
+
+STEPINFO  Step-response characteristics (rise/settling/overshoot/peak).
 
 ### stft
 

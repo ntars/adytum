@@ -7472,6 +7472,15 @@
       "sha256": "b261904d51f4bbbff36b5a685f2e199f0dc6d2434a1ab6a8ea9926be0e9e43a3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_stepinfo_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_stepinfo_batch",
+      "expect": "ok",
+      "sha256": "e5deae82494c5d0b8f86f656ed1735875cbea6f16737ec34ba392fbd16870c32",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
