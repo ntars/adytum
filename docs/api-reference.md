@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (496)
+## Standard library functions (501)
 
 ### MException
 
@@ -2127,6 +2127,12 @@ COMPASS  Polar vector plot from origin (U,V) or complex Z.
 `function out = compose(fmt, varargin)`
 
 COMPOSE  Format values with a sprintf format (char result).
+
+### condest
+
+`function c = condest(A)`
+
+CONDEST  1-norm condition number estimate.
 
 ### confusionmat
 
@@ -3286,6 +3292,12 @@ LEGENDRE  Legendre polynomial P_n(x).
 
 LINPROG  Linear programming: min f'*x s.t. A*x <= b, Aeq*x = beq, lb <= x <= ub.
 
+### linsolve
+
+`function X = linsolve(A, B, opts)`
+
+LINSOLVE  Solve the linear system A*X = B.
+
 ### log1p
 
 `function y = log1p(x)`
@@ -3351,6 +3363,12 @@ LSQNONLIN  Nonlinear least squares: min ||fun(x)||^2 (Gauss-Newton).
 `function [x, resnorm] = lsqnonneg(A, b)`
 
 LSQNONNEG  Nonnegative least squares: min ||A*x - b|| subject to x >= 0.
+
+### lyap
+
+`function X = lyap(A, Q)`
+
+LYAP  Solve continuous Lyapunov equation A*X + X*A' + Q = 0.
 
 ### mad
 
@@ -3912,6 +3930,12 @@ RAYLINV  Inverse Rayleigh cumulative distribution.
 
 RAYLPDF  Rayleigh probability density.
 
+### rcond
+
+`function c = rcond(A)`
+
+RCOND  Reciprocal 1-norm condition number estimate.
+
 ### readcell
 
 `function C = readcell(file, varargin)`
@@ -4301,6 +4325,12 @@ SVDS  Largest k singular values (full SVD, truncated).
 `function model = svmtrain(X, Y, lambda)`
 
 SVMTRAIN  Linear SVM trained by subgradient descent on the hinge loss.
+
+### sylvester
+
+`function X = sylvester(A, B, C)`
+
+SYLVESTER  Solve the Sylvester equation A*X + X*B = C.
 
 ### synchronize
 

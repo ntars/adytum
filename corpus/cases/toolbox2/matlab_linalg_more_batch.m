@@ -1,0 +1,9 @@
+x = linsolve([2 0; 0 4], [2; 8]);
+ok1 = abs(x(1) - 1) < 1e-12 && abs(x(2) - 2) < 1e-12;
+X = sylvester([1 0; 0 2], 3, [4; 5]);
+ok2 = abs(X(1) - 1) < 1e-12 && abs(X(2) - 1) < 1e-12;
+Y = lyap([-1 0; 0 -2], eye(2));
+ok3 = abs(Y(1, 1) - 0.5) < 1e-12 && abs(Y(2, 2) - 0.25) < 1e-12;
+ok4 = abs(rcond(eye(2)) - 1) < 1e-12;
+ok5 = abs(condest([1 0; 0 2]) - 2) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5]);

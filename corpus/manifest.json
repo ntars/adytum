@@ -7166,6 +7166,15 @@
       "sha256": "5438d16e96b823a4bd0c6cc336846b94de1630f694d331aea59e2720950b08a0",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_linalg_more_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_linalg_more_batch",
+      "expect": "ok",
+      "sha256": "f42f1a4641a867b45a0f47a13a101bd3b36f3747d70864bb54eda8bffdf095e5",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
