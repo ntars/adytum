@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (554)
+## Standard library functions (558)
 
 ### MException
 
@@ -2633,6 +2633,12 @@ FILL3  Filled 3-D polygon (2-D projection via patch + 3-D outline).
 `function y = fillmissing(x)`
 
 FILLMISSING  Fill NaN entries by linear interpolation (nearest at ends).
+
+### filloutliers
+
+`function y = filloutliers(x, fillval)`
+
+FILLOUTLIERS  Replace outliers (3 scaled MAD) with scalar fill value.
 
 ### filter
 
@@ -3658,6 +3664,18 @@ MONTHS  Calendar duration of n months.
 
 MOVEVARS  Reorder table variables relative to a reference variable.
 
+### movfun
+
+`function y = movfun(f, x, k)`
+
+MOVFUN  Apply f to a moving window of length k.
+
+### movmad
+
+`function y = movmad(x, k)`
+
+MOVMAD  Moving median absolute deviation.
+
 ### movmax
 
 `function y = movmax(x, k)`
@@ -3681,6 +3699,12 @@ MOVMIN  Centered moving minimum.
 `function y = movprod(x, k)`
 
 MOVPROD  Centered moving product.
+
+### movrange
+
+`function y = movrange(x, k)`
+
+MOVRANGE  Moving max minus min.
 
 ### movstd
 

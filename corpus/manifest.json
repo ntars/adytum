@@ -7292,6 +7292,15 @@
       "sha256": "cf0460e71013870c7242ffec6aeb427df00b724123b585f57c172bfb20a49775",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_moving_outlier_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_moving_outlier_batch",
+      "expect": "ok",
+      "sha256": "d9505a2f010ef48482a0ade2a6f4a7659e409bc2e1719dbfc57bf2bd5af49b0e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
