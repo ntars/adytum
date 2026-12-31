@@ -5348,7 +5348,10 @@ fn imwrite_png(path: &str, dims: &Dims, data: &[f64]) -> Result<(), AdytumError>
             "imwrite: PNG supports 1, 3 or 4 channels",
         ));
     }
-    let mut raw = Vec::with_capacity(rows * (cols * channels + 1));
+    let depth16 = data.iter().any(|v| v.round() > 255.0);
+    let maxv = if depth16 { 65535.0 } else { 255.0 };
+    let bytes_ps = if depth16 { 2 } else { 1 };
+    let mut raw = Vec::with_capacity(rows * (cols * channels * bytes_ps + 1));
     for r in 0..rows {
         raw.push(0u8);
         for c in 0..cols {
@@ -5358,8 +5361,13 @@ fn imwrite_png(path: &str, dims: &Dims, data: &[f64]) -> Result<(), AdytumError>
                 } else {
                     r + c * rows + k * rows * cols
                 };
-                let v = data[idx].round().clamp(0.0, 255.0) as u8;
-                raw.push(v);
+                let v = data[idx].round().clamp(0.0, maxv) as u16;
+                if depth16 {
+                    raw.push((v >> 8) as u8);
+                    raw.push((v & 0xff) as u8);
+                } else {
+                    raw.push(v as u8);
+                }
             }
         }
     }
@@ -5379,7 +5387,7 @@ fn imwrite_png(path: &str, dims: &Dims, data: &[f64]) -> Result<(), AdytumError>
     let mut ihdr = Vec::with_capacity(13);
     ihdr.extend_from_slice(&(cols as u32).to_be_bytes());
     ihdr.extend_from_slice(&(rows as u32).to_be_bytes());
-    ihdr.push(8);
+    ihdr.push(if depth16 { 16 } else { 8 });
     ihdr.push(color_type);
     ihdr.push(0);
     ihdr.push(0);

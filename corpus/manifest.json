@@ -7904,6 +7904,15 @@
       "sha256": "4654df602ff418fc491814a38ea91dbb952de80cb559a50645c3352dbf632472",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_png16w_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_png16w_batch",
+      "expect": "ok",
+      "sha256": "c8a6d6b05c80ed974e4c63ad7473c73929b51c8462beb9d3553b3ca87cac9e7a",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

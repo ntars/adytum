@@ -1,0 +1,14 @@
+A = [0 1000; 30000 65535];
+imwrite(A, '/tmp/r3_png16w.png');
+B = imread('/tmp/r3_png16w.png');
+ok1 = max(max(abs(B - A))) == 0;
+ok2 = size(B, 1) == 2 && size(B, 2) == 2;
+RGB = zeros(1, 2, 3);
+RGB(1, 1, :) = [65535 1000 30000];
+RGB(1, 2, :) = [1 2 3];
+imwrite(RGB, '/tmp/r3_png16rgb.png');
+C = imread('/tmp/r3_png16rgb.png');
+ok3 = max(abs(reshape(C, 1, 6) - reshape(RGB, 1, 6))) == 0;
+d = dir('/tmp/r3_png16w.png');
+ok4 = ~isempty(d) && d(1).bytes > 0;
+result = double([ok1 ok2 ok3 ok4]);

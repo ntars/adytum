@@ -184,3 +184,4 @@ toolbox2/matlab_ycbcr_batch
 toolbox2/matlab_lab_batch
 toolbox2/matlab_lab2_batch
 toolbox2/matlab_overlay_batch
+toolbox2/matlab_png16w_batch
