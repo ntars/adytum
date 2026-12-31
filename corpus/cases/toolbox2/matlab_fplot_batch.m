@@ -1,0 +1,15 @@
+figure;
+fcontour(@(x, y) x.^2 + y.^2, [-2 2 -2 2]);
+saveas(gcf, '/tmp/r3_fc.png');
+fid = fopen('/tmp/r3_fc.png', 'r'); ok1 = fid >= 0; fclose(fid);
+figure;
+fsurf(@(x, y) x + y, [-2 2 -2 2]);
+saveas(gcf, '/tmp/r3_fs.png');
+fid = fopen('/tmp/r3_fs.png', 'r'); ok2 = fid >= 0; fclose(fid);
+figure;
+fmesh(@(x, y) x.^2 - y.^2, [-2 2 -2 2]);
+saveas(gcf, '/tmp/r3_fm.png');
+fid = fopen('/tmp/r3_fm.png', 'r'); ok3 = fid >= 0; fclose(fid);
+ok4 = size(imread('/tmp/r3_fc.png'), 1) > 10;
+close all;
+result = double([ok1 ok2 ok3 ok4]);

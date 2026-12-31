@@ -7688,6 +7688,15 @@
       "sha256": "e57fd72eab12169c77f27132bed59759ccdeb3403ee1244d9ae3696ce0697884",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_fplot_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_fplot_batch",
+      "expect": "ok",
+      "sha256": "c3e98453150e2809c929a4b9ae3f6cc55b01b955a87cbd37f44b1e51f878f0f7",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

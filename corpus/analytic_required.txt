@@ -160,3 +160,4 @@ toolbox2/matlab_morph2_batch
 toolbox2/matlab_ls_batch
 toolbox2/matlab_vartest_batch
 toolbox2/matlab_sinpi_batch
+toolbox2/matlab_fplot_batch

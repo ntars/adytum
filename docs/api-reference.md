@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (655)
+## Standard library functions (658)
 
 ### MException
 
@@ -2712,6 +2712,12 @@ EXTRACTBEFORE  Substring before the first occurrence of pat.
 
 FCDF  F cumulative distribution function.
 
+### fcontour
+
+`function h = fcontour(f, interval)`
+
+FCONTOUR  Contour plot of a function of two variables.
+
 ### feedback
 
 `function sys = feedback(sys1, sys2, sign)`
@@ -2838,6 +2844,12 @@ FLINTMAX  Largest integer exactly representable in double precision (2^53).
 
 FLIPDIM  Flip A along dimension dim (1 rows, 2 columns).
 
+### fmesh
+
+`function h = fmesh(f, interval)`
+
+FMESH  Mesh plot of a function of two variables.
+
 ### fminbnd
 
 `function [x, fval] = fminbnd(fun, a, b)`
@@ -2921,6 +2933,12 @@ FSOLVE  Solve fun(x) = 0: Newton's method with a central-difference
 `function h = fspecial(type, varargin)`
 
 FSPECIAL  Create a predefined 2-D filter ('average' or 'gaussian').
+
+### fsurf
+
+`function h = fsurf(f, interval)`
+
+FSURF  Surface plot of a function of two variables.
 
 ### funm
 
