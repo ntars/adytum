@@ -242,3 +242,7 @@ Third-party dependencies and their licences are listed in [THIRD-PARTY.md](./THI
 - [docs/formats-matrix.md](./docs/formats-matrix.md) · [docs/coverage-matrix.md](./docs/coverage-matrix.md) — format capability and function coverage
 - [docs/testing.md](./docs/testing.md) · [docs/faq.md](./docs/faq.md) — test/coverage gates and FAQ
 - [CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
+
+### 2.1 update (2026-12-31 R3 review)
+
+R3-01…R3-12 closed: datetime numeric/datestr/datevec, table row delete + sortrows, complex sort/unique, string/sscanf/str2num/int2str/num2str, cell2mat panic removal + panic scan, missing elementary/special/linalg functions (hess/schur/eig(A,B)/N-D permute/interp3), legend color/imagesc ticks/polar/image/fill3/meshz, warning on/off/query, CLI help/doc path, eval statement-level JIT (1e6 loop ~5 ms) and misc functions. Still 1.0.0 preview; see docs/acceptance.md R3-13 and docs/compat.md for remaining limits.

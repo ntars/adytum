@@ -1206,3 +1206,20 @@ probe turns green and a regression test guards it.
   - `scripts/jit_consistency.sh` 增 eval 用例（3 条 JIT on/off stdout 逐字节比较）与 eval 1e6 循环性能断言（≤0.05s）
 - 验收：`adytum eval "t=tic; s=0; for k=1:1000000, s=s+k; end; disp(toc(t))"` → toc ≈ 0.0047s（debug）≤0.05s；JIT on/off 输出均为 `500000500000`；`jit_consistency.sh` 全部 ok
 - 红探针：关闭语句级 JIT（或 ADYTUM_JIT=0）→ eval 1e6 循环回到 ~0.37s，性能断言 FAIL
+
+### 2026-12-31 R3-13 成熟产品级复核（M1–M8 重评与文档同步）
+- 复核基线 HEAD：`9b6a3a6`；R3-01…R3-12 全关闭证据：
+  - R3-01 `bash scripts/r3_01_dates.sh` → `r3_01_dates: ok`；`oracle run --suite toolbox2` 含 `r3_01_datetime_numeric` pass（当轮 153/153）
+  - R3-02 `oracle run --suite table` → 21/21（`r3_02_table_sortrows`）
+  - R3-03 `oracle run --suite builtins` 含 `r3_03_complex_sort`（现 201/201 全绿）
+  - R3-04 `oracle run --suite builtins` 含 `r3_04_strings`；`fliplr('abc')` char、`sscanf` 全量
+  - R3-05 `bash scripts/panic_scan.sh` → `panic_scan: ok (210 snippets)`；`cell2mat` 错形 → `Adytum:DimensionsMismatch`
+  - R3-06 `oracle run --suite toolbox2` 含 `r3_06_inverse_special`、`r3_06_hess_schur_griddata`
+  - R3-07 `oracle run --suite plot` → 28/28；四函数 saveas 非空 PNG（polar 4606B / image 7144B / fill3 5712B / meshz 13082B）
+  - R3-08 `r3_08_eig_permute` analytic（eig(A,B) 残差 0；permute 3-D 形状 [4 2 3]）
+  - R3-09 `r3_09_warning_state` analytic（off 抑制输出但 lastwarn 记录、query state）
+  - R3-10 `cd /tmp && adytum doc sin` 成功；`grep -rnE "MATLAB[-]compatible" crates stdlib docs README* scripts` = 0
+  - R3-11 `adytum eval "t=tic; s=0; for k=1:1000000, s=s+k; end; disp(toc(t))"` → 0.0042s；`bash scripts/jit_consistency.sh` → 全部 ok（eval on/off 逐字节一致）
+  - R3-12 `r3_12_misc` analytic（typecast/isinteger/isfloat/isbetween/months/quadl/writecell→readcell）
+- U/M 重判（见清单 §0.0.2/§0.0.5）：U1–U6 全 ✓（U2/U3/U4 由 R3-01…07/12 转正，U5 eval JIT 转正）；M1/M2/M3/M4/M6/M8 ✓；M5 安装/离线待 R3-14 实测（外部 tag/Release 按用户口径不做）；M7 生态（注册中心/远程安装）1.x 非目标（本地 pkg + C ABI/WASM）
+- 门禁：`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 784 goldens)；`bash scripts/doc_claims_check.sh` ok；`python3 scripts/golden_gate.py --allow-diff` 784/0；`bash scripts/independent_probes.sh --ci` 18/18；`bash scripts/usability_gate.sh` all pass；`make ci` rc 0

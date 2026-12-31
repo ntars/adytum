@@ -240,3 +240,7 @@ Copyright © 2026 Adytum contributors。采用 MIT 许可（SPDX：`MIT`），�
 - [docs/formats-matrix.md](./docs/formats-matrix.md) · [docs/coverage-matrix.md](./docs/coverage-matrix.md) — 格式能力矩阵与函数覆盖
 - [docs/testing.md](./docs/testing.md) · [docs/faq.md](./docs/faq.md) — 测试与覆盖率门禁、FAQ
 - [CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
+
+### 2.1 更新（2026-12-31 R3 复核）
+
+R3-01…R3-12 已关闭：datetime 数值构造与 datestr/datevec、table 行删除与 sortrows、复数 sort/unique、字符串与 sscanf/str2num/int2str/num2str、cell2mat 去 panic + panic 扫描、初等/特殊/线代补缺（hess/schur/eig(A,B)/N 维 permute/interp3）、图例配色/imagesc 刻度/polar/image/fill3/meshz、warning on/off/query、CLI help/doc 路径、eval 语句级 JIT（1e6 循环约 5 ms）与杂项函数。仍为 1.0.0 预览版；剩余限制见 docs/acceptance.md R3-13 与 docs/compat.md。
