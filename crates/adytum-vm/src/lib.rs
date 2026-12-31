@@ -7997,6 +7997,85 @@ fn index_write(
     }
     // Table element assignment: t(rows, cols) = value.
     if let Value::Table(mut t) = target.clone() {
+        if args.len() == 2 {
+            let row_count = t.nrows;
+            let col_count = t.names.len();
+            let rows = match &args[0] {
+                Value::Colon => (1..=row_count).collect::<Vec<_>>(),
+                _ => write_plan(&args[0], row_count)?,
+            };
+            let cols = match &args[1] {
+                Value::Colon => (1..=col_count).collect::<Vec<_>>(),
+                _ => write_plan(&args[1], col_count)?,
+            };
+            let rhs_empty = match &value {
+                Value::Double(a) => a.numel() == 0,
+                Value::Char(a) => a.numel() == 0,
+                _ => false,
+            };
+            if rhs_empty {
+                let all_cols = cols.len() == col_count;
+                let all_rows = rows.len() == row_count;
+                if all_cols && !all_rows {
+                    // T(idx,:) = []  -> delete those rows.
+                    let keep: Vec<usize> = (1..=row_count).filter(|r| !rows.contains(r)).collect();
+                    let idx_val = Value::Double(NumericArray::from_column_major(
+                        Dims::matrix(1, keep.len()),
+                        keep.iter().map(|&r| r as f64).collect(),
+                    ));
+                    let mut new_cols = Vec::with_capacity(col_count);
+                    for col in &t.columns {
+                        let sub = index_read(col, &[idx_val.clone()], false)?;
+                        let sub = if keep.len() > 1
+                            && sub.dims().rows() != keep.len()
+                            && sub.dims().cols() == keep.len()
+                        {
+                            transpose(&sub, false)?
+                        } else {
+                            sub
+                        };
+                        new_cols.push(sub);
+                    }
+                    let mut table =
+                        adytum_core::TableValue::from_columns(t.names.clone(), new_cols)?;
+                    table.dimension_names = t.dimension_names.clone();
+                    table.descriptions = t.descriptions.clone();
+                    table.units = t.units.clone();
+                    if !t.row_names.is_empty() {
+                        table.row_names = keep
+                            .iter()
+                            .map(|&r| t.row_names.get(r - 1).cloned().unwrap_or_default())
+                            .collect();
+                    }
+                    return Ok(Value::Table(table));
+                } else if all_rows && !all_cols {
+                    // T(:,idx) = []  -> delete those columns.
+                    let keep: Vec<usize> = (1..=col_count).filter(|c| !cols.contains(c)).collect();
+                    let mut names = Vec::with_capacity(keep.len());
+                    let mut new_cols = Vec::with_capacity(keep.len());
+                    for &c in &keep {
+                        names.push(t.names[c - 1].clone());
+                        new_cols.push(t.columns[c - 1].clone());
+                    }
+                    let mut table = adytum_core::TableValue::from_columns(names, new_cols)?;
+                    table.dimension_names = t.dimension_names.clone();
+                    if !t.descriptions.is_empty() {
+                        table.descriptions = keep
+                            .iter()
+                            .map(|&c| t.descriptions.get(c - 1).cloned().unwrap_or_default())
+                            .collect();
+                    }
+                    if !t.units.is_empty() {
+                        table.units = keep
+                            .iter()
+                            .map(|&c| t.units.get(c - 1).cloned().unwrap_or_default())
+                            .collect();
+                    }
+                    table.row_names = t.row_names.clone();
+                    return Ok(Value::Table(table));
+                }
+            }
+        }
         if args.len() == 2 && !brace {
             let row_count = t.nrows;
             let col_count = t.names.len();

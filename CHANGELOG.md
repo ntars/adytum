@@ -157,6 +157,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   builtins/196 analytic case.
 - R3-01: numeric datetime constructor (Y,M,D...), `datestr` formats/
   tokens, `datevec` datenum support; fix two legacy error goldens.
+- R3-02: table row/column deletion `T(idx,:)=[]`/`T{idx,:}=[]`; `sortrows`
+  supports table + column/direction keys (stdlib/sortrows.m).
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

@@ -1680,7 +1680,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (330)
+## Standard library functions (331)
 
 ### MException
 
@@ -3355,6 +3355,12 @@ SMOOTH  Moving-average smoothing (span points, default 5).
 `function y = smoothdata(x)`
 
 SMOOTHDATA  Simple 3-point moving-average smoothing.
+
+### sortrows
+
+`function B = sortrows(A, spec)`
+
+SORTROWS  Sort matrix rows or table rows by columns / variable names.
 
 ### spectrogram
 

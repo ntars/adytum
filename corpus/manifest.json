@@ -6869,6 +6869,15 @@
       "sha256": "709864e507a5e22d66866ffe17f497e261f58d77e58f7821a7ad5d41f917fdde",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/table/r3_02_table_sortrows.m",
+      "suite": "table",
+      "topic": "r3_02_table_sortrows",
+      "expect": "ok",
+      "sha256": "c98ae91e4254270f5d4f7aefddd1cf97d629787e2f330e94ef546da6e3280b36",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
