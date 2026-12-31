@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (745)
+## Standard library functions (749)
 
 ### MException
 
@@ -3198,6 +3198,12 @@ Central-difference gradient of a vector (unit spacing by default).
 
 GRAPH  Undirected graph descriptor from adjacency matrix or edge lists.
 
+### gray
+
+`function map = gray(m)`
+
+GRAY  Linear grayscale colormap from black to white.
+
 ### gray2ind
 
 `function [X, map] = gray2ind(I, n)`
@@ -3323,6 +3329,12 @@ HOUR  Hour component of a datetime struct or date string.
 `function d = hours(x)`
 
 HOURS  Duration of x hours; a duration input yields the number of hours.
+
+### hsv
+
+`function map = hsv(m)`
+
+HSV  Hue-saturation-value colormap cycling through red, yellow, green,
 
 ### hsv2rgb
 
@@ -4484,6 +4496,12 @@ NORMXCORR2  Normalised cross-correlation of template T over image A.
 
 NTHROOT  Real n-th root (keeps the sign for odd n on negative values).
 
+### ntsc2rgb
+
+`function RGB = ntsc2rgb(YIQ)`
+
+NTSC2RGB  Convert NTSC YIQ values to RGB color space.
+
 ### numEntries
 
 `function n = numEntries(d)`
@@ -5111,6 +5129,12 @@ RGB2IND  Convert RGB image to indexed image via uniform color quantization.
 `function LAB = rgb2lab(RGB)`
 
 RGB2LAB  Convert sRGB image to CIE L*a*b* (D65).
+
+### rgb2ntsc
+
+`function YIQ = rgb2ntsc(RGB)`
+
+RGB2NTSC  Convert RGB values to NTSC YIQ color space.
 
 ### rgb2xyz
 
