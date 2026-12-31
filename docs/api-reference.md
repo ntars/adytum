@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (593)
+## Standard library functions (594)
 
 ### MException
 
@@ -3561,6 +3561,12 @@ KURTOSIS  Sample excess kurtosis (fourth standardized moment - 3).
 `function y = laguerre(n, x)`
 
 LAGUERRE  Laguerre polynomial L_n(x).
+
+### lambertw
+
+`function y = lambertw(k, x)`
+
+LAMBERTW  Lambert W function for branches k=0 and k=-1 (real inputs).
 
 ### legendre
 

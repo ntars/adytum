@@ -7445,6 +7445,15 @@
       "sha256": "5023ea5988affe83b0a1ca43efedaca3ce0bbf6061f8ba57e3d55045d5ee92bf",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_lambertw_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_lambertw_batch",
+      "expect": "ok",
+      "sha256": "5b7e8bb97bb5e1588dc2a0fe6146a43e9acd82f304caa2832990d364b1a1598b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
