@@ -7490,6 +7490,15 @@
       "sha256": "56f3881d81dfea7b76dc7d5ecdbd8d6648ba5e19861a28de274a1f87a3adf103",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_signal_filters_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_signal_filters_batch",
+      "expect": "ok",
+      "sha256": "c6663def25ce5381051a30147fd73af435cf359254fbfa6fbe1cc25cf86a1f80",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

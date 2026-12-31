@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (603)
+## Standard library functions (605)
 
 ### MException
 
@@ -2561,6 +2561,12 @@ ELLIPKE  Complete elliptic integrals K(m) and E(m) via AGM.
 `function e = entropy(x)`
 
 ENTROPY  Shannon entropy (bits) of nonnegative counts or weights.
+
+### envelope
+
+`function [up, lo] = envelope(x)`
+
+ENVELOPE  Signal envelope via analytic signal magnitude.
 
 ### eomday
 
@@ -4577,6 +4583,12 @@ SECONDS  Duration of x seconds; a duration input yields the seconds.
 `function [c, ia, ib] = setxor(a, b)`
 
 SETXOR  Values appearing in a or b but not both (sorted).
+
+### sgolayfilt
+
+`function y = sgolayfilt(x, order, framelen)`
+
+SGOLAYFILT  Savitzky-Golay smoothing filter.
 
 ### shiftdim
 

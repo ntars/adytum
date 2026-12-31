@@ -1,0 +1,11 @@
+x = (1:10)';
+ok1 = max(abs(sgolayfilt(x, 2, 5) - x)) < 1e-12;
+z = ones(10, 1) * 3;
+ok2 = max(abs(sgolayfilt(z, 2, 5) - 3)) < 1e-12;
+t = (0:100)';
+s = cos(2*pi*t/50);
+e = envelope(s);
+ok3 = max(e(20:80)) < 1.05 && min(e(20:80)) > 0.95;
+[up, lo] = envelope(s);
+ok4 = max(abs(up + lo)) < 1e-12;
+result = double([ok1 ok2 ok3 ok4]);
