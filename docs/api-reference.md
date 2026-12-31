@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (515)
+## Standard library functions (517)
 
 ### MException
 
@@ -1767,6 +1767,12 @@ ADDTODATE  Add q units of interval to a datetime struct.
 `function A = adjacency(G)`
 
 ADJACENCY  Adjacency matrix of a graph descriptor.
+
+### affine2d
+
+`function tform = affine2d(T)`
+
+AFFINE2D  2-D affine geometric transform descriptor (3x3 matrix).
 
 ### anova1
 
@@ -2645,6 +2651,12 @@ FINV  Inverse F CDF via Newton iteration.
 `function b = fir1(n, Wn)`
 
 FIR1  FIR low-pass filter of order n (Hamming window, Wn in (0, 1)).
+
+### fitgeotrans
+
+`function tform = fitgeotrans(moving, fixed, kind)`
+
+FITGEOTRANS  Fit a 2-D affine transform from point correspondences.
 
 ### fitgmdist
 

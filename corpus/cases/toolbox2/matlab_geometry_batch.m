@@ -1,0 +1,12 @@
+moving = [1 1; 3 1; 1 3; 3 3];
+fixed = moving + [1 0];
+tform = fitgeotrans(moving, fixed, 'translation');
+ok1 = abs(tform.T(1, 1) - 1) < 1e-12 && abs(tform.T(1, 3) - 1) < 1e-12 && abs(tform.T(2, 3)) < 1e-12;
+tform2 = fitgeotrans(moving, fixed, 'affine');
+ok2 = abs(tform2.T(1, 1) - 1) < 1e-9 && abs(tform2.T(1, 3) - 1) < 1e-9 && abs(tform2.T(2, 2) - 1) < 1e-9;
+A = [1 2; 3 4];
+B = imwarp(A, tform);
+ok3 = sum(sum(B == [0 1; 0 3])) == 4;
+af = affine2d(eye(3));
+ok4 = strcmp(af.Type, 'affine2d');
+result = double([ok1 ok2 ok3 ok4]);

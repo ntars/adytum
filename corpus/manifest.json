@@ -7202,6 +7202,15 @@
       "sha256": "f01de557f5cf85b915312269655b3f2761758fe40aa4e00f1361fc7b6c2aebb2",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_geometry_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_geometry_batch",
+      "expect": "ok",
+      "sha256": "7faa2bcf38d9479f2afb80f9518cbb9075257343caf89f18ec9d4c87852786a3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
