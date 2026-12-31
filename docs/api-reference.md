@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (468)
+## Standard library functions (476)
 
 ### MException
 
@@ -2826,6 +2826,12 @@ HOUR  Hour component of a datetime struct or date string.
 
 HOURS  Duration of x hours; a duration input yields the number of hours.
 
+### hsv2rgb
+
+`function RGB = hsv2rgb(H)`
+
+HSV2RGB  Convert HSV image (MxNx3) to RGB.
+
 ### idct2
 
 `function A = idct2(C)`
@@ -2849,6 +2855,24 @@ IFFTSHIFT  Inverse of fftshift (for odd lengths the two differ).
 `function BW = im2bw(A, level)`
 
 IM2BW  Convert image to binary using threshold level (default 0.5).
+
+### im2double
+
+`function J = im2double(A)`
+
+IM2DOUBLE  Convert image to double in [0,1].
+
+### im2uint16
+
+`function J = im2uint16(A)`
+
+IM2UINT16  Convert image to uint16.
+
+### im2uint8
+
+`function J = im2uint8(A)`
+
+IM2UINT8  Convert image to uint8.
 
 ### imadjust
 
@@ -2910,6 +2934,12 @@ IMDIRFILTER  Simple 2-D filter (same as filter2(h, A)) with zero padding.
 
 IMGAUSSFILT  2-D Gaussian smoothing filter.
 
+### imhist
+
+`function [counts, binloc] = imhist(I, n)`
+
+IMHIST  Image histogram counts and bin locations.
+
 ### imnoise
 
 `function out = imnoise(img, type, a, b)`
@@ -2945,6 +2975,12 @@ IMROTATE  Nearest-neighbour image rotation by ang degrees (same size).
 `function B = imwarp(A, tform, varargin)`
 
 IMWARP  Nearest-neighbour affine image warp.
+
+### ind2rgb
+
+`function RGB = ind2rgb(X, map)`
+
+IND2RGB  Convert indexed image + colormap to RGB (MxNx3).
 
 ### inputParser
 
@@ -3237,6 +3273,12 @@ LSQNONNEG  Nonnegative least squares: min ||A*x - b|| subject to x >= 0.
 `function y = mad(x)`
 
 MAD  Mean absolute deviation from the mean.
+
+### mat2gray
+
+`function J = mat2gray(A, lim)`
+
+MAT2GRAY  Normalize matrix to [0,1] (optionally with explicit limits).
 
 ### medfilt1
 
@@ -3875,6 +3917,12 @@ RETIME  Nearest-neighbour resampling of a timetable onto query times tq.
 `function g = rgb2gray(img)`
 
 RGB2GRAY  Convert an RGB (N x 3) image to grayscale luma.
+
+### rgb2hsv
+
+`function H = rgb2hsv(RGB)`
+
+RGB2HSV  Convert RGB image (MxNx3, [0,1]) to HSV.
 
 ### rmmissing
 

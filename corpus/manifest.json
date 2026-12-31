@@ -7112,6 +7112,15 @@
       "sha256": "106d35c594d1e98daac5e3e161a091a25b1c239b8ed49af0700d86c1c15da8f0",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_image_core_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_image_core_batch",
+      "expect": "ok",
+      "sha256": "9cb96ac875c3a3e1547fac5308e08fa496a1cc076836562a82860e2a10e5c17b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -201,6 +201,7 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Graph basics: graph/digraph/adjacency/degree/neighbors/distances/shortestpath/conncomp.
 - Stats/ML basics: pdist, squareform, unifrnd, chi2rnd, trnd, frnd.
 - ML basics 2: pdist2, confusionmat, knnclassify.
+- Image core: mat2gray, im2double/im2uint8/im2uint16, rgb2hsv/hsv2rgb, ind2rgb, imhist.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

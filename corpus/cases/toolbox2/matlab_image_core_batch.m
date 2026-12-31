@@ -1,0 +1,15 @@
+J = mat2gray([1 2 3]);
+ok1 = abs(J(1)) < 1e-12 && abs(J(2) - 0.5) < 1e-12 && abs(J(3) - 1) < 1e-12;
+ok2 = abs(im2double(uint8(128)) - 128/255) < 1e-12;
+ok3 = double(im2uint8(0.5)) == 128;
+ok4 = double(im2uint16(0.5)) == 32768;
+RGB = zeros(1, 1, 3); RGB(1, 1, 1) = 1;
+H = rgb2hsv(RGB);
+ok5 = abs(H(1, 1, 1)) < 1e-12 && abs(H(1, 1, 2) - 1) < 1e-12 && abs(H(1, 1, 3) - 1) < 1e-12;
+RGB2 = hsv2rgb(H);
+ok6 = abs(RGB2(1, 1, 1) - 1) < 1e-12 && abs(RGB2(1, 1, 2)) < 1e-12 && abs(RGB2(1, 1, 3)) < 1e-12;
+I = ind2rgb([1 2; 2 1], [1 0 0; 0 1 0]);
+ok7 = I(1, 1, 1) == 1 && I(1, 2, 2) == 1 && I(2, 1, 2) == 1;
+[c, loc] = imhist([0 0 1 1], 2);
+ok8 = c(1) == 2 && c(2) == 2;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7 ok8]);
