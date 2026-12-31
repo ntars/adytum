@@ -7382,6 +7382,15 @@
       "sha256": "f41abf9b96632aa4c495a6b0573aa5fa7a408b52b18017f07dbdede11e41d8f3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_matrix_special_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_matrix_special_batch",
+      "expect": "ok",
+      "sha256": "d489d02a4307eb3e0eb78ebdd7dda87d7b452f5e63f3cd7a9145764c1a2d2e92",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

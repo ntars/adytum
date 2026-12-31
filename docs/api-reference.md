@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (576)
+## Standard library functions (578)
 
 ### MException
 
@@ -3309,6 +3309,12 @@ INTERP3  Trilinear / nearest interpolation on a 3-D regular grid.
 `function [x, fval] = intlinprog(f, intcon, A, b)`
 
 INTLINPROG  Small mixed-integer LP: enumerate the integer variables in
+
+### invhilb
+
+`function H = invhilb(n)`
+
+INVHILB  Exact inverse of the n x n Hilbert matrix.
 
 ### iqr
 
@@ -5003,6 +5009,12 @@ WEEKS  Duration of x weeks.
 `function J = wiener2(I, wsize, noise)`
 
 WIENER2  Adaptive Wiener noise-reduction filter (2-D local statistics).
+
+### wilkinson
+
+`function W = wilkinson(n)`
+
+WILKINSON  Wilkinson symmetric tridiagonal test matrix.
 
 ### window
 
