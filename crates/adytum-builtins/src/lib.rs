@@ -1138,10 +1138,35 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         ))),
         "height" => single(Value::scalar(match first_arg(args)? {
             Value::Table(t) => t.nrows as f64,
+            Value::Struct(st) if adytum_core::is_timetable_struct(st) => st
+                .slot_of("Time")
+                .and_then(|i| st.data().get(i))
+                .map(|v| v.numel() as f64)
+                .unwrap_or(0.0),
             v => v.dims().rows() as f64,
         })),
         "width" => single(Value::scalar(match first_arg(args)? {
             Value::Table(t) => t.names.len() as f64,
+            Value::Struct(st) if adytum_core::is_timetable_struct(st) => {
+                let named = st
+                    .fields()
+                    .iter()
+                    .filter(|f| f.as_str() != "Time" && f.as_str() != "Data")
+                    .count();
+                if named > 0 {
+                    named as f64
+                } else {
+                    st.slot_of("Data")
+                        .and_then(|i| st.data().get(i))
+                        .map(|v| match v {
+                            Value::Double(a) => a.dims().cols().max(1) as f64,
+                            Value::Single(a) => a.dims().cols().max(1) as f64,
+                            Value::Int(a) => a.dims().cols().max(1) as f64,
+                            _ => 1.0,
+                        })
+                        .unwrap_or(0.0)
+                }
+            }
             v => v.dims().cols() as f64,
         })),
         "sparse" => single(extra::sparse_fn(args)?),
@@ -3042,6 +3067,67 @@ fn find(args: &[Value]) -> Result<Value, AdytumError> {
 }
 
 fn cast_float(value: &Value, name: &str) -> Value {
+    if let Value::Struct(st) = value {
+        if adytum_core::is_categorical_struct(st) {
+            let cats: Vec<String> = st
+                .slot_of("Categories")
+                .and_then(|i| st.data().get(i))
+                .map(|v| match v {
+                    Value::Cell(c) => c
+                        .data()
+                        .iter()
+                        .map(|e| match e {
+                            Value::Char(a) => a.as_string(),
+                            Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+                            _ => String::new(),
+                        })
+                        .collect(),
+                    Value::String(a) => a.data().to_vec(),
+                    Value::Char(a) => vec![a.as_string()],
+                    _ => Vec::new(),
+                })
+                .unwrap_or_default();
+            let (dims, vals): (Dims, Vec<f64>) = st
+                .slot_of("Values")
+                .and_then(|i| st.data().get(i))
+                .map(|v| match v {
+                    Value::Cell(c) => {
+                        let data = c
+                            .data()
+                            .iter()
+                            .map(|e| {
+                                let text = match e {
+                                    Value::Char(a) => a.as_string(),
+                                    Value::String(a) => {
+                                        a.data().first().cloned().unwrap_or_default()
+                                    }
+                                    _ => String::new(),
+                                };
+                                match cats.iter().position(|c| c == &text) {
+                                    Some(pos) => (pos + 1) as f64,
+                                    None => f64::NAN,
+                                }
+                            })
+                            .collect();
+                        (c.dims().clone(), data)
+                    }
+                    Value::String(a) => {
+                        let data = a
+                            .data()
+                            .iter()
+                            .map(|text| match cats.iter().position(|c| c == text) {
+                                Some(pos) => (pos + 1) as f64,
+                                None => f64::NAN,
+                            })
+                            .collect();
+                        (a.dims().clone(), data)
+                    }
+                    _ => (Dims::scalar(), vec![f64::NAN]),
+                })
+                .unwrap_or((Dims::scalar(), vec![f64::NAN]));
+            return Value::Double(NumericArray::from_column_major(dims, vals));
+        }
+    }
     let Some((dims, data)) = complex_parts(value) else {
         return value.clone();
     };

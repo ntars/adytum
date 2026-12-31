@@ -43,7 +43,7 @@ ok16 = magic(1) == 80 && magic(2) == 75 && magic(3) == 3 && magic(4) == 4;
 ok17 = false;
 try
   MX = readmatrix('/tmp/r4_book.xlsx');
-  ok17 = size(MX, 1) == 3 && size(MX, 2) == 2;
+  ok17 = size(MX, 1) == 2 && size(MX, 2) == 1 && MX(1, 1) == 1 && MX(2, 1) == 2;
 catch
   ok17 = false;
 end

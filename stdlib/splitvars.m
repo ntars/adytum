@@ -35,20 +35,29 @@ function T2 = splitvars(T, var, varargin)
         error('Adytum:InvalidArgument', 'splitvars: unknown variable name');
     end
     col = T.(var);
-    col = col(:);
     nrows = size(T, 1);
     if ~iscell(col)
         error('Adytum:InvalidArgument', 'splitvars: variable does not contain split-able values');
     end
-    first = col{1};
-    if isnumeric(first) || islogical(first)
-        k = numel(first);
-        isNum = 1;
-    elseif iscell(first)
-        k = numel(first);
+    szc = size(col);
+    if szc(1) == nrows && szc(2) > 1
+        % N x k cell variable: each column becomes a new variable.
+        k = szc(2);
         isNum = 0;
+        useFlat = 0;
     else
-        error('Adytum:InvalidArgument', 'splitvars: variable elements must be vectors or cell rows');
+        col = col(:);
+        first = col{1};
+        useFlat = 1;
+        if isnumeric(first) || islogical(first)
+            k = numel(first);
+            isNum = 1;
+        elseif iscell(first)
+            k = numel(first);
+            isNum = 0;
+        else
+            error('Adytum:InvalidArgument', 'splitvars: variable elements must be vectors or cell rows');
+        end
     end
     if ischar(newNamesOpt)
         newNamesOpt = {newNamesOpt};
@@ -62,7 +71,17 @@ function T2 = splitvars(T, var, varargin)
         end
     end
     newCols = {};
-    if isNum
+    if ~useFlat
+        for j = 1:k
+            cc = cell(nrows, 1);
+            newCols{j} = cc;
+        end
+        for r = 1:nrows
+            for j = 1:k
+                newCols{j}{r} = col{r, j};
+            end
+        end
+    elseif isNum
         mat = zeros(nrows, k);
         for r = 1:nrows
             e = col{r};

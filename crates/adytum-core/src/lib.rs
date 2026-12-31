@@ -75,3 +75,8 @@ pub fn is_calendar_duration_struct(st: &StructArray) -> bool {
 pub fn is_categorical_struct(st: &StructArray) -> bool {
     st.slot_of("Categories").is_some() && st.slot_of("Values").is_some()
 }
+
+/// True when `st` is a timetable descriptor (Time + Data fields).
+pub fn is_timetable_struct(st: &StructArray) -> bool {
+    st.numel() >= 1 && st.slot_of("Time").is_some() && st.slot_of("Data").is_some()
+}

@@ -136,7 +136,7 @@ check S28 "nhl=2x2 rng=2x2" "$out"
 out=$(ev "T=table([1;2],{'a';'b'},'VariableNames',{'ID','Name'}); fn='$tmp/book.xlsx'; writetable(T,fn); fid=fopen(fn,'r'); b=fread(fid,4,'uint8'); fclose(fid); fprintf('magic=%d,%d,%d,%d\n', b(1),b(2),b(3),b(4));")
 check S29a "magic=80,75,3,4" "$out"
 out=$(ev "T=table([1;2],{'a';'b'},'VariableNames',{'ID','Name'}); fn='$tmp/book.xlsx'; writetable(T,fn); try, M=readmatrix(fn); fprintf('ok %dx%d\n', size(M,1), size(M,2)); catch e, fprintf('ERR %s\n', e.message); end;")
-check S29b "ok 3x2" "$out"
+check S29b "ok 2x1" "$out"
 out=$(ev "f=figure('Visible','off'); h=plot(1:3); lg=legend('a'); xl=xlim(); yl=ylim(); fprintf('h=%d lg=%d xl=%d yl=%d\n', numel(h),numel(lg),numel(xl),numel(yl)); close(f);")
 check S30a "h=1 lg=1 xl=2 yl=2" "$out"
 out=$(ev "f=figure('Visible','off'); plot([1 2 3],[4 5 6]); v=get(gca,'XLim'); fprintf('n=%d\n', numel(v)); close(f);")

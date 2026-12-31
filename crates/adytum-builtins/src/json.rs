@@ -234,6 +234,39 @@ fn from_json(json: &Json) -> Result<Value, AdytumError> {
                     )));
                 }
             }
+            // Array of JSON objects -> struct array (column).
+            if items.iter().all(|e| matches!(e, Json::Object(_))) {
+                let mut fields: Vec<String> = Vec::new();
+                for e in items {
+                    if let Json::Object(map) = e {
+                        for k in map.keys() {
+                            if !fields.contains(k) {
+                                fields.push(k.clone());
+                            }
+                        }
+                    }
+                }
+                let n = items.len();
+                let nf = fields.len();
+                let mut data: Vec<Value> = Vec::with_capacity(n * nf);
+                for e in items {
+                    let map = match e {
+                        Json::Object(m) => m,
+                        _ => unreachable!(),
+                    };
+                    for f in &fields {
+                        match map.get(f) {
+                            Some(v) => data.push(from_json(v)?),
+                            None => data.push(Value::empty_double()),
+                        }
+                    }
+                }
+                return Ok(Value::Struct(StructArray::from_column_major(
+                    Dims::matrix(n, 1),
+                    fields,
+                    data,
+                )));
+            }
             // Mixed array -> cell array (column).
             let mut data = Vec::with_capacity(items.len());
             for e in items {

@@ -9755,6 +9755,19 @@ fn table_col_plan(arg: &Value, t: &adytum_core::TableValue) -> Result<Vec<usize>
     let col_count = t.names.len();
     match arg {
         Value::Colon => Ok((1..=col_count).collect()),
+        Value::Char(a) => {
+            let name = a.as_string();
+            match t.column_index(&name) {
+                Some(i) => Ok(vec![i + 1]),
+                None => Err(rt_error(
+                    "Adytum:NonExistentField",
+                    format!(
+                        "no such table variable '{name}'; available: {}",
+                        t.names.join(", ")
+                    ),
+                )),
+            }
+        }
         Value::Cell(_) | Value::String(_) => {
             let names = value_text_list(arg).ok_or_else(|| {
                 rt_error(

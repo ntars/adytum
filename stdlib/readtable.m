@@ -9,23 +9,29 @@ function T = readtable(filename, varargin)
     use_header = true;
     num_header = 0;
     treat_missing = {''};
+    text_type = 'char';
     i = 1;
     while i <= numel(varargin)
-        if ischar(varargin{i}) && i < numel(varargin)
-            if strcmpi(varargin{i}, 'Delimiter')
-                delim = varargin{i + 1};
+        if (ischar(varargin{i}) || isstring(varargin{i})) && i < numel(varargin)
+            key = lower(char(varargin{i}));
+            if strcmp(key, 'delimiter')
+                delim = unescape_delim(varargin{i + 1});
                 i = i + 2;
                 continue;
-            elseif strcmpi(varargin{i}, 'ReadVariableNames')
+            elseif strcmp(key, 'readvariablenames')
                 use_header = varargin{i + 1};
                 i = i + 2;
                 continue;
-            elseif strcmpi(varargin{i}, 'NumHeaderLines')
+            elseif strcmp(key, 'numheaderlines')
                 num_header = varargin{i + 1};
                 i = i + 2;
                 continue;
-            elseif strcmpi(varargin{i}, 'TreatAsMissing')
+            elseif strcmp(key, 'treatasmissing')
                 treat_missing = varargin{i + 1};
+                i = i + 2;
+                continue;
+            elseif strcmp(key, 'texttype')
+                text_type = lower(char(varargin{i + 1}));
                 i = i + 2;
                 continue;
             end
@@ -61,7 +67,9 @@ function T = readtable(filename, varargin)
     % Strip UTF-8 BOM from first line.
     if ~isempty(raw_lines)
         first = raw_lines{1};
-        if numel(first) >= 3 && double(first(1)) == 239 && double(first(2)) == 187 && double(first(3)) == 191
+        if numel(first) >= 1 && double(first(1)) == 65279
+            raw_lines{1} = first(2:end);
+        elseif numel(first) >= 3 && double(first(1)) == 239 && double(first(2)) == 187 && double(first(3)) == 191
             raw_lines{1} = first(4:end);
         end
     end
@@ -297,7 +305,11 @@ function T = readtable(filename, varargin)
                 end
                 cols{c} = lg;
             else
-                cols{c} = col_data;
+                if strcmp(text_type, 'string')
+                    cols{c} = string(col_data);
+                else
+                    cols{c} = col_data;
+                end
             end
         end
     end
@@ -306,4 +318,19 @@ function T = readtable(filename, varargin)
     if ~isempty(header)
         % row names not set by default
     end
+end
+
+function d = unescape_delim(v)
+d = char(v);
+if numel(d) == 2 && d(1) == '\\'
+    if d(2) == 't'
+        d = sprintf('\t');
+    elseif d(2) == 'n'
+        d = sprintf('\n');
+    elseif d(2) == 'r'
+        d = sprintf('\r');
+    elseif d(2) == '\\'
+        d = '\\';
+    end
+end
 end

@@ -227,3 +227,4 @@ toolbox2/matlab_r5_p_wave
 toolbox2/matlab_r5_s_strings
 toolbox2/matlab_r5_s_scope
 toolbox2/matlab_r5_s_linalg
+toolbox2/matlab_r5_s_tables

@@ -12,7 +12,16 @@ i = 1;
 while i <= numel(varargin)
   name = varargin{i};
   if ischar(name) && i < numel(varargin) && strcmpi(name, 'Delimiter')
-    delim = varargin{i + 1};
+    delim = char(varargin{i + 1});
+    if numel(delim) == 2 && delim(1) == '\\'
+      if delim(2) == 't'
+        delim = sprintf('\t');
+      elseif delim(2) == 'n'
+        delim = sprintf('\n');
+      elseif delim(2) == 'r'
+        delim = sprintf('\r');
+      end
+    end
     i = i + 2;
   else
     i = i + 1;

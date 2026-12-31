@@ -13,7 +13,7 @@ function writetable(T, filename, varargin)
         if (ischar(varargin{i}) || isstring(varargin{i})) && i < numel(varargin)
             key = lower(char(varargin{i}));
             if strcmp(key, 'delimiter')
-                delim = char(varargin{i + 1});
+                delim = unescape_delim(varargin{i + 1});
                 i = i + 2;
                 continue;
             elseif strcmp(key, 'writerownames')
@@ -121,4 +121,19 @@ function s = quote_field(s, delim)
     if need
         s = ['"' strrep(s, '"', '""') '"'];
     end
+end
+
+function d = unescape_delim(v)
+d = char(v);
+if numel(d) == 2 && d(1) == '\\'
+    if d(2) == 't'
+        d = sprintf('\t');
+    elseif d(2) == 'n'
+        d = sprintf('\n');
+    elseif d(2) == 'r'
+        d = sprintf('\r');
+    elseif d(2) == '\\'
+        d = '\\';
+    end
+end
 end

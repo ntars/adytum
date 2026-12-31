@@ -148,5 +148,32 @@ check S30 "6x2 sum=30 1,2,4" "$out"
 out=$(ev "q=quantile([1 2 3 4 5],[0.25 0.5 0.75]); fprintf('%.4f %.4f %.4f q25=%.4f iqr=%.4f\n',q,quantile([1 2 3 4],0.25),iqr([1 2 3 4 5]));")
 check S31 "1.7500 3.0000 4.2500 q25=1.5000 iqr=2.5000" "$out"
 
+# ---------------- S wave: tables/io/json ----------------
+out=$(ev "T=table([1;2;3],{'a';'b';'c'},'VariableNames',{'ID','Name'}); fprintf('%g\n',T{2,'ID'});")
+check S32 "2" "$out"
+out=$(ev "T=table([1;1;2],[10;20;30],'VariableNames',{'G','V'}); S=groupsummary(T,'G','mean','V'); fprintf('w=%d vars=%s\n',width(S),strjoin(S.Properties.VariableNames,','));")
+check S33 "w=3 vars=G,GroupCount,mean_V" "$out"
+out=$(ev "T=table({1,2;3,4},'VariableNames',{'M'}); U=splitvars(T,'M'); fprintf('w=%d vars=%s\n',width(U),strjoin(U.Properties.VariableNames,','));")
+check S34 "w=2 vars=M_1,M_2" "$out"
+out=$(ev "T=timetable([1 2 3],[10;20;30]); fprintf('h=%d w=%d numelTime=%d\n',height(T),width(T),numel(T.Time));")
+check S35 "h=3 w=1 numelTime=3" "$out"
+out=$(ev "c=categorical({'b','a','b'}); d=double(c); fprintf('%d,%d,%d\n',d(1),d(2),d(3));")
+check S36 "2,1,2" "$out"
+printf 'name,val\nalice,1\nbob,2\n' > "$tmp/quotes.csv"
+out=$(ev "T=readtable('$tmp/quotes.csv','TextType','string'); fprintf('%s %s\n',class(T.name),T.name(1));")
+check S37 "string alice" "$out"
+printf '\357\273\277label,val\nx,1\ny,2\n' > "$tmp/bom.csv"
+out=$(ev "T=readtable('$tmp/bom.csv'); fprintf('%s,%s\n',T.Properties.VariableNames{1},T.Properties.VariableNames{2});")
+check S38 "label,val" "$out"
+out=$(ev "T=table([5;6],{'u';'v'},'VariableNames',{'A','B'}); writetable(T,'$tmp/rw.xlsx'); R=readmatrix('$tmp/rw.xlsx'); fprintf('%dx%d %g\n',size(R,1),size(R,2),R(2,1));")
+check S39 "2x1 6" "$out"
+out=$(ev "T=table([1;2],{'x';'y'},'VariableNames',{'ID','TXT'}); writetable(T,'$tmp/wt.tsv','Delimiter','\t'); fid=fopen('$tmp/wt.tsv','r'); b=fread(fid,3,'uint8'); fclose(fid); fprintf('%d,%d,%d\n',b(1),b(2),b(3));")
+check S40a "73,68,9" "$out"
+printf 'A\tB\n1\t2\n' > "$tmp/tab.tsv"
+out=$(ev "T2=readtable('$tmp/tab.tsv','Delimiter','\t'); fprintf('%d %s\n',width(T2),strjoin(T2.Properties.VariableNames,','));")
+check S40b "2 A,B" "$out"
+out=$(ev "J=jsondecode('[{\"a\":1},{\"a\":2}]'); fprintf('%s %d %g %g\n',class(J),numel(J),J(1).a,J(2).a);")
+check S41 "struct 2 1 2" "$out"
+
 echo "r5_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

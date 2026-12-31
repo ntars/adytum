@@ -4962,6 +4962,15 @@ pub fn groupsummary(args: &[Value]) -> R {
     let ngroups = reps.len();
     let mut names: Vec<String> = group_names.clone();
     let mut columns: Vec<Value> = group_cols.iter().map(|c| group_output(c, &reps)).collect();
+    let mut counts = vec![0.0f64; ngroups];
+    for &g in &row_group {
+        counts[g] += 1.0;
+    }
+    names.push("GroupCount".to_string());
+    columns.push(Value::Double(NumericArray::from_column_major(
+        Dims::matrix(counts.len(), 1),
+        counts,
+    )));
     for (ci, cname) in t.names.iter().enumerate() {
         if group_names.contains(cname) {
             continue;

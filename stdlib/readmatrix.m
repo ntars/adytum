@@ -12,6 +12,15 @@ while i <= numel(varargin)
     key = lower(char(varargin{i}));
     if strcmp(key, 'delimiter')
       delim = char(varargin{i + 1});
+      if numel(delim) == 2 && delim(1) == '\\'
+        if delim(2) == 't'
+          delim = sprintf('\t');
+        elseif delim(2) == 'n'
+          delim = sprintf('\n');
+        elseif delim(2) == 'r'
+          delim = sprintf('\r');
+        end
+      end
       i = i + 2;
       continue;
     elseif strcmp(key, 'numheaderlines')
@@ -30,6 +39,22 @@ end
 fname = char(filename);
 if numel(fname) >= 5 && strcmpi(fname(end-4:end), '.xlsx')
     M = xlsxread(fname);
+    if ~isempty(M)
+        % Automatic header-row and text-column detection: writetable writes
+        % the variable-name row and non-numeric columns as empty/NaN cells.
+        if size(M, 1) > 1 && all(isnan(M(1, :)))
+            M = M(2:end, :);
+        end
+        if size(M, 2) > 1
+            keep = false(1, size(M, 2));
+            for c = 1:size(M, 2)
+                keep(c) = any(~isnan(M(:, c)));
+            end
+            if any(keep)
+                M = M(:, keep);
+            end
+        end
+    end
     return;
 end
 fid = fopen(fname, 'r');

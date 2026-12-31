@@ -8144,7 +8144,7 @@
       "suite": "toolbox2",
       "topic": "matlab_r4_s2_wave",
       "expect": "ok",
-      "sha256": "c59116d8cedfb59f2879f03905bf37fcdd8b434cbfffdb695ef05ace0ea02d82",
+      "sha256": "ad20c51d8ad1e43b93b5c5d6c1c56b5ef80e53c72a0cf1841fdf5fc2b7a90319",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8289,6 +8289,15 @@
       "topic": "matlab_r5_s_linalg",
       "expect": "ok",
       "sha256": "acb73f7a98d1d62fb44b790896ae1841dbbb6a4f52b5558e7476f96fbad42300",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r5_s_tables.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r5_s_tables",
+      "expect": "ok",
+      "sha256": "83325d77538356b85a3d2ae6c153d7b2c4f73b152ddd8ba12221b2e5aee9d779",
       "license": "MIT",
       "origin": "self-authored"
     }
