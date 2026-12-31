@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (465)
+## Standard library functions (468)
 
 ### MException
 
@@ -2103,6 +2103,12 @@ COMPASS  Polar vector plot from origin (U,V) or complex Z.
 `function out = compose(fmt, varargin)`
 
 COMPOSE  Format values with a sprintf format (char result).
+
+### confusionmat
+
+`function [C, order] = confusionmat(known, predicted)`
+
+CONFUSIONMAT  Confusion matrix between known and predicted labels.
 
 ### conncomp
 
@@ -3130,6 +3136,12 @@ KAISER  Kaiser window with parameter beta.
 
 KMEANS  Lloyd k-means clustering with deterministic initial centroids.
 
+### knnclassify
+
+`function label = knnclassify(sample, training, group, k)`
+
+KNNCLASSIFY  k-nearest-neighbour classification (Euclidean, majority vote).
+
 ### knnsearch
 
 `function idx = knnsearch(X, Y)`
@@ -3533,6 +3545,12 @@ PCHIP  Shape-preserving piecewise cubic Hermite interpolation.
 `function D = pdist(X, metric)`
 
 PDIST  Pairwise distances between rows of X.
+
+### pdist2
+
+`function D = pdist2(X, Y, metric)`
+
+PDIST2  Pairwise distances between rows of X and rows of Y.
 
 ### peak2peak
 

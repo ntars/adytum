@@ -1,0 +1,11 @@
+X = [0 0; 3 4];
+Y = [0 0; 0 4];
+D = pdist2(X, Y);
+ok1 = abs(D(1, 1)) < 1e-12 && abs(D(1, 2) - 4) < 1e-12 && abs(D(2, 1) - 5) < 1e-12 && abs(D(2, 2) - 3) < 1e-12;
+[C, order] = confusionmat([1 1 2 2], [1 2 2 1]);
+ok2 = C(1, 1) == 1 && C(1, 2) == 1 && C(2, 1) == 1 && C(2, 2) == 1;
+ok3 = order(1) == 1 && order(2) == 2;
+lab = knnclassify([0.1 0.1; 2.1 2.1], [0 0; 0.2 0; 2 2; 2.2 2], [1; 1; 2; 2], 1);
+ok4 = lab(1) == 1 && lab(2) == 2;
+ok5 = abs(pdist2([1 0], [0 1], 'cosine') - 1) < 1e-12 && abs(pdist2([1 0], [1 0], 'cosine')) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5]);
