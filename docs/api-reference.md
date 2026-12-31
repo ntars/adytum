@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (696)
+## Standard library functions (698)
 
 ### MException
 
@@ -4446,6 +4446,12 @@ PATHSEP  Path separator for this platform (';' on Windows, ':' elsewhere).
 
 PCA  Principal component analysis via SVD of centred data.
 
+### pcacov
+
+`function [coeff, latent, explained] = pcacov(V)`
+
+PCACOV  Principal component analysis from a covariance matrix.
+
 ### pcg
 
 `function [x, flag, relres, iter] = pcg(A, b, tol, maxit)`
@@ -4625,6 +4631,12 @@ PPVAL  Evaluate a piecewise polynomial structure at points x.
 `function y = prctile(x, p)`
 
 PRCTILE  Percentiles of a data vector.
+
+### princomp
+
+`function [coeff, score, latent, tsquared, explained] = princomp(x)`
+
+PRINCOMP  Legacy alias for pca.
 
 ### psi
 

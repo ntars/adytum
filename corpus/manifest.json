@@ -7841,6 +7841,15 @@
       "sha256": "e3bea35328af832eb8980416c4e5d82d52674453c9e655fb83bbf6c82b5066b6",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_pca_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_pca_batch",
+      "expect": "ok",
+      "sha256": "175e712258668eb077652bb2309de3c58f9b7dc53c70b0cec09925207174c6f3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
