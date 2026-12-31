@@ -894,6 +894,7 @@ fn lower_assignment(
                 for arg in args {
                     lower_expandable_arg(arg, code, scope, functions, temps);
                 }
+                push_arg_names(args, scope, code);
                 code.push(Insn::Call {
                     name: name.clone(),
                     nargs: args.len(),
@@ -928,6 +929,24 @@ fn lower_assignment(
     let _ = nout;
 }
 
+
+/// Emits a zero-argument marker call carrying caller-side argument names so
+/// `inputname` can report the variable names used at the call site.
+fn push_arg_names(args: &[Expr], scope: &Scope, code: &mut Vec<Insn>) {
+    let names: Vec<String> = args
+        .iter()
+        .map(|a| match &a.kind {
+            ExprKind::Ident(n) if scope.assigned.contains(n) => n.clone(),
+            _ => String::new(),
+        })
+        .collect();
+    code.push(Insn::Call {
+        name: format!("__adytum_argnames__:{}", names.join(",")),
+        nargs: 0,
+        nout: 0,
+    });
+}
+
 /// Lowers a call-like expression with an explicit output count (multi-output
 /// assignment `[a, b] = f(...)` / `[m, i] = obj.method(...)`). Returns false
 /// when `value` is not a call form.
@@ -953,6 +972,7 @@ fn lower_call_nout(
             for arg in args {
                 lower_expandable_arg(arg, code, scope, functions, temps);
             }
+            push_arg_names(args, scope, code);
             code.push(Insn::Call {
                 name: name.clone(),
                 nargs: args.len(),
@@ -986,6 +1006,7 @@ fn lower_call_nout(
         for arg in args {
             lower_expandable_arg(arg, code, scope, functions, temps);
         }
+        push_arg_names(args, scope, code);
         code.push(Insn::Call {
             name: dotted,
             nargs: args.len(),
@@ -1325,6 +1346,7 @@ fn lower_expr(
                     for arg in args {
                         lower_expandable_arg(arg, code, scope, functions, temps);
                     }
+                    push_arg_names(args, scope, code);
                     code.push(Insn::Call {
                         name: name.clone(),
                         nargs: args.len(),
@@ -1369,6 +1391,7 @@ fn lower_expr(
                         for arg in args {
                             lower_expandable_arg(arg, code, scope, functions, temps);
                         }
+                        push_arg_names(args, scope, code);
                         code.push(Insn::Call {
                             name: dotted,
                             nargs: args.len(),
@@ -1491,13 +1514,22 @@ fn lower_expr(
         }
         ExprKind::SuperCall { var, class, args } => {
             for arg in args {
-                lower_expr(arg, code, scope, functions, temps);
+                lower_expandable_arg(arg, code, scope, functions, temps);
             }
-            code.push(Insn::SuperCtor {
-                class: class.clone(),
-                var: var.clone(),
-                nargs: args.len(),
-            });
+            if scope.assigned.contains(var) {
+                code.push(Insn::SuperCtor {
+                    class: class.clone(),
+                    var: var.clone(),
+                    nargs: args.len(),
+                });
+            } else {
+                // `method@Super(obj, ...)`: call the superclass method directly.
+                code.push(Insn::Call {
+                    name: format!("{class}.{var}"),
+                    nargs: args.len(),
+                    nout: 1,
+                });
+            }
         }
         ExprKind::FunctionHandle { name } => {
             code.push(Insn::HandleRef(name.clone()));

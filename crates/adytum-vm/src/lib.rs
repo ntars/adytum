@@ -733,6 +733,10 @@ struct Vm<'a> {
     last_warning: Option<(String, String)>,
     /// Warning enable state keyed by identifier (or "all").
     warning_states: HashMap<String, String>,
+    /// Caller-side argument names from the most recent call marker.
+    pending_arg_names: Vec<String>,
+    /// Suppress automatic `ans =` display (evalin/str2num style).
+    suppress_display: bool,
     classes: HashMap<String, adytum_ir::ClassInfo>,
     #[cfg(not(target_arch = "wasm32"))]
     jit_counts: HashMap<String, usize>,
@@ -794,6 +798,8 @@ impl<'a> Vm<'a> {
             last_error: None,
             last_warning: None,
             warning_states: HashMap::new(),
+            pending_arg_names: Vec::new(),
+            suppress_display: false,
             classes,
             #[cfg(not(target_arch = "wasm32"))]
             jit_counts: HashMap::new(),
@@ -1028,6 +1034,7 @@ impl<'a> Vm<'a> {
         let mut frame = Frame::new(func);
         frame.name = func.name.clone();
         frame.provided = args_len;
+        frame.arg_names = std::mem::take(&mut self.pending_arg_names);
         // Persistent variables start as `[]` (MATLAB semantics).
         for p in &func.persistents {
             self.persistents
@@ -1990,6 +1997,7 @@ impl<'a> Vm<'a> {
         captured: Vec<(String, Value)>,
     ) -> Result<Vec<Value>, AdytumError> {
         let args_len = args.len();
+        let arg_names = std::mem::take(&mut self.pending_arg_names);
         let has_varargin_decl = func.params.last().map(|p| p == "varargin").unwrap_or(false);
         if !has_varargin_decl && func.name_values.is_empty() && args.len() > func.params.len() {
             return Err(rt_error(
@@ -2025,6 +2033,7 @@ impl<'a> Vm<'a> {
         let mut frame = Frame::new(func);
         frame.name = func.name.clone();
         frame.provided = args_len;
+        frame.arg_names = arg_names;
         // Persistent variables start as `[]` (MATLAB semantics).
         for p in &func.persistents {
             self.persistents
@@ -3128,7 +3137,7 @@ impl<'a> Vm<'a> {
                         overloaded = true;
                     }
                 }
-                if !overloaded {
+                if !overloaded && !self.suppress_display {
                     let text = format_display(&value, self.format);
                     let line = format!("ans =\n\n{}\n\n", indent_block(&text));
                     self.emit(&line);
@@ -3138,9 +3147,11 @@ impl<'a> Vm<'a> {
             }
             Insn::DisplayVar(name) => {
                 let value = pop(stack)?;
-                let text = format_display(&value, self.format);
-                let line = format!("{name} =\n\n{}\n\n", indent_block(&text));
-                self.emit(&line);
+                if !self.suppress_display {
+                    let text = format_display(&value, self.format);
+                    let line = format!("{name} =\n\n{}\n\n", indent_block(&text));
+                    self.emit(&line);
+                }
                 self.last_value = Some(value);
             }
             Insn::StoreTemp(slot) => {
@@ -3363,16 +3374,23 @@ impl<'a> Vm<'a> {
                     "evalin" => {
                         let ws = char_arg(&args, 0, "evalin")?;
                         let code = char_arg(&args, 1, "evalin")?;
-                        match ws.as_str() {
-                            "caller" => self.eval_inline(&code, frame)?,
-                            "base" => self.eval_in_base_ws(&code)?,
-                            other => {
-                                return Err(rt_error(
-                                    "Adytum:InvalidWorkspace",
-                                    format!("evalin: unknown workspace '{other}'"),
-                                ));
+                        let prev = self.suppress_display;
+                        self.suppress_display = true;
+                        let outcome = match ws.as_str() {
+                            "caller" => {
+                                let ans_before = frame.locals.get("ans").cloned();
+                                self.eval_inline(&code, frame)
+                                    .map(|()| eval_result_value(&code, frame, ans_before.as_ref()))
                             }
-                        }
+                            "base" => self.eval_in_base_ws(&code),
+                            other => Err(rt_error(
+                                "Adytum:InvalidWorkspace",
+                                format!("evalin: unknown workspace '{other}'"),
+                            )),
+                        };
+                        self.suppress_display = prev;
+                        let value = outcome?;
+                        return Ok(Some(vec![value]));
                     }
                     _ => {
                         let ws = char_arg(&args, 0, "assignin")?;
@@ -3392,9 +3410,9 @@ impl<'a> Vm<'a> {
                                 ));
                             }
                         }
+                        return Ok(Some(Vec::new()));
                     }
                 }
-                Ok(Some(Vec::new()))
             }
             "warning" => {
                 let a0 = args.first().map(char_value_text).unwrap_or_default();
@@ -3402,6 +3420,9 @@ impl<'a> Vm<'a> {
                 let lower = a0.trim().to_ascii_lowercase();
                 if matches!(lower.as_str(), "on" | "off") {
                     let id = a1.unwrap_or_else(|| "all".to_string());
+                    if id == "all" {
+                        self.warning_states.clear();
+                    }
                     self.warning_states.insert(id, lower);
                     return Ok(Some(Vec::new()));
                 }
@@ -3411,6 +3432,19 @@ impl<'a> Vm<'a> {
                         .warning_states
                         .get(&id)
                         .cloned()
+                        .or_else(|| {
+                            if id != "all"
+                                && self
+                                    .warning_states
+                                    .get("all")
+                                    .map(|s| s == "off")
+                                    .unwrap_or(false)
+                            {
+                                Some("off".to_string())
+                            } else {
+                                None
+                            }
+                        })
                         .unwrap_or_else(|| "on".to_string());
                     let st = adytum_core::StructArray::from_column_major(
                         Dims::scalar(),
@@ -3462,7 +3496,7 @@ impl<'a> Vm<'a> {
                     }
                     return Ok(Some(vec![Value::Char(CharArray::row(""))]));
                 }
-                let (msg, id) = self.last_warning.clone().unwrap_or_default();
+                let (msg, id) = self.last_warning.take().unwrap_or_default();
                 Ok(Some(vec![
                     Value::Char(CharArray::row(&msg)),
                     Value::Char(CharArray::row(&id)),
@@ -5231,6 +5265,7 @@ impl<'a> Vm<'a> {
                             "global" => self.globals.clear(),
                             "functions" => {
                                 self.loaded_files.clear();
+                                self.persistents.clear();
                                 #[cfg(not(target_arch = "wasm32"))]
                                 self.jit_cache.clear();
                             }
@@ -5238,6 +5273,7 @@ impl<'a> Vm<'a> {
                             _ => {
                                 frame.locals.remove(&name);
                                 self.globals.remove(&name);
+                                self.persistents.retain(|(f, _), _| f != &name);
                             }
                         }
                     }
@@ -5390,12 +5426,12 @@ impl<'a> Vm<'a> {
                 let argnum = args.first().and_then(Value::as_f64).unwrap_or(0.0) as usize;
                 let name = if argnum == 0 {
                     String::new()
-                } else if argnum <= frame.provided {
-                    // In our implementation we don't track original variable names,
-                    // so return "<input>" as placeholder
-                    format!("<input{}>", argnum)
                 } else {
-                    String::new()
+                    frame
+                        .arg_names
+                        .get(argnum - 1)
+                        .cloned()
+                        .unwrap_or_default()
                 };
                 Ok(Some(vec![Value::Char(CharArray::row(&name))]))
             }
@@ -5414,6 +5450,15 @@ impl<'a> Vm<'a> {
                     data,
                 ));
                 Ok(Some(vec![st]))
+            }
+            _ if name.starts_with("__adytum_argnames__:") => {
+                let rest = &name["__adytum_argnames__:".len()..];
+                self.pending_arg_names = if rest.is_empty() {
+                    Vec::new()
+                } else {
+                    rest.split(',').map(|s| s.to_string()).collect()
+                };
+                Ok(Some(Vec::new()))
             }
             _ => Ok(None),
         }
@@ -5453,12 +5498,25 @@ impl<'a> Vm<'a> {
             self.unit.functions.push(unit.main);
             return Ok(());
         }
-        self.run_frame(&unit.main, frame)?;
+        // The evaluated code runs in the caller's variable frame, but its
+        // try/loop/end control stacks belong to the nested unit. Errors from
+        // eval must propagate to the caller's enclosing try/catch, not be
+        // consumed by the caller's handler inside the eval unit.
+        let saved_try = std::mem::take(&mut frame.try_stack);
+        let saved_end = std::mem::take(&mut frame.end_stack);
+        let saved_exp = std::mem::take(&mut frame.expansions);
+        let saved_loops = std::mem::take(&mut frame.loops);
+        let result = self.run_frame(&unit.main, frame);
+        frame.try_stack = saved_try;
+        frame.end_stack = saved_end;
+        frame.expansions = saved_exp;
+        frame.loops = saved_loops;
+        result?;
         Ok(())
     }
 
     /// Evaluates a code fragment in the base workspace (`evalin('base')`).
-    fn eval_in_base_ws(&mut self, source: &str) -> Result<(), AdytumError> {
+    fn eval_in_base_ws(&mut self, source: &str) -> Result<Value, AdytumError> {
         let parsed = adytum_syntax::parse(source);
         if let Some(first) = parsed.diagnostics.first() {
             return Err(AdytumError::Syntax {
@@ -5473,9 +5531,12 @@ impl<'a> Vm<'a> {
         let mut frame = Frame::new(&unit.main);
         frame.name = "<base>".into();
         frame.locals = self.base_workspace.clone();
-        self.run_frame(&unit.main, &mut frame)?;
+        let ans_before = frame.locals.get("ans").cloned();
+        let result = self.run_frame(&unit.main, &mut frame);
+        let value = eval_result_value(source, &frame, ans_before.as_ref());
         self.base_workspace = frame.locals;
-        Ok(())
+        result?;
+        Ok(value)
     }
 
     fn call_handle(
@@ -5562,6 +5623,7 @@ struct Frame {
     temps: HashMap<usize, Value>,
     stack_marks: Vec<usize>,
     provided: usize,
+    arg_names: Vec<String>,
     global_names: HashSet<String>,
     persistent_names: HashSet<String>,
     loops: Vec<LoopState>,
@@ -5601,6 +5663,7 @@ impl Frame {
             temps: HashMap::new(),
             stack_marks: Vec::new(),
             provided: 0,
+            arg_names: Vec::new(),
             global_names: func.globals.iter().cloned().collect(),
             persistent_names: func.persistents.iter().cloned().collect(),
             loops: Vec::new(),

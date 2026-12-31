@@ -3295,10 +3295,6 @@ fn error_args(args: &[Value]) -> Result<(String, String), AdytumError> {
 
 /// Formats a printf-style string with MATLAB format specifiers.
 ///
-/// MATLAB semantics: numeric/logical array arguments are consumed element by
-/// element (column-major), and the format string is recycled until the data is
-/// exhausted. `sprintf('%d', [1 2 3])` yields `"123"` and
-/// `sprintf('%d\n', [1 2 3])` yields `"1\n2\n3\n"`.
 fn printf_numeric(v: &Value) -> f64 {
     match v {
         Value::Char(a) => a.data().first().copied().unwrap_or(0) as f64,
@@ -3313,6 +3309,10 @@ fn printf_numeric(v: &Value) -> f64 {
     }
 }
 
+/// MATLAB semantics: numeric/logical array arguments are consumed element by
+/// element (column-major), and the format string is recycled until the data is
+/// exhausted. `sprintf('%d', [1 2 3])` yields `"123"` and
+/// `sprintf('%d\n', [1 2 3])` yields `"1\n2\n3\n"`.
 pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
     // MATLAB processes C-style escapes in the format string.
     let fmt = fmt
