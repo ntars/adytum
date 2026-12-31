@@ -4803,6 +4803,10 @@ pub fn imwrite(args: &[Value]) -> R {
         imwrite_png(&path, &dims, &data)?;
         return Ok(Value::empty_double());
     }
+    if lower.ends_with(".bmp") {
+        imwrite_bmp(&path, &dims, &data)?;
+        return Ok(Value::empty_double());
+    }
     let (rows, cols) = (dims.rows(), dims.cols());
     let color = dims.ndims() >= 3 && dims.as_slice()[2] == 3;
     let mut out = if color {
@@ -4845,6 +4849,9 @@ pub fn imread(args: &[Value]) -> R {
     })?;
     if bytes.len() >= 8 && &bytes[0..8] == b"\x89PNG\r\n\x1a\n" {
         return imread_png(&bytes);
+    }
+    if bytes.len() >= 2 && &bytes[0..2] == b"BM" {
+        return imread_bmp(&bytes);
     }
     let mut pos = 0usize;
     let magic = img_next_token(&bytes, &mut pos)
@@ -4994,6 +5001,130 @@ fn png_paeth(a: u8, b: u8, c: u8) -> u8 {
     } else {
         c
     }
+}
+
+fn bmp_u16(bytes: &[u8], off: usize) -> Option<u16> {
+    if off + 2 > bytes.len() {
+        return None;
+    }
+    Some(u16::from_le_bytes([bytes[off], bytes[off + 1]]))
+}
+fn bmp_u32(bytes: &[u8], off: usize) -> Option<u32> {
+    if off + 4 > bytes.len() {
+        return None;
+    }
+    Some(u32::from_le_bytes([
+        bytes[off],
+        bytes[off + 1],
+        bytes[off + 2],
+        bytes[off + 3],
+    ]))
+}
+
+fn imread_bmp(bytes: &[u8]) -> R {
+    if bytes.len() < 54 || &bytes[0..2] != b"BM" {
+        return Err(rt_error("Adytum:ImageFormat", "bmp: invalid header"));
+    }
+    let pixel_off = bmp_u32(bytes, 10)
+        .ok_or_else(|| rt_error("Adytum:ImageFormat", "bmp: bad offset"))?
+        as usize;
+    let width_i = bmp_u32(bytes, 18).unwrap_or(0) as i32;
+    let height_i = bmp_u32(bytes, 22).unwrap_or(0) as i32;
+    let bpp = bmp_u16(bytes, 28).unwrap_or(0);
+    let comp = bmp_u32(bytes, 30).unwrap_or(0);
+    if bpp != 24 && bpp != 32 {
+        return Err(rt_error(
+            "Adytum:ImageFormat",
+            "bmp: only 24/32-bit BMP is supported",
+        ));
+    }
+    if comp != 0 {
+        return Err(rt_error(
+            "Adytum:ImageFormat",
+            "bmp: compressed BMP not supported",
+        ));
+    }
+    let width = width_i.unsigned_abs() as usize;
+    let height = height_i.unsigned_abs() as usize;
+    if width == 0 || height == 0 {
+        return Err(rt_error("Adytum:ImageFormat", "bmp: empty image"));
+    }
+    let top_down = height_i < 0;
+    let bytes_pp = (bpp / 8) as usize;
+    let stride = (width * bytes_pp + 3) / 4 * 4;
+    if pixel_off + stride * height > bytes.len() {
+        return Err(rt_error("Adytum:ImageFormat", "bmp: truncated pixel data"));
+    }
+    let mut data = vec![0.0f64; width * height * 3];
+    for r in 0..height {
+        let src_row = if top_down { r } else { height - 1 - r };
+        let base = pixel_off + src_row * stride;
+        for c in 0..width {
+            let p = base + c * bytes_pp;
+            let b = bytes[p] as f64;
+            let g = bytes[p + 1] as f64;
+            let red = bytes[p + 2] as f64;
+            let idx = r + c * height;
+            data[idx] = red;
+            data[idx + height * width] = g;
+            data[idx + 2 * height * width] = b;
+        }
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::new(vec![height, width, 3]),
+        data,
+    )))
+}
+
+fn imwrite_bmp(path: &str, dims: &Dims, data: &[f64]) -> Result<(), AdytumError> {
+    let rows = dims.rows();
+    let cols = dims.cols();
+    let channels = if dims.ndims() >= 3 {
+        dims.as_slice()[2]
+    } else {
+        1
+    };
+    if channels != 3 {
+        return Err(rt_error(
+            "Adytum:ImageFormat",
+            "imwrite: BMP requires 3-channel RGB",
+        ));
+    }
+    let stride = (cols * 3 + 3) / 4 * 4;
+    let pixel_size = stride * rows;
+    let file_size = 54 + pixel_size;
+    let mut out = vec![0u8; file_size];
+    out[0] = b'B';
+    out[1] = b'M';
+    out[2..6].copy_from_slice(&(file_size as u32).to_le_bytes());
+    out[10..14].copy_from_slice(&54u32.to_le_bytes());
+    out[14..18].copy_from_slice(&40u32.to_le_bytes());
+    out[18..22].copy_from_slice(&(cols as i32).to_le_bytes());
+    out[22..26].copy_from_slice(&(rows as i32).to_le_bytes());
+    out[26..28].copy_from_slice(&1u16.to_le_bytes());
+    out[28..30].copy_from_slice(&24u16.to_le_bytes());
+    out[30..34].copy_from_slice(&0u32.to_le_bytes());
+    out[34..38].copy_from_slice(&(pixel_size as u32).to_le_bytes());
+    for r in 0..rows {
+        let dst_row = rows - 1 - r;
+        let base = 54 + dst_row * stride;
+        for c in 0..cols {
+            let idx = r + c * rows;
+            let red = data[idx].round().clamp(0.0, 255.0) as u8;
+            let green = data[idx + rows * cols].round().clamp(0.0, 255.0) as u8;
+            let blue = data[idx + 2 * rows * cols].round().clamp(0.0, 255.0) as u8;
+            let p = base + c * 3;
+            out[p] = blue;
+            out[p + 1] = green;
+            out[p + 2] = red;
+        }
+    }
+    std::fs::write(path, out).map_err(|e| {
+        rt_error(
+            "Adytum:FileWrite",
+            format!("imwrite: cannot write {path}: {e}"),
+        )
+    })
 }
 
 fn imread_png(bytes: &[u8]) -> R {

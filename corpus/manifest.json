@@ -7427,6 +7427,15 @@
       "sha256": "96eb7fcccb3f469833705ffdc14a1f9e63320d10ee6b4658efe5bc6933a315c5",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_bmp_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_bmp_batch",
+      "expect": "ok",
+      "sha256": "4a925be7fa7a5eddd0668125d521c96c7c2658abdd3fd4b05fa045e6d502a5e0",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
