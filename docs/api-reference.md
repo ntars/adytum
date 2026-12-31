@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (606)
+## Standard library functions (610)
 
 ### MException
 
@@ -2450,6 +2450,12 @@ DCTBASIS  Orthonormal DCT-II basis matrix of size n.
 
 DEC2BASE  Decimal non-negative integer to a base-B string.
 
+### decimate
+
+`function y = decimate(x, r)`
+
+DECIMATE  Downsample by factor r (simple decimation).
+
 ### deconv
 
 `function [q, r] = deconv(b, a)`
@@ -2525,6 +2531,12 @@ DLMWRITE  Write a numeric matrix with a delimiter.
 `function y = dot(a, b)`
 
 DOT  Inner product of two vectors.
+
+### downsample
+
+`function y = downsample(x, n)`
+
+DOWNSAMPLE  Keep every n-th sample.
 
 ### duration
 
@@ -5099,6 +5111,18 @@ UNSTACK  Spread one column of values into multiple table variables.
 `function y = unwrap(x, tol)`
 
 UNWRAP  Unwrap phase angles by removing jumps greater than tol (default pi).
+
+### upfirdn
+
+`function y = upfirdn(x, h, p, q)`
+
+UPFIRDN  Upsample, FIR filter, then downsample.
+
+### upsample
+
+`function y = upsample(x, n)`
+
+UPSAMPLE  Insert n-1 zeros after each sample.
 
 ### validatestring
 
