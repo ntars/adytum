@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (712)
+## Standard library functions (713)
 
 ### MException
 
@@ -4035,6 +4035,12 @@ MAD  Mean absolute deviation from the mean.
 `function db = mag2db(m)`
 
 MAG2DB  Convert magnitude to decibels.
+
+### mahal
+
+`function d = mahal(X, Y)`
+
+MAHAL  Mahalanobis distance from rows of X to sample Y.
 
 ### mapminmax
 

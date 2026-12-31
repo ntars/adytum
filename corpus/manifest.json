@@ -7913,6 +7913,15 @@
       "sha256": "c8a6d6b05c80ed974e4c63ad7473c73929b51c8462beb9d3553b3ca87cac9e7a",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_mahal_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_mahal_batch",
+      "expect": "ok",
+      "sha256": "5e33bbff71962dce01f0eb6e49913885695e59edd4f5ba3bcbb75ce5a80c7263",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
