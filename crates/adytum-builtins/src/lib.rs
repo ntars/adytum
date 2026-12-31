@@ -466,6 +466,20 @@ pub fn builtin_names() -> &'static [&'static str] {
     ]
 }
 
+/// Effective dimensions: categorical structs behave as arrays of their Values cell.
+fn effective_dims(value: &Value) -> Dims {
+    if let Value::Struct(st) = value {
+        if adytum_core::is_categorical_struct(st) {
+            if let Some(slot) = st.slot_of("Values") {
+                if let Some(Value::Cell(cell)) = st.data().get(slot) {
+                    return cell.dims().clone();
+                }
+            }
+        }
+    }
+    value.dims()
+}
+
 /// Dispatches a builtin call.
 ///
 /// `nout` is the number of requested outputs; most builtins return one value.
@@ -560,7 +574,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "reshape" => single(reshape(args)?),
         "repmat" => single(repmat(args)?),
         "size" => {
-            let dims = first_arg(args)?.dims();
+            let dims = effective_dims(first_arg(args)?);
             if let Some(second) = args.get(1) {
                 let k = int_arg(second, "size")?;
                 let value = if k >= 1 {
@@ -592,9 +606,9 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 })
             }
         }
-        "numel" => single(Value::scalar(first_arg(args)?.numel() as f64)),
+        "numel" => single(Value::scalar(effective_dims(first_arg(args)?).numel() as f64)),
         "length" => {
-            let d = first_arg(args)?.dims();
+            let d = effective_dims(first_arg(args)?);
             let n = if d.numel() == 0 {
                 0
             } else {
@@ -602,16 +616,16 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             };
             single(Value::scalar(n as f64))
         }
-        "ndims" => single(Value::scalar(first_arg(args)?.dims().ndims() as f64)),
-        "isempty" => single(Value::logical_scalar(first_arg(args)?.numel() == 0)),
-        "isscalar" => single(Value::logical_scalar(first_arg(args)?.dims().is_scalar())),
-        "isvector" => single(Value::logical_scalar(first_arg(args)?.dims().is_vector())),
+        "ndims" => single(Value::scalar(effective_dims(first_arg(args)?).ndims() as f64)),
+        "isempty" => single(Value::logical_scalar(effective_dims(first_arg(args)?).numel() == 0)),
+        "isscalar" => single(Value::logical_scalar(effective_dims(first_arg(args)?).is_scalar())),
+        "isvector" => single(Value::logical_scalar(effective_dims(first_arg(args)?).is_vector())),
         "isrow" => {
-            let d = first_arg(args)?.dims();
+            let d = effective_dims(first_arg(args)?);
             single(Value::logical_scalar(d.rows() == 1 && d.ndims() == 2))
         }
         "iscolumn" => {
-            let d = first_arg(args)?.dims();
+            let d = effective_dims(first_arg(args)?);
             single(Value::logical_scalar(d.cols() == 1 && d.ndims() == 2))
         }
         "class" => {
@@ -820,11 +834,13 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         ))),
         "ishandle" => single(Value::logical_scalar(
             matches!(first_arg(args)?, Value::Handle(_))
-                || graphics::is_figure_handle(first_arg(args)?),
+                || graphics::is_figure_handle(first_arg(args)?)
+                || graphics::is_graphics_value(first_arg(args)?),
         )),
-        "isgraphics" => single(Value::logical_scalar(graphics::is_figure_handle(
-            first_arg(args)?,
-        ))),
+        "isgraphics" => single(Value::logical_scalar(
+            graphics::is_figure_handle(first_arg(args)?)
+                || graphics::is_graphics_value(first_arg(args)?),
+        )),
         "any" => single(extra::any(args)?),
         "all" => single(extra::all(args)?),
         "nnz" => single(extra::nnz(args)?),
@@ -1167,7 +1183,17 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             args.get(1)
                 .ok_or_else(|| rt_error("Adytum:InvalidCall", "kron needs two arguments"))?,
         )?),
-        "chol" => single(adytum_linalg::chol(first_arg(args)?)?),
+        "chol" => {
+            let lower = args.get(1).is_some_and(|v| match v {
+                Value::Char(a) => a.as_string().eq_ignore_ascii_case("lower"),
+                Value::String(a) => a
+                    .data()
+                    .first()
+                    .is_some_and(|t| t.eq_ignore_ascii_case("lower")),
+                _ => false,
+            });
+            single(adytum_linalg::chol_with(first_arg(args)?, lower)?)
+        }
         "lu" => {
             let values = adytum_linalg::lu(first_arg(args)?, nout.max(1))?;
             Ok(BuiltinResult {
@@ -1176,7 +1202,16 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             })
         }
         "qr" => {
-            let values = adytum_linalg::qr(first_arg(args)?, nout.max(1))?;
+            let econ = match args.get(1) {
+                Some(Value::Double(a)) if a.numel() == 1 => a.data()[0] == 0.0,
+                Some(Value::Char(a)) => a.as_string().eq_ignore_ascii_case("econ"),
+                Some(Value::String(a)) => a
+                    .data()
+                    .first()
+                    .is_some_and(|t| t.eq_ignore_ascii_case("econ")),
+                _ => false,
+            };
+            let values = adytum_linalg::qr_with(first_arg(args)?, nout.max(1), econ)?;
             Ok(BuiltinResult {
                 values,
                 text: String::new(),

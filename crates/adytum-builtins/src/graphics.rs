@@ -981,7 +981,7 @@ pub fn plot(args: &[Value]) -> R {
             axes.lines.push(line);
         }
     }
-    Ok(Value::empty_double())
+    Ok(graphics_handle("line"))
 }
 
 /// Builtin `line(x, y, ...)`: appends a styled line without clearing the axes
@@ -1473,8 +1473,14 @@ pub fn get_fn(args: &[Value]) -> R {
                 + ax.lines3d.len()
                 + ax.texts.len();
             match prop.as_str() {
-                "xlim" => Ok(lim_value(ax.xlim)),
-                "ylim" => Ok(lim_value(ax.ylim)),
+                "xlim" => {
+                    let lim = tight_bounds(ax);
+                    Ok(lim_value(Some((lim[0], lim[1]))))
+                }
+                "ylim" => {
+                    let lim = tight_bounds(ax);
+                    Ok(lim_value(Some((lim[2], lim[3]))))
+                }
                 "zlim" => Ok(lim_value(ax.zlim)),
                 "clim" => Ok(lim_value(ax.clim)),
                 "xtick" => Ok(ticks_value(ax.xticks.as_ref())),
@@ -2276,13 +2282,14 @@ pub fn gca(_args: &[Value]) -> R {
         };
         let ax = fig.cur_mut();
         let children = ax.lines.len() + ax.points.len() + ax.bars.len() + ax.lines3d.len();
+        let tb = tight_bounds(ax);
         (
             ax.title.clone(),
             ax.xlabel.clone(),
             ax.ylabel.clone(),
             children,
-            ax.xlim,
-            ax.ylim,
+            Some((tb[0], tb[1])),
+            Some((tb[2], tb[3])),
             ax.zlim,
             ax.clim,
         )
@@ -2696,7 +2703,7 @@ pub fn legend(args: &[Value]) -> R {
     if let Some(fig) = current_figure_mut(&mut st) {
         fig.cur_mut().legend = labels;
     }
-    Ok(Value::empty_double())
+    Ok(graphics_handle("legend"))
 }
 
 /// Builtin `axis`: sets axis limits from a 4-element `[xmin xmax ymin ymax]`.
@@ -2732,34 +2739,58 @@ pub fn axis(args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
-/// Builtin `xlim([xmin xmax])`.
+/// Builtin `xlim([xmin xmax])` or `x = xlim`.
 pub fn xlim(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
     if let Some(arg) = args.first() {
+        if let Value::Char(a) = arg {
+            if a.as_string().eq_ignore_ascii_case("auto") {
+                if let Some(fig) = current_figure_mut(&mut st) {
+                    fig.cur_mut().xlim = None;
+                }
+                return Ok(Value::empty_double());
+            }
+        }
         let lim = real_vec(arg)?;
         if lim.len() >= 2 {
             if let Some(fig) = current_figure_mut(&mut st) {
                 fig.cur_mut().xlim = Some((lim[0], lim[1]));
             }
         }
+        return Ok(Value::empty_double());
     }
-    Ok(Value::empty_double())
+    let lim = current_figure_mut(&mut st)
+        .map(|fig| tight_bounds(fig.cur_mut()))
+        .unwrap_or([0.0, 1.0, 0.0, 1.0]);
+    Ok(lim_value(Some((lim[0], lim[1]))))
 }
 
-/// Builtin `ylim([ymin ymax])`.
+/// Builtin `ylim([ymin ymax])` or `y = ylim`.
 pub fn ylim(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
     if let Some(arg) = args.first() {
+        if let Value::Char(a) = arg {
+            if a.as_string().eq_ignore_ascii_case("auto") {
+                if let Some(fig) = current_figure_mut(&mut st) {
+                    fig.cur_mut().ylim = None;
+                }
+                return Ok(Value::empty_double());
+            }
+        }
         let lim = real_vec(arg)?;
         if lim.len() >= 2 {
             if let Some(fig) = current_figure_mut(&mut st) {
                 fig.cur_mut().ylim = Some((lim[0], lim[1]));
             }
         }
+        return Ok(Value::empty_double());
     }
-    Ok(Value::empty_double())
+    let lim = current_figure_mut(&mut st)
+        .map(|fig| tight_bounds(fig.cur_mut()))
+        .unwrap_or([0.0, 1.0, 0.0, 1.0]);
+    Ok(lim_value(Some((lim[2], lim[3]))))
 }
 
 /// Bar width derived from the spacing of consecutive x positions.
@@ -2781,6 +2812,15 @@ fn bar_width(xs: &[f64]) -> f64 {
 
 /// Computes data limits for one axes (including bar extents and overrides).
 fn bounds(axes: &Axes) -> [f64; 4] {
+    bounds_impl(axes, true)
+}
+
+/// Data limits without the 5% display padding (for xlim/ylim queries).
+fn tight_bounds(axes: &Axes) -> [f64; 4] {
+    bounds_impl(axes, false)
+}
+
+fn bounds_impl(axes: &Axes, pad: bool) -> [f64; 4] {
     let mut xmin = f64::INFINITY;
     let mut xmax = f64::NEG_INFINITY;
     let mut ymin = f64::INFINITY;
@@ -2883,8 +2923,11 @@ fn bounds(axes: &Axes) -> [f64; 4] {
         ymin -= 0.5;
         ymax += 0.5;
     }
-    let px = (xmax - xmin) * 0.05;
-    let py = (ymax - ymin) * 0.05;
+    let (px, py) = if pad {
+        ((xmax - xmin) * 0.05, (ymax - ymin) * 0.05)
+    } else {
+        (0.0, 0.0)
+    };
     let mut data = [xmin - px, xmax + px, ymin - py, ymax + py];
     if let Some((a, b)) = axes.xlim {
         if a.is_finite() && b.is_finite() && a != b {
@@ -4851,6 +4894,32 @@ pub fn saveas(args: &[Value]) -> R {
         )
     })?;
     Ok(Value::empty_double())
+}
+
+/// Builds a minimal graphics-object handle struct with a Type field.
+fn graphics_handle(kind: &str) -> Value {
+    Value::Struct(adytum_core::StructArray::from_column_major(
+        adytum_core::Dims::scalar(),
+        vec!["Type".to_string()],
+        vec![Value::Char(adytum_core::CharArray::row(kind))],
+    ))
+}
+
+/// True for graphics handle structs returned by plot/legend/gca/etc.
+pub fn is_graphics_value(v: &Value) -> bool {
+    let Value::Struct(st) = v else {
+        return false;
+    };
+    let Some(slot) = st.slot_of("Type") else {
+        return false;
+    };
+    let Some(Value::Char(c)) = st.data().get(slot) else {
+        return false;
+    };
+    matches!(
+        c.as_string().to_ascii_lowercase().as_str(),
+        "line" | "legend" | "axes" | "figure" | "text" | "patch" | "surface" | "bar"
+    )
 }
 
 /// True when `v` is a numeric scalar id of an open figure (used by

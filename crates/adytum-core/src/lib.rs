@@ -54,9 +54,9 @@ pub fn is_datetime_struct(st: &StructArray) -> bool {
             .all(|f| st.slot_of(f).is_some())
 }
 
-/// True for a scalar duration struct: exactly one numeric `Seconds` field.
+/// True for a duration struct (scalar or array): exactly one numeric `Seconds` field.
 pub fn is_duration_struct(st: &StructArray) -> bool {
-    st.numel() == 1
+    st.numel() >= 1
         && st.nfields() == 1
         && st.slot_of("Seconds").is_some()
         && st
@@ -66,9 +66,9 @@ pub fn is_duration_struct(st: &StructArray) -> bool {
             .unwrap_or(false)
 }
 
-/// True for a calendarDuration struct: scalar with `Months` and `Days`.
+/// True for a calendarDuration struct (scalar or array) with `Months` and `Days`.
 pub fn is_calendar_duration_struct(st: &StructArray) -> bool {
-    st.numel() == 1 && st.slot_of("Months").is_some() && st.slot_of("Days").is_some()
+    st.numel() >= 1 && st.slot_of("Months").is_some() && st.slot_of("Days").is_some()
 }
 
 /// True when `st` has the categorical fields (Categories + Values).

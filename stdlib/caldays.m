@@ -1,4 +1,6 @@
 function cd = caldays(n)
-% CALDAYS  Calendar duration of n days.
-    cd = struct('CalendarDuration', 1, 'Months', 0, 'Days', n, 'Milliseconds', 0);
+% CALDAYS  Calendar duration of n days (vector-aware).
+sz = size(n);
+cd = struct('CalendarDuration', num2cell(ones(sz)), 'Months', num2cell(zeros(sz)), ...
+            'Days', num2cell(n), 'Milliseconds', num2cell(zeros(sz)));
 end

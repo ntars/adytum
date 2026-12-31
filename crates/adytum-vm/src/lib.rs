@@ -855,6 +855,39 @@ impl<'a> Vm<'a> {
         self.unit.functions.iter().find(|f| f.name == name).cloned()
     }
 
+    /// Declared nargin/nargout for a named function (user, builtin or VM builtin).
+    fn function_arity(&self, name: &str, want_out: bool) -> Option<f64> {
+        if let Some(func) = self.find_function(name) {
+            if want_out {
+                if func.outputs.iter().any(|o| o == "varargout") {
+                    return Some(-1.0);
+                }
+                return Some(func.outputs.iter().filter(|o| o.as_str() != "~").count() as f64);
+            }
+            if func.params.iter().any(|p| p == "varargin") {
+                return Some(-1.0);
+            }
+            return Some(func.params.iter().filter(|p| p.as_str() != "~").count() as f64);
+        }
+        if adytum_builtins::is_builtin(name) || VM_BUILTIN_NAMES.contains(&name) {
+            let n = if want_out {
+                match name {
+                    "size" | "max" | "min" | "sort" | "unique" | "find" | "eig" | "svd" | "qr"
+                    | "lu" | "histcounts" | "isnan" | "isinf" | "isfinite" | "ismember" => 2.0,
+                    _ => 1.0,
+                }
+            } else {
+                match name {
+                    "size" => 1.0,
+                    "zeros" | "ones" | "rand" | "randn" | "randi" => -1.0,
+                    _ => 1.0,
+                }
+            };
+            return Some(n);
+        }
+        None
+    }
+
     /// Function-level JIT attempt: counts calls per function name, compiles
     /// eligible straight-line scalar bodies after the 3rd call, and runs the
     /// compiled code when the arguments are scalars and one output is wanted.
@@ -3487,14 +3520,100 @@ impl<'a> Vm<'a> {
                         }
                     }
                     _ => {
-                        // addvars(t, value, 'name') or addvars(t, value1, 'n1', value2, 'n2', ...)
+                        // addvars(t, value[, name], 'NewVariableNames', name,
+                        //         'Before'/'After', idx-or-name, ...)
+                        let is_opt = |v: &Value| -> Option<String> {
+                            let key = char_value_text(v).to_ascii_lowercase();
+                            match key.as_str() {
+                                "newname" | "newvariablenames" | "before" | "after"
+                                | "renamevariables" => Some(key),
+                                _ => None,
+                            }
+                        };
+                        let mut pending: Vec<(Value, Option<String>)> = Vec::new();
+                        let mut before: Option<Value> = None;
+                        let mut after: Option<Value> = None;
                         let mut i = 1;
-                        while i + 1 < args.len() {
+                        while i < args.len() {
+                            if let Some(opt) = is_opt(&args[i]) {
+                                let val = args.get(i + 1).cloned().unwrap_or_else(Value::empty_double);
+                                match opt.as_str() {
+                                    "newname" | "newvariablenames" => {
+                                        if let Some(last) = pending.last_mut() {
+                                            let names: Vec<String> = match &val {
+                                                Value::Cell(c) => c
+                                                    .data()
+                                                    .iter()
+                                                    .map(char_value_text)
+                                                    .collect(),
+                                                other => vec![char_value_text(other)],
+                                            };
+                                            if !names.is_empty() {
+                                                last.1 = Some(names[0].clone());
+                                            }
+                                        }
+                                    }
+                                    "before" => before = Some(val),
+                                    "after" => after = Some(val),
+                                    _ => {}
+                                }
+                                i += 2;
+                                continue;
+                            }
                             let value = args[i].clone();
-                            let col_name = char_value_text(&args[i + 1]);
-                            updated.names.push(col_name);
-                            updated.columns.push(value);
-                            i += 2;
+                            let mut col_name: Option<String> = None;
+                            if i + 1 < args.len() && is_opt(&args[i + 1]).is_none() {
+                                let next_text = char_value_text(&args[i + 1]);
+                                // A trailing positional name is accepted when the
+                                // next argument is textual (legacy form).
+                                if matches!(&args[i + 1], Value::Char(_) | Value::String(_))
+                                    || next_text.chars().all(|c| c.is_alphanumeric() || c == '_')
+                                {
+                                    col_name = Some(next_text);
+                                    i += 1;
+                                }
+                            }
+                            pending.push((value, col_name));
+                            i += 1;
+                        }
+                        let existing = updated.names.len();
+                        let resolve_pos = |spec: &Value, names: &[String], len: usize| -> usize {
+                            if let Some(x) = spec.as_f64() {
+                                let idx = x.round() as isize;
+                                if idx <= 0 {
+                                    0
+                                } else {
+                                    (idx as usize).min(len)
+                                }
+                            } else {
+                                let target = char_value_text(spec);
+                                names
+                                    .iter()
+                                    .position(|n| *n == target)
+                                    .map(|p| p + 1)
+                                    .unwrap_or(len)
+                            }
+                        };
+                        let insert_at = if let Some(spec) = after {
+                            resolve_pos(&spec, &updated.names, existing)
+                        } else if let Some(spec) = before {
+                            resolve_pos(&spec, &updated.names, existing).saturating_sub(1)
+                        } else {
+                            existing
+                        };
+                        let mut new_names = Vec::new();
+                        let mut new_cols = Vec::new();
+                        let base_len = existing;
+                        for (k, (value, nm)) in pending.into_iter().enumerate() {
+                            let col_name =
+                                nm.unwrap_or_else(|| format!("Var{}", base_len + k + 1));
+                            new_names.push(col_name);
+                            new_cols.push(value);
+                        }
+                        let insert_at = insert_at.min(updated.names.len());
+                        for (k, (nm, col)) in new_names.into_iter().zip(new_cols).enumerate() {
+                            updated.names.insert(insert_at + k, nm);
+                            updated.columns.insert(insert_at + k, col);
                         }
                     }
                 }
@@ -4081,21 +4200,25 @@ impl<'a> Vm<'a> {
                 Ok(Some(vec![Value::scalar(code)]))
             }
             "nargin" | "nargout" if !args.is_empty() => {
-                // nargin(fhandle): declared input count of a function handle.
-                let count = match args.first() {
-                    Some(Value::Handle(adytum_core::FunctionHandle::Anon { params, .. })) => {
-                        Some(params.len())
+                let want_out = name == "nargout";
+                let target = args.first().cloned().unwrap_or_else(Value::empty_double);
+                let count = match &target {
+                    Value::Handle(adytum_core::FunctionHandle::Anon { params, .. }) => {
+                        Some(if want_out { 1.0 } else { params.len() as f64 })
                     }
-                    Some(Value::Handle(adytum_core::FunctionHandle::Named(name))) => {
-                        self.find_function(name).map(|f| f.params.len())
+                    Value::Handle(adytum_core::FunctionHandle::Named(fname)) => {
+                        self.function_arity(fname, want_out)
                     }
+                    Value::Char(a) => self.function_arity(&a.as_string(), want_out),
+                    Value::String(a) => self
+                        .function_arity(a.data().first().map(String::as_str).unwrap_or(""), want_out),
                     _ => None,
                 };
                 match count {
-                    Some(n) => Ok(Some(vec![Value::scalar(n as f64)])),
+                    Some(n) => Ok(Some(vec![Value::scalar(n)])),
                     None => Err(rt_error(
                         "Adytum:InvalidArgument",
-                        format!("{name}: expected a function handle"),
+                        format!("{name}: expected a function handle or function name"),
                     )),
                 }
             }
@@ -5101,29 +5224,132 @@ impl<'a> Vm<'a> {
                 Ok(Some(Vec::new()))
             }
             "whos" => {
-                let mut names: Vec<String> = frame
-                    .locals
-                    .iter()
-                    .filter(|(k, _)| {
-                        k.as_str() != "nargin"
-                            && k.as_str() != "nargout"
-                            && k.as_str() != "mfilename"
-                    })
-                    .map(|(k, _)| k.clone())
-                    .collect();
-                names.sort();
-                let mut text = String::from("  Name      Size            Bytes  Class\n");
-                for name in names {
-                    if let Some(v) = frame.locals.get(&name) {
-                        let d = v.dims();
-                        text.push_str(&format!(
-                            "  {:<8}  {:<14}  {:>6}  {}\n",
-                            name,
-                            format!("{}x{}", d.rows(), d.cols()),
-                            v.numel() * 8,
-                            v.class_name()
-                        ));
+                let mut entries: Vec<(String, Value)> = Vec::new();
+                let mut filter: Vec<String> = Vec::new();
+                let mut file_mode = false;
+                if let Some(first) = args.first() {
+                    let flag = char_value_text(first);
+                    if flag == "-file" {
+                        file_mode = true;
+                        let path_text = args.get(1).map(char_value_text).unwrap_or_default();
+                        let path = std::path::PathBuf::from(&path_text);
+                        let mut vars = match adytum_mat::read_mat(&path) {
+                            Ok(vars) => vars,
+                            Err(_err) if is_hdf5_file(&path) => adytum_mat73::read_mat73(&path)?,
+                            Err(err) => return Err(err),
+                        };
+                        for arg in args.iter().skip(2) {
+                            filter.push(char_value_text(arg));
+                        }
+                        if !filter.is_empty() {
+                            vars.retain(|(n, _)| filter.contains(n));
+                        }
+                        entries = vars;
+                    } else {
+                        for arg in args.iter() {
+                            filter.push(char_value_text(arg));
+                        }
                     }
+                }
+                if !file_mode {
+                    let mut names: Vec<String> = frame
+                        .locals
+                        .iter()
+                        .filter(|(k, _)| {
+                            k.as_str() != "nargin"
+                                && k.as_str() != "nargout"
+                                && k.as_str() != "mfilename"
+                                && (filter.is_empty() || filter.iter().any(|f| f == *k))
+                        })
+                        .map(|(k, _)| k.clone())
+                        .collect();
+                    names.sort();
+                    for name in names {
+                        if let Some(v) = frame.locals.get(&name) {
+                            entries.push((name, v.clone()));
+                        }
+                    }
+                }
+                if nout >= 1 {
+                    let fields: Vec<String> = vec![
+                        "name".into(),
+                        "size".into(),
+                        "bytes".into(),
+                        "class".into(),
+                        "global".into(),
+                        "sparse".into(),
+                        "complex".into(),
+                        "nesting".into(),
+                        "persistent".into(),
+                    ];
+                    let nfields = fields.len();
+                    let dims = Dims::matrix(1, entries.len());
+                    let mut data = Vec::with_capacity(entries.len() * nfields);
+                    for (name, v) in &entries {
+                        let d = v.dims();
+                        let size_text = d
+                            .as_slice()
+                            .iter()
+                            .map(|x| x.to_string())
+                            .collect::<Vec<_>>()
+                            .join("x");
+                        let cls = match v {
+                            Value::Struct(st) if adytum_core::is_duration_struct(st) => "duration",
+                            Value::Struct(st)
+                                if adytum_core::is_calendar_duration_struct(st) =>
+                            {
+                                "calendarDuration"
+                            }
+                            Value::Struct(st) if adytum_core::is_datetime_struct(st) => "datetime",
+                            Value::Struct(st) if adytum_core::is_categorical_struct(st) => {
+                                "categorical"
+                            }
+                            other => other.class_name(),
+                        };
+                        let sparse = matches!(v, Value::Sparse(_));
+                        let complex = match v {
+                            Value::Complex(a) => a.data().iter().any(|z| z.im != 0.0),
+                            _ => false,
+                        };
+                        data.push(Value::Char(CharArray::row(name)));
+                        data.push(Value::Char(CharArray::row(&size_text)));
+                        data.push(Value::scalar((v.numel() * 8) as f64));
+                        data.push(Value::Char(CharArray::row(cls)));
+                        data.push(Value::logical_scalar(false));
+                        data.push(Value::logical_scalar(sparse));
+                        data.push(Value::logical_scalar(complex));
+                        data.push(Value::Char(CharArray::row("")));
+                        data.push(Value::logical_scalar(false));
+                    }
+                    return Ok(Some(vec![Value::Struct(
+                        StructArray::from_column_major(dims, fields, data),
+                    )]));
+                }
+                let mut text = String::from("  Name      Size            Bytes  Class\n");
+                for (name, v) in &entries {
+                    let d = v.dims();
+                    let size_text = d
+                        .as_slice()
+                        .iter()
+                        .map(|x| x.to_string())
+                        .collect::<Vec<_>>()
+                        .join("x");
+                    let cls = match v {
+                        Value::Struct(st) if adytum_core::is_duration_struct(st) => "duration",
+                        Value::Struct(st) if adytum_core::is_calendar_duration_struct(st) => {
+                            "calendarDuration"
+                        }
+                        Value::Struct(st) if adytum_core::is_datetime_struct(st) => "datetime",
+                        Value::Struct(st) if adytum_core::is_categorical_struct(st) => "categorical",
+                        other => other.class_name(),
+                    };
+                    text.push_str(&format!(
+                        "  {:<8}  {:<14}  {:>6}  {}\n",
+                        name,
+                        size_text,
+                        v.numel() * 8,
+                        cls
+                    ));
                 }
                 self.emit(&text);
                 Ok(Some(Vec::new()))
@@ -6151,14 +6377,161 @@ fn duration_seconds_of(v: &Value) -> Option<f64> {
     if !adytum_core::is_duration_struct(st) {
         return None;
     }
+    if st.numel() != 1 {
+        return None;
+    }
     st.slot_of("Seconds")
         .and_then(|i| st.data().get(i))
         .and_then(|x| x.as_f64())
 }
 
+fn struct_elem(st: &StructArray, index: usize) -> StructArray {
+    let nf = st.nfields();
+    let start = index * nf;
+    StructArray::from_column_major(
+        Dims::scalar(),
+        st.fields().to_vec(),
+        st.data()[start..start + nf].to_vec(),
+    )
+}
+
+fn assemble_struct_array(dims: Dims, elems: Vec<StructArray>) -> Value {
+    if elems.is_empty() {
+        return Value::empty_double();
+    }
+    let fields = elems[0].fields().to_vec();
+    let nf = fields.len();
+    let mut data = Vec::with_capacity(elems.len() * nf);
+    for e in &elems {
+        for f in 0..nf {
+            data.push(e.data().get(f).cloned().unwrap_or_else(Value::empty_double));
+        }
+    }
+    Value::Struct(StructArray::from_column_major(dims, fields, data))
+}
+
+fn duration_vec(v: &Value) -> Option<(Dims, Vec<f64>)> {
+    let Value::Struct(st) = v else {
+        return None;
+    };
+    if !adytum_core::is_duration_struct(st) {
+        return None;
+    }
+    let slot = st.slot_of("Seconds")?;
+    let nf = st.nfields();
+    let mut vals = Vec::with_capacity(st.numel());
+    for i in 0..st.numel() {
+        vals.push(st.data()[i * nf + slot].as_f64()?);
+    }
+    Some((st.dims().clone(), vals))
+}
+
+fn make_duration_vec(dims: Dims, vals: Vec<f64>) -> Value {
+    Value::Struct(StructArray::from_column_major(
+        dims,
+        vec!["Seconds".to_string()],
+        vals.into_iter().map(Value::scalar).collect(),
+    ))
+}
+
+fn numeric_vec(v: &Value) -> Option<(Dims, Vec<f64>)> {
+    let data: Vec<f64> = match v {
+        Value::Double(a) => a.data().to_vec(),
+        Value::Single(a) => a.data().iter().map(|&x| x as f64).collect(),
+        Value::Int(a) => a.data().iter().map(|&x| x as f64).collect(),
+        Value::Logical(a) => a.data().iter().map(|&b| if b { 1.0 } else { 0.0 }).collect(),
+        _ => return None,
+    };
+    Some((v.dims(), data))
+}
+
+fn broadcast_pair_dims(da: &Dims, db: &Dims) -> Option<Dims> {
+    if da == db {
+        Some(da.clone())
+    } else if da.numel() == 1 {
+        Some(db.clone())
+    } else if db.numel() == 1 {
+        Some(da.clone())
+    } else if da.numel() == db.numel() {
+        Some(da.clone())
+    } else {
+        None
+    }
+}
+
+fn datetime_vec(v: &Value) -> Option<(Dims, Vec<StructArray>)> {
+    let Value::Struct(st) = v else {
+        return None;
+    };
+    if !adytum_core::is_datetime_struct(st) {
+        return None;
+    }
+    let elems = (0..st.numel()).map(|i| struct_elem(st, i)).collect();
+    Some((st.dims().clone(), elems))
+}
+
+fn calendar_vec(v: &Value) -> Option<(Dims, Vec<(f64, f64)>)> {
+    let Value::Struct(st) = v else {
+        return None;
+    };
+    if !adytum_core::is_calendar_duration_struct(st) {
+        return None;
+    }
+    st.slot_of("CalendarDuration")?;
+    let ms = st.slot_of("Months")?;
+    let ds = st.slot_of("Days")?;
+    let nf = st.nfields();
+    let mut out = Vec::with_capacity(st.numel());
+    for i in 0..st.numel() {
+        let m = st.data()[i * nf + ms].as_f64()?;
+        let d = st.data()[i * nf + ds].as_f64()?;
+        out.push((m, d));
+    }
+    Some((st.dims().clone(), out))
+}
+
 /// Duration arithmetic: dur±dur, dur*scalar, scalar*dur, dur/scalar,
 /// dur/dur -> double, comparisons -> logical, unary minus.
 fn duration_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
+    // Array-aware duration arithmetic (scalars take the same path).
+    if let (Some((da, va)), Some((db, vb))) = (duration_vec(a), duration_vec(b)) {
+        if da.numel() > 1 || db.numel() > 1 {
+            let dims = broadcast_pair_dims(&da, &db)?;
+            let n = dims.numel();
+            let pick = |v: &[f64], i: usize| if v.len() == 1 { v[0] } else { v[i] };
+            match op {
+                BinOp::Add => {
+                    let vals = (0..n).map(|i| pick(&va, i) + pick(&vb, i)).collect();
+                    return Some(make_duration_vec(dims, vals));
+                }
+                BinOp::Sub => {
+                    let vals = (0..n).map(|i| pick(&va, i) - pick(&vb, i)).collect();
+                    return Some(make_duration_vec(dims, vals));
+                }
+                BinOp::Div | BinOp::ElemDiv => {
+                    let vals = (0..n).map(|i| pick(&va, i) / pick(&vb, i)).collect();
+                    return Some(Value::Double(NumericArray::from_column_major(dims, vals)));
+                }
+                BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
+                    let vals: Vec<bool> = (0..n)
+                        .map(|i| {
+                            let (x, y) = (pick(&va, i), pick(&vb, i));
+                            match op {
+                                BinOp::Eq => x == y,
+                                BinOp::Ne => x != y,
+                                BinOp::Lt => x < y,
+                                BinOp::Le => x <= y,
+                                BinOp::Gt => x > y,
+                                _ => x >= y,
+                            }
+                        })
+                        .collect();
+                    return Some(Value::Logical(LogicalArray::from_column_major(dims, vals)));
+                }
+                _ => return None,
+            }
+        }
+    }
     if let (Some(x), Some(y)) = (duration_seconds_of(a), duration_seconds_of(b)) {
         return match op {
             BinOp::Add => Some(make_duration(x + y)),
@@ -6173,31 +6546,39 @@ fn duration_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
             _ => None,
         };
     }
-    let numeric = |v: &Value| -> Option<f64> {
-        match v {
-            Value::Double(_) | Value::Single(_) | Value::Int(_) | Value::Logical(_) => v.as_f64(),
-            _ => None,
-        }
-    };
-    if let Some(x) = duration_seconds_of(a) {
-        if let Some(s) = numeric(b) {
-            match op {
-                BinOp::Mul | BinOp::ElemMul => return Some(make_duration(x * s)),
-                BinOp::Div | BinOp::ElemDiv => return Some(make_duration(x / s)),
-                _ => {}
+    // duration * numeric / duration / numeric, scalar or array.
+    if let Some((dd, vv)) = duration_vec(a) {
+        if let Some((nd, nv)) = numeric_vec(b) {
+            if matches!(op, BinOp::Mul | BinOp::ElemMul | BinOp::Div | BinOp::ElemDiv) {
+                let dims = broadcast_pair_dims(&dd, &nd)?;
+                let n = dims.numel();
+                let pick = |v: &[f64], i: usize| if v.len() == 1 { v[0] } else { v[i] };
+                let vals = (0..n)
+                    .map(|i| {
+                        if matches!(op, BinOp::Div | BinOp::ElemDiv) {
+                            pick(&vv, i) / pick(&nv, i)
+                        } else {
+                            pick(&vv, i) * pick(&nv, i)
+                        }
+                    })
+                    .collect();
+                return Some(make_duration_vec(dims, vals));
             }
         }
     }
-    if let Some(y) = duration_seconds_of(b) {
-        if let Some(s) = numeric(a) {
+    if let Some((dd, vv)) = duration_vec(b) {
+        if let Some((nd, nv)) = numeric_vec(a) {
             if matches!(op, BinOp::Mul | BinOp::ElemMul) {
-                return Some(make_duration(s * y));
+                let dims = broadcast_pair_dims(&dd, &nd)?;
+                let n = dims.numel();
+                let pick = |v: &[f64], i: usize| if v.len() == 1 { v[0] } else { v[i] };
+                let vals = (0..n).map(|i| pick(&nv, i) * pick(&vv, i)).collect();
+                return Some(make_duration_vec(dims, vals));
             }
         }
     }
     None
 }
-
 fn datetime_is_nat(s: &StructArray) -> bool {
     s.slot_of("NaT")
         .and_then(|i| s.data().get(i))
@@ -6268,19 +6649,42 @@ fn serial_to_civil(day: i64) -> (i64, i64, i64) {
 }
 
 fn datetime_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
-    // duration o datetime arithmetic: datetime ± duration -> datetime.
-    if let (Value::Struct(sa), Some(dsec)) = (a, duration_seconds_of(b)) {
-        if adytum_core::is_datetime_struct(sa) {
-            return match op {
-                BinOp::Add => Some(shift_datetime_seconds(sa, dsec)),
-                BinOp::Sub => Some(shift_datetime_seconds(sa, -dsec)),
-                _ => None,
-            };
+    // datetime ± duration (scalar or array) -> datetime array.
+    if let (Some((dt_dims, dts)), Some((du_dims, dus))) = (datetime_vec(a), duration_vec(b)) {
+        if matches!(op, BinOp::Add | BinOp::Sub) {
+            let dims = broadcast_pair_dims(&dt_dims, &du_dims)?;
+            let n = dims.numel();
+            let mut elems = Vec::with_capacity(n);
+            for i in 0..n {
+                let dt = &dts[if dts.len() == 1 { 0 } else { i }];
+                let mut secs = dus[if dus.len() == 1 { 0 } else { i }];
+                if op == BinOp::Sub {
+                    secs = -secs;
+                }
+                if let Value::Struct(out) = shift_datetime_seconds(dt, secs) {
+                    elems.push(out);
+                } else {
+                    return None;
+                }
+            }
+            return Some(assemble_struct_array(dims, elems));
         }
     }
-    if let (Some(dsec), Value::Struct(sb)) = (duration_seconds_of(a), b) {
-        if adytum_core::is_datetime_struct(sb) && matches!(op, BinOp::Add) {
-            return Some(shift_datetime_seconds(sb, dsec));
+    if let (Some((du_dims, dus)), Some((dt_dims, dts))) = (duration_vec(a), datetime_vec(b)) {
+        if matches!(op, BinOp::Add) {
+            let dims = broadcast_pair_dims(&du_dims, &dt_dims)?;
+            let n = dims.numel();
+            let mut elems = Vec::with_capacity(n);
+            for i in 0..n {
+                let dt = &dts[if dts.len() == 1 { 0 } else { i }];
+                let secs = dus[if dus.len() == 1 { 0 } else { i }];
+                if let Value::Struct(out) = shift_datetime_seconds(dt, secs) {
+                    elems.push(out);
+                } else {
+                    return None;
+                }
+            }
+            return Some(assemble_struct_array(dims, elems));
         }
     }
     let (Value::Struct(sa), Value::Struct(sb)) = (a, b) else {
@@ -6450,17 +6854,37 @@ fn calendar_struct(months: f64, days: f64, ms: f64) -> Value {
     ))
 }
 
-/// `datetime + calendarDuration` / `datetime - calendarDuration`.
+/// `datetime + calendarDuration` / `datetime - calendarDuration` (scalar or array).
 fn calendar_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
+    let shift_pair = |dt_dims: &Dims,
+                      dts: &[StructArray],
+                      cal_dims: &Dims,
+                      cals: &[(f64, f64)],
+                      sign: f64|
+     -> Option<Value> {
+        let dims = broadcast_pair_dims(dt_dims, cal_dims)?;
+        let n = dims.numel();
+        let mut elems = Vec::with_capacity(n);
+        for i in 0..n {
+            let dt = &dts[if dts.len() == 1 { 0 } else { i }];
+            let (mo, da) = cals[if cals.len() == 1 { 0 } else { i }];
+            if let Value::Struct(out) = shift_datetime(dt, sign * mo, sign * da)? {
+                elems.push(out);
+            } else {
+                return None;
+            }
+        }
+        Some(assemble_struct_array(dims, elems))
+    };
     match op {
         BinOp::Add => {
-            if let (Value::Struct(s), Some((mo, da))) = (a, calendar_parts(b)) {
-                if let Some(out) = shift_datetime(s, mo, da) {
+            if let (Some((dd, dts)), Some((cd, cals))) = (datetime_vec(a), calendar_vec(b)) {
+                if let Some(out) = shift_pair(&dd, &dts, &cd, &cals, 1.0) {
                     return Some(out);
                 }
             }
-            if let (Some((mo, da)), Value::Struct(s)) = (calendar_parts(a), b) {
-                if let Some(out) = shift_datetime(s, mo, da) {
+            if let (Some((cd, cals)), Some((dd, dts))) = (calendar_vec(a), datetime_vec(b)) {
+                if let Some(out) = shift_pair(&dd, &dts, &cd, &cals, 1.0) {
                     return Some(out);
                 }
             }
@@ -6489,15 +6913,14 @@ fn calendar_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
             None
         }
         BinOp::Sub => {
-            if let (Value::Struct(s), Some((mo, da))) = (a, calendar_parts(b)) {
-                return shift_datetime(s, -mo, -da);
+            if let (Some((dd, dts)), Some((cd, cals))) = (datetime_vec(a), calendar_vec(b)) {
+                return shift_pair(&dd, &dts, &cd, &cals, -1.0);
             }
             None
         }
         _ => None,
     }
 }
-
 fn binary_op(op: BinOp, a: &Value, b: &Value) -> Result<Value, AdytumError> {
     if let Some(result) = sparse_binary_op(op, a, b) {
         return result;
@@ -7691,6 +8114,22 @@ fn check_bound(pos: usize, n: usize) -> Result<(), AdytumError> {
 fn index_read(target: &Value, args: &[Value], brace: bool) -> Result<Value, AdytumError> {
     if args.is_empty() {
         return Ok(target.clone());
+    }
+    // Categorical arrays are stored as a scalar struct whose `Values` cell
+    // carries the elements; parenthesized indexing subsets that cell.
+    if let Value::Struct(st) = target {
+        if adytum_core::is_categorical_struct(st) && !brace && args.len() == 1 {
+            if let Some(vslot) = st.slot_of("Values") {
+                if let Some(Value::Cell(cell)) = st.data().get(vslot).cloned() {
+                    let sub = index_read(&Value::Cell(cell), args, false)?;
+                    let mut out = st.clone();
+                    if let Some(slot) = out.slot_of("Values") {
+                        out.data_mut()[slot] = sub;
+                    }
+                    return Ok(Value::Struct(out));
+                }
+            }
+        }
     }
     // Table row/column subsetting: t(rows, cols).
     if let Value::Table(t) = target {

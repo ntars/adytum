@@ -1,4 +1,6 @@
 function cd = calyears(n)
-% CALYEARS  Calendar duration of n years.
-    cd = struct('CalendarDuration', 1, 'Months', 12 * n, 'Days', 0, 'Milliseconds', 0);
+% CALYEARS  Calendar duration of n years (vector-aware).
+sz = size(n);
+cd = struct('CalendarDuration', num2cell(ones(sz)), 'Months', num2cell(12 * n), ...
+            'Days', num2cell(zeros(sz)), 'Milliseconds', num2cell(zeros(sz)));
 end

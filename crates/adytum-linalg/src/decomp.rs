@@ -1074,22 +1074,141 @@ pub fn lu(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
     }
 }
 
-/// Linear-algebra builtin `qr`.
+/// Linear-algebra builtin `qr` (full decomposition).
 pub fn qr(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
+    qr_with(a, nout, false)
+}
+
+/// Column-pivoted Householder QR: A*P = Q*R with permutation matrix P.
+fn qr_pivoted(a: &Mat) -> (Mat, Mat, Mat) {
+    let m = a.rows;
+    let n = a.cols;
+    let mut r = a.clone();
+    let mut q = Mat::identity(m);
+    let mut perm: Vec<usize> = (0..n).collect();
+    let k_max = m.min(n);
+    for k in 0..k_max {
+        // Choose the remaining column with the largest trailing norm.
+        let mut best = k;
+        let mut best_norm = -1.0f64;
+        for j in k..n {
+            let mut s = 0.0;
+            for i in k..m {
+                s += r.get(i, j).abs().powi(2);
+            }
+            if s > best_norm {
+                best_norm = s;
+                best = j;
+            }
+        }
+        if best != k {
+            for i in 0..m {
+                let tmp = r.get(i, k);
+                r.set(i, k, r.get(i, best));
+                r.set(i, best, tmp);
+            }
+            perm.swap(k, best);
+        }
+        let mut norm2 = 0.0;
+        for i in k..m {
+            norm2 += r.get(i, k).abs().powi(2);
+        }
+        let norm = norm2.sqrt();
+        if norm == 0.0 {
+            continue;
+        }
+        let x0 = r.get(k, k);
+        let phase = if x0.abs() == 0.0 {
+            Complex::new(1.0, 0.0)
+        } else {
+            x0.scale(1.0 / x0.abs())
+        };
+        let alpha = phase.scale(-norm);
+        let mut v: Vec<Complex> = (k..m).map(|i| r.get(i, k)).collect();
+        v[0] = v[0] - alpha;
+        let vnorm2: f64 = v.iter().map(|z| z.abs().powi(2)).sum();
+        if vnorm2 == 0.0 {
+            continue;
+        }
+        for j in k..n {
+            let mut dot = Complex::default();
+            for (idx, i) in (k..m).enumerate() {
+                dot = dot + v[idx].conj() * r.get(i, j);
+            }
+            let factor = dot.scale(2.0 / vnorm2);
+            for (idx, i) in (k..m).enumerate() {
+                let nv = r.get(i, j) - v[idx] * factor;
+                r.set(i, j, nv);
+            }
+        }
+        for i in 0..m {
+            let mut dot = Complex::default();
+            for (idx, j) in (k..m).enumerate() {
+                dot = dot + q.get(i, j) * v[idx];
+            }
+            let factor = dot.scale(2.0 / vnorm2);
+            for (idx, j) in (k..m).enumerate() {
+                let nv = q.get(i, j) - factor * v[idx].conj();
+                q.set(i, j, nv);
+            }
+        }
+    }
+    for j in 0..n {
+        for i in (j + 1)..m {
+            r.set(i, j, Complex::default());
+        }
+    }
+    let mut p = Mat::zeros(n, n);
+    for (col, &row) in perm.iter().enumerate() {
+        p.set(row, col, Complex::new(1.0, 0.0));
+    }
+    (q, r, p)
+}
+
+fn mat_slice(m: &Mat, rows: usize, cols: usize) -> Mat {
+    let mut out = Mat::zeros(rows, cols);
+    for c in 0..cols.min(m.cols) {
+        for r in 0..rows.min(m.rows) {
+            out.set(r, c, m.get(r, c));
+        }
+    }
+    out
+}
+
+/// Linear-algebra builtin `qr` with economy flag and optional 3rd permutation.
+pub fn qr_with(a: &Value, nout: usize, econ: bool) -> Result<Vec<Value>, AdytumError> {
     let m = to_mat(a)?;
-    let qr = qr_factor(&m);
-    if nout <= 1 {
-        Ok(vec![from_mat(qr.r)])
+    let (rows, cols) = (m.rows, m.cols);
+    let (q, r, p) = if nout >= 3 {
+        qr_pivoted(&m)
     } else {
-        Ok(vec![from_mat(qr.q), from_mat(qr.r)])
+        let qr = qr_factor(&m);
+        (qr.q, qr.r, Mat::identity(0))
+    };
+    let k = rows.min(cols);
+    let q_out = if econ { mat_slice(&q, rows, k) } else { q };
+    let r_out = if econ { mat_slice(&r, k, cols) } else { r };
+    match nout {
+        0 | 1 => Ok(vec![from_mat(r_out)]),
+        2 => Ok(vec![from_mat(q_out), from_mat(r_out)]),
+        _ => Ok(vec![from_mat(q_out), from_mat(r_out), from_mat(p)]),
     }
 }
 
-/// Linear-algebra builtin `chol`.
+/// Linear-algebra builtin `chol` (upper triangular by default).
 pub fn chol(a: &Value) -> Result<Value, AdytumError> {
+    chol_with(a, false)
+}
+
+/// Cholesky factorization with lower/upper selection.
+pub fn chol_with(a: &Value, lower: bool) -> Result<Value, AdytumError> {
     let m = to_mat(a)?;
     let l = chol_lower(&m)?;
-    Ok(from_mat(l.ctranspose()))
+    if lower {
+        Ok(from_mat(l))
+    } else {
+        Ok(from_mat(l.ctranspose()))
+    }
 }
 
 /// Linear-algebra builtin `eig`.

@@ -1,24 +1,27 @@
 function writetable(T, filename, varargin)
-% WRITETABLE  Write a table to a delimited text file (header + rows).
-%   writetable(T, filename) writes comma-separated values with variable
-%   names as the first row. Numeric values use %.15g; NaN -> 'NaN';
-%   text fields are quoted when they contain the delimiter, a quote or a
-%   newline (internal quotes are doubled). RowNames written when
-%   'WriteRowNames' is true.
+% WRITETABLE  Write a table to a delimited text or .xlsx file.
+%   writetable(T, filename) writes variable names as the first row for text
+%   output; .xlsx output writes a real OOXML workbook via xlsxwrite.
     if ~istable(T)
         error('Adytum:InvalidArgument', 'writetable: first argument must be a table');
     end
     delim = ',';
     write_row_names = false;
+    write_var_names = true;
     i = 1;
     while i <= numel(varargin)
-        if ischar(varargin{i}) && i < numel(varargin)
-            if strcmpi(varargin{i}, 'Delimiter')
-                delim = varargin{i + 1};
+        if (ischar(varargin{i}) || isstring(varargin{i})) && i < numel(varargin)
+            key = lower(char(varargin{i}));
+            if strcmp(key, 'delimiter')
+                delim = char(varargin{i + 1});
                 i = i + 2;
                 continue;
-            elseif strcmpi(varargin{i}, 'WriteRowNames')
+            elseif strcmp(key, 'writerownames')
                 write_row_names = varargin{i + 1};
+                i = i + 2;
+                continue;
+            elseif strcmp(key, 'writevariablenames')
+                write_var_names = varargin{i + 1};
                 i = i + 2;
                 continue;
             end
@@ -28,11 +31,30 @@ function writetable(T, filename, varargin)
     names = fieldnames(T);
     n = numel(names);
     m = size(T, 1);
+    fname = char(filename);
+    if numel(fname) >= 5 && strcmpi(fname(end-4:end), '.xlsx')
+        rows = m + double(write_var_names);
+        X = NaN(rows, n);
+        for c = 1:n
+            col = T.(names{c});
+            for r = 1:m
+                if iscell(col)
+                    val = col{r};
+                else
+                    val = col(r);
+                end
+                if isnumeric(val) || islogical(val)
+                    X(r + double(write_var_names), c) = double(val);
+                end
+            end
+        end
+        xlsxwrite(fname, X);
+        return;
+    end
     fid = fopen(filename, 'w');
     if fid < 0
         error('Adytum:FileNotFound', 'writetable: cannot open file for writing');
     end
-    % header
     head = '';
     if write_row_names
         head = [head 'RowNames' delim];
@@ -43,8 +65,9 @@ function writetable(T, filename, varargin)
         end
         head = [head quote_field(names{c}, delim)];
     end
-    fprintf(fid, '%s\n', head);
-    % rows
+    if write_var_names
+        fprintf(fid, '%s\n', head);
+    end
     for r = 1:m
         line = '';
         if write_row_names
@@ -59,22 +82,21 @@ function writetable(T, filename, varargin)
                 line = [line delim];
             end
             col = T.(names{c});
-            val = col(r);
             if iscell(col)
-                v = val;
-                if ischar(v)
-                    line = [line quote_field(v, delim)];
-                else
-                    line = [line quote_field(num2str(v), delim)];
-                end
-            elseif isnumeric(col) || islogical(col)
+                val = col{r};
+            else
+                val = col(r);
+            end
+            if ischar(val)
+                line = [line quote_field(val, delim)];
+            elseif isstring(val)
+                line = [line quote_field(char(val), delim)];
+            elseif isnumeric(val) || islogical(val)
                 if isnan(val)
                     line = [line 'NaN'];
                 else
                     line = [line sprintf('%.15g', val)];
                 end
-            elseif ischar(val)
-                line = [line quote_field(val, delim)];
             else
                 line = [line quote_field(num2str(val), delim)];
             end

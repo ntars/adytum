@@ -8138,6 +8138,15 @@
       "sha256": "1241613147a0e44b510fe791089849b1818e007fccf01f8fc5c55080ec89c555",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r4_s2_wave.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r4_s2_wave",
+      "expect": "ok",
+      "sha256": "c59116d8cedfb59f2879f03905bf37fcdd8b434cbfffdb695ef05ace0ea02d82",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

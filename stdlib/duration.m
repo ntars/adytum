@@ -1,7 +1,7 @@
 function d = duration(a, b, c, e)
 % DURATION  Duration (typed struct with a Seconds field).
 %   duration(seconds) / duration(h,m,s) / duration(h,m,s,ms)
-%   duration('HH:MM:SS')
+%   duration('HH:MM:SS'); vector inputs produce duration arrays.
 if nargin == 0
   d = struct('Seconds', 0);
   return;
@@ -33,13 +33,5 @@ elseif nargin == 3
 else
   secs = a * 3600 + b * 60 + c + e / 1000;
 end
-n = numel(secs);
-if n == 1
-  d = struct('Seconds', secs);
-else
-  d = struct('Seconds', 0);
-  for k = 1:n
-    d(k).Seconds = secs(k);
-  end
-end
+d = struct('Seconds', num2cell(secs));
 end

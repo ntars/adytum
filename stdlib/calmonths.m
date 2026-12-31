@@ -1,4 +1,6 @@
 function cd = calmonths(n)
-% CALMONTHS  Calendar duration of n months.
-    cd = struct('CalendarDuration', 1, 'Months', n, 'Days', 0, 'Milliseconds', 0);
+% CALMONTHS  Calendar duration of n months (vector-aware).
+sz = size(n);
+cd = struct('CalendarDuration', num2cell(ones(sz)), 'Months', num2cell(n), ...
+            'Days', num2cell(zeros(sz)), 'Milliseconds', num2cell(zeros(sz)));
 end

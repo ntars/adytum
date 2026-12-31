@@ -2132,7 +2132,7 @@ C2D  Convert continuous tf/ss to discrete (zoh, tustin, euler).
 
 `function cd = caldays(n)`
 
-CALDAYS  Calendar duration of n days.
+CALDAYS  Calendar duration of n days (vector-aware).
 
 ### calendar
 
@@ -2150,25 +2150,25 @@ CALENDARDURATION  Construct a calendar duration.
 
 `function cd = calmonths(n)`
 
-CALMONTHS  Calendar duration of n months.
+CALMONTHS  Calendar duration of n months (vector-aware).
 
 ### calquarters
 
 `function cd = calquarters(n)`
 
-CALQUARTERS  Calendar duration of n quarters.
+CALQUARTERS  Calendar duration of n quarters (vector-aware).
 
 ### calweeks
 
 `function cd = calweeks(n)`
 
-CALWEEKS  Calendar duration of n weeks.
+CALWEEKS  Calendar duration of n weeks (vector-aware).
 
 ### calyears
 
 `function cd = calyears(n)`
 
-CALYEARS  Calendar duration of n years.
+CALYEARS  Calendar duration of n years (vector-aware).
 
 ### care
 
@@ -2190,9 +2190,9 @@ CART2SPH  Convert Cartesian to spherical coordinates (azimuth, elevation, radius
 
 ### categorical
 
-`function c = categorical(x)`
+`function c = categorical(x, varargin)`
 
-CATEGORICAL  Categorical array (struct): Categories (unique) + Values.
+CATEGORICAL  Categorical array (struct): Categories (sorted unique) + Values.
 
 ### categories
 
@@ -5068,7 +5068,7 @@ READLINES  Read text file lines as a string array (column).
 
 `function M = readmatrix(filename, varargin)`
 
-READMATRIX  Read a numeric matrix from a delimited text file.
+READMATRIX  Read a numeric matrix from a delimited text or .xlsx file.
 
 ### readstruct
 
@@ -6130,7 +6130,7 @@ WRITESTRUCT  Write a struct (or JSON-able value) to a JSON file.
 
 `function writetable(T, filename, varargin)`
 
-WRITETABLE  Write a table to a delimited text file (header + rows).
+WRITETABLE  Write a table to a delimited text or .xlsx file.
 
 ### xcorr
 

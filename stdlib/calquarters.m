@@ -1,4 +1,6 @@
 function cd = calquarters(n)
-% CALQUARTERS  Calendar duration of n quarters.
-    cd = struct('CalendarDuration', 1, 'Months', 3 * n, 'Days', 0, 'Milliseconds', 0);
+% CALQUARTERS  Calendar duration of n quarters (vector-aware).
+sz = size(n);
+cd = struct('CalendarDuration', num2cell(ones(sz)), 'Months', num2cell(3 * n), ...
+            'Days', num2cell(zeros(sz)), 'Milliseconds', num2cell(zeros(sz)));
 end

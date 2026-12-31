@@ -102,5 +102,63 @@ check S39 "0 1 1" "$out"
 out=$(ev "fprintf('%s|%s\n', string(true), string(1+2i));")
 check S40 "true|1+2i" "$out"
 
+# ---------------- S wave part 2 ----------------
+out=$(ev "A=1; B=2; w=whos(); fprintf('n=%d\n', numel(w));")
+check S22a "n=2" "$out"
+out=$(ev "A=1; save('$tmp/v_data.mat','A'); w=whos('-file','$tmp/v_data.mat'); fprintf('n=%d %s\n', numel(w), w(1).name);")
+check S22b "n=1 A" "$out"
+out=$(ev "h=hours(0:3); fprintf('%s:%d\n', class(h), numel(h));")
+check S23a "duration:4" "$out"
+out=$(ev "v=hours(1)+hours(0:3); fprintf('%s:%d %g %g\n', class(v), numel(v), v(1).Seconds, v(4).Seconds);")
+check S23b "duration:4 3600 14400" "$out"
+out=$(ev "c=caldays(0:3); d=datetime(2020,1,1)+caldays(0:3); fprintf('%s:%d dt=%d\n', class(c), numel(c), numel(d));")
+check S24a "calendarDuration:4 dt=4" "$out"
+out=$(ev "c=calmonths(1:3); fprintf('%s:%d\n', class(c), numel(c));")
+check S24b "calendarDuration:3" "$out"
+out=$(ev "c=categorical({'b','a','b'}); cats=categories(c); fprintf('n=%d cats=%s,%s\n', numel(c), cats{1}, cats{2});")
+check S25a "n=3 cats=a,b" "$out"
+out=$(ev "c=categorical({'a','b'}); x=c(2); fprintf('%s %d\n', class(x), numel(x));")
+check S25b "categorical 1" "$out"
+out=$(ev "c=categorical({'a','b'},{'b','a'}); fprintf('%s,%s\n', c.Categories{1}, c.Categories{2});")
+check E24a "b,a" "$out"
+out=$(ev "c=categorical({'a','b'},'Ordinal',true); fprintf('%d\n', c.Ordinal);")
+check E24b "1" "$out"
+out=$(ev "T=table([1;2],{'a';'b'},'VariableNames',{'ID','Name'}); T2=addvars(T,[7;8],'NewName','Extra'); fprintf('%s\n', strjoin(T2.Properties.VariableNames,','));")
+check S26a "ID,Name,Extra" "$out"
+out=$(ev "T=table([1;2],{'a';'b'},'VariableNames',{'ID','Name'}); T2=addvars(T,[7;8],'Extra','Before','ID'); fprintf('%s\n', strjoin(T2.Properties.VariableNames,','));")
+check S26b "Extra,ID,Name" "$out"
+out=$(ev "T=table([1;2],{'a';'b'},'VariableNames',{'ID','Name'}); T2=addvars(T,[7;8],'Extra','After',1); fprintf('%s\n', strjoin(T2.Properties.VariableNames,','));")
+check S26c "ID,Extra,Name" "$out"
+out=$(ev "fid=fopen('$tmp/head.csv','w'); fprintf(fid,'A,B\n1,2\n3,4\n'); fclose(fid); M=readmatrix('$tmp/head.csv'); fprintf('%dx%d %g\n', size(M,1),size(M,2),M(1,1));")
+check S27 "2x2 1" "$out"
+out=$(ev "fid=fopen('$tmp/num.csv','w'); fprintf(fid,'1,2\n3,4\n5,6\n'); fclose(fid); M=readmatrix('$tmp/num.csv','NumHeaderLines',1); fprintf('nhl=%dx%d ', size(M,1),size(M,2)); M2=readmatrix('$tmp/num.csv','Range',[2 1 3 2]); fprintf('rng=%dx%d\n', size(M2,1),size(M2,2));")
+check S28 "nhl=2x2 rng=2x2" "$out"
+out=$(ev "T=table([1;2],{'a';'b'},'VariableNames',{'ID','Name'}); fn='$tmp/book.xlsx'; writetable(T,fn); fid=fopen(fn,'r'); b=fread(fid,4,'uint8'); fclose(fid); fprintf('magic=%d,%d,%d,%d\n', b(1),b(2),b(3),b(4));")
+check S29a "magic=80,75,3,4" "$out"
+out=$(ev "T=table([1;2],{'a';'b'},'VariableNames',{'ID','Name'}); fn='$tmp/book.xlsx'; writetable(T,fn); try, M=readmatrix(fn); fprintf('ok %dx%d\n', size(M,1), size(M,2)); catch e, fprintf('ERR %s\n', e.message); end;")
+check S29b "ok 3x2" "$out"
+out=$(ev "f=figure('Visible','off'); h=plot(1:3); lg=legend('a'); xl=xlim(); yl=ylim(); fprintf('h=%d lg=%d xl=%d yl=%d\n', numel(h),numel(lg),numel(xl),numel(yl)); close(f);")
+check S30a "h=1 lg=1 xl=2 yl=2" "$out"
+out=$(ev "f=figure('Visible','off'); plot([1 2 3],[4 5 6]); v=get(gca,'XLim'); fprintf('n=%d\n', numel(v)); close(f);")
+check S30b "n=2" "$out"
+cat > "$tmp/narg.m" <<'M'
+fprintf('nargout_two=%d\n', nargout(@twofun));
+function [a, b] = twofun(x)
+  a = x; b = x + 1;
+end
+M
+out=$(runfile "$tmp/narg.m")
+check S31 "nargout_two=2" "$out"
+out=$(ev "fprintf('%d %d %d %d\n', nargin(@sin), nargin('sin'), nargout('size'), nargout(@sin));")
+check E03 "1 1 2 1" "$out"
+out=$(ev "A=[1 2;3 4;5 6]; [Q,R]=qr(A,0); fprintf('%dx%d %dx%d\n', size(Q,1),size(Q,2),size(R,1),size(R,2));")
+check S32a "3x2 2x2" "$out"
+out=$(ev "A=[1 2;3 4;5 6]; [Q,R]=qr(A,'econ'); fprintf('%dx%d\n', size(Q,1),size(Q,2));")
+check S32b "3x2" "$out"
+out=$(ev "A=[4 2;2 3]; L=chol(A,'lower'); fprintf('same=%d ok=%d\n', isequal(L,chol(A)), norm(L*L'-A)<1e-12);")
+check S33 "same=0 ok=1" "$out"
+out=$(ev "A=[1 2;3 4;5 6]; [Q,R,P]=qr(A); fprintf('P=%dx%d ok=%d\n', size(P,1), size(P,2), norm(A*P-Q*R)<1e-10);")
+check S34 "P=2x2 ok=1" "$out"
+
 echo "r4_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]
