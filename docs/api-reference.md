@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (407)
+## Standard library functions (417)
 
 ### MException
 
@@ -1803,6 +1803,12 @@ ATANH  Inverse hyperbolic tangent (complex-capable, elementwise).
 `function h = axes(varargin)`
 
 AXES  Return the current axes handle (headless graphics model).
+
+### bartlett
+
+`function w = bartlett(n)`
+
+BARTLETT  Bartlett (triangular) window.
 
 ### base2dec
 
@@ -1911,6 +1917,18 @@ BITGET  Value of bit at position bit (1 = least significant).
 `function y = bitset(x, bit, val)`
 
 BITSET  Set bit at position bit to val (default 1).
+
+### blackman
+
+`function w = blackman(n, sflag)`
+
+BLACKMAN  Blackman window.
+
+### bohman
+
+`function w = bohman(n)`
+
+BOHMAN  Bohman window.
 
 ### bounds
 
@@ -2544,6 +2562,12 @@ GAMMALN  log(gamma(x)) elementwise.
 
 GAMRND  Gamma random numbers (integer shape via a sum of exponentials).
 
+### gausswin
+
+`function w = gausswin(n, alpha)`
+
+GAUSSWIN  Gaussian window.
+
 ### genvarname
 
 `function v = genvarname(s)`
@@ -2633,6 +2657,12 @@ HANKEL  Hankel matrix whose first column is c.
 `function w = hann(n)`
 
 Hann window of length n.
+
+### hanning
+
+`function w = hanning(n)`
+
+HANNING  Symmetric Hann window (alias of hann).
 
 ### harmmean
 
@@ -2979,6 +3009,12 @@ ISTRUI  True when A is upper triangular (no nonzero below the diagonal).
 `function B = isundefined(A)`
 
 ISUNDEFINED  Logical map of missing/undefined entries.
+
+### kaiser
+
+`function w = kaiser(n, beta)`
+
+KAISER  Kaiser window with parameter beta.
 
 ### kmeans
 
@@ -3558,6 +3594,12 @@ READSTRUCT  Read a JSON file into a struct (minimal, JSON only).
 
 READTABLE  Read a delimited text file into a table with CSV quoting.
 
+### rectwin
+
+`function w = rectwin(n)`
+
+RECTWIN  Rectangular window.
+
 ### regionprops
 
 `function stats = regionprops(L)`
@@ -3936,6 +3978,12 @@ TPDF  Student t probability density function.
 
 Trapezoidal numerical integration (trapz(y) or trapz(x, y)).
 
+### triang
+
+`function w = triang(n)`
+
+TRIANG  Triangular window.
+
 ### trimmean
 
 `function y = trimmean(x, p)`
@@ -3959,6 +4007,12 @@ TTEST2  Two-sample t-test (equal variances assumed).
 `function T = ttsort(T)`
 
 TTSORT  Sort a timetable by its time column.
+
+### tukeywin
+
+`function w = tukeywin(n, r)`
+
+TUKEYWIN  Tukey (tapered cosine) window.
 
 ### tzoffset
 
@@ -4037,6 +4091,12 @@ WEEKDAY  Day of week for a datetime: 1 = Sunday ... 7 = Saturday.
 `function d = weeks(x)`
 
 WEEKS  Duration of x weeks.
+
+### window
+
+`function w = window(name, n)`
+
+WINDOW  Window function by name or handle.
 
 ### wrapTo2Pi
 

@@ -1,0 +1,16 @@
+ok1 = max(abs(hanning(8) - hann(8))) < 1e-12;
+ok2 = max(abs(window('blackman', 8) - blackman(8))) < 1e-12;
+ok3 = sum(rectwin(4)) == 4;
+ok4 = max(abs(kaiser(8, 0) - ones(8, 1))) < 1e-12;
+ok5 = max(abs(flipud(kaiser(8, 3)) - kaiser(8, 3))) < 1e-12;
+b = bartlett(5);
+ok6 = abs(b(1)) < 1e-12 && abs(b(2) - 0.5) < 1e-12 && abs(b(3) - 1) < 1e-12;
+tr = triang(5);
+ok7 = max(abs(flipud(tr) - tr)) < 1e-12;
+bo = bohman(5);
+ok8 = abs(bo(1)) < 1e-12 && abs(bo(3) - 1) < 1e-12;
+g = gausswin(5);
+ok9 = g(3) == 1 && sum(g) > 0;
+tk = tukeywin(8, 0.5);
+ok10 = max(abs(flipud(tk) - tk)) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7 ok8 ok9 ok10]);

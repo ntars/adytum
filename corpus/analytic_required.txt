@@ -86,3 +86,4 @@ toolbox2/matlab_special_batch
 toolbox2/matlab_numeric_plot_batch
 toolbox2/matlab_matrix_stats_batch
 toolbox2/matlab_image_batch
+toolbox2/matlab_window_batch
