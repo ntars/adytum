@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/toolbox2/matlab_initial_batch.m","source":{"kind":"analytic","note":"initial response A=-1,C=1,x0=2: y(0)=2, y(1)=2e^-1, t grid 0..10 101 points -> three 1s"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,3],"value":{"kind":"numeric","re":[1.0,1.0,1.0],"im":[0.0,0.0,0.0]}}

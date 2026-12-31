@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (620)
+## Standard library functions (621)
 
 ### MException
 
@@ -3317,6 +3317,12 @@ IMWARP  Nearest-neighbour affine image warp.
 `function RGB = ind2rgb(X, map)`
 
 IND2RGB  Convert indexed image + colormap to RGB (MxNx3).
+
+### initial
+
+`function [y, t] = initial(sys, x0, t)`
+
+INITIAL  Free response of a state-space/tf system from initial state x0.
 
 ### inputParser
 
