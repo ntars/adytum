@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (374)
+## Standard library functions (386)
 
 ### MException
 
@@ -1842,6 +1842,12 @@ BETAINC  Regularized incomplete beta function I_x(a, b).
 
 BETAINV  Inverse of the regularised incomplete beta function (Newton).
 
+### betaln
+
+`function y = betaln(a, b)`
+
+BETALN  Logarithm of the beta function: gammaln(a)+gammaln(b)-gammaln(a+b).
+
 ### between
 
 `function b = between(d1, d2)`
@@ -1943,6 +1949,18 @@ CALWEEKS  Calendar duration of n weeks.
 `function cd = calyears(n)`
 
 CALYEARS  Calendar duration of n years.
+
+### cart2pol
+
+`function [th, r] = cart2pol(x, y, z)`
+
+CART2POL  Convert Cartesian to polar/cylindrical coordinates.
+
+### cart2sph
+
+`function [az, el, r] = cart2sph(x, y, z)`
+
+CART2SPH  Convert Cartesian to spherical coordinates (azimuth, elevation, radius).
 
 ### categorical
 
@@ -2587,6 +2605,12 @@ Hann window of length n.
 `function y = harmmean(x)`
 
 HARMMEAN  Harmonic mean.
+
+### hgsave
+
+`function hgsave(H, filename)`
+
+HGSAVE  Legacy alias for saving a figure.
 
 ### hilb
 
@@ -3254,6 +3278,12 @@ POISSINV  Inverse Poisson CDF (smallest k with poisscdf(k, lam) >= p).
 
 POISSPDF  Poisson probability mass function.
 
+### pol2cart
+
+`function [x, y, z] = pol2cart(th, r, z)`
+
+POL2CART  Convert polar/cylindrical to Cartesian coordinates.
+
 ### polar
 
 `function h = polar(theta, rho, varargin)`
@@ -3518,6 +3548,12 @@ ROWFUN2  Apply a function to each row of a table (alias of rowfun).
 
 RREF  Reduced row echelon form and pivot columns.
 
+### savefig
+
+`function savefig(H, filename, varargin)`
+
+SAVEFIG  Save a figure to a file (delegates to saveas).
+
 ### sawtooth
 
 `function y = sawtooth(t)`
@@ -3613,6 +3649,12 @@ SPARSE2  Construct a sparse matrix from a dense matrix (alias of sparse).
 `function P = spectrogram(x, win, hop)`
 
 SPECTROGRAM  Power spectral density from the short-time Fourier transform.
+
+### sph2cart
+
+`function [x, y, z] = sph2cart(az, el, r)`
+
+SPH2CART  Convert spherical to Cartesian coordinates.
 
 ### spline
 
@@ -3830,6 +3872,12 @@ UNIQUETOL  Unique values within tolerance (sorted).
 
 UNSTACK  Spread one column of values into multiple table variables.
 
+### unwrap
+
+`function y = unwrap(x, tol)`
+
+UNWRAP  Unwrap phase angles by removing jumps greater than tol (default pi).
+
 ### vander
 
 `function V = vander(x, n)`
@@ -3859,6 +3907,18 @@ WEEKDAY  Day of week for a datetime: 1 = Sunday ... 7 = Saturday.
 `function d = weeks(x)`
 
 WEEKS  Duration of x weeks.
+
+### wrapTo2Pi
+
+`function y = wrapTo2Pi(x)`
+
+WRAPTO2PI  Wrap angles to [0, 2*pi).
+
+### wrapToPi
+
+`function y = wrapToPi(x)`
+
+WRAPTOPI  Wrap angles to (-pi, pi].
 
 ### writecell
 
@@ -3896,6 +3956,12 @@ WRITETABLE  Write a table to a delimited text file (header + rows).
 
 XCORR  Cross-correlation of two real vectors via convolution.
 
+### xline
+
+`function h = xline(x, varargin)`
+
+XLINE  Vertical line at x in the current axes.
+
 ### xlsread
 
 `function num = xlsread(file)`
@@ -3919,6 +3985,12 @@ YEAR  Year component of a datetime struct or date string.
 `function d = years(x)`
 
 YEARS  Duration of x years.
+
+### yline
+
+`function h = yline(y, varargin)`
+
+YLINE  Horizontal line at y in the current axes.
 
 ### zscore
 

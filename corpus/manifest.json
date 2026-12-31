@@ -6977,6 +6977,15 @@
       "sha256": "16af8e715f66ed3875fd9eeb0f7c4f0f0e0b1c88fa0ca299cb90dd6624257765",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_alignment_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_alignment_batch",
+      "expect": "ok",
+      "sha256": "4000f0455c94ad4ef450b46ebb496a1176b780c95ffb0e65852946f26c3f8320",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
