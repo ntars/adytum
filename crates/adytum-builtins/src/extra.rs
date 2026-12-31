@@ -2050,22 +2050,69 @@ pub fn cell2mat(args: &[Value]) -> R {
     if cell.numel() == 0 {
         return Ok(Value::empty_double());
     }
-    // Concatenate horizontally within rows, then vertically (numeric only).
-    let first = &cell.data()[0];
-    let (fdims, _) = real_data(first)?;
-    let row_h = fdims.rows();
     let rows = cell.dims().rows();
     let cols = cell.dims().cols();
-    let mut out = Vec::new();
+    // Each element must be a numeric matrix; blocks in a row band share height
+    // and blocks in a column band share width.
+    let mut blocks: Vec<(Dims, Vec<f64>)> = Vec::with_capacity(cell.numel());
+    for v in cell.data() {
+        blocks.push(real_data(v)?);
+    }
+    let mut row_heights = vec![0usize; rows];
+    let mut col_widths = vec![0usize; cols];
     for r in 0..rows {
+        let h0 = blocks[r].0.rows();
+        row_heights[r] = h0;
         for c in 0..cols {
-            let (_, data) = real_data(&cell.data()[r + c * rows])?;
-            out.extend(data);
+            let h = blocks[r + c * rows].0.rows();
+            if h != h0 {
+                return Err(rt_error(
+                    "Adytum:DimensionsMismatch",
+                    format!(
+                        "cell2mat: row {} blocks have {h} rows (expected {h0})",
+                        r + 1
+                    ),
+                ));
+            }
         }
     }
-    let per_row = cols * fdims.numel();
+    for c in 0..cols {
+        let w0 = blocks[c * rows].0.cols();
+        col_widths[c] = w0;
+        for r in 0..rows {
+            let w = blocks[r + c * rows].0.cols();
+            if w != w0 {
+                return Err(rt_error(
+                    "Adytum:DimensionsMismatch",
+                    format!(
+                        "cell2mat: column {} blocks have {w} columns (expected {w0})",
+                        c + 1
+                    ),
+                ));
+            }
+        }
+    }
+    let total_rows: usize = row_heights.iter().sum();
+    let total_cols: usize = col_widths.iter().sum();
+    let mut out = vec![0.0; total_rows * total_cols];
+    let mut row_off = 0usize;
+    for r in 0..rows {
+        let mut col_off = 0usize;
+        for c in 0..cols {
+            let (dims, data) = &blocks[r + c * rows];
+            let h = dims.rows();
+            let w = dims.cols();
+            for cc in 0..w {
+                for rr in 0..h {
+                    out[(row_off + rr) + (col_off + cc) * total_rows] = data[rr + cc * h];
+                }
+            }
+            col_off += w;
+        }
+        row_off += row_heights[r];
+    }
     Ok(Value::Double(NumericArray::from_column_major(
-        Dims::matrix(row_h, per_row.max(1) * rows / row_h.max(1)),
+        Dims::matrix(total_rows, total_cols),
         out,
     )))
 }

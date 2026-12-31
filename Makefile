@@ -49,6 +49,9 @@ probes:
 usability_gate:
 	bash scripts/usability_gate.sh
 
+panic-scan:
+	bash scripts/panic_scan.sh
+
 doc_claims_check:
 	bash scripts/doc_claims_check.sh
 
@@ -57,7 +60,7 @@ capi-smoke:
 	$(CC) examples/capi/smoke.c -Iinclude -Ltarget/release -ladytum -o target/capi_smoke -Wl,-rpath,$(CURDIR)/target/release
 	./target/capi_smoke
 
-ci: fmt-check lint test deny cleanroom bench bench-gate capi-smoke probes usability_gate doc_claims_check
+ci: fmt-check lint test deny cleanroom bench bench-gate capi-smoke probes usability_gate panic-scan doc_claims_check
 
 release:
 	$(CARGO) build --release --workspace

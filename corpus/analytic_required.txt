@@ -72,3 +72,4 @@ toolbox2/r3_01_datetime_numeric
 table/r3_02_table_sortrows
 builtins/r3_03_complex_sort
 builtins/r3_04_strings
+builtins/r3_05_cell2mat_bad

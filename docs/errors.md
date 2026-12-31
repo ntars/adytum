@@ -47,6 +47,7 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:FormatError` | 文件格式错误 | 用 adytum formats inspect 检查文件 |
 | `Adytum:IndexMask` | 索引掩码无效 | 逻辑掩码长度需匹配 |
 | `Adytum:IndexOutOfBounds` | 索引越界 | 检查下标范围与 end |
+| `Adytum:InternalError` | 内部 panic 被拦截 | 上报复现输入；退出码 1 |
 | `Adytum:Internal` | 内部错误 | 提交 issue 并提供复现 |
 | `Adytum:InvalidArgument` | 参数无效 | 检查参数类型/取值 |
 | `Adytum:InvalidAssignment` | 赋值无效 | 检查左值 |

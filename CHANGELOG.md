@@ -163,6 +163,8 @@ and versions follow Semantic Versioning without a `v` prefix.
   (abs, angle); `sortrows` complex comparison.
 - R3-04: char-preserving flip/rot; cellstr/string upper/lower; full
   `sscanf` parsing; `str2num`/`int2str`/`num2str` formatting fixes.
+- R3-05: cell2mat block validation (DimensionsMismatch, no panic),
+  CLI catch_unwind -> Adytum:InternalError, scripts/panic_scan.sh (210 snippets).
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

@@ -55,18 +55,24 @@ const STUBS: &[(&str, &str)] = &[];
 fn main() -> ExitCode {
     install_flush_panic_hook();
     let args = preprocess_args(std::env::args().skip(1).collect());
-    ExitCode::from(run(&args))
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&args)));
+    match result {
+        Ok(code) => ExitCode::from(code),
+        Err(_) => {
+            eprintln!("adytum: Adytum:InternalError: internal error intercepted");
+            ExitCode::from(1)
+        }
+    }
 }
 
 /// Flushes stdout/stderr before the default panic report so streamed output
 /// is not lost when a panic occurs.
 fn install_flush_panic_hook() {
-    let default = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
+    std::panic::set_hook(Box::new(|_info| {
         use std::io::Write;
         let _ = std::io::stdout().flush();
         let _ = std::io::stderr().flush();
-        default(info);
+        eprintln!("adytum: internal panic intercepted");
     }));
 }
 

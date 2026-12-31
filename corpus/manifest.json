@@ -6896,6 +6896,15 @@
       "sha256": "338eee826df0c30504b5833af41fc1ec85883672d97fa4f6dc673a12afe5ffaf",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/r3_05_cell2mat_bad.m",
+      "suite": "builtins",
+      "topic": "r3_05_cell2mat_bad",
+      "expect": "error",
+      "sha256": "50ad018946587f186ea3aeab8a862ebb531ec39ab311c769b19d1648d5f1f360",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
