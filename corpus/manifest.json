@@ -7931,6 +7931,15 @@
       "sha256": "bf3b9c8e28d58c2c86714df327f93d743d493861034c05d2c48360e0991e665f",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_wrap_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_wrap_batch",
+      "expect": "ok",
+      "sha256": "2f4baea4a5d86bcadef6047b210f5ee8dbc91c7ec846f4e01f283449f11cbb1b",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

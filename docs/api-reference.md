@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (715)
+## Standard library functions (717)
 
 ### MException
 
@@ -5802,11 +5802,23 @@ WILKINSON  Wilkinson symmetric tridiagonal test matrix.
 
 WINDOW  Window function by name or handle.
 
+### wrapTo180
+
+`function y = wrapTo180(x)`
+
+WRAPTO180  Wrap angles to [-180, 180) degrees.
+
 ### wrapTo2Pi
 
 `function y = wrapTo2Pi(x)`
 
 WRAPTO2PI  Wrap angles to [0, 2*pi).
+
+### wrapTo360
+
+`function y = wrapTo360(x)`
+
+WRAPTO360  Wrap angles to [0, 360) degrees.
 
 ### wrapToPi
 

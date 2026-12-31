@@ -187,3 +187,4 @@ toolbox2/matlab_overlay_batch
 toolbox2/matlab_png16w_batch
 toolbox2/matlab_mahal_batch
 toolbox2/matlab_dwt_batch
+toolbox2/matlab_wrap_batch
