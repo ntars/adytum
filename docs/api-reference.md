@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (550)
+## Standard library functions (554)
 
 ### MException
 
@@ -2269,6 +2269,12 @@ Covariance matrix of the columns of x (or variance of a vector).
 `function c = cross(a, b)`
 
 CROSS  Cross product of two 3-element vectors.
+
+### crosstab
+
+`function C = crosstab(x, y)`
+
+CROSSTAB  Contingency table of two label vectors.
 
 ### csc
 
@@ -3550,6 +3556,18 @@ LYAP  Solve continuous Lyapunov equation A*X + X*A' + Q = 0.
 
 MAD  Mean absolute deviation from the mean.
 
+### mapminmax
+
+`function Y = mapminmax(X, ymin, ymax)`
+
+MAPMINMAX  Scale values to [ymin, ymax] (default [-1, 1]).
+
+### mapstd
+
+`function Y = mapstd(X, ymean, ystd)`
+
+MAPSTD  Standardize values to zero mean and unit std (or given mean/std).
+
 ### mat2gray
 
 `function J = mat2gray(A, lim)`
@@ -4595,6 +4613,12 @@ TABLE2CELL  Convert a table into a cell array (one column per variable).
 `function s = table2struct(T)`
 
 TABLE2STRUCT  Convert a table into a struct array (one element per row).
+
+### tabulate
+
+`function M = tabulate(x)`
+
+TABULATE  Frequency table [value, count, percent] for numeric/cellstr vector.
 
 ### tand
 

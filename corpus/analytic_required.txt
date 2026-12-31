@@ -115,3 +115,4 @@ toolbox2/matlab_char_class_batch
 toolbox2/matlab_date_util_batch
 toolbox2/matlab_distribution2_batch
 toolbox2/matlab_sparse_batch
+toolbox2/matlab_data_util_batch

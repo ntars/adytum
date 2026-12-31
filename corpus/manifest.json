@@ -7283,6 +7283,15 @@
       "sha256": "e3d0d6887b8c6a39fb06ef4dc21add42b6196da1598c65e52cdbaac8d8ca8c9e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_data_util_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_data_util_batch",
+      "expect": "ok",
+      "sha256": "cf0460e71013870c7242ffec6aeb427df00b724123b585f57c172bfb20a49775",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
