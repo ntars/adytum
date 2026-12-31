@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (386)
+## Standard library functions (390)
 
 ### MException
 
@@ -1806,11 +1806,23 @@ AXES  Return the current axes handle (headless graphics model).
 
 BASE2DEC  Convert a base-B digit string to a decimal number.
 
+### besseli
+
+`function y = besseli(nu, z)`
+
+BESSELI  Modified Bessel function of the first kind I_nu(z).
+
 ### besselj
 
 `function y = besselj(n, x)`
 
 BESSELJ  Bessel function J_n(x) for non-negative integer n (power series).
+
+### besselk
+
+`function y = besselk(nu, z)`
+
+BESSELK  Modified Bessel function of the second kind K_nu(z) (integral form).
 
 ### bessely
 
@@ -2221,6 +2233,12 @@ DURATION  Duration (typed struct with a Seconds field).
 `function out = edge(img)`
 
 EDGE  Sobel gradient-magnitude edge map (threshold 0.15).
+
+### ellipke
+
+`function [K, E] = ellipke(m, tol)`
+
+ELLIPKE  Complete elliptic integrals K(m) and E(m) via AGM.
 
 ### entropy
 
@@ -3343,6 +3361,12 @@ PPVAL  Evaluate a piecewise polynomial structure at points x.
 `function y = prctile(x, p)`
 
 PRCTILE  Percentiles of a data vector.
+
+### psi
+
+`function y = psi(x)`
+
+PSI  Digamma function (derivative of log gamma), vectorized.
 
 ### pwelch
 
