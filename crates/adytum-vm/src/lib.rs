@@ -8025,7 +8025,7 @@ fn index_write(
                     ));
                     let mut new_cols = Vec::with_capacity(col_count);
                     for col in &t.columns {
-                        let sub = index_read(col, &[idx_val.clone()], false)?;
+                        let sub = index_read(col, std::slice::from_ref(&idx_val), false)?;
                         let sub = if keep.len() > 1
                             && sub.dims().rows() != keep.len()
                             && sub.dims().cols() == keep.len()
