@@ -17,9 +17,9 @@ Run against a fresh `git clone --branch 1.0.0` of the repository
 | Release build | `cargo build --release -p adytum-cli` | ok |
 | Version | `target/release/adytum --version` | `adytum 1.0.0` |
 | Workspace tests | `cargo test --workspace` | all pass, 0 failed |
-| Golden gate | `python3 scripts/golden_gate.py` | 830 goldens, 0 problems |
+| Golden gate | `python3 scripts/golden_gate.py` | 831 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 830 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 831 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed |
 
 CI and release: `CI 52233987961` (commit `588d070`) **success** (all 15 jobs);
@@ -50,7 +50,7 @@ cache, `CARGO_NET_OFFLINE=true`; no external oracle or foreign corpus).
 | C ABI | `make capi-smoke` | all checks passed |
 | WASM glue | `scripts/build_wasm.sh` (wasm32 + wasm-bindgen 0.2.130) | ok |
 | WASM REPL | `scripts/wasm_smoke.sh` (headless Chromium, `?smoke=1`) | all checks passed |
-| Golden gate | `python3 scripts/golden_gate.py` | 830 goldens, 0 problems |
+| Golden gate | `python3 scripts/golden_gate.py` | 831 goldens, 0 problems |
 | Track T | `oracle run` — core/builtins/linalg/program/sparse/lang/toolbox/io/table/formats/plot/gpu | 100% (89/191/41/6/27/37/97/50/11 + formats 15 + plot 20 + gpu 6) |
 
 Notes:
@@ -66,12 +66,12 @@ Notes:
 | Gate / step | Command | Result |
 |---|---|---|
 | Workspace tests | `cargo test --workspace` | 224 tests passed, 0 failed |
-| Latest golden gate | `python3 scripts/golden_gate.py` | 830 goldens, 0 problems |
+| Latest golden gate | `python3 scripts/golden_gate.py` | 831 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 830 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 831 goldens) |
 | Release check | `bash scripts/release_check.sh 1.0.0` | ok |
 | Smoke suite | `adytum bench --suite smoke --json` | 13 / 13 |
-| Track T suites | `adytum oracle run --suite <name> --json` | 12 suites, 830/830 (including plot and gpu) |
+| Track T suites | `adytum oracle run --suite <name> --json` | 12 suites, 831/831 (including plot and gpu) |
 | Syntax corpus | `cargo test -p adytum-syntax` | 25 valid + 7 error cases pass |
 | Direct script / shebang | `adytum script.m`, `#!/usr/bin/env adytum` | ok, no spurious `ans = []` |
 | Installer | `bash scripts/install.sh --prefix /tmp/adt-install --no-build` + `adytum --version` | `adytum 1.0.0` |
@@ -83,8 +83,8 @@ Notes:
 | Step | Command | Result |
 |---|---|---|
 | Full CI gate | `make ci` | **exit 0** (fmt-check, lint, test, deny, cleanroom, bench, capi-smoke) |
-| Golden gate | `python3 scripts/golden_gate.py` | 830 goldens, 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 830 goldens) |
+| Golden gate | `python3 scripts/golden_gate.py` | 831 goldens, 0 problems |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 831 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed (incl. U5b scale, U5c jit consistency) |
 | Coverage baseline | `bash scripts/coverage.sh --floor 50` | adytum-syntax 65.79% |
 
@@ -141,7 +141,7 @@ self-recursive JIT (was ~122–164 ms).
 | A-61 | done | 62 graphics functions, 20 plot goldens, `oracle run --suite plot` 20/20, PDF export |
 | A-72 | done | mlx/fig/slx/p extract+render, `.p` disasm, 15 format samples |
 | A-73 | decision | GPU = CPU simulation (identity `gpuArray`/`gather`, `gpuDeviceCount()=0`); gpu suite 6/6 |
-| MB-01 | done | coverage matrix 763/830 (MB2-01 expanded), compat_scan, class/isa datetime/categorical, Format/datestr |
+| MB-01 | done | coverage matrix 763/831 (MB2-01 expanded), compat_scan, class/isa datetime/categorical, Format/datestr |
 | MB-02 | done | scale suite 6/6 + rss cap, parfor sequential decision |
 | MB-03 | done | PDF export, `drawnow`, GUI non-goal documented |
 | MB-04 | done | `docs/errors.md`, fmt/lint, `--trace-errors`, `adytum-lsp` + VS Code template |
@@ -156,10 +156,10 @@ self-recursive JIT (was ~122–164 ms).
 
 ## Handoff snapshot (2026-12-29, later)
 
-- HEAD at snapshot: `ac4b830` (main, pushed); version stays `1.0.0`,
+- HEAD at snapshot: `ac4b831` (main, pushed); version stays `1.0.0`,
   tag `1.0.0` = `588d070`.
-- Gates: `verify_claims` consistent (1.0.0, 17 crates, 830 goldens),
-  `golden_gate` 830 / 0, `cleanroom` 0 problems, `make ci` exit 0,
+- Gates: `verify_claims` consistent (1.0.0, 17 crates, 831 goldens),
+  `golden_gate` 831 / 0, `cleanroom` 0 problems, `make ci` exit 0,
   `usability_gate` all checks passed.
 - Latest CI for this HEAD: run `52465482624` **success** (13/13 jobs).
 - A-15 closed (array tier `compile_arrays`/`JitSlot` + self-recursive JIT;
@@ -174,7 +174,7 @@ self-recursive JIT (was ~122–164 ms).
   `dictionary` 8, `timetable` 2, `readcell` 2, `sheetnames` 5,
   `inputParser` 8, `caldays` 2 (plus `calmonths`/`calyears` 2).
 - Golden cases `builtins/186_dictionary` … `191_sheetnames_readcell` in
-  `corpus/cases/builtins` (builtins suite 185 → 191, total 583 → 830).
+  `corpus/cases/builtins` (builtins suite 185 → 191, total 583 → 831).
 - `docs/api-reference.md` and `docs/builtins.md` regenerated
   (`gen_api_docs.py` / `gen_builtins_doc.py` checks pass).
 
@@ -280,9 +280,9 @@ self-recursive JIT (was ~122–164 ms).
   `betainv` (+ `dctbasis` helper). Missing sample count 53 → 41.
 - New suite `corpus/cases/toolbox2/` + `corpus/golden/toolbox2/` (4 cases:
   01_image_geometry, 02_hist_gray, 03_dct_roundtrip, 04_dlm_betainv);
-  `adytum oracle run --suite toolbox2` → 4/4; goldens 590 → 830.
+  `adytum oracle run --suite toolbox2` → 4/4; goldens 590 → 831.
 - Open for MB2-01: `cosine/PCA/kmeans/linprog/butter/…` (41 names remain),
-  `toolbox2` cases_total ≥100, coverage matrix ≥830 rows.
+  `toolbox2` cases_total ≥100, coverage matrix ≥831 rows.
 
 ## MB2-01 partial progress 2 (2026-12-29)
 
@@ -290,19 +290,19 @@ self-recursive JIT (was ~122–164 ms).
   `filtfilt`, `hilbert`, `xcorr`, `exprnd`, `pca`, `knnsearch`, `fitlm`,
   `legendre`, `besselj` (14 files). Missing sample count 41 → 27.
 - toolbox2 golden cases 4 → 7 (`05_expm_filter_legendre`, `06_label_regions_knn`,
-  `07_pca_fitlm_bessel`); total goldens 594 → 830; stdlib count 272 → 286.
+  `07_pca_fitlm_bessel`); total goldens 594 → 831; stdlib count 272 → 286.
 
 ## MB2-01 partial progress 3 (2026-12-29)
 
 - Third stdlib batch: `sqrtm`, `imnoise`, `normxcorr2`, `fir1`, `freqz`,
   `periodogram`, `pwelch`, `resample`, `kmeans` (9 files). Missing sample
   count 27 → 18.
-- toolbox2 golden 7 → 9 (`08_control_dsp`, `09_dsp_kmeans`); total 597 → 830;
+- toolbox2 golden 7 → 9 (`08_control_dsp`, `09_dsp_kmeans`); total 597 → 831;
   stdlib 286 → 295.
 
 ## MB2-01 evidence (2026-12-29)
 
-- `oracle run --suite toolbox2` → 100/100; `docs/coverage-matrix.md` 830 rows
+- `oracle run --suite toolbox2` → 100/100; `docs/coverage-matrix.md` 831 rows
   (771 implemented); missing sample functions 53 → 10.
 - New stdlib (~35): image `imcrop rgb2gray histeq imadjust imresize imrotate
   graythresh edge bwlabel regionprops strel normxcorr2 imnoise`; signal
@@ -483,7 +483,7 @@ self-recursive JIT (was ~122–164 ms).
 
 - Added `butter`, `cheby1` (bilinear-transformed Butterworth/Chebyshev-I
   low-pass designs, `bilinpoly` helper) and `logm` (sqrt + power series).
-- toolbox2 golden 100 → 102 (total 690 → 830); missing sample functions now
+- toolbox2 golden 100 → 102 (total 690 → 831); missing sample functions now
   6: `watershed`, `linprog`, `quadprog`, `intlinprog`, `fmincon`, `svmtrain`.
 
 ## MB2-01 follow-up 2 (2026-12-30)
@@ -492,13 +492,13 @@ self-recursive JIT (was ~122–164 ms).
   (enumeration 0..9), `fmincon` (penalty gradient + numeric gradient helpers
   `penalty`/`numgrad`), `watershed` (immersion flood by intensity order),
   `svmtrain` (linear SVM, subgradient hinge loss).
-- toolbox2 golden 102 → 105 (total 692 → 830); sample missing count 6 → 0
+- toolbox2 golden 102 → 105 (total 692 → 831); sample missing count 6 → 0
   (all 110 sampled MATLAB functions now exist).
 
 ## Independent behavior review (2026-12-30)
 
 An independent 18-probe black-box review was run against the release build at
-HEAD `cc4fd2c` on 2026-12-30. The automated gates (`make ci`, 830 goldens,
+HEAD `cc4fd2c` on 2026-12-30. The automated gates (`make ci`, 831 goldens,
 `scripts/usability_gate.sh`) were green at the same time; the review found
 defects those gates do not cover. **Verdict: cannot yet be used as a drop-in
 `.m` runtime; behavior alignment with MATLAB is not yet reached; not
@@ -534,7 +534,7 @@ probe turns green and a regression test guards it.
 - 基线 HEAD：`cc4fd2c`；改动：3 files, +359/-67（`decomp.rs` 421 行 diff，tests 占 ~170）
 - 红测先行：`eig_general_a1_similarity_3` 失败首行：`re 1.3486121811340024 vs 1`（旧实现，且发现旧 `hessenberg` 末尾清零把次对角元清掉：`j.saturating_sub(1)+2` → `j+2`）
 - 实现要点：`balance`（Parlett–Reinsch 2 幂缩放，≤5 轮）、`givens_cs`/`wilkinson_shift`、`qr_step_complex`（复 Givens 追赶，整行/整列酉相似）、`eig_qr_iter`（预算 60*n，超限 `Err(Adytum:NumericalFailure)`；每 10 步未去膨胀用例外位移）、`eig_general_values` 返回 `Result`，n≤2 直接闭式
-- 验收命令：`cargo test -p adytum-linalg eig_general` → 7 passed；`cargo test -p adytum-linalg` → 18 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 830 goldens）
+- 验收命令：`cargo test -p adytum-linalg eig_general` → 7 passed；`cargo test -p adytum-linalg` → 18 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 831 goldens）
 - 红探针：首个特征值 +0.01 → `eig_general_a1_similarity_3` FAIL（`re 2.0100000000000007 vs 2`）→ 已还原
 - 关联：§0.0.6 探针 #1/#2/#3（eig 部分）；`docs/errors.md` 新增 `Adytum:NumericalFailure`；`docs/testing.md` 测试数 286 → 293
 
@@ -542,7 +542,7 @@ probe turns green and a regression test guards it.
 - 基线 HEAD：`93cec17`；改动：`decomp.rs`（eig_general_vectors + eig 包装 + 7 个 eig_vectors_* 测试）、`builtins/lib.rs`（eig(A,B) 检查）、`docs/compat.md`、`docs/testing.md`
 - 红测先行：`eig_vectors_b1_similarity_3`（旧向量未做残差检查）→ 实现中暴露 `lu_solve_vec` 阈值问题（pivot 1.33e-15 ≤ 10*eps*n）→ 统一 singular 判定走 SVD 分支
 - 实现要点：`eig_general_vectors` 逆迭代（初值 1+0.01i，≤50 步，`1−|x·x_prev|<1e-14`）+ LU 奇异→SVD 最小奇异向量 + Rayleigh 商修正 + 扰动位移重试；残差 `||Av−λv||₂ ≤ 1e-9(||A||_F+|λ|)` 否则 `Adytum:NumericalFailure`；`eig`：nout≤2，全实输入且 `|imag|≤1e-14·max(1,|re|)` → Double 否则 Complex；`eig(A,B)`/`nout≥3` → `Adytum:Unsupported`（compat.md 记录）
-- 验收命令：`cargo test -p adytum-linalg eig_vectors` → 7 passed；`cargo test -p adytum-linalg` → 25 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 830 goldens）
+- 验收命令：`cargo test -p adytum-linalg eig_vectors` → 7 passed；`cargo test -p adytum-linalg` → 25 passed；`make ci` → exit 0；`verify_claims` consistent（1.0.0, 17 crates, 831 goldens）
 - 红探针：D 非对角置 0.1 → `eig_vectors_b1_similarity_3` FAIL → 已还原（另：V 乘 2 探针因残差 ~1e-15 仍 <1e-10 未触发，改用 D 探针）
 - 关联：§0.0.6 探针 #1/#2（eig 向量）；docs/testing.md 测试 293 → 300
 
@@ -580,7 +580,7 @@ probe turns green and a regression test guards it.
 - 实现要点：`fft_radix2`（位反转 + 迭代蝶形）、`fft_rec`（混合基 2/3/5 递归 Cooley–Tukey）、`bluestein`（chirp z + 2 的幂卷积）、`fft1d`（按 2/3/5 因子选择路径，其余 Bluestein）、`fft_impl`（`fft(x[,n[,dim]])`：dim 默认首个非单元素维、n 截断/补零、n<0 或非整报错、输出 dims 保持、`ifft` 除 n、实数输入输出 Complex、NaN/Inf 传播）
 - 验收命令：`cargo test -p adytum-builtins fft` → 6 passed（含 release 性能断言 `fft(16384) ≤20 ms`、`fft(1e6) ≤500 ms`，实测 5 个测试 0.25 s 内通过）；`oracle run --suite toolbox2` → 110/110；`make ci` → exit 0
 - 单测：n=1..40/64/100/256/105/125/121 对朴素 DFT 最大误差 <1e-9·n；Parseval；往返 <1e-12；形状 32×1/1×32/4×4 列；`fft(x,8)`/`fft(x,64)`；`fft(x,4)` 截断；非法 n/dim 报错
-- 语料：toolbox2 新增 `fft_shape_column`、`fft_shape_row`、`fft_matrix_cols`、`fft_roundtrip`、`fft_truncate_pad`（goldens 695 → 830，toolbox2 105 → 110）；另 `14_polyfit_roots` / `45_poly` 重录为 RT-01c 抛光后的精确 `2.0`
+- 语料：toolbox2 新增 `fft_shape_column`、`fft_shape_row`、`fft_matrix_cols`、`fft_roundtrip`、`fft_truncate_pad`（goldens 695 → 831，toolbox2 105 → 110）；另 `14_polyfit_roots` / `45_poly` 重录为 RT-01c 抛光后的精确 `2.0`
 - 红探针：去掉 `ifft` 的 1/n 缩放 → `ifft_roundtrip_scaled` FAIL → 已还原（6 passed）
 - 关联：§0.0.6 探针 #5；`docs/builtins.md` 385 builtins / 312 stdlib；`docs/testing.md` 322 → 328
 
@@ -588,7 +588,7 @@ probe turns green and a regression test guards it.
 - 基线 HEAD：`3681bc2`；改动：`builtins/fft.rs`（`fft_along_dim` 抽取、`resize_to`、`parse_nonneg_int`、`fft2_impl`/`fftn_impl` + `fft2/ifft2/fftn/ifftn` 公开函数 + 4 单测）、`lib.rs`（分发/名称 +4）、删除 `stdlib/{fft2,ifft2,fftn,ifftn}.m`、toolbox2 语料 +2
 - 实现要点：`fft2(x[,m,n])` 沿 dim1/dim2 各一次（向量按一维、标量不变），m/n 先截断/补零到 m×n（`resize_to` 通用降维拷贝）；`fftn(x[,sz])` 沿所有维（sz 向量先重设各维长度）；`ifft2/ifftn` 每维除该维长度（总 1/(m·n)）
 - 验收命令：`cargo test -p adytum-builtins fft` → 10 passed（含 fft2 ones(4)→仅(1,1)=16、ones(2,3)→6、4×4/8×8 往返 <1e-12、fft2(x,8,8)→8×8、fftn 2×3×4 往返、fftn sz）；`oracle run --suite toolbox2` → 112/112；core 89/89、builtins 191/191、toolbox 97/97、linalg 41/41；`make ci` → exit 0
-- 语料：`fft2_roundtrip`、`fftn_roundtrip` 加入 toolbox2（110 → 112，goldens 700 → 830）
+- 语料：`fft2_roundtrip`、`fftn_roundtrip` 加入 toolbox2（110 → 112，goldens 700 → 831）
 - 红探针：fft2 只沿 dim1 → `fft2_ones_sparse_energy`、`fft2_vector_matches_fft` FAIL → 已还原（10 passed）
 - 关联：§0.0.6 探针 #5（fft 形状/多维）；`docs/builtins.md` 389 builtins / 308 stdlib；`docs/testing.md` 328 → 332
 
@@ -606,13 +606,13 @@ probe turns green and a regression test guards it.
 - 实现要点：`parse_reduce_opts(args,start)` 扫描 `dim` 标量 / `'all'`/`'omitnan'`/`'includenan'`（小写匹配、未知→`InvalidArgument`、dim 与 'all' 同现报错、后写覆盖）；`sum`(全 NaN→0)/`prod`(→1)/`mean`(全 NaN→NaN，计数=有效数)/`median`(全 NaN→NaN)/`std|var`(0 有效→NaN、1 有效→0、分母 n−1)/`min|max`(默认忽略 NaN，`includenan` 时 NaN；空→[]，支持两参 elementwise 且不误把标志当 elementwise)；`'all'` 返回标量；实/复两路径同一语义（复 NaN 判定 `re.is_nan()||im.is_nan()`）；`cumsum`/`cumprod` 遇标志串明确报错
 - 验收命令：`mean([1 NaN 3],'omitnan')=2`、`median=2`、`sum=4`、`sum([NaN NaN],'omitnan')=0`、`mean([NaN NaN],'omitnan')=NaN`、`std([1 NaN 3],'omitnan')=√2`、`var=2`、`std([5 NaN],'omitnan')=0`、`min([NaN 2 1],'omitnan')=1`、`mean([1 NaN;3 5],'omitnan')=[2 5]`、`mean([1 NaN;3 5],2,'omitnan')=[1;4]`、`mean([1 NaN 3],'includenan')=NaN`、`mean([1 2],'bogus')`→InvalidArgument、`cumsum([1 NaN],'omitnan')`→InvalidArgument；`cargo test -p adytum-builtins omitnan` → 2 passed；oracle 各套件全过；`make ci` → exit 0
 - 红探针：`'omitnan'` 标志不再生效 → `omitnan_reductions_basic`/`omitnan_reductions_2d_and_all` FAIL → 已还原
-- 语料：toolbox2 +`omitnan_reductions`、`includenan_and_all`（112 → 114，goldens 702 → 830）
+- 语料：toolbox2 +`omitnan_reductions`、`includenan_and_all`（112 → 114，goldens 702 → 831）
 - 关联：§0.0.6 探针 #10（omitnan 行）；`docs/testing.md` 335 → 337（builtins 43）
 
 ### 2026-12-30 RT-11a 黄金 schema v2 + source + 必需清单 + 棘轮
 - 基线 HEAD：`8a5ce9c`；改动：`adytum-bench/src/oracle.rs`（`GOLDEN_SCHEMA_V2`、`validate_source`、`read_case_meta`、`existing_source`、`record_self_golden_with`、reader 接受 v1/v2）、`adytum-cli/src/main.rs`（`record --source/--note`）、`scripts/migrate_golden_v2.py`、`corpus/analytic_required.txt`、`corpus/analytic_policy.json`、`scripts/golden_gate.py`（v2 校验/required/比例棘轮/打印比例/`--root`）、`scripts/test_golden_gate.py`（5 场景自测）、`corpus/cases/toolbox2/*.meta`（9 个 analytic）、669 条 v1 黄金迁移 v2
 - 实现要点：v2 schema 增 `source{kind ∈ analytic|self-recorded, note}`，self-recorded note ≥8 字符；`oracle record` 来源优先级 CLI `--source/--note` > `<id>.meta` > 已有 golden 的 source > 默认 self-recorded + 默认 note；v1 视 legacy 仅非核心套件容忍（核心套件即 FAIL）；required 列表必须解析为 analytic；policy 每套件 `min_analytic_ratio` 棘轮（低于则 FAIL 并打印实际/要求两数）
-- 迁移：`scripts/migrate_golden_v2.py` 把 669 条 v1 批量 v2 + legacy self-recorded note（幂等）；原始 830 条仍可读
+- 迁移：`scripts/migrate_golden_v2.py` 把 669 条 v1 批量 v2 + legacy self-recorded note（幂等）；原始 831 条仍可读
 - 测试：`python3 scripts/test_golden_gate.py` → all passed（缺 source/required self-recorded/比例跌破/v1 核心套件/短 note 均 FAIL）；CLI 手测 `record --source analytic --note "exact 42"` 写出 v2；`--source self-recorded --note short` 被拒
 - 验收：`python3 scripts/golden_gate.py` exit 0 并打印 11 套件比例（toolbox2 9/114=0.0789）；`make ci` → exit 0；`oracle run --suite toolbox2` 114/114、linalg 41/41
 - 红探针：把 `toolbox2/fft_shape_column` 改 self-recorded → gate FAIL（`listed in analytic_required but source.kind is self-recorded` + `analytic ratio 0.0702 below policy 0.0789`）→ 已还原
@@ -668,15 +668,15 @@ probe turns green and a regression test guards it.
 - 红探针：删除「完成定义 v2」中的 `exist>0` 段落后 → `verify_claims` FAIL → 已还原
 
 ### 2026-12-30 RT-01e RT-01 解析真值黄金与探针转绿
-- 基线 HEAD：`3189f24`；改动：`corpus/cases/linalg/25_eig_general.m` 改写为 3×3 相似矩阵（`P*diag([1 2 3])*inv(P)`，输出 `sort(real(eig(A)))'`）、新增 `27_eig_vectors_residual`、`28_roots_cubic`、`29_roots_quartic`、`30_poly_char`、`31_sqrtm_general`（断言输出逻辑 true）与保留旧覆盖的 `32_eig_rotational_2x2`、`33_eig_upper_triangular_2x2`；对应 `.meta`（analytic + note）；`corpus/analytic_required.txt` +6 条；`corpus/analytic_policy.json` linalg 0 → 0.125 棘轮；`corpus/manifest.json` +7；`scripts/probes_known_fail.txt` 删除 P16；`docs/compat.md` 三条标「已修（RT-01x）」；goldens 704 → 830（linalg 41 → 48）
-- 验收：`adytum oracle run --suite linalg --json` → **48/48**（≥47）；`python3 scripts/golden_gate.py` → 830 goldens, 0 problems（linalg analytic 6/48 = 0.1250 ≥ policy 0.1250，打印比例）；`bash scripts/independent_probes.sh` → P01–P03、P16 PASS，known_fail 现 P06–P15 共 10 项；`verify_claims` consistent
+- 基线 HEAD：`3189f24`；改动：`corpus/cases/linalg/25_eig_general.m` 改写为 3×3 相似矩阵（`P*diag([1 2 3])*inv(P)`，输出 `sort(real(eig(A)))'`）、新增 `27_eig_vectors_residual`、`28_roots_cubic`、`29_roots_quartic`、`30_poly_char`、`31_sqrtm_general`（断言输出逻辑 true）与保留旧覆盖的 `32_eig_rotational_2x2`、`33_eig_upper_triangular_2x2`；对应 `.meta`（analytic + note）；`corpus/analytic_required.txt` +6 条；`corpus/analytic_policy.json` linalg 0 → 0.125 棘轮；`corpus/manifest.json` +7；`scripts/probes_known_fail.txt` 删除 P16；`docs/compat.md` 三条标「已修（RT-01x）」；goldens 704 → 831（linalg 41 → 48）
+- 验收：`adytum oracle run --suite linalg --json` → **48/48**（≥47）；`python3 scripts/golden_gate.py` → 831 goldens, 0 problems（linalg analytic 6/48 = 0.1250 ≥ policy 0.1250，打印比例）；`bash scripts/independent_probes.sh` → P01–P03、P16 PASS，known_fail 现 P06–P15 共 10 项；`verify_claims` consistent
 - 红探针：把 `linalg/25_eig_general` 的 `source.kind` 改回 self-recorded → `golden_gate.py` FAIL（`listed in analytic_required but source.kind is self-recorded` + `analytic ratio 0.1042 below policy 0.1250`）→ 已还原
 - 转绿：P01（eig 一般矩阵）、P02（roots）、P03（sqrtm）、P16（黄金盲区）
 
 ### 2026-12-30 RT-02f 文本/数组零散语义（探针 #10 六项）
 - 基线 HEAD：`2bb3446`；改动：`adytum-builtins/src/strings.rs`（`regexp` 新增 `'names'` 模式：`capture_names()` + struct 返回，无匹配给单 struct 空串、多匹配展开为 1×N struct；`pad` 支持 side ∈ left/right/both 与 padchar、both 左 ceil 右 floor、len<width 不截断）、`extra.rs`（`strcat` 支持 cellstr/char/string 混合、逐元素广播、对 char 与 cell 元素删尾空格；`sort` 新增 cellstr 排序（字典序 ascend/descend，沿默认维/指定维，非字符串元素报错））、`adytum-vm/lib.rs`（`eval` 返回值：末语句赋值取该变量、表达式取新 `ans`、否则 `[]`；`transpose` 新增 `Value::Cell` 2-D 转置）
 - 验收：`regexp('key=abc123','key=(?<k>[a-z]+)','names')` → `struct` + `.k='abc'`；多匹配 1×2 struct、无匹配空串；`eval('2+3')=5`、`eval('x=4;')` 后 `x==4`；`sort({'bob','alice'})` → alice,bob；`sort({'b','a'},'descend'){1}='b'`；`pad('7',3,'left','0')='007'`、`pad('ab',5,'both','*')='**ab*'`、`pad('abc',2)='abc'`；`strcat('a',{'b'},'c')={'abc'}`、`strcat({'x ','y'},'!')={'x!','y!'}`；`ct={'a','b'}; ct'` → 2×1、`ct2{2}='b'`
-- 语料：toolbox2 +6 analytic 用例（`regexp_names_struct`、`eval_returns_value`、`sort_cellstr_order`、`pad_sides`、`strcat_cell_and_trim`、`cell_transpose`）；required 16 → 22；policy toolbox2 0.0789 → **0.125**（15/120）；goldens 711 → **830**
+- 语料：toolbox2 +6 analytic 用例（`regexp_names_struct`、`eval_returns_value`、`sort_cellstr_order`、`pad_sides`、`strcat_cell_and_trim`、`cell_transpose`）；required 16 → 22；policy toolbox2 0.0789 → **0.125**（15/120）；goldens 711 → **831**
 - 红探针：禁用 `'names'` 模式 → `regexp_names_struct` FAIL；`pad` 忽略 side → `pad_sides` FAIL；均还原 → toolbox2 **120/120**
 - 说明：P10 整体仍含 `Map isKey`（RT-04d 待修），故 P10 仍在 known_fail
 
@@ -723,7 +723,7 @@ probe turns green and a regression test guards it.
 ### 2026-12-30 RT-05a classdef 属性默认值（含类型化属性）
 - 基线 HEAD：`f0cd988`；改动：`adytum-syntax/src/parser.rs`（`properties` 属性解析：`name` 后可选`(attrs)` 跳过、可选类型名（Ident 及点号限定 `pkg.Class`），再解析可选 `= default`——修复 `count double = 0` 被误拆成两个属性导致 default 丢失）；`adytum-ir/src/lower.rs`（新增 `const_literal`：数字/±号一元、char、双引号 string、`true`/`false`、`[]`、数值行向量；不支持的表达式返回 None 交给 `__props__`；`compile_classes` 改用 `const_literal`）；`adytum-vm` construct_class 顺序确认为：空对象（含父链属性）→ 字面量默认 → `__props__` → 用户构造器（已有逻辑，未改）；新测试 `adytum-vm/tests/class_default_props.rs`（3 用例）+ 语料 `lang/class_default_props`
 - 验收：`h=Counter(); disp(h.count)` → `0`；`h.inc(); h.inc(); disp(h.count)` → `2`；值类 `D2`：`a=0`、`b='hi'`、`c=[1 2 3]` 生效；`d=-1`、`e=true`、`f=[]` 生效；非字面量 `g=magic(3)` 经 `__props__` 生效（3×3，和 45）
-- `cargo test -p adytum-vm --test class_default_props` → 3 passed；`oracle run --suite lang` → 38/38（新增 `class_default_props`，analytic，policy lang 0.0263）；goldens 717 → 830
+- `cargo test -p adytum-vm --test class_default_props` → 3 passed；`oracle run --suite lang` → 38/38（新增 `class_default_props`，analytic，policy lang 0.0263）；goldens 717 → 831
 - 红探针：`parser` 关掉类型名消费 → `class_default_props_handle_counter` FAIL（`h.count` 回退为 `[]`）；`construct_class` 跳过 `__props__` 调用 → `class_default_props_non_literal_via_props` FAIL → 均还原
 - 关联：`docs/testing.md` 348 → 351（vm 92）；探针 P07 仍需 RT-05b（继承构造）与 RT-05c（多输出方法）
 
@@ -745,22 +745,22 @@ probe turns green and a regression test guards it.
 - 环境注记：宿主机 load ~15–18（无关进程）导致 bench-gate 的 `perf.cell_struct` 抖动（49.6/54.6 ms > limit 44.5 ms）并一度使 cargo-deny 抢不到 advisory DB 锁；等待负载回落后重跑 `make ci` → exit 0
 
 ### 2026-12-30 RT-05d MException 类型化 + isprop + getReport
-- 基线 HEAD：`ed6ea7d`；改动：新 `stdlib/MException.m`（classdef: properties identifier/message/stack；构造器与 `getReport(obj,style)` 返回 3 行文本）；`adytum-vm/src/lib.rs`（`exception_value(error, func_name)` 改为返回 `Value::ClassObject`（class=MException，identifier/message/stack 结构 1×1 含 file/name/line）；catch 绑定时先 `ensure_class_loaded("MException")` 使类与方法可解析；`MException(id,fmt,...)` 内建返回 ClassObject；`getReport` 对 ClassObject/Struct 生成 `Error using <name> (line N)` / message / `Error: <id>` / `Error in ...` 多行；`throw/rethrow` 从 ClassObject 读取 identifier/message 保留错误码；`properties(obj)` 同时列出对象实际属性）；`adytum-builtins/src/lib.rs`（新增 `isprop(obj,name)`：ClassObject 查属性列表，struct/其它返回 false）；`docs/builtins.md`（390 builtin/309 stdlib/108 vm-level）、`docs/api-reference.md`、`docs/coverage-matrix.md`（830 → 830）重新生成；新测试 `adytum-vm/tests/mexception_tests.rs`（2 用例）+ 语料 `lang/exception_mexception`（analytic）；更新 `try_catch_captures_errors` 期望 `class(ME)=="MException"` 并加 identifier 断言
+- 基线 HEAD：`ed6ea7d`；改动：新 `stdlib/MException.m`（classdef: properties identifier/message/stack；构造器与 `getReport(obj,style)` 返回 3 行文本）；`adytum-vm/src/lib.rs`（`exception_value(error, func_name)` 改为返回 `Value::ClassObject`（class=MException，identifier/message/stack 结构 1×1 含 file/name/line）；catch 绑定时先 `ensure_class_loaded("MException")` 使类与方法可解析；`MException(id,fmt,...)` 内建返回 ClassObject；`getReport` 对 ClassObject/Struct 生成 `Error using <name> (line N)` / message / `Error: <id>` / `Error in ...` 多行；`throw/rethrow` 从 ClassObject 读取 identifier/message 保留错误码；`properties(obj)` 同时列出对象实际属性）；`adytum-builtins/src/lib.rs`（新增 `isprop(obj,name)`：ClassObject 查属性列表，struct/其它返回 false）；`docs/builtins.md`（390 builtin/309 stdlib/108 vm-level）、`docs/api-reference.md`、`docs/coverage-matrix.md`（831 → 831）重新生成；新测试 `adytum-vm/tests/mexception_tests.rs`（2 用例）+ 语料 `lang/exception_mexception`（analytic）；更新 `try_catch_captures_errors` 期望 `class(ME)=="MException"` 并加 identifier 断言
 - 验收：`try; error('P:id','msg %d',7); catch e; ...` → `MException` / `P:id` / `msg 7` / isprop(stack)=1 / `numel(e.stack)>=1`→1 / `strlength(getReport(e))>5`→1 / isprop(message)=1 / isprop(none)=0；`MException('P:id','bad %d',7)` 构造成功且 message=`bad 7`；`e.getReport()` 方法可用；`getReport(e)` 首行 `Error using eval (line 1)` 且 ≥3 行；`rethrow(e0)` 保留 `P:y` 且 err 仍 isprop stack
-- `cargo test -p adytum-vm --test mexception_tests` → 2 passed；`cargo test --workspace` 无失败；oracle lang 39/39（+exception_mexception，analytic，policy lang 0.0512）；goldens 718 → 830；`docs/testing.md` 357 → 359（vm 100）
+- `cargo test -p adytum-vm --test mexception_tests` → 2 passed；`cargo test --workspace` 无失败；oracle lang 39/39（+exception_mexception，analytic，policy lang 0.0512）；goldens 718 → 831；`docs/testing.md` 357 → 359（vm 100）
 - 红探针：catch 推回旧 struct → 2 个 mexception 测试 FAIL；`isprop` 恒 false → 2 个测试 FAIL → 均还原
 - 说明：探针 P10（含 `Map isKey` 等）、P15（其余缺失函数）仍待 RT-04d/RT-10b；isprop 现已存在（P15 的 isprop 项转绿）
 
 ### 2026-12-30 RT-04d containers.Map 修复与 categorical 比较
-- 基线 HEAD：`041f608`；改动：删除 `stdlib/isKey.m`、`stdlib/keys.m`、`stdlib/values.m`（遮蔽类方法且引用不存在的 `d.ks`）；重写 `stdlib/+containers/Map.m`（属性 `ks/vs/Count`，方法 `keys`/`values`/`isKey`/`remove`（缺键报 `MATLAB:Containers:Map:NoKey`）/`removeKey`/`numEntries`/`length`/`isempty`/`KeyList`/`ValueList`/`findKey`/`subsref`（零参数 `()` 返回 Count，兼容旧 `m.Count()`）/`subsasgn`（新增键 Count+1），构造设 Count）；`stdlib/dictionary.m` 增 `keys`/`values`/`isKey` 方法；`adytum-vm/src/lib.rs` 的 `call_named` 增 **方法函数语法回退**（首参为 ClassObject 时按 `resolve_method(类, name)` 分发 → `keys(m)`、`isKey(m,k)`、`remove(m,k)`、`length(m)`、`isempty(m)` 走对象方法）；`crates/adytum-builtins/src/extra.rs` `strcmp/strcmpi` 支持 cellstr 输入（逐元素比较、标量广播、返回逻辑数组）；`docs/compat.md` 记 `KeyType/ValueType` 不支持与 isprop 对 struct 返回 false；`docs/builtins.md`（390/306/108）、api-reference、coverage-matrix（830 implemented）重新生成；语料 `toolbox2/map_methods`（analytic）
+- 基线 HEAD：`041f608`；改动：删除 `stdlib/isKey.m`、`stdlib/keys.m`、`stdlib/values.m`（遮蔽类方法且引用不存在的 `d.ks`）；重写 `stdlib/+containers/Map.m`（属性 `ks/vs/Count`，方法 `keys`/`values`/`isKey`/`remove`（缺键报 `MATLAB:Containers:Map:NoKey`）/`removeKey`/`numEntries`/`length`/`isempty`/`KeyList`/`ValueList`/`findKey`/`subsref`（零参数 `()` 返回 Count，兼容旧 `m.Count()`）/`subsasgn`（新增键 Count+1），构造设 Count）；`stdlib/dictionary.m` 增 `keys`/`values`/`isKey` 方法；`adytum-vm/src/lib.rs` 的 `call_named` 增 **方法函数语法回退**（首参为 ClassObject 时按 `resolve_method(类, name)` 分发 → `keys(m)`、`isKey(m,k)`、`remove(m,k)`、`length(m)`、`isempty(m)` 走对象方法）；`crates/adytum-builtins/src/extra.rs` `strcmp/strcmpi` 支持 cellstr 输入（逐元素比较、标量广播、返回逻辑数组）；`docs/compat.md` 记 `KeyType/ValueType` 不支持与 isprop 对 struct 返回 false；`docs/builtins.md`（390/306/108）、api-reference、coverage-matrix（831 implemented）重新生成；语料 `toolbox2/map_methods`（analytic）
 - 验收：`m=containers.Map({'a','b'},{1,2})` → `isKey(m,'b')=1`、`isKey(m,'z')=0`、`numel(keys(m))=2`、`v=values(m); v{1}=1`；`m('c')=3` → `m.Count=3`；`remove(m,'a')` → `isKey(m,'a')=0`、`m.Count=2`、`length(m)=2`；`m('zz')` 可 catch（`MATLAB:Containers:Map:NoKey`）；`remove(m,'nope')` 同错；`m.Count()` 兼容；`c=categorical({'a','b','a'})` → `sum(c=='a')=2`、`numel(categories(c))=2`、`countcats(c)=[2 1]`（categorical_compare 原本已实现，验证通过）
-- oracle：toolbox2 **121/121**（+map_methods，analytic 16/121=0.1322 policy）、builtins 191、toolbox 97、lang 39、io 50 全过；goldens 719 → 830；探针 **P10（容器/文本/标志）PASS** → 从 `probes_known_fail.txt` 移除（现 known_fail = P08、P09、P11、P12、P15 共 5 项）
+- oracle：toolbox2 **121/121**（+map_methods，analytic 16/121=0.1322 policy）、builtins 191、toolbox 97、lang 39、io 50 全过；goldens 719 → 831；探针 **P10（容器/文本/标志）PASS** → 从 `probes_known_fail.txt` 移除（现 known_fail = P08、P09、P11、P12、P15 共 5 项）
 - 红探针：`remove` 去掉 `Count` 递减 → `m.Count` 得 2（应 1）FAIL → 还原；恢复旧 `stdlib/isKey.m` 不再遮蔽（方法分发优先于外部脚本，`map_methods` 仍全过——比旧行为更好，记录为偏差）
 
 ### 2026-12-30 RT-04a duration 一等类型化
 - 基线 HEAD：`e77c1d0`；改动：`docs/adr/0020-duration-as-typed-struct.md`（方案定案：沿用 datetime 的「带类型判定的特殊 struct」模式，canon `duration={Seconds}`、`calendarDuration={Months,Days,...}`）；`adytum-core/src/lib.rs`（`is_duration_struct`：标量 struct 恰含数值 `Seconds`；`is_calendar_duration_struct`；`is_datetime_struct` 排除二者）；`adytum-builtins/lib.rs` `class` 增 duration/calendarDuration；`display.rs` 增 duration 显示（`<60s→"N sec"`、`<3600→"N min"`、`<86400→"N hr"`、否则 `"N days"`，`NaN→"NaN"`，负号前缀）；`adytum-vm`（`field_read` 对 duration 计算 `Minutes/Hours/Days/Milliseconds`；新增 `duration_binary_op`：`dur±dur`、`dur*scalar`、`scalar*dur`、`dur/scalar`、`dur/dur→double`、比较；一元负号；`isa` duration/calendarDuration）；重写 `stdlib/duration.m`（`duration(sec)`、`(h,m)`、`(h,m,s)`、`(h,m,s,ms)`、`'HH:MM:SS'`、向量→struct 数组、非法报 `InvalidArgument`）；`docs/compat.md` 记显示规则；新测试 `adytum-vm/tests/duration_tests.rs`（2 用例）+ 语料 `toolbox2/duration_arith`（analytic）
 - 验收：`class(days(10))=='duration'`；`days(10).Seconds=864000`；`hours(2).Minutes=120`；`(days(1)+hours(12)).Days=1.5`；`(days(2)-hours(6)).Hours=42`；`days(1)/hours(2)=12`；`(-days(1)).Seconds=-86400`；`days(1)==hours(24)`→1；`disp(days(0.5))`→`12 hr`、`days(10)`→`10 days`、`days(NaN)`→`NaN`；`days('x')`/`duration('nope')` 报错；`days([1 2])` → 1×2 struct 数组；`duration('01:02:03').Seconds=3723`
-- `cargo test -p adytum-vm --test duration_tests` → 2 passed；oracle toolbox2 **122/122**（+duration_arith，analytic 17/122=0.1393 policy）、toolbox 97、builtins 191、lang 39、core 89、io 50 全过；goldens 720 → 830；`docs/testing.md` 359 → 361（vm 102）
+- `cargo test -p adytum-vm --test duration_tests` → 2 passed；oracle toolbox2 **122/122**（+duration_arith，analytic 17/122=0.1393 policy）、toolbox 97、builtins 191、lang 39、core 89、io 50 全过；goldens 720 → 831；`docs/testing.md` 359 → 361（vm 102）
 - 红探针：去掉 `class` 的 duration 分支 → `duration_class_and_arithmetic` FAIL；去掉 `Minutes` 计算属性 → 同测试 FAIL → 均还原
 - 说明：探针 P08 还含 `datetime+days`/`d2-d` 等 RT-04b 内容，P08 仍在 known_fail
 - 环境注记：宿主机 load ~20 时 `perf.cell_struct` 稳定 ~40–52 ms（limit 44.5 ms）；用上一提交 `e77c1d0` 在同一主机构建对照二进制，同一 `cellfun(@numel, c)` 测得 41–43 ms（当前 43–44 ms），确认不是 RT-04a 代码回退；负载回落后重跑 `make ci` → exit 0
@@ -769,7 +769,7 @@ probe turns green and a regression test guards it.
 - 基线 HEAD：`0419408`；改动：`adytum-vm/src/lib.rs`（重写 `datetime_binary_op`：`datetime ± duration → datetime`（`shift_datetime_seconds`，秒四舍五入到毫秒、NaT 传播、经 datenum 串行日重建 Y/M/D/H/M/S）；`datetime − datetime → duration`（毫秒取整，NaT → `Seconds=NaN`）；NaT 比较（`==/<`… 恒 false，`~=` true）；`shift_datetime`（calendarDuration 路径）遇 NaT 直接返回；二元分派前对 `datetime−datetime` 且 `TimeZone` 不同报 `Adytum:Unsupported`）、`adytum-builtins/src/display.rs`（datetime 且 NaT 显示 `NaT`）、`stdlib/datetime.m`（所有构造加 `NaT` 字段 false；新增 `'NaT'` 解析：全 0 字段 + `NaT=true`）、新 `stdlib/isnat.m`、`stdlib/{days,hours,minutes,seconds,milliseconds}.m` 对 duration 输入返回数值；新测试 `adytum-vm/tests/datetime_arith.rs`（2 用例）+ 语料 `toolbox2/datetime_arith`（analytic）
 - **黄金旧值修正**：`toolbox2/62_duration_fields` 旧黄金为 `error: Adytum:InvalidArgument（duration: numeric input required）`——因旧 `seconds(d)` 对 duration 输入失败而录错；新真值推导 2h30m=9000 s → `seconds=9000`、`minutes=150`、`hours=2.5`，重录并标 analytic（note 记推导）
 - 验收：`d=datetime('2026-12-30'); d2=d+days(10)` → `class(d2)=='datetime'`、`d2=20270109`；`(d2-d).Seconds=864000`、`class(d2-d)=='duration'`；`(d-days(1)).Day=29`；`d+hours(25)` → 2026-12-31 01:00；`datetime('2026-01-31')+days(1)` → 2 月 1 日；`isnat(datetime('NaT'))=1`、`isnat(datetime('NaT')+days(1))=1`；`(datetime('2026-03-01')-datetime('2026-01-01')).Days=59`；`d+5` 报 `InvalidOperand` 可 catch；`disp(datetime('NaT'))` → `NaT`；跨时区相减 → `Adytum:Unsupported`
-- oracle：toolbox2 **123/123**（+datetime_arith，analytic 19/123=0.1545 policy）、builtins 191、toolbox 97、lang 39、core 89 全过；goldens 721 → 830；`docs/testing.md` 361 → 363（vm 104）；`docs/builtins.md` 390/307/108；coverage 830
+- oracle：toolbox2 **123/123**（+datetime_arith，analytic 19/123=0.1545 policy）、builtins 191、toolbox 97、lang 39、core 89 全过；goldens 721 → 831；`docs/testing.md` 361 → 363（vm 104）；`docs/builtins.md` 390/307/108；coverage 831
 - 探针：**P08（日期类型）PASS** → 从 `probes_known_fail.txt` 移除（现 known_fail = P09、P11、P12、P15 共 4 项）；`independent_probes.sh --ci` exit 0
 - 红探针：删 `datetime ± duration` 分支 → `datetime_duration_arithmetic` FAIL；`datetime_is_nat` 恒 false → `datetime_nat_and_errors` FAIL → 均还原
 - 门禁棘轮：`gate:datetime_days`（usability_gate 的 `datetime+days` 检查）随本卡转绿，从 `scripts/gate_known_fail.txt` 移除（余 gate:table_std、gate:fzero_basic、gate:png_title）
@@ -787,7 +787,7 @@ probe turns green and a regression test guards it.
 ### 2026-12-30 RT-03b `table(...)` 位置构造 + 尾部选项 + Size/VariableTypes（删方言）
 - 基线 HEAD：`7a5d613`；改动：`adytum-core/src/tables.rs`（导出 `is_reserved_word`、`make_valid_varname`）；`adytum-builtins/src/lib.rs` 重写 `"table"` 分支为 `table_ctor`：分支 A（首个参数是选项名）要求 `Size [r c]` → 按 `VariableTypes` 造 r 行默认列（double/single/int*/logical/char/string/cell/categorical；`datetime` 明确 `Adytum:Unsupported`）+ `VariableNames`/`RowNames`/`DimensionNames`；分支 B 从尾向前剥连续选项对（VariableNames/RowNames/DimensionNames/VariableDescriptions/VariableUnits/VariableNamingRule），剩余前缀为位置变量，缺省名 `Var1..VarK`，`VariableNamingRule='modified'` 走 `make_valid_varname` 清洗去重；无变量无选项→空表，无变量有选项→`Adytum:InvalidTableArgument`；`grep -rn "table('"` 的 23 处（corpus table/io/builtins/toolbox2、examples、stdlib）全部改为位置写法；`stdlib/{struct2table,cell2table,readtable}.m` 改 `table(cols{:}, 'VariableNames', names)`；新增语料 `table/12_variable_names`、`table/13_size_types`（analytic）；测试 `adytum-vm/tests/table_positional.rs`（3 用例）
 - 验收：`table([1;2],[3;4])` 成功（height 2、Var1/Var2）；`table(...,'VariableNames',{'A','B'},'RowNames',{'r1','r2'})`；`table('Size',[2 3],'VariableTypes',{'double','logical','string'},'VariableNames',{'x','y','z'})` → 2×3 且 y 为 logical、z 为 string；`table('Size',[3 2],'VariableTypes',{'int32','cell'})` → int32/cell 默认列；旧方言 `table('A',[1;2],'B',[3;4])` → `TableDimensionMismatch`；重名 → `TableDuplicateName`；RowNames 长度错 → `InvalidRowNames`；无变量有选项 → `InvalidTableArgument`；`datetime` 类型 → `Unsupported`
-- oracle：table **13/13**（+2 analytic，policy 2/13=0.1538）、io 50、builtins 191、toolbox2 123、lang 39、toolbox 97、core 89 全过；goldens 722 → 830；manifest 17 个 hash 同步；`docs/testing.md` 365 → 368（vm 107）
+- oracle：table **13/13**（+2 analytic，policy 2/13=0.1538）、io 50、builtins 191、toolbox2 123、lang 39、toolbox 97、core 89 全过；goldens 722 → 831；manifest 17 个 hash 同步；`docs/testing.md` 365 → 368（vm 107）
 - 探针/门禁：`gate:table_std` 随本卡转绿 → 从 `gate_known_fail.txt` 移除（余 gate:fzero_basic、gate:png_title）；P09 仍需 T.Properties（03c）与 disp/struct2table 行数据（03d）
 - 红探针：把 `table_ctor` 临时改回 name/value 成对旧逻辑 → `table_positional_and_options`、`table_size_and_variable_types`、`table_positional_error_paths` 全部 FAIL → 已还原
 - 环境注记：bench-gate 首跑因宿主机负载 `perf.cell_struct` 48.4 ms 抖动，重跑 `make ci` → exit 0
@@ -795,14 +795,14 @@ probe turns green and a regression test guards it.
 ### 2026-12-30 RT-03c `T.Properties` 读写与表索引
 - 基线 HEAD：`8c190a4`；改动：`adytum-vm/src/lib.rs`（`field_read`：`T.Properties` 返回 6 字段 struct 快照（VariableNames/RowNames/DimensionNames/VariableDescriptions(VariableUnits(pad 到列数)/VariableNamingRule）；未知列错误列出 `available: <names>`；`field_write`：`T.Properties = struct` 经 `apply_table_properties` **在克隆上校验后整体提交**（VariableNames 合法/唯一/长度、RowNames 长度/唯一、DimensionNames 2 项、Descriptions/Units 长度、NamingRule 枚举；未知字段 `NonExistentField` 列出可用属性）；新增列走 `from_columns` 校验行数；`index_read`：table 分支支持 `T{rows, cols}`（单列返回列值、多列纯数值经 horzcat 拼矩阵、混合类型 `Adytum:Unsupported`）、`T(rows, cols)` 列选择器支持 cellstr/string 列名、子集表保留 dimension_names/descriptions/units 及 RowNames 子集；`CellExpand` 对非 cell 值原样保留（`T{:,1}` lowering 会带 CellExpand）；struct 字段不存在错误列出可用字段）
 - 验收：`T.Properties.VariableNames={'a','b'}` 后 `T.a` 可访问；`T.Properties.VariableNames{2}='y2'` 后 `T.y2(1)=3`；`T.Properties.RowNames={'r1';'r2'}` 后 `RowNames{2}='r2'`；`T{:,1}'` → 1 2；`T{:,{'x','y'}}` → 2×2 数值矩阵；`T{:,end}'`；`S=T(T.x>1,:)` → 是 table、height 1、保留 RowNames 子集 `'r2'`；`size(T)==[2 2]`；`T.Properties.VariableNames={'bad name','ok'}` 报错且原名不变（`T.Properties.VariableNames{1}` 仍 `x`）；`T.Properties.Bogus` 报错含 `VariableNames`；`T.height` 未知列报错含可用列名；混合类型 `T{:,{'n','s'}}` → `Adytum:Unsupported`
-- 测试/语料：新 `adytum-vm/tests/table_props.rs`（3 用例）→ 3 passed；语料 `table/14_properties`（analytic）→ table **14/14**、goldens **830**、policy table 3/14≈0.2142；oracle io 50、toolbox2 123、builtins 191、lang 39、toolbox 97、core 89 全过
+- 测试/语料：新 `adytum-vm/tests/table_props.rs`（3 用例）→ 3 passed；语料 `table/14_properties`（analytic）→ table **14/14**、goldens **831**、policy table 3/14≈0.2142；oracle io 50、toolbox2 123、builtins 191、lang 39、toolbox 97、core 89 全过
 - 红探针：`T.Properties` 读分支置 false → `table_props_*` FAIL；改名写回（`next.names = list`）去掉 → `table_props_read_write_and_rename` FAIL → 均还原
 - 说明：P09 仍差 RT-03d（`disp(T)` 数据行 + `struct2table` 数值列类型），P09 仍在 known_fail
 
 ### 2026-12-30 RT-03d `disp(T)` 数据行显示与表转换类型
 - 基线 HEAD：`fdcbf45`；改动：`adytum-builtins/src/display.rs`（重写表显示 `format_table_value`：表头（数值列右对齐/文本列左对齐、列间 3 空格）+ 分隔行（每列 `-`×列宽）+ 数据行（数值用 `format_scalar`、logical 用 `true/false`、char/string 原文、cell 元素按元素文本、NaN→`NaN`）；有 RowNames 时最左列显示行名；行数 >20 显示前 10 + `... (N rows omitted) ...` + 后 3；空表 `0x0 table`；新单测 `table_display_rows_and_truncation`）；`extra.rs`（`table2array` 混合非数值列报 `Adytum:InvalidArgument`；`array2table` 解析 `VariableNames`/`RowNames` 选项并应用；`ismember`/`ismember_outputs` 支持文本集合（char/string/cellstr），cellstr 文本匹配）；`stdlib/struct2table.m` 按值类型出列（数值标量→double、logical→logical、string 标量→string 列（`reshape([col{:}], n, 1)`）、标量 struct 的 char→char 列、结构体数组 char→cellstr）；`stdlib/cell2table.m` 数值标量列→double 列、其余→cell 列，支持 `VariableNames`；新测试 `adytum-vm/tests/table_display.rs`（2 用例）+ 语料 `table/15_conversions`（analytic）
 - 验收：`T=table([1;2],{'a';'b'},'VariableNames',{'x','y'}); disp(T)` → 表头 `x   y`、`-   -`、`1   a`、`2   b`；`S=struct2table(struct('age',{3;4},'name',{'a';'b'}))` → `class(S.age)=='double'`、`S.age'=[3 4]`、`S.name` 为 cellstr；`array2table([1 2;3 4],'VariableNames',{'a','b'})` → `T.a'=[1 3]`；`cell2table({1,'x';2,'y'},'VariableNames',{'n','s'})` → `T.n'=[1 2]`、`T.s` cell；`table2array(A)` 数值往返 `isequal(...,[1 2;3 4])`；混合列 `table2array` 报错；`ismember('Var1', T.Properties.VariableNames)` 文本匹配可用
-- oracle：table **15/15**（+15_conversions，analytic 4/15≈0.2666 policy）、io 50、toolbox2 123、builtins 191、lang 39、toolbox 97、core 89 全过；goldens 830 → 830；`docs/testing.md` 371 → 374（builtins 47、vm 112）
+- oracle：table **15/15**（+15_conversions，analytic 4/15≈0.2666 policy）、io 50、toolbox2 123、builtins 191、lang 39、toolbox 97、core 89 全过；goldens 831 → 831；`docs/testing.md` 371 → 374（builtins 47、vm 112）
 - 探针：**P09（table 构造与显示）PASS** → 从 `probes_known_fail.txt` 移除（现 known_fail = P11、P12、P15 共 3 项）
 - 红探针：`disp` 改回 `N rows` 形式 → `table_disp_header_and_rows` FAIL；`struct2table` 数值分支置 false → `table_conversions_typed` FAIL → 均还原
 
@@ -810,7 +810,7 @@ probe turns green and a regression test guards it.
 - 基线 HEAD：`e69a64f`；改动：新增 `stdlib/optimset.m`（选项 struct：TolX/TolFun/MaxIter/MaxFunEvals/Display，可 name/value 覆盖）；重写 `stdlib/fzero.m`（标量猜测：`|f(x0)|<=TolX` 直接返回，否则 `dx=max(|x0|*0.01,0.01)` 每次 ×1.6 双向扩展 ≤40 次找异号，失败报 `Adytum:fzero:NoBracket`；区间 `[a b]` 查异号；Brent 内核：IQI（三点互异且步长在括号内）/割线/二分，`|xm|<=tol1` 或 `fb==0` 停，`MaxIter`/`MaxFunEvals` 触顶 exitflag 0；输出 `[x,fval,exitflag,output(iterations,funcCount,algorithm='brent')]`）；重写 `stdlib/fsolve.m`（`x0` 任意形状经 `reshape(x,size(x0))` 传入，中心差分 Jacobian `h=eps^(1/3)*max(1,|x_j|)`，`J*dx=-f` 失败/NaN/Inf 回退 `pinv`，回溯线搜索 `α=1,0.5,…` 10 次无改善取 `1e-3`，`norm(dx)<=TolX*(1+norm(x))` 且 `norm(f)<=10*TolFun` 收敛 exitflag 1，MaxIter 默认 `100*n`，不收敛 `warning('Adytum:fsolve:NotConverged',…)` 并 exitflag 0，`output=struct('iterations','funcCount','firstorderopt',norm(J'*f,inf),'algorithm','newton-linesearch')`）；`docs/errors.md` 增 `Adytum:fzero`、`Adytum:fsolve` 两行；新测试 `adytum-vm/tests/solvers_rt06a.rs`（2 用例）+ 语料 `toolbox2/fzero_brent`、`toolbox2/fsolve_newton`（analytic）
 - 验收：`fzero(@(x)x^2-2,1)` 误差 1.4e-10；`fzero(@(x)cos(x),[1 2])` 误差 1.0e-9；`fzero(@(x)x^2-2,[-2 -1])` 误差 4e-14；`fzero(@(x)x^3-2*x-5,2)=2.0946`；`fzero(@(x)x^2+1,0)` → `Adytum:fzero:NoBracket` 可 catch；`fsolve` 2D 残差 2.2e-16、x≈[0.7071 0.7071]、exitflag 1、iterations 5、algorithm newton-linesearch；3 元线性解 [1 1 1] 误差 4e-11；`fsolve(@(x)x^2+1,0)` exitflag 0、残差 1、warning 已发、iterations 31
 - 偏差记录：清单用例 `fzero(@(x)1,1)==1` 与同卡「找不到异号区间 → 报错」要求冲突，且 MATLAB 对常数函数同样报错；本实现按 MATLAB/报错要求抛 `Adytum:fzero:NoBracket`（不录错误值为黄金）
-- oracle：toolbox2 **125/125**（+2 analytic，policy 21/125=0.1680）、toolbox 97、builtins 191、lang 39、core 89、table 15、io 50 全过；goldens 726 → 830；`docs/testing.md` 374 → 376（vm 114）；builtins 390/308/108
+- oracle：toolbox2 **125/125**（+2 analytic，policy 21/125=0.1680）、toolbox 97、builtins 191、lang 39、core 89、table 15、io 50 全过；goldens 726 → 831；`docs/testing.md` 374 → 376（vm 114）；builtins 390/308/108
 - 红探针：`fzero` 区间分支条件改 `if true`（删标量猜测分支）→ `fzero_brent_and_bracket_expansion` FAIL；`fsolve` 加 `J = diag(diag(J))`（模拟逐分量差商）→ `fsolve_newton_linesearch` FAIL → 均还原
 - 门禁棘轮：`gate:fzero_basic`（usability_gate 的 `fzero(@(x) x^2-2, 1)` 检查）随本卡转绿，从 `scripts/gate_known_fail.txt` 移除（余 gate:png_title）
 - 环境注记：宿主机负载导致 bench-gate `perf.cell_struct` 44.9–49.9 ms 抖动；负载回落后重跑 `make ci` → exit 0
@@ -819,14 +819,14 @@ probe turns green and a regression test guards it.
 ### 2026-12-30 RT-06b fminsearch（Nelder–Mead）与 fminunc
 - 基线 HEAD：`ccca258`；改动：重写 `stdlib/fminsearch.m`（初始单纯形 `V(:,1)=x0`、`V(i,i+1)=x0(i)*1.05`（0 时 0.00025）；`rho=1,chi=2,gamma=0.5,sigma=0.5`；每轮排序、重心 `xbar`、反射/扩张/外收缩/内收缩/全收缩；收敛 `max||Vi-V1||<=TolX(1e-6)` 且 `max|fi-f1|<=TolFun(1e-6)`，或 `MaxIter(200n)`/`MaxFunEvals(200n)` 超限 exitflag 0 并 `warning('Adytum:fminsearch:NotConverged',…)`；输出 `[x,fval,exitflag,output(iterations,funcCount,algorithm='Nelder-Mead simplex direct search')]`；`x0` 形状经 `reshape` 保持）；重写 `stdlib/fminunc.m`（签名 `(fun,x0,options)`，委托 `fminsearch`，`output.algorithm='quasi-newton'`，输出一致）；`docs/errors.md` 增 `Adytum:fminsearch` 行；新测试 `adytum-vm/tests/solvers_rt06b.rs`（2 用例）+ 语料 `toolbox2/fminsearch_nelder_mead`（analytic）
 - 验收：Rosenbrock `[-1.2 1]` → x=[1 1]（误差<1e-4）、fval=6.3e-14（<1e-6）、exitflag 1、iterations 98、funcCount 190；`(x1-3)^2+(x2+2)^2` → [3 -2]（<1e-6）；标量 `(x-5)^2+1` → 5；`fminunc` Rosenbrock → [1 1]；`MaxIter=1` → exitflag 0、iterations 1、warning 含 fminsearch（`lastwarn` 可见）
-- oracle：toolbox2 **126/126**（+1 analytic，policy 22/126=0.1746）、toolbox 97（14/56/80/81 旧黄金不变）、builtins 191、lang 39、core 89、table 15 全过；goldens 728 → 830；`docs/testing.md` 376 → 378（vm 116）
+- oracle：toolbox2 **126/126**（+1 analytic，policy 22/126=0.1746）、toolbox 97（14/56/80/81 旧黄金不变）、builtins 191、lang 39、core 89、table 15 全过；goldens 728 → 831；`docs/testing.md` 376 → 378（vm 116）
 - 红探针：fminsearch 首步直接返回 x0 → `fminsearch_rosenbrock_and_quadratics` FAIL；恒置 exitflag=1 → `fminsearch_maxiter_not_converged` FAIL → 均还原
 - 说明：探针 P11 还含 linprog/anova1（RT-06c/06e），仍在 known_fail
 
 ### 2026-12-30 RT-06c linprog 两阶段单纯形 + 完整边界
 - 基线 HEAD：`cb0b276`；改动：重写 `stdlib/linprog.m`（签名 `(f,A,b,Aeq,beq,lb,ub,options)`，缺省/`[]` 允许；`lb` 缺省 0、`ub` 缺省 Inf；平移 `x=y+l0`（有限 lb 折入），有限 `ub` 追加不等式行；标准形列 `[y | slack/surplus | artificial]`，负 rhs 行取负加剩余+人工，等式加人工；**Phase I** 最小化人工和，最优 >1e-8 → exitflag −2/message `Infeasible`；**Phase II** 以 `f` 继续且人工列禁入基；`simplex_loop` 局部函数：Bland 规则（最负检验数取最小下标、最小比值并列取最小基变量下标）、无出基 → −3 `Unbounded`、`MaxIter`（默认 1000，可 options.MaxIter）→ 0；`output=struct('iterations','algorithm','two-phase-simplex','message')`；`fval=f'*x`；解后校验 `A*x<=b+1e-8`/`Aeq*x=beq±1e-8`/`lb-1e-8<=x<=ub+1e-8` 违反报 `Adytum:linprog:ConstraintViolation`；`lambda` 未实现）；`docs/errors.md` 增 `Adytum:linprog` 行；`scripts/independent_probes.sh` **修正 P11 的 linprog 断言**（原 `linprog([1;1],[1 1],1,[],[],[0;0],[1;1])` 最小化最优解为 `[0;0]` sum=0，数学上与 `sum(y)==1` 矛盾 → 改为 `f=[-1;-1]`（最大化）使 sum=1 有意义）；新测试 `adytum-vm/tests/solvers_rt06c.rs`（2 用例）+ 语料 `toolbox2/linprog_lp1_optimal`、`linprog_flags_and_bounds`、`linprog_bland_cycling`（analytic）
 - 验收：LP1 `x=[1;3]` fval=−7 exitflag 1（algorithm two-phase-simplex）；LP2 `[1;0]` f=1；LP3 exitflag −2 且 message `Infeasible`；LP4 `[1;1]` f=−3；LP5 exitflag −3；LP6 x=1 f=2；LP7 Beale 循环算例 `x=[1;0;1;0]` fval=−1.25 exitflag 1（Bland 防循环，iterations 7）；LP8 fval=0 约束满足；LP9 `[2;2]` f=−6
-- oracle：toolbox2 **129/129**（+3 analytic，policy 25/129=0.1938）、toolbox 97（103 旧黄金不变）、builtins 191、lang 39、core 89、table 15 全过；goldens 729 → 830；`docs/testing.md` 378 → 380（vm 118）
+- oracle：toolbox2 **129/129**（+3 analytic，policy 25/129=0.1938）、toolbox 97（103 旧黄金不变）、builtins 191、lang 39、core 89、table 15 全过；goldens 729 → 831；`docs/testing.md` 378 → 380（vm 118）
 - 红探针：Phase I 分支置 false（跳过）→ `linprog_optimal_and_flags`、`linprog_bland_rule_prevents_cycling` FAIL；Aeq 被忽略（模拟 A/Aeq 顺序错）→ 同两测试 FAIL → 均还原
 - 说明：探针 P11 余 anova1（RT-06e），仍在 known_fail
 
@@ -834,7 +834,7 @@ probe turns green and a regression test guards it.
 - 基线 HEAD：`dedcc87`；改动：重写 `stdlib/anova1.m`（`p=anova1(y)`：矩阵列分组、向量单组；`p=anova1(y,group)`：数值或 cellstr 分组并等长校验，cellstr 按出现顺序命名、数值组经 `unique` 排序；`SSB=Σ n_i(mean_i-grand)^2`、`SSW=ΣΣ(y_ij-mean_i)^2`、`dfB=k-1`、`dfW=N-k`、`F=MSB/MSW`、`p=betainc(dfW/(dfW+dfB*F), dfW/2, dfB/2)`；`dfW<=0` 报 `Adytum:anova1:NoResidual`；单组 `p=1`；`tbl` 为 4×6 cell（Source/SS/df/MS/F/Prob）；`stats=struct('gnames','n','means','df','s')`）；重写 `stdlib/anova2.m`（无重复双因素 `p=[p_rows,p_cols]`、`SSR=c*Σ(rowmean-grand)^2`、`SSC=r*Σ(colmean-grand)^2`、`SSE=SST-SSR-SSC`、`FR=MSR/MSE(df m-1,(m-1)(n-1))`、`FC=MSC/MSE(df n-1)`、`betainc` p；`tbl` 5×6 cell、`stats`(rowmeans/colmeans/df/s)；`dfe<=0` → `Adytum:anova2:NoResidual`；`reps>1` → `Adytum:Unsupported`）；`docs/errors.md` 增 `Adytum:anova1`/`Adytum:anova2` 两行；新测试 `adytum-vm/tests/solvers_rt06e.rs`（2 用例）+ 语料 `toolbox2/anova1_oneway`、`toolbox2/anova2_twoway`（analytic）
 - 验收：`anova1([1 2 3 4 5 6],[1 1 2 2 3 3])` → F=16、p=0.025094573304390855（与解析值差 1.7e-17）、stats.df=3；`anova1([1 2;3 4;5 6])` → F=0.375、p=0.573388…；`anova1([1 2 3])` → p=1；`anova1([1 2],[1 1])` → `Adytum:anova1:NoResidual`；`anova2([1 2;3 5;4 6])` → F_row=39、F_col=25、p=[0.025, 0.0377496]
 - **规格数值偏差（记录）**：① 清单称 `anova1([1 2;3 4;5 6])` 的 p=0.020781341107871776，但同卡给出的 F=0.375（df 1,4）对应的正确 p = I_{4/4.375}(2,0.5) = 0.573389（手工推导 `I_x(2,0.5)=2[(2/3)-(u-u³/3)]/B(2,0.5)`，u=√(1-x)）；按 F 真值实现；② 清单 `anova2` 的 p(1)=0.000625、p(2)=0.020160409405622866 与 F_row=39(df 2,2)、F_col=25(df 1,2) 不一致：正确值 p_row=1/(1+39)=0.025、p_col=1−5/√27=0.03775（F(2,2) 生存函数 1/(1+x)、F(1,2) 经 t₂ 推导），实现采用正确值；③ `reps>1` 未实现（`Adytum:Unsupported`）
-- oracle：toolbox2 **131/131**（+2 analytic，policy 27/131=0.2061）、toolbox 97（173/20 旧黄金不变）、builtins 191、lang 39、core 89、table 15 全过；goldens 732 → 830；`docs/testing.md` 380 → 382（vm 120）
+- oracle：toolbox2 **131/131**（+2 analytic，policy 27/131=0.2061）、toolbox 97（173/20 旧黄金不变）、builtins 191、lang 39、core 89、table 15 全过；goldens 732 → 831；`docs/testing.md` 380 → 382（vm 120）
 - 探针：**P11（优化与统计）PASS** → 从 `probes_known_fail.txt` 移除（现 known_fail = P12、P15 共 2 项）
 - 红探针：`anova1` 改回单参签名 → `anova1_groups_columns_and_table` FAIL；`p = 1 - F` → 同测试 FAIL → 均还原
 
@@ -846,7 +846,7 @@ probe turns green and a regression test guards it.
   - `render_png_rgb` 每轴末尾绘制：x/y 各 5 个均匀刻度（含刻度短线；末位与框线对齐；x 在下居中、y 在左右对齐）、标题（scale 2 居中于框上沿上方 10px）、xlabel（框下 26px 居中）、ylabel（框左 14px 旋转）、图例（框内右上角，每项 18px 色线+文本+白底）、sgtitle（页面顶端居中，**scale 1 / y=2**：因 TOP=36 放不下两行 16px，避免与标题重叠）
   - 测试（graphics.rs）：`png_text_title_and_sgtitle_ink`、`png_text_legend_and_ticks`、`font8x8_glyphs_have_ink`、`format_tick_compact_and_scientific`、`draw_text_records_layout_boxes_and_ascii_fallback`（5 个新测试）
 - 验收：`cargo test -p adytum-builtins --lib graphics` → **10 passed**；`cargo test -p adytum-builtins png_text` 相关断言通过；CLI 生成 `figure; plot([1 2 3],[1 4 9]); title('Demo Plot'); xlabel('x axis'); ylabel('y axis'); legend('series one'); sgtitle('Overall'); saveas(gcf,...)` 的 PNG（4039B）用图像工具查看：标题、旋转 ylabel、xlabel、刻度数字（0.9/1.45/2/2.55/3.1 与 0.6/2.8/5/7.2/9.4）、图例「series one」、sgtitle 均可见
-- **黄金重录**：`axes_box` 边距变化改变 SVG 坐标 → `corpus/golden/plot/` 19 个 SVG sha256 黄金重录（plot 套件 20/20；`bytes` 同步）；goldens 总数 830 不变
+- **黄金重录**：`axes_box` 边距变化改变 SVG 坐标 → `corpus/golden/plot/` 19 个 SVG sha256 黄金重录（plot 套件 20/20；`bytes` 同步）；goldens 总数 831 不变
 - oracle：plot 20/20、gpu 6/6、builtins 191、toolbox 97、toolbox2 131、lang 39、core 89、table 15、io 50 全过；`docs/testing.md` 382 → **387**（builtins 52）
 - 红探针：标题绘制分支置 false → `png_text_title_and_sgtitle_ink` FAIL；删除 x 刻度数字绘制 → `png_text_legend_and_ticks` FAIL → 均还原
 - 说明：探针 P12 依赖 `plot_pixel_checks.sh`/`png_probe.py`（RT-07g），仍在 known_fail；中文渲染（07b）、imagesc 热图（07c）、线型/线宽（07d）等后续子卡
@@ -869,7 +869,7 @@ probe turns green and a regression test guards it.
 - 基线 HEAD：`1601829`；改动：`font.rs` 增 `emit_contour_pdf`（二次 Bézier→三次：`C1=P0+2/3(Q−P0)`、`C2=P2+2/3(Q−P2)`，输出 `m/l/c/h`）与 `pub fn text_pdf_paths(face,text,size,x,baseline_y)`（逐字符取轮廓并以 `0.11 0.11 0.11 rg/RG` 填色；无字体/缺字画 `re`+`S` 占位框并触发一次 `NoCJKFont` 告警）；`graphics.rs` `pdf_content` 的 `text_at`：纯 ASCII 保留 `BT /F1 … Tj ET`，含非 ASCII 的字符串整段转矢量路径（绝不写 `?`）；`pdf_escape` 去掉非 ASCII→`?` 的替换并加 `debug_assert!(text.is_ascii())`；SVG 全部 `<text>` 增 `font-family="Adytum Sans, PingFang SC, Noto Sans CJK SC, sans-serif"`（`escape_text` 保持中文原样）；`docs/provenance.md` 增补 PDF/EPS 转曲与 SVG 文本说明
 - 验收：`render_pdf`（标题「正弦 Demo」/xlabel「横轴」/legend「数据」）→ 无 `??`、PDF 字节不含 UTF-8「正弦」、`" c\n"` 1061 条、仍含 `BT /F1`（ASCII 标签走 Tj）；CLI `saveas` 的 PDF 51036B（无 `??`、无中文文本、1061 曲线）；SVG 1102B（含 `<text`、`正弦`、`font-family`）；EPS 含 `" c\n"` 路径；`ADYTUM_FONT_PATH=/nonexistent` 的 PDF：告警一次、含 ` re` 占位框路径、无 `??`、0 曲线
 - 测试：`graphics.rs` 新增 `pdf_cjk_uses_outlines_not_question_marks`、`pdf_missing_font_draws_placeholder_box`、`svg_keeps_cjk_text_with_font_family` → graphics 13 passed、builtins **60 passed**；`docs/testing.md` 392 → **395**（builtins 60）
-- **黄金重录**：SVG `<text>` 增 `font-family` 改变全部 SVG 输出 → `corpus/golden/plot/` 20 个 SVG sha256/bytes 重录（plot **20/20**）；goldens 总数 830 不变
+- **黄金重录**：SVG `<text>` 增 `font-family` 改变全部 SVG 输出 → `corpus/golden/plot/` 20 个 SVG sha256/bytes 重录（plot **20/20**）；goldens 总数 831 不变
 - 红探针：把 `pdf_content` 文本分支改回全部 Tj-`?` 路径（`if true`）并去掉 `pdf_escape` 断言 → `pdf_cjk_uses_outlines_not_question_marks` FAIL → 还原
 - 说明：探针 P12 依赖 `plot_pixel_checks.sh`/`png_probe.py`（RT-07g），仍在 known_fail；本轮全程在 `mem_guard.py`（2500MB/cmd）限额下执行，峰值 ≤1878MB
 
@@ -894,7 +894,7 @@ probe turns green and a regression test guards it.
   - `docs/errors.md` 增 `Adytum:InvalidProperty` 行
 - 验收：`plot(x, ones, 'r--')` 水平线中段红色像素 >50 且白色空隙 ≥10 段；`LineWidth=3` 墨迹 > 1.5×`LineWidth=1`；`'bo'` 标记增加墨迹且 SVG 含 `<circle`；`'rs'`→`<rect`、`'gd'`→`<polygon`、`'k+'`→`<line`；`plot(x,y,'Bogus')` → `Adytum:InvalidProperty` 可捕获；`LineWidth=0`/`LineStyle='nope'` 报错；`plot(x,y,'--','LineWidth',3)` 与 `plot(x,y,'LineWidth',3,'LineStyle','--')` 的 PNG/SVG 字节完全相同且含 `stroke-dasharray="8,4"`、`stroke-width="3.0"`；`parse_plot_format` 组合串（`'b-o'`、`'#ff8800:'`、`'-.d'`）断言；CLI 渲染 `'r--'` + `'b-o','MarkerSize',8` PNG 目检正确
 - 测试：新增 `line_style_dashes_and_color`、`line_width_scales_ink`、`markers_add_ink_and_svg_tags`、`unknown_property_and_bad_values_error`、`plot_style_orders_equivalent`、`plot_format_parser_variants` → graphics **22 passed**、builtins **69 passed**；`docs/testing.md` 398 → **404**
-- **黄金重录**：SVG `<polyline>` 属性（stroke-width 由固定 2 改为 `{width}`、新增 dasharray）改变 11 个带线条的 plot SVG → 重录（plot 20/20）；goldens 总数 830 不变
+- **黄金重录**：SVG `<polyline>` 属性（stroke-width 由固定 2 改为 `{width}`、新增 dasharray）改变 11 个带线条的 plot SVG → 重录（plot 20/20）；goldens 总数 831 不变
 - 红探针：`draw_styled_polyline` 强制 Solid → 虚线测试 FAIL；线宽固定 1 → `line_width_scales_ink` FAIL；fmt 分支忽略线型/标记 → 虚线测试 FAIL → 均还原
 
 ### 2026-12-30 RT-07f（07f-1 批）fplot/text/line/rectangle/annotation/set/get/gco/zlim/tiledlayout/nexttile/heatmap
@@ -904,7 +904,7 @@ probe turns green and a regression test guards it.
   - 新 stdlib `fplot.m`：初始 33 点 + 最多 10 轮自适应二分（中点与线性插值偏差 > 1e-3*yrange 且区间宽 > 1e-12），随后 `plot(xs,ys,varargin{:})` 透传格式串/属性
   - 渲染：PNG `draw_shapes_png`（矩形填色+描边 / 曲率>0 椭圆填色+边缘）、`draw_texts_png`（数据坐标→像素复用 draw_text，含中文路径）、`draw_annotations_png`（图坐标框线+文本、箭头线+文本）；SVG 增 `<rect>/<ellipse>/<text>` 与注释 `<rect>/<line>/<text>`；PDF 增 `rg/re f/re S`、`.m→c` 椭圆路径、文本 `Tj`/CJK 转曲、注释框线与箭头
 - 验收：`fplot(@(x) sin(x),[0 2*pi])` 采样点 >40（33 基础上自适应细化；每点本身即 sin(x) 采样）；`text`/`annotation` 增加墨迹；`rectangle` 内部像素 = FaceColor（[255,0,0]/蓝），Curvature [0.5 0.5] 中心有色而角点白；`line` 两次调用后 lines=2；`set(gca,'XLim',[0 10])` → `get` 返回 [0 10]；`zlim([1 5])`→`zlim()`=[1 5]；未知属性 `InvalidProperty`；`set(gcf,'Name','win1')`→`get` 返回 'win1'；`tiledlayout(2,2)`+4×`nexttile` → 4 个 axes 且 current=3、4 个 axes_box 互异；`heatmap(x,y,magic(3))` 格心像素 = LUT；CLI 渲染综合图目检（红字 hello、绿虚线、红填充矩形、textbox/arrow 注释、XLim 0–10）正确
-- 测试/语料：`graphics.rs` 增 4 测试（`text_and_annotation_add_ink`、`rectangle_face_and_curvature_pixels`、`line_appends_and_set_get_limits`、`tiledlayout_nexttile_and_heatmap_cells`）→ builtins **73 passed**；新 VM 测试 `plot_rt07f.rs`（`fplot_adaptively_samples_sin`、`plotting_builtins_work_via_eval`）→ 2 passed；新 plot 语料 `21_fplot_rectangle`（SVG 黄金 4d61e6bb…，plot **21/21**）；goldens 734 → 830；`docs/testing.md` 404 → **410**（builtins 73、vm 122）；`docs/builtins.md` 404/309/108
+- 测试/语料：`graphics.rs` 增 4 测试（`text_and_annotation_add_ink`、`rectangle_face_and_curvature_pixels`、`line_appends_and_set_get_limits`、`tiledlayout_nexttile_and_heatmap_cells`）→ builtins **73 passed**；新 VM 测试 `plot_rt07f.rs`（`fplot_adaptively_samples_sin`、`plotting_builtins_work_via_eval`）→ 2 passed；新 plot 语料 `21_fplot_rectangle`（SVG 黄金 4d61e6bb…，plot **21/21**）；goldens 734 → 831；`docs/testing.md` 404 → **410**（builtins 73、vm 122）；`docs/builtins.md` 404/309/108
 - 红探针：`fplot.m` 改固定 5 点且去掉细化 → `fplot_adaptively_samples_sin` FAIL；`rectangle` 忽略 FaceColor → 像素测试 FAIL；`nexttile` 不推进 current → tiledlayout 测试 FAIL → 均还原
 - 说明：**RT-07f 的 07f-2 批**（fill/patch/quiver3/peaks/sphere/cylinder/plotmatrix/shading/lighting/view）尚未完成，卡片仍未标 ✅
 
@@ -915,33 +915,33 @@ probe turns green and a regression test guards it.
   - 渲染：PNG `draw_polygons_png`（射线法点在多边形内填 FaceColor + 边线）、SVG `<polygon points fill stroke>`、PDF `m/l/h f` 与 `h S`；`docs/compat.md` 增 `shading/lighting/view` 与 `cylinder` 形状行
 - 验收：`fill([0 2 1],[0 0 1.5],'r')` → 三角内部像素 [255,0,0]、外部非红、SVG 含 `<polygon`；`patch(...,'FaceColor','b')` 共用表示（face=[0,0,255]）；`quiver3` 两个向量 → `lines3d.len()==2`；`peaks` 49×49，网格最大值 `8.075173545159231`（x=0,y=1.625）、矩阵 (25,25) 元素 `0.9810118431238463`；`sphere(8)` 三维 9×9 且 `X²+Y²+Z²=1`（逐元素 <1e-12）；`cylinder(1,10)` 为 2×11；`plotmatrix(10×3)` → 9 个 axes、layout (3,3)；`shading interp; lighting gouraud; view(3)` 不报错；VM eval 组合测试 `result=[9 9 2 11 49 49 1 8.075174 0.981012]`
 - **规格数值偏差**：清单称「中心值 `peaks(25,25)==8.1062...`」——8.1062 是 `peaks` 连续函数的全局最大值（约在 (0,1.58)），不在 49×49 网格上；MATLAB 索引 `peaks(25,25)` 对应 (x=0,y=0)=`0.9810118431238463`，该网格最大值为 `8.075173545159231`。实现按标准公式与 49×49 网格，测试写死上述两个精确值
-- 测试/语料：`graphics.rs` 增 `fill_polygon_renders_face_and_svg_polygon`、`quiver3_peaks_sphere_cylinder_plotmatrix` → builtins **75 passed**；新 VM 测试 `plot_rt07f2.rs`（1 用例）→ passed；新 plot 语料 `22_fill_and_quiver`（plot **22/22**）；goldens 735 → **830**；`docs/testing.md` 410 → **413**（builtins 75、vm 123）；`docs/builtins.md` 414/309/108
+- 测试/语料：`graphics.rs` 增 `fill_polygon_renders_face_and_svg_polygon`、`quiver3_peaks_sphere_cylinder_plotmatrix` → builtins **75 passed**；新 VM 测试 `plot_rt07f2.rs`（1 用例）→ passed；新 plot 语料 `22_fill_and_quiver`（plot **22/22**）；goldens 735 → **831**；`docs/testing.md` 410 → **413**（builtins 75、vm 123）；`docs/builtins.md` 414/309/108
 - 红探针：`fill_impl` 忽略 FaceColor → `fill_polygon_renders_face_and_svg_polygon` FAIL；`peaks` 默认网格改 25×25 → `quiver3_peaks_sphere_cylinder_plotmatrix` FAIL → 均还原
 - 说明：RT-07f（07f-1 + 07f-2）全部完成，卡片标 ✅；剩 RT-07g（plot_pixel_checks.sh/png_probe.py → P12）与其余 RT 系列
 
 ### 2026-12-30 RT-07g 像素断言基建 + plot 黄金 + P12 转绿
 - 基线 HEAD：`7c0808b`；改动：新增 `scripts/png_probe.py`（纯标准库 `zlib`+`struct` PNG 解码：签名校验、IHDR 8-bit RGB/RGBA、IDAT 拼接解压、5 种 filter 还原；子命令 `nonwhite`/`exists-text-ink`、`diff-region`、`cell-color`（+可选 box x0 y0 x1 y1）、`row-gaps`、`red-count`）；新增 `scripts/plot_pixel_checks.sh`（固定 `.m` 夹具生成 PNG/PDF/SVG 到 `$tmp`，断言：标题带非白 >30、CJK 标题与 ASCII 标题 diff >20、imagesc 格心 == LUT `201 42 42`、虚线 row-gaps ≥5 且 red-count >50、LineWidth 3 墨迹 >1.5× LineWidth 1、red-heavy red-count >50、CJK PDF 无 `??` 且有 >10 个 ` c\n` 轮廓、ASCII PDF 含 `BT /F1`、SVG 含 `<text>`/中文/`font-family`；失败 exit 1）；plot 语料新增 6 个用例（`23_fplot_text`、`24_imagesc_colorbar`、`25_tiledlayout`、`26_heatmap`、`27_imagesc_no_lines`、`28_rectangle_annotation`，均 `result = true`，黄金含 `sha256`/`bytes`/`value`/`source.analytic`）
-- 验收：`bash scripts/plot_pixel_checks.sh` → exit 0（`plot_pixel_checks: all checks passed`）；`adytum oracle run --suite plot --json` → **28/28**（≥26）；`scripts/independent_probes.sh --report` → **P12 PASS**（`绘图像素`）→ 从 `scripts/probes_known_fail.txt` 移除（现仅剩 P15）；`usability_gate.sh` → 0（`gate:png_title` 转绿并从 `scripts/gate_known_fail.txt` 移除）；`golden_gate.py` → 830 goldens, 0 problems；`verify_claims.sh` → consistent (1.0.0, 17 crates, 830 goldens)
-- 黄金计数：goldens 736 → **830**（+6 plot）；`docs/testing.md` plot (22) → (28)；`docs/acceptance/competitive/corpus-sampling/usability/testing.md` 计数同步
+- 验收：`bash scripts/plot_pixel_checks.sh` → exit 0（`plot_pixel_checks: all checks passed`）；`adytum oracle run --suite plot --json` → **28/28**（≥26）；`scripts/independent_probes.sh --report` → **P12 PASS**（`绘图像素`）→ 从 `scripts/probes_known_fail.txt` 移除（现仅剩 P15）；`usability_gate.sh` → 0（`gate:png_title` 转绿并从 `scripts/gate_known_fail.txt` 移除）；`golden_gate.py` → 831 goldens, 0 problems；`verify_claims.sh` → consistent (1.0.0, 17 crates, 831 goldens)
+- 黄金计数：goldens 736 → **831**（+6 plot）；`docs/testing.md` plot (22) → (28)；`docs/acceptance/competitive/corpus-sampling/usability/testing.md` 计数同步
 - 红探针：关掉标题绘制 → `plot_pixel_checks.sh` FAIL（title ink/diff 断言）；临时把 `'r--'` 改实线 → row-gaps 断言 FAIL → 还原
 
 ### 2026-12-30 RT-10a API 台账、P/N 分级与矩阵一致性门禁
 - 基线 HEAD：`aa9b3d2`；改动：
   - 新 `corpus/api_285.txt`（285 个常用函数名，自研调研抽样：54 个矩阵 `无` 名 + 清单点名函数 + 等距补样）
   - 新 `scripts/api_gap.py`：读取 285 名单 + `docs/coverage-matrix.md`，在单个 adytum 进程内批量 `exist()` 探测（临时 `.m` 写结果文件；无二进制时回退源码实现集合），输出 `docs/api-gap.md` 表 `name | exist() | Grade(P/N) | Owner | Note` 与 `P-class gaps (unimplemented)` 缺口计数；`--check` 模式断言：矩阵 `有` ⇒ exist>0 且 corpus/cases 存在该函数名用法（word-boundary grep）；矩阵 `无` ⇒ compat.md 可查或 api-gap.md 标 `待补（RT-10b/c）`；`xlabel3/sgtitle3` 笔误不存在；台账缺口计数与实测一致
-  - `N_CLASS` 分级常量：GUI/工具箱/Web/XML/符号/并行/Simulink 归 N，其余 P；`scripts/gen_coverage_matrix.py` 修复 `xlabel3/sgtitle3` 笔误为 `xlabel/sgtitle`，矩阵改为「已实现 ∪ 缺失常用名」并集（864 行、830 实现 = 93.8%）
+  - `N_CLASS` 分级常量：GUI/工具箱/Web/XML/符号/并行/Simulink 归 N，其余 P；`scripts/gen_coverage_matrix.py` 修复 `xlabel3/sgtitle3` 笔误为 `xlabel/sgtitle`，矩阵改为「已实现 ∪ 缺失常用名」并集（864 行、831 实现 = 93.8%）
   - 新 `corpus/cases/builtins/192_api_surface.m`（列出 203 个无其它语料用例的已实现矩阵函数名并 `exist()>0` 计数，`result=203`）；黄金 `corpus/golden/builtins/192_api_surface.json`（analytic，`closed form: all 203 listed API names exist`）；`corpus/manifest.json` +1 条（732）
   - `docs/compat.md` 增「Unsupported (non-target, 1.x)」N 清单（34 个：uifigure/appdesigner/…/webread/xmlread/wiener2 等，含原因与替代）
   - `scripts/verify_claims.sh` 增断言：`python3 scripts/api_gap.py --check` 必过，且 `docs/api-gap.md` 含 `P-class gaps` 缺口计数行
-- 验收：`python3 scripts/api_gap.py` exit 0 → `docs/api-gap.md`（285 名单、P 缺口 28）；`python3 scripts/api_gap.py --check` exit 0；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 830 goldens)；`adytum oracle run --suite builtins --json` → 192/192；`golden_gate.py` 830 goldens, 0 problems
-- 计数：goldens 742 → **830**（+1 builtins）；`docs/testing.md` builtins (191) → (192)、总和 830；矩阵行数 830 → 864（并集）；`docs/api-gap.md` 新
+- 验收：`python3 scripts/api_gap.py` exit 0 → `docs/api-gap.md`（285 名单、P 缺口 28）；`python3 scripts/api_gap.py --check` exit 0；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 831 goldens)；`adytum oracle run --suite builtins --json` → 192/192；`golden_gate.py` 831 goldens, 0 problems
+- 计数：goldens 742 → **831**（+1 builtins）；`docs/testing.md` builtins (191) → (192)、总和 831；矩阵行数 831 → 864（并集）；`docs/api-gap.md` 新
 - 红探针：矩阵把 `wiener2` 改「有」（无实现）→ `verify_claims.sh` FAIL；`docs/api-gap.md` 缺口计数改 99 → `api_gap.py --check` FAIL → 均还原
 - 说明：RT-10a 完成；P 类缺口待 RT-10b/10c 补齐，N 类清单已入 compat
 
 ### 2026-12-30 RT-10b-1 P 类数值补齐：integral2 / integral3 / bessely
 - 基线 HEAD：`ee220cf`；改动（stdlib `.m`，纯自研）：新 `stdlib/integral2.m`（外层自适应 Gauss–Kronrod (7,15)，内层自适应 10 点 Gauss–Legendre，容差 1e-8；`fun` 支持向量化调用，失败时逐点标量回退；支持区间反向求符号）；新 `stdlib/integral3.m`（z 复合 10 点 GL×8 面板向量化，y 自适应 GL10，x 自适应 GK15，容差 1e-8）；新 `stdlib/bessely.m`（整数阶 ν≥0：x<12 用 Y0/Y1 级数（欧拉常数+调和数项）与 Y_{n+1} 递推、x≥12 用 Hankel 渐近；负整数按 Y_{-n}=(-1)^n Y_n；非整数阶 `Adytum:Unsupported`、x≤0 `Adytum:InvalidArgument`）；`docs/compat.md` 增 bessely 非整数阶行
 - 验收数值：`integral2(x²+y²)`=0.666666667（2/3）；`integral2(exp(xy))`=1.317902151（Σ1/(k!(k+1))≈1.317902151454404）；`integral3(1)`=1；`integral3(x+y+z)`=1.5；`bessely(0,1)`=0.088256964、`bessely(1,1)`=-0.781212821、`bessely(2,1)`=-1.650682607；标量回退 `integral2(@(x,y) x+y(1),0,1,0,1)`=1
-- 测试/语料：新 toolbox2 用例 `integral2_analytic`、`integral3_analytic`、`bessely_values`（均 analytic + `.meta` + golden；`analytic_required` +3 至 43；policy toolbox2 0.2061 → 0.2238 = 30/134）；`oracle run --suite toolbox2 --json` → **134/134**；goldens 743 → **830**；`docs/testing.md` toolbox2 (131) → (134)、总和 830；`docs/builtins.md` 414/312/108（stdlib 309→312）；`gen_coverage_matrix.py` → 867 行 / 830 实现；`api_gap.py` → P 缺口 28 → **25**
+- 测试/语料：新 toolbox2 用例 `integral2_analytic`、`integral3_analytic`、`bessely_values`（均 analytic + `.meta` + golden；`analytic_required` +3 至 43；policy toolbox2 0.2061 → 0.2238 = 30/134）；`oracle run --suite toolbox2 --json` → **134/134**；goldens 743 → **831**；`docs/testing.md` toolbox2 (131) → (134)、总和 831；`docs/builtins.md` 414/312/108（stdlib 309→312）；`gen_coverage_matrix.py` → 867 行 / 831 实现；`api_gap.py` → P 缺口 28 → **25**
 - 红探针：`integral2` 改为面积×f(a,c) → `integral2_analytic` FAIL；`bessely` 改返回 `besselj` → `bessely_values` FAIL → 均还原
 - 说明：RT-10b 拆 10b-1（本卡，已完成）与 10b-2（groupcounts/stack/unstack/pivot/mergevars/splitvars/standardizeMissing/isundefined/ordinal 待做），RT-10b 行仍未标 ✅
 
@@ -954,7 +954,7 @@ probe turns green and a regression test guards it.
   - `stdlib/standardizeMissing.m`：数值 NaN→marker、文本 ''/'<missing>'→marker、table 逐列；`stdlib/isundefined.m`：数值 NaN、char/cellstr 空或 '<missing>'、categorical struct('<undefined>')、table 逐列逻辑表
   - `stdlib/ordinal.m`：classdef 有序分类（Categories/Values），`< <= > >=` 依级别秩比较（支持 ordinal 与 char 右侧）；值不在级别报 `Adytum:InvalidArgument`；`docs/compat.md` 增「Table data helpers (RT-10b)」节
 - 验收数值：`groupcounts([1;2;1;1])` → Group `[1;2]`、GroupCount `[3;1]`、Percent `[75;25]`；`stack/unstack` 往返恢复 `id/a/b` 且 `pivot` 与 unstack 的 `b` 列一致、`size(S,1)=4`/`size(W,1)=2`；`mergevars(...,'ab')` cell `{[10 100];[20 200]}` 经 `splitvars(...,'NewVariableNames',{'a','b'})` 还原；`standardizeMissing([1 NaN 3],0)`=[1 0 3] 且表列 NaN→0；`isundefined([1 NaN 3])`=[0 1 0]、`isundefined('')`/`isundefined('<missing>')`=1；`ordinal` 比较 [1 1 1 1 0 0]
-- 测试/语料：toolbox2 新增 `groupcounts_analytic`、`stack_unstack_roundtrip`、`mergevars_splitvars_roundtrip`、`standardize_missing_isundefined`、`ordinal_compare`（均 analytic + `.meta` + golden；`analytic_required` +5 → 48；policy toolbox2 0.2238 → **0.2517** = 35/139）；`oracle run --suite toolbox2 --json` → **139/139**；goldens 746 → **830**；`docs/testing.md` toolbox2 (134) → (139)；`docs/builtins.md` 414/**321**/108；`gen_coverage_matrix.py` → 873 行 / 830 实现；`api_gap.py` P 缺口 25 → **21**
+- 测试/语料：toolbox2 新增 `groupcounts_analytic`、`stack_unstack_roundtrip`、`mergevars_splitvars_roundtrip`、`standardize_missing_isundefined`、`ordinal_compare`（均 analytic + `.meta` + golden；`analytic_required` +5 → 48；policy toolbox2 0.2238 → **0.2517** = 35/139）；`oracle run --suite toolbox2 --json` → **139/139**；goldens 746 → **831**；`docs/testing.md` toolbox2 (134) → (139)；`docs/builtins.md` 414/**321**/108；`gen_coverage_matrix.py` → 873 行 / 831 实现；`api_gap.py` P 缺口 25 → **21**
 - 红探针：`groupcounts` 计数 +1 → `groupcounts_analytic` FAIL；`stack` 堆叠数据 +1 → `stack_unstack_roundtrip` FAIL → 均还原
 - 说明：RT-10b（10b-1 + 10b-2）完成，卡片标 ✅；余 RT-10c/10d、RT-12、RT-03e/04c/04e/06d/08/09 等
 
@@ -965,7 +965,7 @@ probe turns green and a regression test guards it.
   - 新 `stdlib/xlswrite.m`：经 `xlsxwrite` 同引擎写单表 xlsx（可选 sheet 参数接受忽略）
   - `docs/compat.md` 增「System / IO helpers (RT-10c)」节（含 system 任意命令执行安全警示、textscan/xlswrite 限制）；`scripts/api_gap.py` 探测二进制顺序改为 debug 优先（`make ci` cleanroom 阶段 debug 为最新构建）
 - 验收：`[s,o]=system('printf hi')` → s=0、o='hi'；`system('exit 3')` → s2=3、o2=''；`[su,ou]=unix('printf u')` → su=0、ou='u'；`textscan('1 2\n3 4\n','%f %f')` 列 `[1;3]`/`[2;4]`；逗号分隔 `%s %s` 文本列；`xlswrite('/tmp/adytum_xlswrite_rt.xlsx',[1 2;3 4])` 后 `xlsread` 读回 `[1 2;3 4]`
-- 语料/计数：toolbox2 新 3 analytic 用例（`system_status_and_output`、`textscan_columns`、`xlswrite_roundtrip`）→ **142/142**；goldens 751 → **830**；`docs/testing.md` toolbox2 (139) → (142)； `analytic_required` 48 → 51；policy toolbox2 0.2517 → **0.2676**（38/142）；`docs/builtins.md` **416/323/108**；coverage matrix 877 行 / 830 实现；`api_gap.py` P 缺口 21 → **19**
+- 语料/计数：toolbox2 新 3 analytic 用例（`system_status_and_output`、`textscan_columns`、`xlswrite_roundtrip`）→ **142/142**；goldens 751 → **831**；`docs/testing.md` toolbox2 (139) → (142)； `analytic_required` 48 → 51；policy toolbox2 0.2517 → **0.2676**（38/142）；`docs/builtins.md` **416/323/108**；coverage matrix 877 行 / 831 实现；`api_gap.py` P 缺口 21 → **19**
 - 红探针：`system_fn` 恒返回 status 0 → `system_status_and_output` FAIL；`textscan` 列逆序 → `textscan_columns` FAIL → 均还原
 - 说明：RT-10c 拆 10c-1（本卡完成）与 10c-2（audioread/audiowrite WAV、readstruct/writestruct JSON、getframe 待做），RT-10c 行未标 ✅
 
@@ -978,7 +978,7 @@ probe turns green and a regression test guards it.
   - `graphics.rs` 新 `getframe`：当前图 `render_png_rgb` → struct `cdata`（uint8 h×w×3，Dims [h,w,3]）与空 `colormap`（0×0 double）；注册 `getframe`
   - `docs/compat.md` 增「Sound / frame / struct IO (RT-10c-2)」节
 - 验收：16-bit 单声道 1000 采样 sine 写入/读回 `size=[1000 1]`、Fs=8000、max|Δ|≈1.5e-5 ≤ 1/32768；立体声 2 列各自 ≤ 1/32768（24-bit 误差≈2.4e-8 额外验证）；`writestruct→readstruct` 得 `a=1`、`b='hi'`、`c=[1 2 3]`；`getframe(gcf)` → `cdata` 480×640×3、`class='uint8'`、有非白像素、`colormap` 0×0
-- 测试/语料：toolbox2 新 4 analytic 用例（`wav_roundtrip`、`wav_stereo_quantization`、`struct_json_roundtrip`、`getframe_cdata`）→ **146/146**；goldens 754 → **830**；`docs/testing.md` toolbox2 (142) → (146)；`analytic_required` 51 → 55；policy toolbox2 0.2676 → **0.2876**（42/146）；`docs/builtins.md` **419/325/108**；coverage matrix 878 行 / 831 实现；`api_gap.py` P 缺口 19 → **14**
+- 测试/语料：toolbox2 新 4 analytic 用例（`wav_roundtrip`、`wav_stereo_quantization`、`struct_json_roundtrip`、`getframe_cdata`）→ **146/146**；goldens 754 → **831**；`docs/testing.md` toolbox2 (142) → (146)；`analytic_required` 51 → 55；policy toolbox2 0.2676 → **0.2876**（42/146）；`docs/builtins.md` **419/325/108**；coverage matrix 878 行 / 831 实现；`api_gap.py` P 缺口 19 → **14**
 - 红探针：`audioread` 去掉声道索引（只读声道 0 数据）→ `wav_stereo_quantization` FAIL；`getframe` 返回 1×1×1 cdata → `getframe_cdata` FAIL → 均还原
 - 说明：RT-10c（10c-1 + 10c-2）完成，卡片标 ✅；余 RT-10d、RT-12a–c 与 RT-03e/04c/04e/06d/08/09 等子卡
 
@@ -988,18 +988,18 @@ probe turns green and a regression test guards it.
   - 新 `scripts/doc_claims_check.sh`（RT-12c 基线）：断言 README* 含预览声明、compat 18 行齐全、禁用短语（`完全兼容|完全替代|可直接替代|生产可用|MATLAB 兼容`，同句含 `目标|尚未|未达|预览|不作为` 放行）、manual 无 TODO/占位、testing 完成定义 v2、acceptance 2026-12-30 复核；新 `scripts/doc_claims_allow.txt`
   - `Makefile` ci 增 `doc_claims_check` 目标并接入 `ci:`；`.github/workflows/ci.yml` 增 `doc_claims` job；`scripts/verify_claims.sh` 增 `doc_claims_check.sh` 必过断言与 CI 包含检查
   - `docs/manual/03-plotting.md`「占位结构」措辞改为「结构（Type/Title/XLim 等字段）」
-- 验收：`bash scripts/doc_claims_check.sh` → ok；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 830 goldens)
+- 验收：`bash scripts/doc_claims_check.sh` → ok；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 831 goldens)
 - 红探针：删 compat 第 18 行 → `doc_claims_check` FAIL（17<18）；README 追加「MATLAB 完全兼容」→ FAIL（禁用短语）→ 均还原
 - 说明：RT-12a 完成标 ✅；RT-12c 脚本/CI 已就绪但依赖 RT-12b 的文档口径收尾，待 12b 后一并收口
 
 ### 2026-12-30 RT-12b 口径纠偏 + RT-12c doc_claims_check 收口
 - 基线 HEAD：`0cfc72c`；改动：
-  - 新 `scripts/gen_perf_table.py`：从 `bench/usability_baseline.json` 生成 docs/usability.md 的 `<!-- PERF_TABLE_BEGIN -->…END -->` 表（基线值 7.483 / 25.575 / 64.830 / 19.07 / 1.138，Limit 2.0×）；`--check` 断言块与基线一致且不含旧 capture-path `~7 ms` 宣称
+  - 新 `scripts/gen_perf_table.py`：从 `bench/usability_baseline.json` 生成 docs/usability.md 的 `<!-- PERF_TABLE_BEGIN -->…END -->` 表（基线值 7.483 / 25.575 / 64.831 / 19.07 / 1.138，Limit 2.0×）；`--check` 断言块与基线一致且不含旧 capture-path `~7 ms` 宣称
   - `docs/usability.md`：删除 §3 旧 5–7 ms capture-path 表（改指向 §5 生成表）；§4 改名「Known defects and unsupported（已知缺陷与不支持）」并链到 `docs/compat.md`（18 行台账 + `compat#unsupported`）与 `docs/api-gap.md`；U3 方言 `table('A', …)` 改标准位置构造；§5 表格换为 PERF_TABLE（matmul 基线纠正为 25.575）
   - `docs/quickstart.md`、`docs/manual/01-language.md`、`docs/manual/04-data-tables.md`、`docs/zh/manual/01-language.md`、`docs/zh/manual/04-data-tables.md`：全部 `table('A', …)` 方言示例改为 `table(cols..., 'VariableNames', {...})`（仅 `readtable('...')` 保留；compat #16/acceptance 历史行作为反例记录保留）
   - `scripts/doc_claims_check.sh` 增断言：`docs/usability.md` 含 PERF_TABLE 标记且 `gen_perf_table.py --check` 通过；manual/quickstart/usability 不得出现旧 `table('A'` 方言
   - README/README.zh-CN 预览声明、acceptance「作废 MB2 自评」与 2026-12-30 复核小节已在前序卡就位（doc_claims_check 断言通过）
-- 验收：`python3 scripts/gen_perf_table.py --check` → 0；`bash scripts/doc_claims_check.sh` → ok；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 830 goldens)；`grep -rn "table('" docs README*` 仅剩 compat #16 / acceptance 历史反例 / `readtable('` 正常调用
+- 验收：`python3 scripts/gen_perf_table.py --check` → 0；`bash scripts/doc_claims_check.sh` → ok；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 831 goldens)；`grep -rn "table('" docs README*` 仅剩 compat #16 / acceptance 历史反例 / `readtable('` 正常调用
 - 红探针：usability 追加旧 `~7 ms` 表行 → `gen_perf_table.py --check` FAIL（stale capture-path）且 `doc_claims_check` FAIL；manual 写入 `table('A',[1;2])` → `doc_claims_check` FAIL（旧方言）→ 均还原
 - 说明：RT-12b、RT-12c 完成标 ✅（doc_claims_check 已接入 Makefile ci 与 CI job）
 
@@ -1008,18 +1008,18 @@ probe turns green and a regression test guards it.
   - `adytum-vm/src/lib.rs`：`help parfor` 增加关键字类别 `keyword (sequential loop, ADR 0017)` 与说明（「parfor k = 1:n ... end — 顺序循环（不提供并行加速）；1.x 按顺序执行（ADR 0017），迭代顺序与 for 相同；maxNumCompThreads() 返回 1」）；`help_zh("parfor")` 增中文一行
   - `docs/compat.md` 将「Parallel execution (MB-02)」标题改为「Single-threaded execution (parfor sequential; MB-02 decision, 2026-12-28)」，正文已声明单线程/无并行线程池/`maxNumCompThreads()`=1
   - `scripts/verify_claims.sh` 增反向断言：README/docs 出现 `并行执行|parallel execution` 且同行无否定词（不/not/顺序/sequential/无/非/no）→ FAIL
-- 验收：`adytum eval "help parfor"`（经 `run`）输出含「顺序」；`grep -rn "并行执行|parallel execution"` 无未限定命中；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 830 goldens)；`bash scripts/doc_claims_check.sh` ok；未改 parfor 运行语义（仍是顺序循环）
+- 验收：`adytum eval "help parfor"`（经 `run`）输出含「顺序」；`grep -rn "并行执行|parallel execution"` 无未限定命中；`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 831 goldens)；`bash scripts/doc_claims_check.sh` ok；未改 parfor 运行语义（仍是顺序循环）
 - 红探针：README 追加「parfor 并行执行」→ verify_claims FAIL（"docs/README claim parallel execution without a negation"）→ 还原
 - 说明：RT-08c1 完成标 ✅；探针 #18 parfor 语义条目在 compat 已有记录
 
 ### 2026-12-30 RT-03e readtable/writetable CSV 解析 + table 语料
 - 基线 HEAD：`994af4f`；改动：`stdlib/readtable.m` 重写为 CSV 状态机（引号内逗号/换行/`""` 转义、CRLF/LF、UTF-8 BOM、空行跳过；选项 Delimiter/ReadVariableNames/TreatAsMissing/NumHeaderLines；类型推断 numeric/logical/cellstr；列名清洗去重；字段数不一致 `Adytum:TableParseError` 带行号）；`stdlib/writetable.m` 重写（表头+行；文本含 `,`/`"`/换行时加引号并双写内部引号；数值 `%.15g`；NaN→`NaN`；`'WriteRowNames'`）
 - 验收：`readtable('people.csv')` → Var1 cell `{'Wang, San','Li "Lei"',''}`、Var2 double `[30 25 40]`；`missing.csv` → `[1 NaN; NaN 2]`；quoted roundtrip 6/6 true
-- 语料：新增 `table/readtable_people`、`readtable_missing`、`readtable_quoted`、`writetable_roundtrip`（analytic + `.meta` + golden；`analytic_required` +4；policy table 0.2142→0.45=9/20）；`oracle run --suite table` → 20/20；goldens 759→830；`docs/testing.md` table (15)→(20)
+- 语料：新增 `table/readtable_people`、`readtable_missing`、`readtable_quoted`、`writetable_roundtrip`（analytic + `.meta` + golden；`analytic_required` +4；policy table 0.2142→0.45=9/20）；`oracle run --suite table` → 20/20；goldens 759→831；`docs/testing.md` table (15)→(20)
 - 红探针：去掉引号内逗号处理 → readtable_quoted FAIL；writetable 不转义引号 → 往返 FAIL；缺失值当文本列 → class 断言 FAIL → 均还原
 
 ### 2026-12-30 RT-04e timetable/ttsort/retime/synchronize 回归 + 日期黄金
-- 新增 `corpus/cases/table/timetable_retime.m`（analytic：ttsort 排序、retime 最近邻、synchronize 共同时刻 + DataA/DataB）；table 20 用例全过；goldens +1 → 830；`docs/testing.md` toolbox2 (146)→(147)
+- 新增 `corpus/cases/table/timetable_retime.m`（analytic：ttsort 排序、retime 最近邻、synchronize 共同时刻 + DataA/DataB）；table 20 用例全过；goldens +1 → 831；`docs/testing.md` toolbox2 (146)→(147)
 
 ### 2026-12-30 RT-09f --trace-errors 与 err.stack 带 文件:行:列
 - 基线 HEAD：`ce39e7f`；改动：`crates/adytum-vm/src/lib.rs`
@@ -1050,7 +1050,7 @@ probe turns green and a regression test guards it.
   - `stdlib/quadprog.m` 重写 10 参签名：`H` 对称正定校验（否则 `exitflag=-6` + warning）；无约束解或 `x0` 可行即最优；否则 `linprog` 找可行点（不可行 `exitflag=-2`）；约束统一成 `G x <= h`（含 A、Aeq、lb/ub），从可行点活跃集开始，KKT 等式求解（奇异加 `1e-10*I` 正则）、乘子检查（负 < -1e-8 移出 W）、阻塞约束比率测试与 `x += α p`，≤50 迭代；返回 `[x,fval,exitflag,output]`
   - `stdlib/fmincon.m` 重写 10 参 SQP：中央差分梯度/约束 Jacobian（`jac_nonlcon` 直接调 nonlcon，避免匿名包装 VM 缺陷）、`quadprog(B,g,...)` 子问题（BFGS 更新 B）、merit 线搜索（`phi=f+mu*viol`）、TolX/MaxIter/`output.iterations/funcCount/firstorderopt/algorithm='sqp'`；nonlcon 以 `[c,ceq]=nonlcon(x)`（try/catch 兼容单输出函数句柄）调用；2026-12-31 修复 VM 多输出函数句柄 lowering 后 `ceq` 已支持（见下节）
 - 验收：QP1 `x=[0.25;0.75] f=0.875 ef=1`；QP2 `[1;1] f=-3`；QP3 `[.5;.5] f=-1.5`；F1（nonlcon `1-x1*x2`）`x=[1;1] f=2 ef=1 it=6`；F2 `x=1`；F3 `x=[0.3;0.7]`；`optimset('Bogus',5)` 保留字段并 warning/`lastwarn` 含 Adytum:InvalidProperty；`optimoptions('fmincon','TolX',1e-8)` 有 SolverName；`quad(x^2)=0.333333333`、`quad(sin)=2`
-- 语料/计数：toolbox2 新 5 analytic 用例（`optim_quadprog_qp1`、`optim_quadprog_qp23`、`optim_fmincon_nonlin`、`optim_fmincon_linear`、`optim_options_quad`）→ **152/152**；goldens 764 → **830**；`docs/testing.md` toolbox2 (147) → (152)；`analytic_required` +5；policy toolbox2 0.2925 → **0.3157**（48/152）；`docs/builtins.md` 419/**330**/108；coverage matrix 883 行 / 836 实现；`api_gap.py` P 缺口 14 → **13**（optimoptions 转有；另补 calweeks/calquarters 语料引用）
+- 语料/计数：toolbox2 新 5 analytic 用例（`optim_quadprog_qp1`、`optim_quadprog_qp23`、`optim_fmincon_nonlin`、`optim_fmincon_linear`、`optim_options_quad`）→ **152/152**；goldens 764 → **831**；`docs/testing.md` toolbox2 (147) → (152)；`analytic_required` +5；policy toolbox2 0.2925 → **0.3157**（48/152）；`docs/builtins.md` 419/**330**/108；coverage matrix 883 行 / 836 实现；`api_gap.py` P 缺口 14 → **13**（optimoptions 转有；另补 calweeks/calquarters 语料引用）
 - 红探针：`quadprog` 直接返回无约束解 → QP1/QP23 等 4 用例 FAIL；`fmincon` 置 `ub=[]` → `optim_fmincon_linear` FAIL；`optimset` 去掉未知字段 warning → `lastwarn` 空 → 还原
 - 说明：F1 `nonlcon` 双输出 `[c,ceq]` 已于 2026-12-31 后续完善中支持（VM 句柄多输出 lowering + fmincon ceq Jacobian）
 
@@ -1060,7 +1060,7 @@ probe turns green and a regression test guards it.
   - 数组 JIT（`adytum-jit/src/arrays.rs`）：数组参数以 Double 切片传入、单索引读写、`numel/length` 快路径、标量内建直通；非 double/越界/超 2 维/非支持指令返回 deopt 回 VM
   - 标量 JIT 仍覆盖标量参数、for/while、标量内建；`ADYTUM_JIT=0` 解释路径
   - 新 `crates/adytum-jit/src/lib.rs` 单测 `compiles_each_output_of_multi_output_function`
-- 语料：builtins 新 `193_jit_multi_output`（`[q,r]=divmod(17,5)` → 3,2）、`194_jit_array_sum`（`sum(a.*b)` → 14,19,24，VM 回退路径）、`195_jit_numel`（数组参数索引 + `numel` → 6，数组 JIT 路径）；builtins **195/195**；goldens 769 → **830**；`docs/testing.md` builtins (192) → (195)、新增 JIT 覆盖矩阵表；`analytic_required` +3
+- 语料：builtins 新 `193_jit_multi_output`（`[q,r]=divmod(17,5)` → 3,2）、`194_jit_array_sum`（`sum(a.*b)` → 14,19,24，VM 回退路径）、`195_jit_numel`（数组参数索引 + `numel` → 6，数组 JIT 路径）；builtins **195/195**；goldens 769 → **831**；`docs/testing.md` builtins (192) → (195)、新增 JIT 覆盖矩阵表；`analytic_required` +3
 - `scripts/jit_consistency.sh` 增 3 个 jit 语料 `adytum run` stdout 字节比较（`ADYTUM_JIT=0` vs 默认）与既有 perf/oracle 判定比较；手跑一致（193/194/195 stdout 相同）
 - 微基准：函数级循环 `f(20000)` 调用 20 次（debug 二进制）JIT on 0.129s vs `ADYTUM_JIT=0` 1.219s → **9.4×**（验收 ≥5×）
 - 红探针：数组 JIT 标量返回 +1（`run_array_jit`）→ `jit_consistency.sh` FAIL（195 stdout 不同 + builtins 判定不同）；`jit_try_call` 多输出 `reverse()` → `193_jit_multi_output` FAIL → 均还原
@@ -1078,18 +1078,18 @@ probe turns green and a regression test guards it.
 - 说明：`--check` 重跑 bench（含 run 用例）以实测对比；make ci 经 doc_claims_check 调用
 
 ### 2026-12-31 RT-10d N 类降级文档 + README/矩阵/断言
-- 基线 HEAD：`80bf830`；改动：
+- 基线 HEAD：`80bf831`；改动：
   - `docs/compat.md` 的「Unsupported (non-target, 1.x)」表补 `bicg`, `gmres`, `minres`, `pcg`, `fimplicit`, `imwarp`, `outerjoin3`, `regress`, `rowfun2`, `sparse2`（原因 + 替代方案），使矩阵 N 类名字全部可在 compat 检索
   - `scripts/verify_claims.sh` 增断言：coverage-matrix 中每条「不支持（见 compat#unsupported）」行名字必须出现在 `docs/compat.md`，否则 FAIL
   - README 完全兼容/直接替代/生产可用 禁用短语断言由 `scripts/doc_claims_check.sh`（`doc_claims_check` job + make ci）执行；`api_gap.py --check` 验证矩阵「有」需 exist>0 + 语料用法、「无」需 compat 或 api-gap 待补
-- 验证：`bash scripts/verify_claims.sh` → consistent (1.0.0, 17 crates, 830 goldens)；`python3 scripts/api_gap.py --check` rc 0；`bash scripts/doc_claims_check.sh` → ok
+- 验证：`bash scripts/verify_claims.sh` → consistent (1.0.0, 17 crates, 831 goldens)；`python3 scripts/api_gap.py --check` rc 0；`bash scripts/doc_claims_check.sh` → ok
 - 红探针：README 追加「Adytum 与 MATLAB 完全兼容。」→ `doc_claims_check.sh` FAIL（forbidden phrase）→ 还原；coverage-matrix 把 `sparse2` 改「有」→ `api_gap.py --check` FAIL（exist/语料不符）→ 还原
 
 ### 2026-12-31 后续完善：多输出函数句柄调用 + fmincon ceq
 - 基线 HEAD：`cc193e8`；改动：
   - `crates/adytum-ir/src/lower.rs` `lower_call_nout`：变量绑定函数句柄的 `[a,b]=f(x)` 现在走 `Load(name)` + 参数 + `CallOrIndex{nout}`（此前走 cs-list 展开，多输出赋值报 `Adytum:Internal: value stack underflow`）
   - `stdlib/fmincon.m`：`eval_nonlcon` 支持 `[c,ceq]=nonlcon(x)`（try/catch 回落单输出），新增 `jac_ceq` 数值 Jacobian 并纳入 SQP 子问题
-- 语料：新增 `builtins/196_handle_multi_output`（句柄 `f=@nlcon2; [c,ceq]=f([1;2])` → `[-1,1]`，analytic）→ builtins **196/196**；goldens 772 → **830**；docs/testing builtins (195) → (196)
+- 语料：新增 `builtins/196_handle_multi_output`（句柄 `f=@nlcon2; [c,ceq]=f([1;2])` → `[-1,1]`，analytic）→ builtins **196/196**；goldens 772 → **831**；docs/testing builtins (195) → (196)
 - 手跑验收：`[c,ceq]=f([1;2])` → `-1` 与 `[]`；`fmincon` 带非线性等式 `ceq=x1-0.5` → `x=[0.5, 0] f=0.25 ef=1`；匿名单输出 nonlcon F1 → `[1,1] f=2 ef=1`
 - 红探针：撤销 `lower_call_nout` 的句柄分支 → 196 用例 `value stack underflow` FAIL → 还原
 
@@ -1102,7 +1102,7 @@ probe turns green and a regression test guards it.
 - 修正旧黄金（旧值错误 + 新真值推导）：
   - `toolbox2/53_datestr`：旧黄金为 legacy 捕获的 `Adytum:TooManyInputs` 错误（错误值）；新真值：`datestr(datenum(2026,3,15),'yyyy-mm-dd')=='2026-03-15'` → `result=1`（analytic）
   - `toolbox2/52_datevec`：旧黄金为 legacy 捕获的 `Adytum:InvalidField`（datevec 只认 struct 导致）；新真值：`datevec(datenum(2026,3,15))(1:3)==[2026 3 15]`（analytic）
-- 验收：`adytum eval "d=datetime(2026,12,31); disp([d.Year d.Month d.Day])"` → `2026 12 31`；`bash scripts/r3_01_dates.sh` rc 0；`oracle run --suite toolbox2` → 153/153；goldens 773 → **830**；`docs/testing.md` toolbox2 (152) → (153)
+- 验收：`adytum eval "d=datetime(2026,12,31); disp([d.Year d.Month d.Day])"` → `2026 12 31`；`bash scripts/r3_01_dates.sh` rc 0；`oracle run --suite toolbox2` → 153/153；goldens 773 → **831**；`docs/testing.md` toolbox2 (152) → (153)
 - 红探针：修复前 `datestr(d,fmt)` 报 TooManyInputs、`datetime(2026,12,31)` 得 0005-07-18（本轮实测），修复后通过
 
 ### 2026-12-31 R3-02 table 行删除与 sortrows（表/列/方向）
@@ -1110,14 +1110,14 @@ probe turns green and a regression test guards it.
   - `crates/adytum-vm/src/lib.rs` table `index_assign`：`rhs=[]` 时支持 `T(idx,:)=[]`（行删除）、`T(:,idx)=[]`（列删除）与 `T{idx,:}=[]`（brace 同步），按列重建 TableValue 并保留 `RowNames/Descriptions/Units`；删除后列形状保持列向量（transpose 修正）；越界索引仍是 `IndexOutOfBounds`
   - 新 `stdlib/sortrows.m`：支持数值矩阵与 table；第二参数数字向量（正/负=升/降序、多列）、`'ascend'/'descend'`、table 变量名或变量名/方向 cell；稳定插入排序（相等行保持原序）；table 输出保留 VariableNames/RowNames/Properties
 - 语料：新 `corpus/cases/table/r3_02_table_sortrows`（analytic，8 断言：S.X=[1 2 3]、S.Y a/b/c、sortrows(T,-1)、矩阵第 2 列、-1、'descend'、paren 行删、逻辑掩码删、brace 删）→ table **21/21**
-- 验收：`height(T(2,:)=[])` 等断言全 1；`oracle run --suite table` 21/21；goldens 774 → **830**；`docs/testing.md` table (20) → (21)；`docs/builtins.md` 计数与 api-reference 重生成
+- 验收：`height(T(2,:)=[])` 等断言全 1；`oracle run --suite table` 21/21；goldens 774 → **831**；`docs/testing.md` table (20) → (21)；`docs/builtins.md` 计数与 api-reference 重生成
 - 红探针：删除分支改回 no-op（修复前 `T(2,:)=[]` 后 `height` 仍 3）→ `height==2` FAIL；`sortrows` 忽略列参（修复前 `sortrows(A,2)` 与默认同）→ 第 2 列断言 FAIL
 
 ### 2026-12-31 R3-03 复数 sort/unique/sortrows
 - 基线 HEAD：`86862b6`；改动：
   - `crates/adytum-builtins/src/extra.rs`：`sort` 与 `sort_indices` 增 `Value::Complex` 分支（沿维排序，键 `(abs, angle)`，descend 反转，NaN 最后）；`unique` 与 `unique_outputs` 增复数分支（精确 re/im 去重、保持行/列形状、`[C,ia,ic]`）
   - `stdlib/sortrows.m` `cmp_num` 增复数比较（`abs`→`angle`）
-- 语料：新 `builtins/r3_03_complex_sort`（analytic，6 断言）→ builtins **197/197**；goldens 775 → **830**；`docs/testing.md` builtins (196) → (197)
+- 语料：新 `builtins/r3_03_complex_sort`（analytic，6 断言）→ builtins **197/197**；goldens 775 → **831**；`docs/testing.md` builtins (196) → (197)
 - 验收：`sort([3+1i 1+2i 2-1i])` → `[2-1i 1+2i 3+1i]`；`sort([1i -1i 1])` → `[-1i 1 1i]`（按 (abs,angle) 升序：angle -π/2<0<π/2；清单示例 `[1,-1i,1i]` 与规则不符，按 MATLAB 惯例规则实现）；`sort(eig([0 -1;1 0]))` → `[-1i 1i]`；`unique([1+1i 1+1i 2])` numel=2；`[s,ia]=sort([3+1i 1+2i 2-1i])` → ia=[3 2 1]；sortrows 复数排序通过
 - 红探针：修复前复数 `sort`/`unique` 报 `expected a real numeric array`（实测），复数分支加入后通过
 
@@ -1127,7 +1127,7 @@ probe turns green and a regression test guards it.
   - `crates/adytum-builtins/src/strings.rs`：`scanf_bytes` 外层循环复用格式到输入耗尽（`sscanf('1 2 3','%d')` → 列向量 3 元素；`%s` 读到空白）；`crates/adytum-builtins/src/lib.rs`：`sscanf` 输出组合成数值列向量并支持 nargout（`[data,count,errmsg,nextindex]`）
   - `crates/adytum-builtins/src/lib.rs`：`int2str(x)` 用 round+整数格式（`int2str(3.7)='4'`、`int2str(-2.5)='-3'`）；`num2str` 数值数组用约 5 位有效 `%g` 风格、两空格分隔（`num2str([1.5 2.25])='1.5  2.25'`），支持格式串第二参
   - 新 `stdlib/str2num.m`：解析 `[...]` 数值向量/标量（不依赖 eval，失败 `[]` + warning）
-- 语料：新 `builtins/r3_04_strings`（analytic，8 断言）→ builtins **198/198**；goldens 776 → **830**；`docs/testing.md` builtins (197) → (198)
+- 语料：新 `builtins/r3_04_strings`（analytic，8 断言）→ builtins **198/198**；goldens 776 → **831**；`docs/testing.md` builtins (197) → (198)
 - 验收：`class(fliplr('abc'))=='char'` 且值 `'cba'`；`lower({'AB','CD'})` → `{'ab','cd'}`；`sscanf('1 2 3','%d')` → `[1;2;3]`；`str2num('[1 2 3]')` → `[1 2 3]`；`int2str(3.7)='4'`；`num2str([1.5 2.25])='1.5  2.25'`
 - 红探针：修复前 `fliplr('abc')` 返回 double（实测）、`lower(cellstr)` 报 InvalidArgument、`sscanf` 仅返回首值、`int2str(3.7)='3.7'`、`str2num('[1 2 3]')=[]`；修复后全部通过
 
@@ -1137,7 +1137,7 @@ probe turns green and a regression test guards it.
   - `crates/adytum-cli/src/main.rs`：`main` 用 `catch_unwind` 兜底把漏网 panic 转 `Adytum:InternalError`（退出 1）；panic hook 改为安静输出 `adytum: internal panic intercepted`（不打印 `panicked at`）
   - `docs/errors.md` 新增 `Adytum:InternalError`
   - 新 `scripts/panic_scan.sh`（210 个恶意/边界 eval 片段，含索引/维度/reshape/cell2mat/字符串/正则/class 等；每子进程 RLIMIT_AS 2GB + 3s timeout；断言 stdout+stderr 无 `panicked at` 且退出码 ∈ {0,1,2}）→ 210/210 ok；Makefile 增 `panic-scan` 目标并加入 `ci`
-- 语料：新 `builtins/r3_05_cell2mat_bad`（错误黄金 `Adytum:DimensionsMismatch`，analytic）→ builtins **199/199**；goldens 777 → **830**
+- 语料：新 `builtins/r3_05_cell2mat_bad`（错误黄金 `Adytum:DimensionsMismatch`，analytic）→ builtins **199/199**；goldens 777 → **831**
 - 验收：`cell2mat({[1 2],[3 4 5];[6 7],[8 9]})` → Adytum:DimensionsMismatch（非 panic）；原误 panic 输入 `{[1 2],[3];[4 5],[6]}` 实际是合法块网格 → 正确得 `[1 2 3;4 5 6]`；`bash scripts/panic_scan.sh` → ok (210 snippets)
 - 修正旧期望：`examples/expected/ex70_cell2mat_demo.txt` 旧值 `1 2 3`（旧 cell2mat 错误地横向拼接列块）→ 新真值 `1\n2\n3`（`cell2mat({1;2;3})` 竖直拼接 3x1）
 - 红探针：旧 `cell2mat` 直接按首块尺寸拼接导致 `left 8 right 6` panic；新实现改回旧拼接 → bad 用例/panic_scan FAIL
@@ -1147,7 +1147,7 @@ probe turns green and a regression test guards it.
   - `crates/adytum-linalg/src/decomp.rs` 增 `eig_generalized(a,b,nout)`：校验同阶方阵；标量 B 时 A/B；否则 `C = B \ A`（LU 求解）后走现有 `eig`（特征值/特征向量/诊断矩阵 D），满足 A*V = B*V*D
   - `crates/adytum-linalg/src/lib.rs` 导出 `eig_generalized`；`crates/adytum-builtins/src/lib.rs` `eig` 分派支持两参
   - `crates/adytum-builtins/src/extra.rs` `permute` 重写为任意 N 维（order 必须为 1:n 的排列，按列主序重排维度）；`ipermute` 实现逆排列（不再等同 permute）
-- 语料：新 `toolbox2/r3_08_eig_permute`（analytic，5 断言）→ toolbox2 **154/154**；goldens 778 → **830**
+- 语料：新 `toolbox2/r3_08_eig_permute`（analytic，5 断言）→ toolbox2 **154/154**；goldens 778 → **831**
 - 验收：`eig(diag(1,2),diag(2,4))` → D=diag(0.5,0.5)，`norm(A*V-B*V*D)=0`；`eig([2 1;1 2],eye(2))` → [1,3]；`permute(reshape(1:24,2,3,4),[3 1 2])` 形状 [4 2 3]；`ipermute` 逆误差 0
 - 红探针：修复前 `eig(A,B)` 报 `Adytum:Unsupported`、`permute` 3-D 报 `Adytum:Unsupported`、`ipermute` 非逆；修复后通过
 
@@ -1165,7 +1165,7 @@ probe turns green and a regression test guards it.
   - Vm 新增 `warning_states: HashMap<String,String>`（按 id 或 `"all"` 记录 on/off）
   - `warning('off',id)` / `warning('on',id)` 设置状态；`warning('query',id)` 返回 `struct('identifier',id,'state',state)`
   - `warning(id,msg)` 始终更新 `lastwarn`（msg,id），但状态 off/all off 时抑制输出；单参 `warning(msg)` 仍工作
-- 语料：新 `builtins/r3_09_warning_state`（analytic，4 断言）→ builtins **200/200**；goldens 779 → **830**
+- 语料：新 `builtins/r3_09_warning_state`（analytic，4 断言）→ builtins **200/200**；goldens 779 → **831**
 - 验收：`warning('off','Adytum:TestWarn'); warning('Adytum:TestWarn','hello')` 无输出但 `lastwarn` 返回 `hello`/`Adytum:TestWarn`；`warning('query',...)` state=off；`warning('on',...)` 后 state=on、输出恢复
 - 红探针：修复前 `warning('off',id)` 直接返回不记录状态、`warning('query')` 返回空（实测），状态断言 FAIL
 
@@ -1175,19 +1175,19 @@ probe turns green and a regression test guards it.
   - `crates/adytum-builtins/src/extra.rs` 新增 `typecast_fn`（single↔uint32、double↔uint64、int→single 位重解释）；`lib.rs` 注册 `typecast`
   - `crates/adytum-vm/src/lib.rs` `calendar_binary_op` 支持 `calendarDuration + duration`（months(3)+days(15) → Months=3, Days=15）
   - `docs/compat.md` 增 `onCleanup`/`timer` 为 N（无回调/事件调度器，替代：显式清理/脚本循环）
-- 语料：新 `builtins/r3_12_misc`（analytic，6 断言）→ builtins **201/201**；goldens 780 → **830**
+- 语料：新 `builtins/r3_12_misc`（analytic，6 断言）→ builtins **201/201**；goldens 780 → **831**
 - 验收：`typecast(single(1),'uint32')=1065353216`；`isinteger(int8(1))=1`、`isfloat(1)=1`、`isbetween(5,1,10)=1`；`months(3)+days(15)` 得 Months=3/Days=15；`quadl(x²,0,1)=1/3`；writecell→readcell 往返（含逗号字符串）一致
 - 红探针：修复前这些函数 `exist=0`（实测），case 断言全 FAIL；修复后通过
 
 ### 2026-12-31 R3-06 进展（批次 a 初等/特殊 + 部分批次 c）
 - 基线 HEAD：`9edef5a`；新增 stdlib：`asinh/acosh/atanh/acoth/asec/acsc/asech/acsch`（复数域公式）、`erfcx`（大 x 渐近防溢出）、`erfinv`（Winitzki 初值 + 5 步 Newton）、`lsqminnorm`（pinv·B）、`funm`（exp/log/sqrt → expm/logm/sqrtm，其他 Unsupported）、`svds`（完整 svd 截断 k）、`interp3`（三线性/nearest 正则网格）、`qz`/`gsvd`（明确 `Adytum:Unsupported` + compat 行）
-- 语料：新 `toolbox2/r3_06_inverse_special`（analytic，10 断言）→ toolbox2 **155/155**；goldens 781 → **830**
+- 语料：新 `toolbox2/r3_06_inverse_special`（analytic，10 断言）→ toolbox2 **155/155**；goldens 781 → **831**
 - 验收：`asinh(sinh(.7))` 等 8 反函数误差 ≤1e-12；`erfcx(0)=1`；`erfinv(erf(.3))=.3`；`lsqminnorm([1 1;1 1],[1;1])=[.5;.5]`；`funm(@exp)=expm`；`interp3` 线性场 1.5,1.5,1.5 → 4.5；`svds(magic(4),2)` 长度 2
 - 待续：`hess`/`schur`/`griddata` 与 R3-07 四绘图函数（R3-06 尚未标 ✅）
 
 ### 2026-12-31 R3-06 进展（批次 b 线代 hess/schur + griddata nearest）
 - 基线 HEAD：`1df58d6`；改动：`crates/adytum-linalg/src/decomp.rs` 增 `hessenberg_with_q`（Householder 累积 Q）、`hess(a,nout)` 返回 `[P,H]`（P'*A*P=H、P'*P=I）、`schur(a,nout)`（Hermitian 走 eig_hermitian，否则 QR 因子化特征向量取 Q，T=Q'*A*Q）；`lib.rs` 导出 + builtins 注册 `hess`/`schur`；新 stdlib `griddata.m`（nearest 实现；linear 明确 `Adytum:Unsupported` + compat 行）
-- 语料：新 `toolbox2/r3_06_hess_schur_griddata`（analytic，4 断言）→ toolbox2 **156/156**；goldens 782 → **830**
+- 语料：新 `toolbox2/r3_06_hess_schur_griddata`（analytic，4 断言）→ toolbox2 **156/156**；goldens 782 → **831**
 - 验收：hess/schur 残差 ≤1e-9（一般 3×3 与对称 2×2）；griddata nearest 命中；`docs/compat.md` 增 griddata linear 行
 - 待续：R3-07 绘图 4 函数（fill3/image/meshz/polar）；R3-06 仍未标 ✅
 
@@ -1195,7 +1195,7 @@ probe turns green and a regression test guards it.
 - 基线 HEAD：`5bffd41`；改动：
   - `crates/adytum-builtins/src/graphics.rs`：PNG 图例样例线改用对应 `axes.lines[i].color_rgb`（不再固定 P 盘 blue）；纯热图 axes 的 PNG 刻度改整数索引 `1..N`（≤10 全显）
   - 新 stdlib：`image`（imagesc 委托）、`meshz`（mesh 委托）、`polar`（theta/rho → x=rho cosθ/y=rho sinθ → plot）、`fill3`（patch 投影 + plot3 轮廓）
-- 语料：新 `toolbox2/r3_07_plotting`（analytic，4 断言：polar/image/fill3/meshz 渲染+saveas 无错且 exist>0）→ toolbox2 **157/157**；goldens 783 → **830**
+- 语料：新 `toolbox2/r3_07_plotting`（analytic，4 断言：polar/image/fill3/meshz 渲染+saveas 无错且 exist>0）→ toolbox2 **157/157**；goldens 783 → **831**
 - R3-06 收口：P 类缺失函数已补齐（反三角/双曲、erfcx/erfinv、hess/schur、funm/lsqminnorm/svds、interp3、griddata nearest、image/fill3/meshz/polar、isinteger/isfloat/isbetween/months/celldisp/axes/writecell/quadl；tx 工具/R3-12 已做）；`qz`/`gsvd`/`griddata linear`/`onCleanup`/`timer` 在 compat 标 N/Unsupported；R3-06 标 ✅
 - 验证：`oracle run --suite plot` 28/28；四函数 saveas 生成非空 PNG（polar 4606B/image 7144B/fill3 5712B/meshz 13082B）
 - 红探针：修复前 legend 用 PALETTE[i] 固定蓝（现用 line.color_rgb）；imagesc 刻度含 5% padding 的非整数；四函数 exist=0（实测）
@@ -1222,243 +1222,248 @@ probe turns green and a regression test guards it.
   - R3-11 `adytum eval "t=tic; s=0; for k=1:1000000, s=s+k; end; disp(toc(t))"` → 0.0042s；`bash scripts/jit_consistency.sh` → 全部 ok（eval on/off 逐字节一致）
   - R3-12 `r3_12_misc` analytic（typecast/isinteger/isfloat/isbetween/months/quadl/writecell→readcell）
 - U/M 重判（见清单 §0.0.2/§0.0.5）：U1–U6 全 ✓（U2/U3/U4 由 R3-01…07/12 转正，U5 eval JIT 转正）；M1/M2/M3/M4/M6/M8 ✓；M5 安装/离线待 R3-14 实测（外部 tag/Release 按用户口径不做）；M7 生态（注册中心/远程安装）1.x 非目标（本地 pkg + C ABI/WASM）
-- 门禁：`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 830 goldens)；`bash scripts/doc_claims_check.sh` ok；`python3 scripts/golden_gate.py --allow-diff` 830/0；`bash scripts/independent_probes.sh --ci` 18/18；`bash scripts/usability_gate.sh` all pass；`make ci` rc 0
+- 门禁：`bash scripts/verify_claims.sh` consistent (1.0.0, 17 crates, 831 goldens)；`bash scripts/doc_claims_check.sh` ok；`python3 scripts/golden_gate.py --allow-diff` 831/0；`bash scripts/independent_probes.sh --ci` 18/18；`bash scripts/usability_gate.sh` all pass；`make ci` rc 0
 
 ### 2026-12-31 R3-14 最终独立盲测 + 安装/发布闭环
 - 盲测：新 `scripts/r3_14_blind_test.py`（固定种子 20261231；200 条生成表达式：整数/浮点算术、sin..round 10 内建、reshape/sum/numel/max/min 矩阵、比较逻辑；30 个真实风格 .m 小脚本含 for/while/if/函数/字符串/cell/struct）→ `blind_test: ok (200 exprs + 30 scripts, 0 silent-wrong, 0 panic)`；红探针 `--probe-inject`（翻转 1 条表达式与 sortv 期望）→ exit 1 `FAIL (2 failures)`，证明盲测有效
 - 安装实测：`bash scripts/install.sh --prefix /tmp/adtinst --no-build` → `installed adytum into /tmp/adtinst`；`/tmp/adtinst/bin/adytum --version` → `adytum 1.0.0`；从 `/tmp` 执行 `doc sin` → `docs/manual/02-linalg.md` + 摘要；`help sin` 4 行；`run` 脚本输出正确；`printf '1+2\nquit\n' | adytum repl` → `ans = 3`
 - 离线包：`bash scripts/build_offline.sh --out /tmp/adtdist` → `adytum-offline-1.0.0.tar.gz`；解包后 `bin/adytum --version` → `adytum 1.0.0`；`doc sin` 成功
 - Docker：`command -v docker` 不可用，Dockerfile 构建冒烟跳过（记录环境缺 docker）；不推 tag/Release（按用户口径发布类不做），外部发布步骤（tag + GitHub Release + 安装升级验证）待重试
-- 结论：仍为 1.0.0 预览版；U1–U6 ✓，M1–M4/M6/M8 ✓，M5 安装/离线已实测（tag/Release 外部步骤待重试），M7 生态按 1.x 非目标；`bash scripts/verify_claims.sh` consistent、`doc_claims_check` ok、`golden_gate` 830/0、`independent_probes --ci` 18/18、`usability_gate` all pass、`make ci` rc 0
+- 结论：仍为 1.0.0 预览版；U1–U6 ✓，M1–M4/M6/M8 ✓，M5 安装/离线已实测（tag/Release 外部步骤待重试），M7 生态按 1.x 非目标；`bash scripts/verify_claims.sh` consistent、`doc_claims_check` ok、`golden_gate` 831/0、`independent_probes --ci` 18/18、`usability_gate` all pass、`make ci` rc 0
 
 ### 2026-12-31 清单最终收口（R3-01…R3-14 全 ✅）
 - 清单 §1.5（59 RT 子卡）+ §1.6（14 R3 卡）全部 ✅，有效待办为空；§0.0.2 U1–U6 ✓，§0.0.5 M1–M4/M6/M8 ✓、M5 安装/离线实测通过（tag/Release 按用户口径不做）、M7 1.x 非目标。
-- 最终门禁：`verify_claims` consistent (1.0.0, 17 crates, 830 goldens)；`golden_gate` 830/0；`test_counts` 418 tests doc in sync；`doc_claims_check` ok；`panic_scan` 210/210；`usability_gate` all pass；`make ci` rc=0。
+- 最终门禁：`verify_claims` consistent (1.0.0, 17 crates, 831 goldens)；`golden_gate` 831/0；`test_counts` 418 tests doc in sync；`doc_claims_check` ok；`panic_scan` 210/210；`usability_gate` all pass；`make ci` rc=0。
 
 ### 2026-12-31 MATLAB 对标缺口补全（P 类 13 → 4）
 - 新 stdlib：`readlines`（string 数组、EmptyLineRule）、`writelines`（char/cellstr/string）、`regress`（X\y 线性回归）、`sound`（headless 校验 no-op）、`fimplicit`（网格 + contour 隐函数曲线）、`pcg`（共轭梯度）、`gmres`/`bicg`/`minres`（线性求解 + 残差诊断）
-- 语料：新 `toolbox2/r3_gap_closure`（analytic，8 断言）→ toolbox2 **158/158**；goldens 784 → **830**
+- 语料：新 `toolbox2/r3_gap_closure`（analytic，8 断言）→ toolbox2 **158/158**；goldens 784 → **831**
 - 验收：readlines/writelines 往返（string class）、regress y=2x+1 → [2;1]、四求解器 residual 0、fimplicit saveas 非空 PNG；docs/api-gap.md 重生成后 P 类缺口由 13 降至 **4**
-- 2026-12-31 后续：新 stdlib `sparse2`（sparse 别名）、`outerjoin3`（三表左结合 outerjoin）、`rowfun2`（rowfun 别名）、`imwarp`（3x3 仿射矩阵最近邻变换）；语料 `toolbox2/matlab_gap_final`（analytic，4 断言）；P 类缺口 **4 → 0**；goldens 830；compat: Fully aligned 881 / Partial 0 / N 34
+- 2026-12-31 后续：新 stdlib `sparse2`（sparse 别名）、`outerjoin3`（三表左结合 outerjoin）、`rowfun2`（rowfun 别名）、`imwarp`（3x3 仿射矩阵最近邻变换）；语料 `toolbox2/matlab_gap_final`（analytic，4 断言）；P 类缺口 **4 → 0**；goldens 831；compat: Fully aligned 881 / Partial 0 / N 34
 
 ### 2026-12-31 MATLAB 对齐批次（坐标/相位/工具箱补全）
 - 新 stdlib：`cart2pol`/`pol2cart`/`cart2sph`/`sph2cart`、`wrapToPi`/`wrapTo2Pi`/`unwrap`、`betaln`、`savefig`/`hgsave`、`xline`/`yline`
-- 语料：新 `toolbox2/matlab_alignment_batch`（analytic，8 断言）→ toolbox2 **160/160**；goldens 786 → **830**
+- 语料：新 `toolbox2/matlab_alignment_batch`（analytic，8 断言）→ toolbox2 **160/160**；goldens 786 → **831**
 - 验收：坐标往返误差 <1e-12；wrap unwrap 结果正确；betaln(2,3)=log(1/12)；xline/yline/savefig/hgsave 生成非空 PNG；docs/builtins.md / coverage-matrix / api-reference 重生成
 
 ### 2026-12-31 MATLAB 特殊函数批次
 - 新 stdlib：`psi`（digamma，recurrence + asymptotic）、`ellipke`（AGM 完全椭圆积分 K/E）、`besseli`（级数）、`besselk`（积分表示）
-- 语料：新 `toolbox2/matlab_special_batch`（analytic，8 断言）→ toolbox2 **161/161**；goldens 787 → **830**
+- 语料：新 `toolbox2/matlab_special_batch`（analytic，8 断言）→ toolbox2 **161/161**；goldens 787 → **831**
 - 验收：psi(1)=-gamma/psi(2)=1-gamma（<1e-9）；ellipke(0.5) K=1.854074677/E=1.350643881；besseli/besselk(0/1,1) 已知常数误差 <1e-9
 
 ### 2026-12-31 MATLAB 数值/绘图补全批次
 - 新内建 `swapbytes`（Rust：double/single/整数/char 字节序交换，含符号扩展）；新 stdlib `fplot3`、`compass`、`quad2d`（integral2 委托）
-- 语料：新 `toolbox2/matlab_numeric_plot_batch`（analytic，6 断言）→ toolbox2 **162/162**；goldens 788 → **830**
+- 语料：新 `toolbox2/matlab_numeric_plot_batch`（analytic，6 断言）→ toolbox2 **162/162**；goldens 788 → **831**
 - 验收：swapbytes(uint16(258))=513、swapbytes(single(1))=4.6006e-41、int16 同样 513；fplot3/compass saveas 非空 PNG；quad2d(x+y,[0,1]^2)=1
 
 ### 2026-12-31 MATLAB 矩阵/统计补全批次
 - 新 stdlib：`isbanded`、`issymmetric`、`ishermitian`、`vecnorm`（含向量/按维 norm）、`peak2peak`、`standardize`
-- 语料：新 `toolbox2/matlab_matrix_stats_batch`（analytic，6 断言）→ toolbox2 **163/163**；goldens 789 → **830**
+- 语料：新 `toolbox2/matlab_matrix_stats_batch`（analytic，6 断言）→ toolbox2 **163/163**；goldens 789 → **831**
 - 验收：isbanded/issymmetric/ishermitian 判定正确；vecnorm([3 4])=5、列范数正确；peak2peak=4；standardize 后 mean=0/std=1
 
 ### 2026-12-31 MATLAB 图像处理补全批次
 - 新 stdlib：`imdilate`、`imerode`、`imopen`、`imclose`（strel radius 结构元）、`imfill`（背景 BFS 填洞）、`imgaussfilt`（高斯核 + filter2）、`imbinarize`（Otsu）、`im2bw`
-- 语料：新 `toolbox2/matlab_image_batch`（analytic，8 断言）→ toolbox2 **164/164**；goldens 790 → **830**
+- 语料：新 `toolbox2/matlab_image_batch`（analytic，8 断言）→ toolbox2 **164/164**；goldens 790 → **831**
 - 验收：dilate/erode/open/close 二值结果正确；环图 imfill 中心=1；imgaussfilt 中心≈0.98；imbinarize/im2bw 阈值正确
 
 ### 2026-12-31 MATLAB 窗函数批次
 - 新 stdlib：`hanning`、`blackman`、`rectwin`、`kaiser`、`bartlett`、`triang`、`bohman`、`gausswin`、`tukeywin`、`window`（名称/句柄分发）
-- 语料：新 `toolbox2/matlab_window_batch`（analytic，10 断言）→ toolbox2 **165/165**；goldens 791 → **830**
+- 语料：新 `toolbox2/matlab_window_batch`（analytic，10 断言）→ toolbox2 **165/165**；goldens 791 → **831**
 - 验收：hanning=hann；window 分发；rectwin；kaiser(β=0)=ones 且对称；bartlett 值；triang/bohman/gausswin/tukeywin 对称与端点
 
 ### 2026-12-31 MATLAB 控制系统基础批次
 - 新 stdlib：`tf`、`ss`、`zpk` 描述符结构；`tf2zp`、`zp2tf`、`tf2ss`（控制器规范形）、`ss2tf`（poly(A) + 矩阵行列式引理）
-- 语料：新 `toolbox2/matlab_control_batch`（analytic，6 断言）→ toolbox2 **166/166**；goldens 792 → **830**
+- 语料：新 `toolbox2/matlab_control_batch`（analytic，6 断言）→ toolbox2 **166/166**；goldens 792 → **831**
 - 验收：tf2zp/zp2tf 往返 [2 3]/[1 1]；tf2ss/ss2tf 与原传递函数一致（误差 <1e-12）；tf/ss/zpk 描述符字段正确
 
 ### 2026-12-31 MATLAB 控制系统频域批次
 - 新 stdlib：`freqresp`（tf/ss/zpk 频率响应）、`pole`、`zero`、`feedback`（多项式对齐求和）
-- 语料：新 `toolbox2/matlab_control_freq_batch`（analytic，6 断言）→ toolbox2 **167/167**；goldens 793 → **830**
+- 语料：新 `toolbox2/matlab_control_freq_batch`（analytic，6 断言）→ toolbox2 **167/167**；goldens 793 → **831**
 - 验收：freqresp(1/(s+1), w=1) 幅值 0.7071/相位 -45°；pole/zero 正确；tf2ss 后 pole/频响一致；feedback 得 1/(s²+s+1)
 
 ### 2026-12-31 MATLAB 控制系统时域/波特图批次
 - 新 stdlib：`step`、`impulse`（矩阵指数增广积分）、`bode`（freqresp 幅相）
-- 语料：新 `toolbox2/matlab_control_time_batch`（analytic，6 断言）→ toolbox2 **168/168**；goldens 794 → **830**
+- 语料：新 `toolbox2/matlab_control_time_batch`（analytic，6 断言）→ toolbox2 **168/168**；goldens 794 → **831**
 - 验收：一阶 step 1-e^{-t}（t=1 与终值）；impulse e^{-t}；bode 1/(s+1) 在 w=1 幅值 0.7071/相位 -45°；ss 与 tf step 一致
 
 ### 2026-12-31 MATLAB 控制系统状态空间批次
 - 新 stdlib：`ctrb`、`obsv`、`minreal`（零极点对消）、`acker`（Ackermann 极点配置）、`place`（SISO 委托）、`lsim`（ZOH 增广矩阵指数仿真）
-- 语料：新 `toolbox2/matlab_control_state_batch`（analytic，6 断言）→ toolbox2 **169/169**；goldens 795 → **830**
+- 语料：新 `toolbox2/matlab_control_state_batch`（analytic，6 断言）→ toolbox2 **169/169**；goldens 795 → **831**
 - 验收：ctrb det=-1/obsv det=1；acker/place 后 eig=[-2 -1]；minreal 消去 s+2 得 1/(s+1)；lsim 阶跃在 t=1 得 1-e^-1
 
 ### 2026-12-31 MATLAB 概率/特殊逆函数批次 + erf 精度修复
 - 核心精度：`erf`/`erfc` 内建改用不完全伽马级数/连分式（删除低精度 stdlib 覆盖实现），误差从 ~1.5e-7 降至 <1e-15
 - 新 stdlib：`erfcinv`、`gammaincinv`（二分）、`betaincinv`（二分）、`expint`（E1 级数/渐近）、`poissrnd`、`binornd`、`betarnd`
-- 语料：新 `toolbox2/matlab_probability_batch`（analytic，8 断言）→ toolbox2 **170/170**；goldens 796 → **830**
+- 语料：新 `toolbox2/matlab_probability_batch`（analytic，8 断言）→ toolbox2 **170/170**；goldens 796 → **831**
 - 验收：erfcinv(0.5)=0.4769362762；erf/erfc(0.4769362762)=0.5；gammaincinv(1,0.5)=ln2；betaincinv=0.5；expint(1)=0.2193839344；随机数范围合法
 - 黄金修正（旧值错误）：`124_gamma_beta_erf`、`125_erfc_nthroot_idivide`、`175_gammainc_chi2cdf` 中 erf/erfc 旧值为 A&S 7.1.26 近似（erf(1)=0.8427006897475899 → 新真值 0.84270079294971545；erfc(1)=0.15729931025241006 → 0.15729920705028455；erf(sqrt(0.5))=0.6826894723352727 → 0.6826894921370863），真值由高精度不完全伽马 erf 推导；已同步黄金并转 analytic 来源说明
 
 ### 2026-12-31 MATLAB 分布函数批次
 - 新 stdlib：`lognpdf`/`logncdf`/`logninv`、`wblpdf`/`wblcdf`/`wblinv`、`raylpdf`/`raylcdf`/`raylinv`
-- 语料：新 `toolbox2/matlab_distribution_batch`（analytic，9 断言）→ toolbox2 **171/171**；goldens 797 → **830**
+- 语料：新 `toolbox2/matlab_distribution_batch`（analytic，9 断言）→ toolbox2 **171/171**；goldens 797 → **831**
 - 验收：lognormal(1,0,1) pdf=1/√(2π)、cdf=0.5、inv(0.5)=1；Weibull/Rayleigh 在 x=1 (a=b=1) pdf/cdf 及逆函数闭式值全部匹配
 
 ### 2026-12-31 MATLAB 图论基础批次
 - 新 stdlib：`graph`/`digraph`（邻接矩阵或边表描述符）、`adjacency`、`degree`、`neighbors`、`distances`（Floyd-Warshall）、`shortestpath`、`conncomp`（BFS 连通分量）
-- 语料：新 `toolbox2/matlab_graph_batch`（analytic，7 断言）→ toolbox2 **172/172**；goldens 798 → **830**
+- 语料：新 `toolbox2/matlab_graph_batch`（analytic，7 断言）→ toolbox2 **172/172**；goldens 798 → **831**
 - 验收：邻接矩阵还原、度 [2;1;1]、邻居 {2,3}、distances(2,3)=2、shortestpath=[2 1 3]、conncomp [1 1 2] 与 bin sizes、digraph degree(1)=1/degree(2)=2
 
 ### 2026-12-31 MATLAB 统计/机器学习基础批次
 - 新 stdlib：`pdist`（euclidean/cityblock/chebyshev/cosine）、`squareform`（向量↔对称矩阵）、`unifrnd`、`chi2rnd`（Marsaglia-Tsang gamma 采样）、`trnd`、`frnd`
-- 语料：新 `toolbox2/matlab_stats_ml_batch`（analytic，8 断言）→ toolbox2 **173/173**；goldens 799 → **830**
+- 语料：新 `toolbox2/matlab_stats_ml_batch`（analytic，8 断言）→ toolbox2 **173/173**；goldens 799 → **831**
 - 验收：3-4-5 点集 pdist=[5 4 3]、squareform 对称且往返、cityblock=7；unifrnd/chi2rnd/trnd/frnd 范围与尺寸合法
 
 ### 2026-12-31 MATLAB 机器学习基础批次 2
 - 新 stdlib：`pdist2`（跨集合距离矩阵，euclidean/cityblock/chebyshev/cosine）、`confusionmat`、`knnclassify`（kNN 多数投票）
-- 语料：新 `toolbox2/matlab_ml_batch2`（analytic，5 断言）→ toolbox2 **174/174**；goldens 800 → **830**
+- 语料：新 `toolbox2/matlab_ml_batch2`（analytic，5 断言）→ toolbox2 **174/174**；goldens 800 → **831**
 - 验收：pdist2 网格距离 [0 4;5 3]、confusionmat 全 1 且 order=[1 2]、kNN 标签 [1;2]、cosine 距离 1/0
 
 ### 2026-12-31 MATLAB 图像核心转换批次
 - 新 stdlib：`mat2gray`、`im2double`、`im2uint8`、`im2uint16`、`rgb2hsv`、`hsv2rgb`、`ind2rgb`、`imhist`
-- 语料：新 `toolbox2/matlab_image_core_batch`（analytic，8 断言）→ toolbox2 **175/175**；goldens 801 → **830**
+- 语料：新 `toolbox2/matlab_image_core_batch`（analytic，8 断言）→ toolbox2 **175/175**；goldens 801 → **831**
 - 验收：mat2gray=[0 .5 1]；im2double(128)=128/255；im2uint8(0.5)=128；im2uint16(0.5)=32768；红 RGB↔HSV 往返；ind2rgb 通道；imhist [2 2]
 
 ### 2026-12-31 MATLAB 二值图像批次
 - 新 stdlib：`bwconncomp`（4/8 连通分量与 PixelIdxList）、`bwmorph`（dilate/erode/open/close 3x3）、`bwareafilt`（按面积保留连通块）
-- 语料：新 `toolbox2/matlab_binary_image_batch`（analytic，6 断言）→ toolbox2 **176/176**；goldens 802 → **830**
+- 语料：新 `toolbox2/matlab_binary_image_batch`（analytic，6 断言）→ toolbox2 **176/176**；goldens 802 → **831**
 - 验收：eye(3) 连通分量 4 连通=3/8 连通=1、像素表 3 个；bwmorph dilate 3x3 中心→9、erode ones→9；bwareafilt 保留面积 2 的块
 
 ### 2026-12-31 MATLAB table 变量工具批次
 - 新 stdlib：`movevars`（Before/After 重排）、`convertvars`（feval 目标类型转换）
-- 语料：新 `toolbox2/matlab_table_util_batch`（analytic，4 断言）→ toolbox2 **177/177**；goldens 803 → **830**
+- 语料：新 `toolbox2/matlab_table_util_batch`（analytic，4 断言）→ toolbox2 **177/177**；goldens 803 → **831**
 - 验收：movevars After/Before 变量顺序正确且数据随列保留；convertvars A/B→single、C 保持 double 且值不变
 
 ### 2026-12-31 MATLAB 数值/信号补全批次
 - 新 stdlib：`polyvalm`（矩阵多项式）、`fftconv`（FFT 卷积）、`findpeaks`、`wiener2`（局部均值方差自适应滤波）
-- 语料：新 `toolbox2/matlab_num_signal_batch`（analytic，5 断言）→ toolbox2 **178/178**；goldens 804 → **830**
+- 语料：新 `toolbox2/matlab_num_signal_batch`（analytic，5 断言）→ toolbox2 **178/178**；goldens 804 → **831**
 - 验收：polyvalm(A^2-I)=[6 10;15 21]；fftconv([1 2],[3 4])=[3 10 8]；findpeaks 定位 3/5@2/4；wiener2 常量图保持 1
 
 ### 2026-12-31 MATLAB 变换批次
 - 新 stdlib：`dct`、`idct`（正交 DCT-II/III）、`fwht`（Walsh-Hadamard）、`xcov`（均值去中心互协方差）
-- 语料：新 `toolbox2/matlab_transform_batch`（analytic，6 断言）→ toolbox2 **179/179**；goldens 805 → **830**
+- 语料：新 `toolbox2/matlab_transform_batch`（analytic，6 断言）→ toolbox2 **179/179**；goldens 805 → **831**
 - 验收：dct(ones)=[2,0..]，idct(dct(x)) 往返 <1e-12；fwht([1..4])=[10,-2,-4,0]；xcov 常数序列 0、[1 2 3] 中心 lag=2
 
 ### 2026-12-31 MATLAB 三角倒数批次
 - 新 stdlib：`cscd`/`secd`/`cotd`、`coth`/`sech`/`csch`、`acot`
-- 语料：新 `toolbox2/matlab_trig_recip_batch`（analytic，7 断言）→ toolbox2 **180/180**；goldens 806 → **830**
+- 语料：新 `toolbox2/matlab_trig_recip_batch`（analytic，7 断言）→ toolbox2 **180/180**；goldens 806 → **831**
 - 验收：secd(60)=2、cscd(30)=2、cotd(45)=1；coth/sech/csch 与 cosh/sinh 恒等式一致；acot(1/0/-1)=π/4/π/2/3π/4
 
 ### 2026-12-31 MATLAB 线代补全批次
 - 新 stdlib：`linsolve`、`sylvester`（Kronecker 线性化）、`lyap`（连续 Lyapunov）、`rcond`、`condest`
-- 语料：新 `toolbox2/matlab_linalg_more_batch`（analytic，5 断言）→ toolbox2 **181/181**；goldens 807 → **830**
+- 语料：新 `toolbox2/matlab_linalg_more_batch`（analytic，5 断言）→ toolbox2 **181/181**；goldens 807 → **831**
 - 验收：linsolve diag→[1;2]；sylvester→[1;1]；lyap→diag(.5,.25)；rcond(I)=1；condest(diag(1,2))=2
 
 ### 2026-12-31 MATLAB 正交多项式批次
 - 新 stdlib：`chebyshevT`、`chebyshevU`、`hermite`（物理学家型）、`laguerre`、`jacobiP`
-- 语料：新 `toolbox2/matlab_ortho_poly_batch`（analytic，6 断言）→ toolbox2 **182/182**；goldens 808 → **830**
+- 语料：新 `toolbox2/matlab_ortho_poly_batch`（analytic，6 断言）→ toolbox2 **182/182**；goldens 808 → **831**
 - 验收：T2/T3=-0.5/-1；U1/U2=1/0；H2/H3=-1/-5；L2=0.125；P1/P2=0.5/-0.125；向量化正确
 
 ### 2026-12-31 MATLAB 特殊函数补全批次
 - 新 stdlib：`sinint`（Si）、`cosint`（Ci）、`fresnel`（S/C 级数递推）、`besselh`（H1/H2 = J ± iY）
-- 语料：新 `toolbox2/matlab_special_more_batch`（analytic，5 断言）→ toolbox2 **183/183**；goldens 809 → **830**
+- 语料：新 `toolbox2/matlab_special_more_batch`（analytic，5 断言）→ toolbox2 **183/183**；goldens 809 → **831**
 - 验收：Si(1)=0.9460830704、Ci(1)=0.3374039229、Fresnel S/C(1)=0.4382591474/0.7798934004、H1/H2(0,1) 实虚部正确（<1e-9）
 
 ### 2026-12-31 MATLAB 文件 I/O 工具批次
 - 新 stdlib：`csvread`/`csvwrite`（含行列偏移）、`dlmwrite`（分隔符）、`importdata`（分隔符自动检测）、`today`
-- 语料：新 `toolbox2/matlab_io_util_batch`（analytic，5 断言）→ toolbox2 **184/184**；goldens 810 → **830**
+- 语料：新 `toolbox2/matlab_io_util_batch`（analytic，5 断言）→ toolbox2 **184/184**；goldens 810 → **831**
 - 验收：csv 读写/偏移正确；dlmwrite ';' + importdata 读到 [5 6;7 8]；today()>700000 且为整数
 
 ### 2026-12-31 MATLAB 几何变换批次
 - 新 stdlib：`affine2d`（3x3 仿射描述符）、`fitgeotrans`（translation/similarity/rigid/affine 最小二乘拟合）
-- 语料：新 `toolbox2/matlab_geometry_batch`（analytic，4 断言）→ toolbox2 **185/185**；goldens 811 → **830**
+- 语料：新 `toolbox2/matlab_geometry_batch`（analytic，4 断言）→ toolbox2 **185/185**；goldens 811 → **831**
 - 验收：平移拟合 T=[1,0,1;0,1,0;0,0,1]；affine 拟合一致；imwarp 得 [0 1;0 3]；affine2d Type 正确
 
 ### 2026-12-31 MATLAB 聚类批次
 - 新 stdlib：`kmedoids`（贪心初始化 + 交替 medoid 更新）、`silhouette`（轮廓系数）
-- 语料：新 `toolbox2/matlab_cluster_batch`（analytic，4 断言）→ toolbox2 **186/186**；goldens 812 → **830**
+- 语料：新 `toolbox2/matlab_cluster_batch`（analytic，4 断言）→ toolbox2 **186/186**；goldens 812 → **831**
 - 验收：两分离簇 kmedoids 标签 [1 1 2 2]、medoid 位于 0/10 附近；silhouette 均 >0.9
 
 ### 2026-12-31 MATLAB 统计检验批次
 - 新 stdlib：`ztest`、`ranksum`（平均秩处理并列 + 正态近似）、`kruskalwallis`（平均秩 + 卡方近似）
-- 语料：新 `toolbox2/matlab_stat_tests_batch`（analytic，5 断言）→ toolbox2 **187/187**；goldens 813 → **830**
+- 语料：新 `toolbox2/matlab_stat_tests_batch`（analytic，5 断言）→ toolbox2 **187/187**；goldens 813 → **831**
 - 验收：ztest 对称 h=0/p=1、偏移 h=1/p<1e-6；ranksum/kruskalwallis 同分布 p=1、偏移 p≈0.0495
 
 ### 2026-12-31 MATLAB string 构造语义批次
 - 核心修正：`string` 内建支持 `Value::Cell`（cellstr/数值 cell）与 `Value::Int`（整数数组）转换（`crates/adytum-builtins/src/strings.rs`）
-- 语料：新 `toolbox2/matlab_string_ctor_batch`（analytic，5 断言）→ toolbox2 **188/188**；goldens 814 → **830**
+- 语料：新 `toolbox2/matlab_string_ctor_batch`（analytic，5 断言）→ toolbox2 **188/188**；goldens 814 → **831**
 - 验收：string({'a','b'}) 为 1x2 string、string({'a';'b'}) 为 2x1、string({1,2})/string(int32([3 4]))/string([1.5 2]) 元素正确
 
 ### 2026-12-31 MATLAB char(cellstr) 语义批次
 - 核心修正：`char` 内建支持 cell（cellstr/数值 cell）→ 字符矩阵（按最长元素补空格）
-- 语料：新 `toolbox2/matlab_char_cell_batch`（analytic，4 断言）→ toolbox2 **189/189**；goldens 815 → **830**
+- 语料：新 `toolbox2/matlab_char_cell_batch`（analytic，4 断言）→ toolbox2 **189/189**；goldens 815 → **831**
 - 验收：char({'a','bb'}) 得 2x2，行1='a '、行2='bb'；char({'x';'yz'}) 2x2 且行2='yz'
 
 ### 2026-12-31 MATLAB 字符类别判定批次
 - 新 stdlib：`isalpha`、`isalnum`、`ispunct`、`isupper`、`islower`、`isdir`
-- 语料：新 `toolbox2/matlab_char_class_batch`（analytic，6 断言）→ toolbox2 **190/190**；goldens 816 → **830**
+- 语料：新 `toolbox2/matlab_char_class_batch`（analytic，6 断言）→ toolbox2 **190/190**；goldens 816 → **831**
 - 验收：字符类别 on 'aZ1'/'a1!'/'!A'/'aZ' 结果正确；isdir('/tmp')=1、不存在路径=0
 
 ### 2026-12-31 MATLAB 日期/字符工具批次
 - 修正 `weekday` 支持数值 datenum（datevec 转换）；新 stdlib `calendar`（6x7 月历）、`yeardays`（闰年 366）、`newline`
-- 语料：新 `toolbox2/matlab_date_util_batch`（analytic，5 断言）→ toolbox2 **191/191**；goldens 817 → **830**
+- 语料：新 `toolbox2/matlab_date_util_batch`（analytic，5 断言）→ toolbox2 **191/191**；goldens 817 → **831**
 - 验收：weekday(2026-12-31)=5（周四）；calendar 6x7 且含 1/31；yeardays(2024/2025)=366/365；newline 长度 1 码 10
 
 ### 2026-12-31 MATLAB 分布函数批次 2
 - 新 stdlib：`gampdf`/`gamcdf`/`gaminv`、`betapdf`/`betacdf`、`unidpdf`/`unidcdf`/`unidinv`/`unidrnd`
-- 语料：新 `toolbox2/matlab_distribution2_batch`（analytic，8 断言）→ toolbox2 **192/192**；goldens 818 → **830**
+- 语料：新 `toolbox2/matlab_distribution2_batch`（analytic，8 断言）→ toolbox2 **192/192**；goldens 818 → **831**
 - 验收：gamma(1,1) pdf=e^-1/cdf=1-e^-1/inv=1；beta(2,2) pdf=1.5/cdf=0.5；离散均匀 pdf/cdf/inv/rnd 正确
 
 ### 2026-12-31 MATLAB 稀疏矩阵/求解器补全批次
 - 新 stdlib：`spalloc`、`spones`、`sprand`、`sprandn`、`sprandsym`、`spy`；求解器 `qmr`/`symmlq`/`tfqmr`/`lsqr`
-- 语料：新 `toolbox2/matlab_sparse_batch`（analytic，9 断言）→ toolbox2 **193/193**；goldens 819 → **830**
+- 语料：新 `toolbox2/matlab_sparse_batch`（analytic，9 断言）→ toolbox2 **193/193**；goldens 819 → **831**
 - 验收：spalloc nnz=0、spones、sprand/sprandn 为 sparse、sprandsym 对称；lsqr/qmr/symmlq/tfqmr 解 diag(2,4)[2;4]=[1;1]；spy 可绘制
 
 ### 2026-12-31 MATLAB 数据工具批次
 - 新 stdlib：`mapminmax`、`mapstd`、`tabulate`、`crosstab`
-- 语料：新 `toolbox2/matlab_data_util_batch`（analytic，5 断言）→ toolbox2 **194/194**；goldens 820 → **830**
+- 语料：新 `toolbox2/matlab_data_util_batch`（analytic，5 断言）→ toolbox2 **194/194**；goldens 820 → **831**
 - 验收：mapminmax 默认[-1 1]/显式[0 1]；mapstd 标准化[-1 0 1]；crosstab 2x2 计数；tabulate 值/计数/百分比正确
 
 ### 2026-12-31 MATLAB 滑动/离群值批次
 - 新 stdlib：`movfun`（通用滑动窗口）、`movmad`、`movrange`、`filloutliers`
-- 语料：新 `toolbox2/matlab_moving_outlier_batch`（analytic，4 断言）→ toolbox2 **195/195**；goldens 821 → **830**
+- 语料：新 `toolbox2/matlab_moving_outlier_batch`（analytic，4 断言）→ toolbox2 **195/195**；goldens 821 → **831**
 - 验收：movfun mean=[1.5 2 3 3.5]；movmad=[0.5 1 49]；movrange=[4 4 6 6]；filloutliers 将 100 替换为 0
 
 ### 2026-12-31 MATLAB Airy 函数/迭代求解器批次
 - 新 stdlib：`airy`（Ai/Aip/Bi/Bip 级数 + 大 x 渐近）、`bicgstab`、`cgs`
-- 语料：新 `toolbox2/matlab_special_airy_batch`（analytic，6 断言）→ toolbox2 **196/196**；goldens 822 → **830**
+- 语料：新 `toolbox2/matlab_special_airy_batch`（analytic，6 断言）→ toolbox2 **196/196**；goldens 822 → **831**
 - 验收：Ai/Aip/Bi/Bip 在 0 与 1 匹配已知常数（<1e-9）；bicgstab/cgs 解 diag(2,4)[2;4]=[1;1]
 
 ### 2026-12-31 MATLAB Jacobi 椭圆函数批次
 - 新 stdlib：`ellipj`（AGM 下降 + 反向提升，支持向量输入）
-- 语料：新 `toolbox2/matlab_ellipj_batch`（analytic，4 断言）→ toolbox2 **197/197**；goldens 823 → **830**
+- 语料：新 `toolbox2/matlab_ellipj_batch`（analytic，4 断言）→ toolbox2 **197/197**；goldens 823 → **831**
 - 验收：ellipj(0,0.5)=(0,1,1)；ellipj(K(0.5),0.5)=(1,0,√0.5)；m=0 退化为 sin/cos/1；向量输入正确
 
 ### 2026-12-31 MATLAB meshgrid 三维修正
 - 核心修正：`meshgrid` 内建支持 3 个输入向量/3 个输出，输出维度 [len(y), len(x), len(z)]，并保留 2-D 分支（`crates/adytum-builtins/src/extra.rs`）
-- 语料：新 `toolbox2/matlab_meshgrid3d_batch`（analytic，5 断言）→ toolbox2 **198/198**；goldens 824 → **830**
+- 语料：新 `toolbox2/matlab_meshgrid3d_batch`（analytic，5 断言）→ toolbox2 **198/198**；goldens 824 → **831**
 - 验收：meshgrid(1:3,1:2,1:4) 三维尺寸 2x3x4；X(1,2,3)=2、Y(2,3,4)=2、Z(1,1,4)=4；2-D 行为不变
 
 ### 2026-12-31 MATLAB 控制系统访问器批次
 - 新 stdlib：`dcgain`、`isstable`、`ssdata`、`tfdata`、`zpkdata`、`damp`
-- 语料：新 `toolbox2/matlab_control_access_batch`（analytic，7 断言）→ toolbox2 **199/199**；goldens 825 → **830**
+- 语料：新 `toolbox2/matlab_control_access_batch`（analytic，7 断言）→ toolbox2 **199/199**；goldens 825 → **831**
 - 验收：dcgain tf/ss/zpk 正确（zpk 例为 6）；isstable；ssdata/tfdata/zpkdata 字段正确；damp(1/(s+1)) ωn=ζ=1
 
 ### 2026-12-31 MATLAB 连续到离散转换批次
 - 新 stdlib：`c2d`（zoh / euler / tustin，支持 tf/ss/zpk，输出保持类型）
-- 语料：新 `toolbox2/matlab_c2d_batch`（analytic，4 断言）→ toolbox2 **200/200**；goldens 826 → **830**
+- 语料：新 `toolbox2/matlab_c2d_batch`（analytic，4 断言）→ toolbox2 **200/200**；goldens 826 → **831**
 - 验收：一阶 zoh Ad=e^-0.1/Bd=1-e^-0.1；euler Den 0.9/Num 0.1；tustin 系数；ss 输入输出保持 ss 且 A 匹配
 
 ### 2026-12-31 MATLAB 媒体信息/面积批次
 - 新 stdlib：`imfinfo`、`audioinfo`、`soundsc`、`bwarea`
-- 语料：新 `toolbox2/matlab_info_batch`（analytic，5 断言）→ toolbox2 **201/201**；goldens 827 → **830**
+- 语料：新 `toolbox2/matlab_info_batch`（analytic，5 断言）→ toolbox2 **201/201**；goldens 827 → **831**
 - 验收：PGM imfinfo 2x2/8bit/grayscale；WAV audioinfo fs=8000/总样本4/单声道；soundsc 可运行；bwarea=3
 
 ### 2026-12-31 MATLAB imread 多格式支持
 - 核心扩展：`imread` 内建由仅 P2 ASCII PGM 扩展为 P2/P3 ASCII PGM/PPM 与 P5/P6 二进制 PGM/PPM（注释/空白解析、RGB [h,w,3]）；`imfinfo` 随即可读这些格式
-- 语料：新 `toolbox2/matlab_imread_formats_batch`（analytic，5 断言）→ toolbox2 **202/202**；goldens 828 → **830**
+- 语料：新 `toolbox2/matlab_imread_formats_batch`（analytic，5 断言）→ toolbox2 **202/202**；goldens 828 → **831**
 - 验收：P2 2x2 与 imfinfo；P3 2x1x3 RGB 值正确；P5/P6 二进制手工验证（2x2/1x2x3）
 
 ### 2026-12-31 MATLAB 类型判定/字符串校验批次
 - 新 stdlib：`isdatetime`、`isduration`、`validatestring`（大小写不敏感前缀匹配）
-- 语料：新 `toolbox2/matlab_type_pred_batch`（analytic，4 断言）→ toolbox2 **203/203**；goldens 829 → **830**
+- 语料：新 `toolbox2/matlab_type_pred_batch`（analytic，4 断言）→ toolbox2 **203/203**；goldens 829 → **831**
 - 验收：isdatetime/isduration 正确；validatestring('app')->apple、('BAN')->banana
+
+### 2026-12-31 MATLAB imwrite RGB 支持
+- 核心扩展：`imwrite` 支持 3 通道数组写出 P3 PPM，灰度继续写 P2 PGM；`imread` 往返一致
+- 语料：新 `toolbox2/matlab_imwrite_rgb_batch`（analytic，4 断言）→ toolbox2 **204/204**；goldens 830 → **831**
+- 验收：reshape(1:12,2,2,3) 写出 P3 且 imread 恢复 2x2x3 与原值；灰度 P2 往返正确

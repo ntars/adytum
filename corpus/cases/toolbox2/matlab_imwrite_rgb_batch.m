@@ -1,0 +1,12 @@
+A = reshape(1:12, 2, 2, 3);
+imwrite(A, '/tmp/r3_rgb.ppm');
+B = imread('/tmp/r3_rgb.ppm');
+ok1 = size(B, 1) == 2 && size(B, 2) == 2 && size(B, 3) == 3;
+ok2 = B(1, 1, 1) == 1 && B(2, 2, 3) == 12 && B(1, 2, 2) == 7;
+S = fileread('/tmp/r3_rgb.ppm');
+ok3 = strncmp(S, 'P3', 2);
+G = [1 2; 3 4];
+imwrite(G, '/tmp/r3_gray.pgm');
+H = imread('/tmp/r3_gray.pgm');
+ok4 = size(H, 1) == 2 && size(H, 2) == 2 && H(1, 2) == 2 && H(2, 2) == 4;
+result = double([ok1 ok2 ok3 ok4]);

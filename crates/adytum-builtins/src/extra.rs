@@ -4799,11 +4799,24 @@ pub fn imwrite(args: &[Value]) -> R {
         "imwrite",
     )?;
     let (rows, cols) = (dims.rows(), dims.cols());
-    let mut out = format!("P2\n{cols} {rows}\n255\n");
+    let color = dims.ndims() >= 3 && dims.as_slice()[2] == 3;
+    let mut out = if color {
+        format!("P3\n{cols} {rows}\n255\n")
+    } else {
+        format!("P2\n{cols} {rows}\n255\n")
+    };
     for r in 0..rows {
         for c in 0..cols {
-            let v = data[c * rows + r].round().clamp(0.0, 255.0) as i64;
-            out.push_str(&format!("{v} "));
+            if color {
+                for k in 0..3 {
+                    let idx = r + c * rows + k * rows * cols;
+                    let v = data[idx].round().clamp(0.0, 255.0) as i64;
+                    out.push_str(&format!("{v} "));
+                }
+            } else {
+                let v = data[c * rows + r].round().clamp(0.0, 255.0) as i64;
+                out.push_str(&format!("{v} "));
+            }
         }
         out.push('\n');
     }

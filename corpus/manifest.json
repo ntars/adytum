@@ -7373,6 +7373,15 @@
       "sha256": "e5f3d7baa89a3e4c22a1d55235d6c4fd3e324ec454ba34c57a87cc423da295cf",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_imwrite_rgb_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_imwrite_rgb_batch",
+      "expect": "ok",
+      "sha256": "f41abf9b96632aa4c495a6b0573aa5fa7a408b52b18017f07dbdede11e41d8f3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
