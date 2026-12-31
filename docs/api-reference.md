@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (585)
+## Standard library functions (590)
 
 ### MException
 
@@ -2958,6 +2958,12 @@ GEOMEAN  Geometric mean.
 
 GEOPDF  Geometric probability mass function (number of trials up to the first success).
 
+### geornd
+
+`function r = geornd(p)`
+
+GEORND  Geometric random numbers (number of failures before success).
+
 ### gmres
 
 `function [x, flag, relres, iter] = gmres(A, b, tol, maxit)`
@@ -3861,6 +3867,30 @@ NANVAR  Variance ignoring NaN.
 `function msg = nargchk(lo, hi, n)`
 
 NARGCHK  Legacy argument-count check; returns an error message or ''.
+
+### nbincdf
+
+`function y = nbincdf(x, r, p)`
+
+NBINCDF  Negative binomial cumulative distribution.
+
+### nbininv
+
+`function k = nbininv(pp, r, p)`
+
+NBININV  Inverse negative binomial cumulative distribution.
+
+### nbinpdf
+
+`function y = nbinpdf(x, r, p)`
+
+NBINPDF  Negative binomial probability density.
+
+### nbinrnd
+
+`function r = nbinrnd(rr, p)`
+
+NBINRND  Negative binomial random numbers (gamma-Poisson mixture).
 
 ### neighbors
 

@@ -7409,6 +7409,15 @@
       "sha256": "4c4e0c0e9d0c2b648bfe8ea15ce0fa75ba5d0abbed0aad79ae090fb5a326bc3b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_nbin_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_nbin_batch",
+      "expect": "ok",
+      "sha256": "038582915203705401ffff5f03463c71a374cb073aed777c0c6b7ccb32844a06",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
