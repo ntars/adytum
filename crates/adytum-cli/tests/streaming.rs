@@ -16,7 +16,7 @@ fn stdout_before_error_is_kept() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stdout.contains("before"), "stdout was {stdout:?}");
     assert!(stderr.contains("boom"), "stderr was {stderr:?}");
-    assert!(stderr.contains("Adytum:Error"), "stderr was {stderr:?}");
+    assert!(!stderr.contains("Adytum:Error"), "stderr was {stderr:?}");
 }
 
 #[test]

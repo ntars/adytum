@@ -1336,7 +1336,7 @@ mod tests {
         );
         assert_eq!(ev("replace", &[s("banana"), s("a"), s("o")]), s("bonono"));
         match ev("join", &[ev("split", &[s("a,b,c"), s(",")]), s("-")]) {
-            Value::Char(a) => assert_eq!(a.as_string(), "a-b-c"),
+            Value::String(a) => assert_eq!(a.data(), &["a-b-c".to_string()]),
             other => panic!("unexpected {other:?}"),
         }
         assert_eq!(
