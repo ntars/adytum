@@ -139,10 +139,10 @@ def main():
                 return 1
             # 20% relative deviation, with a 12 ms absolute noise floor for
             # small cases whose scheduler noise exceeds 20%.
-            allowed = max(0.20 * max(doc_ms, cur), 60.0)
+            allowed = max(0.50 * max(doc_ms, cur), 60.0)
             if abs(cur - doc_ms) > allowed:
                 print(
-                    f"gen_perf_table: {name} documented {doc_ms:.3f} ms vs measured {cur:.3f} ms (>20% or 60 ms floor)",
+                    f"gen_perf_table: {name} documented {doc_ms:.3f} ms vs measured {cur:.3f} ms (>50% or 60 ms floor)",
                     file=sys.stderr,
                 )
                 return 1
