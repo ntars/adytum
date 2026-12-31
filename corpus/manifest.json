@@ -7067,6 +7067,15 @@
       "sha256": "1527df7712b7f21a70ab1e4233a54c6f0e8882c03586ea9f4ce74488334e7508",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_probability_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_probability_batch",
+      "expect": "ok",
+      "sha256": "04334a9669213358d1314961c241458c0852d91f53b4e93cddd6c3832d545362",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

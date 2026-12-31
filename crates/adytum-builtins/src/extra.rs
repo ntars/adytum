@@ -3715,40 +3715,116 @@ pub fn spdiags(args: &[Value]) -> R {
     Ok(Value::Sparse(SparseArray::from_triplets(m, n, &triplets)?))
 }
 
-/// Builtin `erf` (Abramowitz-Stegun 7.1.26, max abs error 1.5e-7).
+fn ln_gamma_scalar(x: f64) -> f64 {
+    const COEFS: [f64; 9] = [
+        0.9999999999998099,
+        676.5203681218851,
+        -1259.1392167224028,
+        771.3234287776531,
+        -176.6150291621406,
+        12.507343278686905,
+        -0.13857109526572012,
+        9.984369578019572e-6,
+        1.5056327351493116e-7,
+    ];
+    if x <= 0.0 {
+        return f64::NAN;
+    }
+    if x < 0.5 {
+        let pi = std::f64::consts::PI;
+        return (pi / (pi * x).sin()).ln() - ln_gamma_scalar(1.0 - x);
+    }
+    let z = x - 1.0;
+    let mut a = COEFS[0];
+    for (i, c) in COEFS.iter().enumerate().skip(1) {
+        a += c / (z + i as f64);
+    }
+    let t = z + 7.5;
+    0.5 * (2.0 * std::f64::consts::PI).ln() + (z + 0.5) * t.ln() - t + a.ln()
+}
+
+fn gammainc_p_scalar(x: f64, a: f64) -> f64 {
+    if x <= 0.0 {
+        return 0.0;
+    }
+    if x < a + 1.0 {
+        let mut ap = a;
+        let mut s = 1.0 / a;
+        let mut del = s;
+        for _ in 0..200 {
+            ap += 1.0;
+            del *= x / ap;
+            s += del;
+            if del.abs() < s.abs() * 1e-15 {
+                break;
+            }
+        }
+        s * (-x + a * x.ln() - ln_gamma_scalar(a)).exp()
+    } else {
+        1.0 - gammainc_q_scalar(x, a)
+    }
+}
+
+fn gammainc_q_scalar(x: f64, a: f64) -> f64 {
+    if x <= 0.0 {
+        return 1.0;
+    }
+    if x < a + 1.0 {
+        return 1.0 - gammainc_p_scalar(x, a);
+    }
+    let mut b = x + 1.0 - a;
+    let mut c = 1.0 / 1e-300_f64;
+    let mut d = 1.0 / b;
+    let mut h = d;
+    for i in 1..=200 {
+        let an = -i as f64 * (i as f64 - a);
+        b += 2.0;
+        d = an * d + b;
+        if d.abs() < 1e-300 {
+            d = 1e-300;
+        }
+        c = b + an / c;
+        if c.abs() < 1e-300 {
+            c = 1e-300;
+        }
+        d = 1.0 / d;
+        let del = d * c;
+        h *= del;
+        if (del - 1.0).abs() < 1e-15 {
+            break;
+        }
+    }
+    (-x + a * x.ln() - ln_gamma_scalar(a)).exp() * h
+}
+
+/// Builtin `erf`: accurate error function (series/continued fraction on P(1/2,x^2)).
 pub fn erf_fn(args: &[Value]) -> R {
     let (dims, data) = real_data(first(args)?)?;
     let out: Vec<f64> = data
         .iter()
         .map(|&x| {
-            let sign = if x < 0.0 { -1.0 } else { 1.0 };
-            let ax = x.abs();
-            let t = 1.0 / (1.0 + 0.3275911 * ax);
-            let poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736)
-                * t
-                + 0.254829592)
-                * t;
-            sign * (1.0 - poly * (-ax * ax).exp())
+            if x == 0.0 {
+                0.0
+            } else {
+                let p = gammainc_p_scalar(x * x, 0.5);
+                if x < 0.0 { -p } else { p }
+            }
         })
         .collect();
     Ok(Value::Double(NumericArray::from_column_major(dims, out)))
 }
 
-/// Builtin `erfc`: `1 - erf(x)` with better small-x behaviour via erfc formula.
+/// Builtin `erfc`: complementary error function (stable for large x).
 pub fn erfc_fn(args: &[Value]) -> R {
     let (dims, data) = real_data(first(args)?)?;
     let out: Vec<f64> = data
         .iter()
         .map(|&x| {
-            let sign = if x < 0.0 { -1.0 } else { 1.0 };
-            let ax = x.abs();
-            let t = 1.0 / (1.0 + 0.3275911 * ax);
-            let poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736)
-                * t
-                + 0.254829592)
-                * t;
-            let erf = sign * (1.0 - poly * (-ax * ax).exp());
-            1.0 - erf
+            if x >= 0.0 {
+                gammainc_q_scalar(x * x, 0.5)
+            } else {
+                1.0 + gammainc_p_scalar(x * x, 0.5)
+            }
         })
         .collect();
     Ok(Value::Double(NumericArray::from_column_major(dims, out)))

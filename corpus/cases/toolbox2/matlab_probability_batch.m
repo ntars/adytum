@@ -1,0 +1,13 @@
+ok1 = abs(erfcinv(0.5) - 0.4769362762044699) < 1e-12;
+x = 0.4769362762044699;
+ok2 = abs(erf(x) - 0.5) < 1e-12 && abs(erfc(x) - 0.5) < 1e-12;
+ok3 = abs(gammaincinv(1, 0.5) - log(2)) < 1e-9;
+ok4 = abs(betaincinv(1, 1, 0.5) - 0.5) < 1e-12;
+ok5 = abs(expint(1) - 0.2193839343955203) < 1e-9;
+r = poissrnd(3);
+ok6 = r >= 0 && r == fix(r);
+b = binornd(10, 0.5);
+ok7 = b >= 0 && b <= 10;
+bt = betarnd(2, 3);
+ok8 = bt >= 0 && bt <= 1;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7 ok8]);

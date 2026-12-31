@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (437)
+## Standard library functions (442)
 
 ### MException
 
@@ -1864,6 +1864,12 @@ BETACF  Continued fraction for the incomplete beta function (Lentz).
 
 BETAINC  Regularized incomplete beta function I_x(a, b).
 
+### betaincinv
+
+`function x = betaincinv(a, b, p, tol)`
+
+BETAINCINV  Inverse regularized incomplete beta function.
+
 ### betainv
 
 `function x = betainv(p, a, b)`
@@ -1875,6 +1881,12 @@ BETAINV  Inverse of the regularised incomplete beta function (Newton).
 `function y = betaln(a, b)`
 
 BETALN  Logarithm of the beta function: gammaln(a)+gammaln(b)-gammaln(a+b).
+
+### betarnd
+
+`function r = betarnd(a, b)`
+
+BETARND  Beta random numbers via gamma ratio.
 
 ### between
 
@@ -1911,6 +1923,12 @@ BINOINV  Inverse binomial CDF (smallest k with binocdf(k, n, prob) >= p).
 `function y = binopdf(k, n, p)`
 
 BINOPDF  Binomial probability mass function.
+
+### binornd
+
+`function k = binornd(n, p, varargin)`
+
+BINORND  Binomial random numbers.
 
 ### bitget
 
@@ -2304,17 +2322,11 @@ EOMDAY  Number of days in month m of year y (leap-aware).
 
 ERASEBETWEEN  Remove text between startPat and endPat (first pair).
 
-### erf
+### erfcinv
 
-`function y = erf(x)`
+`function y = erfcinv(x)`
 
-ERF  Error function (Abramowitz & Stegun 7.1.26, |error| < 1.5e-7).
-
-### erfc
-
-`function y = erfc(x)`
-
-ERFC  Complementary error function (1 - erf(x)).
+ERFCINV  Inverse complementary error function.
 
 ### erfcx
 
@@ -2339,6 +2351,12 @@ EXCELTIME  Excel serial date number (days since 1899-12-30).
 `function p = expcdf(x, mu)`
 
 EXPCDF  Exponential cumulative distribution with mean mu (default 1).
+
+### expint
+
+`function y = expint(x)`
+
+EXPINT  Exponential integral E1(x) for positive x.
 
 ### expinv
 
@@ -2579,6 +2597,12 @@ GAMMA  Gamma function (Lanczos approximation, reflection for x < 0.5).
 `function p = gammainc(x, a)`
 
 GAMMAINC  Regularized lower incomplete gamma P(a, x).
+
+### gammaincinv
+
+`function x = gammaincinv(a, p, tol)`
+
+GAMMAINCINV  Inverse regularized lower incomplete gamma function.
 
 ### gammaln
 
@@ -3479,6 +3503,12 @@ POISSINV  Inverse Poisson CDF (smallest k with poisscdf(k, lam) >= p).
 `function y = poisspdf(k, lam)`
 
 POISSPDF  Poisson probability mass function.
+
+### poissrnd
+
+`function k = poissrnd(lambda, varargin)`
+
+POISSRND  Poisson random numbers (Knuth).
 
 ### pol2cart
 
