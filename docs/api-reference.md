@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (594)
+## Standard library functions (597)
 
 ### MException
 
@@ -3616,6 +3616,12 @@ LOGNINV  Inverse lognormal cumulative distribution.
 
 LOGNPDF  Lognormal probability density.
 
+### lognrnd
+
+`function r = lognrnd(mu, sigma)`
+
+LOGNRND  Lognormal random numbers.
+
 ### lookup
 
 `function v = lookup(d, key)`
@@ -4343,6 +4349,12 @@ RAYLINV  Inverse Rayleigh cumulative distribution.
 `function y = raylpdf(x, sigma)`
 
 RAYLPDF  Rayleigh probability density.
+
+### raylrnd
+
+`function r = raylrnd(sigma)`
+
+RAYLRND  Rayleigh random numbers.
 
 ### rcond
 
@@ -5087,6 +5099,12 @@ WBLINV  Inverse Weibull cumulative distribution.
 `function y = wblpdf(x, a, b)`
 
 WBLPDF  Weibull probability density (scale a, shape b).
+
+### wblrnd
+
+`function r = wblrnd(a, b)`
+
+WBLRND  Weibull random numbers (scale a, shape b).
 
 ### weekday
 

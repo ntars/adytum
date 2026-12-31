@@ -7454,6 +7454,15 @@
       "sha256": "5b7e8bb97bb5e1588dc2a0fe6146a43e9acd82f304caa2832990d364b1a1598b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_rand_more_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_rand_more_batch",
+      "expect": "ok",
+      "sha256": "6d9f5b0789e84508b5dd78d66ee38fcfd839e33cdaa699522ba00d9cb481b85e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
