@@ -7814,6 +7814,15 @@
       "sha256": "00f9d42b7d9661a87740065dda7ff9d854072a52db16fd248419e64665d95c7a",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_group_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_group_batch",
+      "expect": "ok",
+      "sha256": "a34cff5ca614a15153568c9d2921fb7d8070b9e0cb5433c6021631925c39b9bb",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

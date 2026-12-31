@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (693)
+## Standard library functions (695)
 
 ### MException
 
@@ -2837,6 +2837,12 @@ FILTFILT  Zero-phase forward-backward filtering.
 `function h = fimplicit(f, interval, varargin)`
 
 FIMPLICIT  Plot the implicit curve f(x,y)=0 over interval [xmin xmax ymin ymax].
+
+### findgroups
+
+`function [G, ID] = findgroups(x)`
+
+FINDGROUPS  Group indices from grouping vector.
 
 ### findpeaks
 
@@ -5123,6 +5129,12 @@ SPH2CART  Convert spherical to Cartesian coordinates.
 `function yi = spline(x, y, xi)`
 
 SPLINE  Natural cubic spline interpolation of (x, y) at points xi.
+
+### splitapply
+
+`function out = splitapply(func, X, G)`
+
+SPLITAPPLY  Apply a function to groups of data.
 
 ### splitlines
 
