@@ -8237,6 +8237,15 @@
       "sha256": "2696ac49247ffa4023d3d7ec9746751b7e055ee559b42550cc41421e11b83894",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_control_eval_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_control_eval_batch",
+      "expect": "ok",
+      "sha256": "7eabdab1a7abb3483a0eb59f50bcf5a7c301899b7069ea1ed09e25f78ba7a5f1",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

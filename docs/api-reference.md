@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (797)
+## Standard library functions (801)
 
 ### MException
 
@@ -1869,6 +1869,12 @@ AXES  Return the current axes handle (headless graphics model).
 `function [T, B] = balance(A)`
 
 BALANCE  Diagonal scaling to improve matrix conditioning.
+
+### balreal
+
+`function [sysb, g, T, Ti] = balreal(sys)`
+
+BALREAL  Balanced realization of a continuous state-space system.
 
 ### bandwidth
 
@@ -2726,6 +2732,12 @@ DLMWRITE  Write a numeric matrix with a delimiter.
 
 DLQR  Discrete-time LQR gain.
 
+### dlsim
+
+`function [y, x] = dlsim(varargin)`
+
+DLSIM  Simulate a discrete-time system response.
+
 ### dlyap
 
 `function X = dlyap(A, B, C)`
@@ -2845,6 +2857,12 @@ ERFCX  Scaled complementary error function exp(x^2)*erfc(x).
 `function y = erfinv(x)`
 
 ERFINV  Inverse error function (Winitzki initial guess + Newton steps).
+
+### evalfr
+
+`function H = evalfr(sys, s)`
+
+EVALFR  Evaluate a system response at complex frequency point(s).
 
 ### exceltime
 
@@ -3301,6 +3319,12 @@ GMRES  Solve A*x = b (dense direct fallback; returns residual diagnostics).
 `function g = gradient(y, h)`
 
 Central-difference gradient of a vector (unit spacing by default).
+
+### gram
+
+`function W = gram(sys, type)`
+
+GRAM  Controllability or observability Gramian of a system.
 
 ### graph
 
