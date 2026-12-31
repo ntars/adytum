@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (675)
+## Standard library functions (678)
 
 ### MException
 
@@ -2408,6 +2408,12 @@ D2C  Convert discrete tf/ss to continuous (zoh, euler, tustin).
 
 DAMP  Natural frequencies and damping ratios of system poles.
 
+### dare
+
+`function [X, L] = dare(A, B, Q, R)`
+
+DARE  Discrete-time algebraic Riccati equation solution (iteration).
+
 ### datasample
 
 `function y = datasample(data, k)`
@@ -2573,6 +2579,12 @@ DLMREAD  Read a delimited numeric text file into a matrix.
 `function dlmwrite(filename, M, delim, r0, c0)`
 
 DLMWRITE  Write a numeric matrix with a delimiter.
+
+### dlqr
+
+`function [K, S, e] = dlqr(A, B, Q, R)`
+
+DLQR  Discrete-time LQR gain.
 
 ### dot
 
@@ -3867,6 +3879,12 @@ LOGNRND  Lognormal random numbers.
 `function v = lookup(d, key)`
 
 LOOKUP  Value for the key (errors when absent).
+
+### lqe
+
+`function [K, P] = lqe(A, G, C, Q, R)`
+
+LQE  Linear-quadratic estimator (Kalman filter) gain via dual CARE.
 
 ### lqr
 
