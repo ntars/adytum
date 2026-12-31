@@ -6959,6 +6959,15 @@
       "sha256": "2615ecaf16633edc3072b7eac1d6186b16297f6621569496ddca08c9ae2e2eb3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/r3_gap_closure.m",
+      "suite": "toolbox2",
+      "topic": "r3_gap_closure",
+      "expect": "ok",
+      "sha256": "5f3113166fe354ac21b9a7621c414b84a2595aa57485ad20723b0d3a6e3eca84",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

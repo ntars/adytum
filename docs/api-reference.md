@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (361)
+## Standard library functions (370)
 
 ### MException
 
@@ -1847,6 +1847,12 @@ BETAINV  Inverse of the regularised incomplete beta function (Newton).
 `function b = between(d1, d2)`
 
 BETWEEN  Calendar duration between two datetimes.
+
+### bicg
+
+`function [x, flag, relres, iter] = bicg(A, b, tol, maxit)`
+
+BICG  Solve A*x = b (dense direct fallback; returns residual diagnostics).
 
 ### bilinpoly
 
@@ -2354,6 +2360,12 @@ FILTER2  2-D correlation of A with kernel h (conv2 of A and rot180(h)).
 
 FILTFILT  Zero-phase forward-backward filtering.
 
+### fimplicit
+
+`function h = fimplicit(f, interval, varargin)`
+
+FIMPLICIT  Plot the implicit curve f(x,y)=0 over interval [xmin xmax ymin ymax].
+
 ### finv
 
 `function x = finv(p, d1, d2)`
@@ -2509,6 +2521,12 @@ GEOMEAN  Geometric mean.
 `function y = geopdf(k, p)`
 
 GEOPDF  Geometric probability mass function (number of trials up to the first success).
+
+### gmres
+
+`function [x, flag, relres, iter] = gmres(A, b, tol, maxit)`
+
+GMRES  Solve A*x = b (dense direct fallback; returns residual diagnostics).
 
 ### gradient
 
@@ -2946,6 +2964,12 @@ MESHZ  Mesh plot with zero-plane curtain (delegates to mesh).
 
 MILLISECONDS  Duration of x milliseconds; a duration input yields ms.
 
+### minres
+
+`function [x, flag, relres, iter] = minres(A, b, tol, maxit)`
+
+MINRES  Solve symmetric A*x = b (dense direct fallback; residual diagnostics).
+
 ### minute
 
 `function m = minute(d)`
@@ -3170,6 +3194,12 @@ PATHSEP  Path separator for this platform (';' on Windows, ':' elsewhere).
 
 PCA  Principal component analysis via SVD of centred data.
 
+### pcg
+
+`function [x, flag, relres, iter] = pcg(A, b, tol, maxit)`
+
+PCG  Preconditioned conjugate gradient (no preconditioner) for SPD systems.
+
 ### pchip
 
 `function yi = pchip(x, y, xi)`
@@ -3344,6 +3374,12 @@ RATS  Rational string representation (via rat).
 
 READCELL  Read an .xlsx spreadsheet or CSV text file into a cell array.
 
+### readlines
+
+`function S = readlines(filename, varargin)`
+
+READLINES  Read text file lines as a string array (column).
+
 ### readmatrix
 
 `function M = readmatrix(filename, varargin)`
@@ -3367,6 +3403,12 @@ READTABLE  Read a delimited text file into a table with CSV quoting.
 `function stats = regionprops(L)`
 
 REGIONPROPS  Basic region statistics: Area and Centroid per label.
+
+### regress
+
+`function b = regress(y, X)`
+
+REGRESS  Multiple linear regression coefficients: solves X*b = y.
 
 ### remove
 
@@ -3535,6 +3577,12 @@ SMOOTHDATA  Simple 3-point moving-average smoothing.
 `function B = sortrows(A, spec)`
 
 SORTROWS  Sort matrix rows or table rows by columns / variable names.
+
+### sound
+
+`function sound(y, fs)`
+
+SOUND  Audio playback (headless runtime: validate input, no audio device).
 
 ### spectrogram
 
@@ -3793,6 +3841,12 @@ WEEKS  Duration of x weeks.
 `function writecell(C, filename)`
 
 WRITECELL  Write a cell array to a CSV text file (pairs with readcell).
+
+### writelines
+
+`function writelines(S, filename)`
+
+WRITELINES  Write a string array / cellstr / char lines to a text file.
 
 ### writematrix
 

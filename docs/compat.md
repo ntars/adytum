@@ -12,9 +12,9 @@ Status tags: `match` â€” agrees with the self-developed golden corpus; `diff` â€
 
 | Level | Count | Note |
 |---|---|---|
-| Fully aligned | 831 | implemented names with Track T golden coverage |
-| Partial | 14 | P-class gaps pending RT-10b/c (see api-gap.md) |
-| Not supported (N) | 46 | out of scope; declared below (compat#unsupported) |
+| Fully aligned | 877 | implemented names with Track T golden coverage |
+| Partial | 4 | P-class gaps remaining (imwarp, outerjoin3, rowfun2, sparse2; see api-gap.md) |
+| Not supported (N) | 38 | out of scope; declared below (compat#unsupported) |
 
 ## 18-row difference ledger (RT-12a)
 
@@ -109,11 +109,10 @@ the reason and the supported alternative; the runtime keeps returning
 | `sym`, `syms`, `vpa`, `latex`, `matlabFunction` | symbolic math toolbox is out of scope | numeric methods (`fzero`, `integral`, `ode45` absent) |
 | `ga`, `particleswarm`, `sim`, `open_system`, `set_param`, `get_param`, `compile`, `delay`, `transfer`, `matlabFunction` | Simulink / optimization toolbox models | `fminsearch`, `fmincon`, pure scripts |
 | `videoinput`, `wiener2` | image/video acquisition and Wiener denoise not targeted in 1.x | `imread`/`imfilter` / user code |
-| `bicg`, `gmres`, `minres`, `pcg`, `fimplicit`, `imwarp`, `outerjoin3`, `regress`, `rowfun2`, `sparse2` | not targeted in 1.x (coverage matrix N class; iterative solvers / implicit plots / table joins / regression remain gaps) | `fsolve`/`fzero`/`fmincon`, `outerjoin`, manual tables / scripts |
+| `imwarp`, `outerjoin3`, `rowfun2`, `sparse2` | not implemented in 1.x (open P gaps; coverage matrix N class) | `imrotate`/`imresize`, `outerjoin`, manual tables / scripts |
 | `onCleanup`, `timer` | no callback/event scheduler in 1.x (N class) | explicit cleanup after use (try/catch or script structure); script loops |
 | `qz`, `gsvd` | generalized Schur/SVD decomposition not implemented in 1.x | `eig(A,B)`, `svd`, `svds` |
 | `griddata` (linear) | linear scattered interpolation needs Delaunay triangulation (not implemented in 1.x); `griddata(...,'nearest')` works | `griddata(...,'nearest')`, `interp2` on a regular grid |
-| `readlines`, `writelines`, `readstruct`, `writestruct` | deferred to RT-10c | `fileread` / `fscanf` / `jsondecode` |
 
 ## How to add a row
 
