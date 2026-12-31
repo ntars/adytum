@@ -7211,6 +7211,15 @@
       "sha256": "7faa2bcf38d9479f2afb80f9518cbb9075257343caf89f18ec9d4c87852786a3",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_cluster_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_cluster_batch",
+      "expect": "ok",
+      "sha256": "69ca8ccd2ef26fbfed406d25ba3bf17bf54c1ce296cf885989b3d6661615d487",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

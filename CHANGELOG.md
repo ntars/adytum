@@ -212,6 +212,7 @@ and versions follow Semantic Versioning without a `v` prefix.
 - Special functions: sinint, cosint, fresnel, besselh.
 - File IO utilities: csvread/csvwrite/dlmwrite/importdata/today.
 - Geometry: affine2d, fitgeotrans.
+- Clustering: kmedoids, silhouette.
 - RT-12a/12c (baseline): compat support-level table + 18-row difference
   ledger; `doc_claims_check.sh` wired into Makefile ci and CI.
 - RT-12b/12c: `gen_perf_table.py` generated PERF_TABLE baseline in

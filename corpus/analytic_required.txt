@@ -107,3 +107,4 @@ toolbox2/matlab_ortho_poly_batch
 toolbox2/matlab_special_more_batch
 toolbox2/matlab_io_util_batch
 toolbox2/matlab_geometry_batch
+toolbox2/matlab_cluster_batch

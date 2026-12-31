@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (517)
+## Standard library functions (519)
 
 ### MException
 
@@ -3340,6 +3340,12 @@ KAISER  Kaiser window with parameter beta.
 
 KMEANS  Lloyd k-means clustering with deterministic initial centroids.
 
+### kmedoids
+
+`function [idx, C] = kmedoids(X, k, maxiter)`
+
+KMEDOIDS  k-medoids clustering (PAM-style alternating medoid choice).
+
 ### knnclassify
 
 `function label = knnclassify(sample, training, group, k)`
@@ -4235,6 +4241,12 @@ SHORTESTPATH  Shortest path between two nodes (unweighted).
 `function tf = signbit(x)`
 
 SIGNBIT  True when x is negative (including -0).
+
+### silhouette
+
+`function s = silhouette(X, clusters)`
+
+SILHOUETTE  Silhouette values for a clustering of rows of X.
 
 ### sinc
 
