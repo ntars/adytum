@@ -8174,6 +8174,15 @@
       "sha256": "e22916bf0cd431985cf42118e3b45c7b8ebd45710dabb9cf7d14e07cbc1059a6",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_filter_design_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_filter_design_batch",
+      "expect": "ok",
+      "sha256": "52a9fd09526cdae3bcf9eb7f7314534f0f62a623047879c708fc443ed0843767",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

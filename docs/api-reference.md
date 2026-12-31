@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (770)
+## Standard library functions (774)
 
 ### MException
 
@@ -2242,6 +2242,12 @@ CGS  Solve linear system A*x = b (dense direct fallback).
 
 CHEBY1  Digital Chebyshev Type I low-pass filter (bilinear transform).
 
+### cheby2
+
+`function [b, a] = cheby2(n, Rs, Wn)`
+
+CHEBY2  Digital Chebyshev Type II low-pass filter (bilinear transform).
+
 ### chebyshevT
 
 `function y = chebyshevT(n, x)`
@@ -2337,6 +2343,12 @@ CONV2  2-D convolution (full, same, or valid).
 `function T = convertvars(T, vars, datatype)`
 
 CONVERTVARS  Convert selected table variables to a target class.
+
+### convmtx
+
+`function T = convmtx(c, n)`
+
+CONVMTX  Convolution matrix.
 
 ### corr
 
@@ -3271,6 +3283,12 @@ GRIDDATA  Interpolate scattered data (nearest implemented; linear requires Delau
 `function G = groupcounts(T, groupvars)`
 
 GROUPCOUNTS  Count occurrences of unique groups.
+
+### grpdelay
+
+`function [gd, w] = grpdelay(b, a, n, Fs)`
+
+GRPDELAY  Group delay of a digital filter.
 
 ### gsvd
 
@@ -5203,6 +5221,12 @@ RESAMPLE  Linear-interpolation resampling by p / q.
 `function y = rescale(x, lo, hi)`
 
 RESCALE  Map values of x linearly into [lo, hi] (default [0, 1]).
+
+### residuez
+
+`function [r, p, k] = residuez(b, a)`
+
+RESIDUEZ  Partial fraction expansion of a rational function in z^-1.
 
 ### retime
 
