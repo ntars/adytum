@@ -1885,6 +1885,7 @@ fn map_case(v: &Value, name: &str, upper: bool) -> Result<Value, AdytumError> {
     }
 }
 
+/// Builtin `upper`.
 pub fn upper(args: &[Value]) -> R {
     map_case(first(args)?, "upper", true)
 }
