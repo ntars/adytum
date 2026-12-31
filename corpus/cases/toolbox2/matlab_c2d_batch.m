@@ -1,0 +1,12 @@
+sys = tf(1, [1 1]);
+d = c2d(sys, 0.1, 'zoh');
+a = exp(-0.1);
+ok1 = abs(d.Den(2) - (-a)) < 1e-12 && abs(d.Num - (1 - a)) < 1e-12;
+de = c2d(sys, 0.1, 'euler');
+ok2 = abs(de.Den(2) + 0.9) < 1e-12 && abs(de.Num - 0.1) < 1e-12;
+dt = c2d(sys, 0.1, 'tustin');
+ok3 = numel(dt.Num) == 2 && numel(dt.Den) == 2 && abs(dt.Den(1) - 1) < 1e-12 && abs(dt.Den(2) - (-0.904761904761905)) < 1e-9;
+[A, B, C, D] = tf2ss(1, [1 1]);
+ds = c2d(ss(A, B, C, D), 0.1, 'zoh');
+ok4 = strcmp(ds.Type, 'ss') && abs(ds.A(1, 1) - a) < 1e-12;
+result = double([ok1 ok2 ok3 ok4]);

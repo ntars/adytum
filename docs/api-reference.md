@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (568)
+## Standard library functions (569)
 
 ### MException
 
@@ -2043,6 +2043,12 @@ BWLABEL  4-connected component labelling of a binary image.
 `function B = bwmorph(BW, op, n)`
 
 BWMORPH  Binary morphological operations with 3x3 structuring element.
+
+### c2d
+
+`function sysd = c2d(sys, Ts, method)`
+
+C2D  Convert continuous tf/ss to discrete (zoh, tustin, euler).
 
 ### caldays
 

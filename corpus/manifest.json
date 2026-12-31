@@ -7337,6 +7337,15 @@
       "sha256": "c78baf05489b7ea4f88790c08739577308294d2fdb6678af89f037e947477834",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_c2d_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_c2d_batch",
+      "expect": "ok",
+      "sha256": "dbc86177d9946b4d1110bf271d0b02e8865322829cac6042337f4345cba4d80e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

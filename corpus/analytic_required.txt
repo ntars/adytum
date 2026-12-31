@@ -121,3 +121,4 @@ toolbox2/matlab_special_airy_batch
 toolbox2/matlab_ellipj_batch
 toolbox2/matlab_meshgrid3d_batch
 toolbox2/matlab_control_access_batch
+toolbox2/matlab_c2d_batch
