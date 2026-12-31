@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (648)
+## Standard library functions (649)
 
 ### MException
 
@@ -3777,6 +3777,12 @@ LOGNRND  Lognormal random numbers.
 `function v = lookup(d, key)`
 
 LOOKUP  Value for the key (errors when absent).
+
+### ls
+
+`function out = ls(pattern)`
+
+LS  List directory contents.
 
 ### lsim
 

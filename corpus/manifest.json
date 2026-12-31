@@ -7661,6 +7661,15 @@
       "sha256": "fcde855f93c5931b757f6b2990e48f9583a69a4e8c0eaecc46baf463aef2afc8",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_ls_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_ls_batch",
+      "expect": "ok",
+      "sha256": "ad52154c2f675012a5832add5bbba81aceaa81e56249b6739aa7027f251a471c",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
