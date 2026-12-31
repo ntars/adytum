@@ -1,0 +1,11 @@
+fid = fopen('/tmp/r3_if.pgm', 'w'); fprintf(fid, 'P2\n2 2\n255\n1 2 3 4\n'); fclose(fid);
+i1 = imfinfo('/tmp/r3_if.pgm');
+ok1 = strcmp(i1.Format, 'pgm') && i1.FileSize > 0 && i1.Width == 2 && i1.Height == 2;
+X = reshape(1:12, 2, 2, 3);
+imwrite(X, '/tmp/r3_if.png');
+i2 = imfinfo('/tmp/r3_if.png');
+ok2 = strcmp(i2.Format, 'png') && i2.FileSize > 0 && strcmp(i2.ColorType, 'truecolor');
+imwrite(X, '/tmp/r3_if.bmp');
+i3 = imfinfo('/tmp/r3_if.bmp');
+ok3 = strcmp(i3.Format, 'bmp') && i3.FileSize > 0;
+result = double([ok1 ok2 ok3]);

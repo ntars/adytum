@@ -7769,6 +7769,15 @@
       "sha256": "134f460449d23c072e9d75c27932c909206dd54336c47006d54d0a10d9d0bb86",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_imfinfo_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_imfinfo_batch",
+      "expect": "ok",
+      "sha256": "91f1f2f04d88806246df25b998560a052d8f77477af65a639718ef54d69f787d",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

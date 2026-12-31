@@ -15,5 +15,22 @@ elseif strcmp(cls, 'uint16')
 else
     bd = 8;
 end
-info = struct('Filename', filename, 'Width', w, 'Height', h, 'BitDepth', bd, 'ColorType', ct);
+lf = lower(filename);
+if numel(lf) >= 4 && strcmp(lf(end-3:end), '.png')
+    fmt = 'png';
+elseif numel(lf) >= 4 && strcmp(lf(end-3:end), '.bmp')
+    fmt = 'bmp';
+elseif numel(lf) >= 4 && (strcmp(lf(end-3:end), '.pgm') || strcmp(lf(end-3:end), '.ppm'))
+    fmt = lf(end-2:end);
+else
+    fmt = 'unknown';
+end
+d = dir(filename);
+if isempty(d)
+    fsize = 0;
+else
+    fsize = d(1).bytes;
+end
+info = struct('Filename', filename, 'FileSize', fsize, 'Format', fmt, ...
+    'Width', w, 'Height', h, 'BitDepth', bd, 'ColorType', ct);
 end
