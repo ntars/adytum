@@ -113,3 +113,4 @@ toolbox2/matlab_string_ctor_batch
 toolbox2/matlab_char_cell_batch
 toolbox2/matlab_char_class_batch
 toolbox2/matlab_date_util_batch
+toolbox2/matlab_distribution2_batch

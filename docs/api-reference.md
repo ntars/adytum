@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (531)
+## Standard library functions (540)
 
 ### MException
 
@@ -1876,6 +1876,12 @@ BESSELY  Bessel function of the second kind Y_nu(x) for integer nu.
 
 BETA  Beta function: gamma(a) * gamma(b) / gamma(a + b).
 
+### betacdf
+
+`function y = betacdf(x, a, b)`
+
+BETACDF  Beta cumulative distribution.
+
 ### betacf
 
 `function h = betacf(a, b, x)`
@@ -1905,6 +1911,12 @@ BETAINV  Inverse of the regularised incomplete beta function (Newton).
 `function y = betaln(a, b)`
 
 BETALN  Logarithm of the beta function: gammaln(a)+gammaln(b)-gammaln(a+b).
+
+### betapdf
+
+`function y = betapdf(x, a, b)`
+
+BETAPDF  Beta probability density.
 
 ### betarnd
 
@@ -2784,6 +2796,18 @@ FWHT  Fast Walsh-Hadamard transform (natural order, unnormalized).
 
 FZERO  Root of a scalar function of one variable.
 
+### gamcdf
+
+`function y = gamcdf(x, a, b)`
+
+GAMCDF  Gamma cumulative distribution.
+
+### gaminv
+
+`function x = gaminv(p, a, b)`
+
+GAMINV  Inverse gamma cumulative distribution.
+
 ### gamma
 
 `function y = gamma(x)`
@@ -2807,6 +2831,12 @@ GAMMAINCINV  Inverse regularized lower incomplete gamma function.
 `function y = gammaln(x)`
 
 GAMMALN  log(gamma(x)) elementwise.
+
+### gampdf
+
+`function y = gampdf(x, a, b)`
+
+GAMPDF  Gamma probability density (shape a, scale b).
 
 ### gamrnd
 
@@ -4637,6 +4667,30 @@ TUKEYWIN  Tukey (tapered cosine) window.
 `function d = tzoffset(t)`
 
 TZOFFSET  Fixed UTC offset (duration struct) for a datetime TimeZone.
+
+### unidcdf
+
+`function y = unidcdf(x, n)`
+
+UNIDCDF  Discrete uniform cumulative distribution on 1..n.
+
+### unidinv
+
+`function x = unidinv(p, n)`
+
+UNIDINV  Inverse discrete uniform cumulative distribution.
+
+### unidpdf
+
+`function y = unidpdf(x, n)`
+
+UNIDPDF  Discrete uniform probability density on 1..n.
+
+### unidrnd
+
+`function r = unidrnd(n, varargin)`
+
+UNIDRND  Discrete uniform random integers on 1..n.
 
 ### unifcdf
 

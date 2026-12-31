@@ -1,0 +1,10 @@
+ok1 = abs(gampdf(1, 1, 1) - exp(-1)) < 1e-12;
+ok2 = abs(gamcdf(1, 1, 1) - (1 - exp(-1))) < 1e-12;
+ok3 = abs(gaminv(1 - exp(-1), 1, 1) - 1) < 1e-9;
+ok4 = abs(betapdf(0.5, 2, 2) - 1.5) < 1e-12;
+ok5 = abs(betacdf(0.5, 2, 2) - 0.5) < 1e-12;
+ok6 = abs(unidpdf(2, 4) - 0.25) < 1e-12 && abs(unidcdf(2, 4) - 0.5) < 1e-12;
+ok7 = unidinv(0.5, 4) == 2;
+r = unidrnd(6);
+ok8 = r >= 1 && r <= 6 && r == fix(r);
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7 ok8]);
