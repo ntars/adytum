@@ -199,3 +199,4 @@ toolbox2/matlab_readvars_batch
 toolbox2/matlab_typepred_batch
 toolbox2/matlab_snr_batch
 toolbox2/matlab_waveform_batch
+toolbox2/matlab_signal_metrics_batch

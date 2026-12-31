@@ -8039,6 +8039,15 @@
       "sha256": "6b8a34ad97dc63f2fda7cd5169905613b5e1a882d55fc076965f5efc3eb2f562",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_signal_metrics_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_signal_metrics_batch",
+      "expect": "ok",
+      "sha256": "ef4a7791e114cc623355e9eac7753f6830dbc4980c7d4f08c916ac7bda4622c6",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

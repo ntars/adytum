@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (733)
+## Standard library functions (738)
 
 ### MException
 
@@ -2675,6 +2675,12 @@ ELLIPJ  Jacobi elliptic functions sn, cn, dn for parameter m.
 `function [K, E] = ellipke(m, tol)`
 
 ELLIPKE  Complete elliptic integrals K(m) and E(m) via AGM.
+
+### enob
+
+`function r = enob(x, fs)`
+
+ENOB  Effective number of bits from SINAD: (SINAD - 1.76)/6.02.
 
 ### entropy
 
@@ -5124,6 +5130,12 @@ ROWFUN2  Apply a function to each row of a table (alias of rowfun).
 
 RREF  Reduced row echelon form and pivot columns.
 
+### rssq
+
+`function y = rssq(x, dim)`
+
+RSSQ  Root-sum-of-squares level.
+
 ### savefig
 
 `function savefig(H, filename, varargin)`
@@ -5178,6 +5190,12 @@ SERIES  Series (cascade) connection of two tf systems.
 
 SETXOR  Values appearing in a or b but not both (sorted).
 
+### sfdr
+
+`function r = sfdr(x, fs)`
+
+SFDR  Spurious-free dynamic range in dB.
+
 ### sgolayfilt
 
 `function y = sgolayfilt(x, order, framelen)`
@@ -5219,6 +5237,12 @@ SIGNTEST  Two-sided sign test p-value.
 `function s = silhouette(X, clusters)`
 
 SILHOUETTE  Silhouette values for a clustering of rows of X.
+
+### sinad
+
+`function r = sinad(x, fs)`
+
+SINAD  Signal-to-noise-and-distortion ratio in dB.
 
 ### sinc
 
@@ -5597,6 +5621,12 @@ TFDATA  Extract numerator and denominator from a tf descriptor.
 `function [x, flag, relres, iter] = tfqmr(A, b, tol, maxit)`
 
 TFQMR  Solve linear system A*x = b (dense direct fallback).
+
+### thd
+
+`function r = thd(x, fs, n)`
+
+THD  Total harmonic distortion in dBc.
 
 ### timeofday
 
