@@ -166,3 +166,4 @@ toolbox2/matlab_wav_batch
 toolbox2/matlab_gray_batch
 toolbox2/matlab_mvn_batch
 toolbox2/matlab_balance_batch
+toolbox2/matlab_graph_lap_batch

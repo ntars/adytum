@@ -7742,6 +7742,15 @@
       "sha256": "057f0f4ce34e9cfac6fdf71a798c10d30e04a3627db24fc692e240bec2cf254c",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_graph_lap_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_graph_lap_batch",
+      "expect": "ok",
+      "sha256": "ff9e0bcc46d2eb40d2202088fd3d45e9c7ca570758f8569a01149d75e254a9ad",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

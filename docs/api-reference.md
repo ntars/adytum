@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (671)
+## Standard library functions (673)
 
 ### MException
 
@@ -3694,6 +3694,12 @@ ISSTRPROP  Logical array marking characters of the given class.
 
 ISSYMMETRIC  True when A == A.' (non-conjugate transpose).
 
+### istimetable
+
+`function tf = istimetable(x)`
+
+ISTIMETABLE  True when x is a timetable descriptor.
+
 ### istril
 
 `function tf = istril(A)`
@@ -3789,6 +3795,12 @@ LAGUERRE  Laguerre polynomial L_n(x).
 `function y = lambertw(k, x)`
 
 LAMBERTW  Lambert W function for branches k=0 and k=-1 (real inputs).
+
+### laplacian
+
+`function L = laplacian(G)`
+
+LAPLACIAN  Graph Laplacian matrix D - A.
 
 ### legendre
 
