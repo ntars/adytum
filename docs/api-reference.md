@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (431)
+## Standard library functions (437)
 
 ### MException
 
@@ -1707,6 +1707,12 @@ Builtin function `zlim` implemented in `adytum-builtins`.
 `function out = accumarray(subs, vals)`
 
 ACCUMARRAY  Sum values into bins given positive integer subscripts (1-D).
+
+### acker
+
+`function K = acker(A, B, p)`
+
+ACKER  Pole placement for SISO systems (Ackermann's formula).
 
 ### acosd
 
@@ -2131,6 +2137,12 @@ CROSS  Cross product of two 3-element vectors.
 `function y = csc(x)`
 
 CSC  Cosecant (1 ./ sin(x)).
+
+### ctrb
+
+`function C = ctrb(A, B)`
+
+CTRB  Controllability matrix [B A*B ... A^(n-1)*B].
 
 ### cumtrapz
 
@@ -3088,6 +3100,12 @@ LOGM  Matrix logarithm via repeated square roots and a power series.
 
 LOOKUP  Value for the key (errors when absent).
 
+### lsim
+
+`function [y, tout] = lsim(sys, u, t)`
+
+LSIM  Simulate a continuous system response to input samples u at times t.
+
 ### lsqcurvefit
 
 `function x = lsqcurvefit(fun, x0, xd, yd)`
@@ -3153,6 +3171,12 @@ MESHZ  Mesh plot with zero-plane curtain (delegates to mesh).
 `function d = milliseconds(x)`
 
 MILLISECONDS  Duration of x milliseconds; a duration input yields ms.
+
+### minreal
+
+`function sys = minreal(sys, tol)`
+
+MINREAL  Cancel common poles/zeros of a tf descriptor.
 
 ### minres
 
@@ -3326,6 +3350,12 @@ NUMENTRIES  Number of entries in a dictionary.
 
 NUMGRAD  Central finite-difference gradient of f at row vector x.
 
+### obsv
+
+`function O = obsv(A, C)`
+
+OBSV  Observability matrix [C; C*A; ...; C*A^(n-1)].
+
 ### ode23
 
 `function [t, y] = ode23(f, tspan, y0, varargin)`
@@ -3425,6 +3455,12 @@ PERIODOGRAM  Power spectral density estimate via the FFT.
 `function W = pivot(S, var, data, varargin)`
 
 PIVOT  Synonym wrapper for unstack (legacy name).
+
+### place
+
+`function K = place(A, B, p)`
+
+PLACE  Pole placement (SISO via Ackermann; full-state feedback).
 
 ### poisscdf
 

@@ -90,3 +90,4 @@ toolbox2/matlab_window_batch
 toolbox2/matlab_control_batch
 toolbox2/matlab_control_freq_batch
 toolbox2/matlab_control_time_batch
+toolbox2/matlab_control_state_batch

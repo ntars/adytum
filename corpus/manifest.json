@@ -7058,6 +7058,15 @@
       "sha256": "1d7e4bc92522276f58d54bd4cca4ecd8afcf75913e26ee8fffdf38dc6d948a34",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_control_state_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_control_state_batch",
+      "expect": "ok",
+      "sha256": "1527df7712b7f21a70ab1e4233a54c6f0e8882c03586ea9f4ce74488334e7508",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

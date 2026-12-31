@@ -1,0 +1,14 @@
+A = [0 1; -2 -3]; B = [0; 1]; C = [1 0];
+ok1 = abs(det(ctrb(A, B)) - (-1)) < 1e-12;
+ok2 = abs(det(obsv(A, C)) - 1) < 1e-12;
+K = acker(A, B, [-1; -2]);
+ev = sort(real(eig(A - B * K)));
+ok3 = max(abs(ev - [-2; -1])) < 1e-9;
+Kp = place(A, B, [-1; -2]);
+ok4 = max(abs(K - Kp)) < 1e-9;
+sys = minreal(tf([1 2], [1 3 2]));
+ok5 = max(abs(sys.Num - 1)) < 1e-12 && max(abs(sys.Den - [1 1])) < 1e-12;
+t = linspace(0, 1, 101)';
+y = lsim(tf(1, [1 1]), ones(size(t)), t);
+ok6 = abs(y(end) - (1 - exp(-1))) < 1e-3;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6]);
