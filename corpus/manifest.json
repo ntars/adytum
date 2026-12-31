@@ -6878,6 +6878,15 @@
       "sha256": "c98ae91e4254270f5d4f7aefddd1cf97d629787e2f330e94ef546da6e3280b36",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/builtins/r3_03_complex_sort.m",
+      "suite": "builtins",
+      "topic": "r3_03_complex_sort",
+      "expect": "ok",
+      "sha256": "ee48d72eb77b55313762bb90f87ee32134c1866f73f78e4e6ecdf7759edb0ec7",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

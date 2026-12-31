@@ -385,6 +385,178 @@ fn sort_datetime_struct(st: &adytum_core::StructArray, descend: bool) -> R {
     )))
 }
 
+fn complex_sort_cmp(a: Complex, b: Complex, descend: bool) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    let (aa, ab) = (a.abs(), b.abs());
+    let o = match (aa.is_nan(), ab.is_nan()) {
+        (true, true) => Ordering::Equal,
+        (true, false) => Ordering::Greater,
+        (false, true) => Ordering::Less,
+        _ => {
+            let c = aa.partial_cmp(&ab).unwrap_or(Ordering::Equal);
+            if c != Ordering::Equal {
+                c
+            } else {
+                let (ga, gb) = (a.arg(), b.arg());
+                match (ga.is_nan(), gb.is_nan()) {
+                    (true, true) => Ordering::Equal,
+                    (true, false) => Ordering::Greater,
+                    (false, true) => Ordering::Less,
+                    _ => ga.partial_cmp(&gb).unwrap_or(Ordering::Equal),
+                }
+            }
+        }
+    };
+    if descend && !aa.is_nan() && !ab.is_nan() {
+        o.reverse()
+    } else {
+        o
+    }
+}
+
+fn sort_complex_values(a: &ComplexArray, args: &[Value]) -> R {
+    let dims = a.dims().clone();
+    let data = a.data().to_vec();
+    let (dim_opt, descend) = sort_options(args);
+    let dim = dim_opt.unwrap_or_else(|| {
+        dims.as_slice()
+            .iter()
+            .position(|&d| d != 1)
+            .map(|i| i + 1)
+            .unwrap_or(1)
+    });
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let len = shape[d];
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out = data.clone();
+    for o in 0..outer {
+        for s in 0..stride {
+            let mut slice: Vec<Complex> = Vec::with_capacity(len);
+            for k in 0..len {
+                slice.push(data[o * stride * len + k * stride + s]);
+            }
+            slice.sort_by(|x, y| complex_sort_cmp(*x, *y, descend));
+            for k in 0..len {
+                out[o * stride * len + k * stride + s] = slice[k];
+            }
+        }
+    }
+    Ok(Value::Complex(ComplexArray::from_column_major(
+        Dims::new(shape),
+        out,
+    )))
+}
+
+fn sort_complex_indices(a: &ComplexArray, args: &[Value]) -> R {
+    let dims = a.dims().clone();
+    let data = a.data().to_vec();
+    let (dim_opt, descend) = sort_options(args);
+    let dim = dim_opt.unwrap_or_else(|| {
+        dims.as_slice()
+            .iter()
+            .position(|&d| d != 1)
+            .map(|i| i + 1)
+            .unwrap_or(1)
+    });
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let len = shape[d];
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out = vec![0.0; data.len()];
+    for o in 0..outer {
+        for s in 0..stride {
+            let mut pairs: Vec<(Complex, usize)> = (0..len)
+                .map(|k| (data[o * stride * len + k * stride + s], k))
+                .collect();
+            pairs.sort_by(|x, y| complex_sort_cmp(x.0, y.0, descend));
+            for k in 0..len {
+                out[o * stride * len + k * stride + s] = (pairs[k].1 + 1) as f64;
+            }
+        }
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::new(shape),
+        out,
+    )))
+}
+
+fn unique_complex_values(a: &ComplexArray) -> Result<Vec<(Complex, usize)>, AdytumError> {
+    let data = a.data();
+    let mut pairs: Vec<(Complex, usize)> = data
+        .iter()
+        .copied()
+        .enumerate()
+        .map(|(i, v)| (v, i))
+        .collect();
+    pairs.sort_by(|x, y| complex_sort_cmp(x.0, y.0, false));
+    let mut uniq: Vec<(Complex, usize)> = Vec::new();
+    for (v, i) in pairs {
+        let is_new = match uniq.last() {
+            None => true,
+            Some((u, _)) => !(u.re == v.re && u.im == v.im),
+        };
+        if is_new {
+            uniq.push((v, i));
+        }
+    }
+    Ok(uniq)
+}
+
+fn complex_unique_array(a: &ComplexArray) -> Result<Value, AdytumError> {
+    let dims = a.dims().clone();
+    let uniq = unique_complex_values(a)?;
+    let vals: Vec<Complex> = uniq.iter().map(|x| x.0).collect();
+    let d = if is_row_vector(&dims) {
+        Dims::matrix(1, vals.len())
+    } else {
+        Dims::matrix(vals.len(), 1)
+    };
+    Ok(Value::Complex(ComplexArray::from_column_major(d, vals)))
+}
+
+fn complex_unique_outputs(a: &ComplexArray) -> Result<Vec<Value>, AdytumError> {
+    let dims = a.dims().clone();
+    let data = a.data().to_vec();
+    let uniq = unique_complex_values(a)?;
+    let vals: Vec<Complex> = uniq.iter().map(|x| x.0).collect();
+    let d = if is_row_vector(&dims) {
+        Dims::matrix(1, vals.len())
+    } else {
+        Dims::matrix(vals.len(), 1)
+    };
+    let c = Value::Complex(ComplexArray::from_column_major(d, vals));
+    let ia: Vec<f64> = uniq.iter().map(|x| (x.1 + 1) as f64).collect();
+    let ia_val = Value::Double(NumericArray::from_column_major(
+        if is_row_vector(&dims) {
+            Dims::matrix(1, ia.len())
+        } else {
+            Dims::matrix(ia.len(), 1)
+        },
+        ia,
+    ));
+    let mut ic = vec![0.0; data.len()];
+    for (j, v) in data.iter().enumerate() {
+        for (k, (u, _)) in uniq.iter().enumerate() {
+            if u.re == v.re && u.im == v.im {
+                ic[j] = (k + 1) as f64;
+                break;
+            }
+        }
+    }
+    let ic_val = Value::Double(NumericArray::from_column_major(
+        Dims::new(dims.as_slice().to_vec()),
+        ic,
+    ));
+    Ok(vec![c, ia_val, ic_val])
+}
+
 /// Builtin `sort`: ascending/descending along a dimension (`sort(X)`,
 /// `sort(X,'descend')`, `sort(X,dim)`; NaN last in both directions).
 pub fn sort(args: &[Value]) -> R {
@@ -396,6 +568,9 @@ pub fn sort(args: &[Value]) -> R {
     }
     if let Some(Value::Cell(c)) = args.first() {
         return sort_cellstr(c, args);
+    }
+    if let Some(Value::Complex(a)) = args.first() {
+        return sort_complex_values(a, args);
     }
     let (dims, data) = real_data(first(args)?)?;
     let (dim_opt, descend) = sort_options(args);
@@ -491,6 +666,9 @@ fn sort_cellstr(c: &CellArray, args: &[Value]) -> R {
 
 /// Index output of `sort` (`[sorted, idx] = sort(X, ...)`, 1-based).
 pub fn sort_indices(args: &[Value]) -> R {
+    if let Some(Value::Complex(a)) = args.first() {
+        return sort_complex_indices(a, args);
+    }
     let (dims, data) = real_data(first(args)?)?;
     let (dim_opt, descend) = sort_options(args);
     let dim = dim_opt.unwrap_or_else(|| {
@@ -555,6 +733,9 @@ pub fn sortrows(args: &[Value]) -> R {
 
 /// Builtin `unique`.
 pub fn unique(args: &[Value]) -> R {
+    if let Some(Value::Complex(a)) = args.first() {
+        return complex_unique_array(a);
+    }
     let (dims, data) = real_data(first(args)?)?;
     let mut sorted = data;
     // NaN sorts last (MATLAB/Octave), and duplicate NaNs collapse.
@@ -584,6 +765,9 @@ fn same_number(a: f64, b: f64) -> bool {
 
 /// Multi-output `unique`: returns `[C, ia, ic]`.
 pub fn unique_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
+    if let Some(Value::Complex(a)) = args.first() {
+        return complex_unique_outputs(a);
+    }
     let (dims, data) = real_data(first(args)?)?;
     let mut pairs: Vec<(f64, usize)> = data
         .iter()

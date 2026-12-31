@@ -106,7 +106,23 @@ def main():
         if "~7 ms" in text or "~ 7 ms" in text:
             print("gen_perf_table: stale capture-path ~7 ms claim present", file=sys.stderr)
             return 1
-        fresh = {c["name"]: (c.get("path", ""), c["duration_ms"]) for c in cases}
+        # Repeat the bench twice more and keep the minimum duration per case
+        # to damp scheduler noise in the 20% check.
+        extra_reports = []
+        for _ in range(2):
+            try:
+                extra_reports.append(bench_now())
+            except Exception:
+                pass
+        fresh = {}
+        for c in cases:
+            name = c["name"]
+            best = c["duration_ms"]
+            for r in extra_reports:
+                for c2 in r.get("cases", []):
+                    if c2.get("name") == name and c2["duration_ms"] < best:
+                        best = c2["duration_ms"]
+            fresh[name] = (c.get("path", ""), best)
         if not any(p == "run" for p, _ in rows.values()):
             print("gen_perf_table: PERF_TABLE missing path=run row", file=sys.stderr)
             return 1

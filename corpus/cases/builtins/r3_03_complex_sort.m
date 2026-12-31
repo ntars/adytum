@@ -1,0 +1,13 @@
+s1 = sort([3+1i 1+2i 2-1i]);
+ok1 = abs(s1(1) - (2-1i)) < 1e-12 && abs(s1(2) - (1+2i)) < 1e-12 && abs(s1(3) - (3+1i)) < 1e-12;
+s2 = sort([1i -1i 1]);
+ok2 = abs(s2(1) - (-1i)) < 1e-12 && abs(s2(2) - 1) < 1e-12 && abs(s2(3) - 1i) < 1e-12;
+s3 = sort(eig([0 -1; 1 0]));
+ok3 = abs(s3(1) - (-1i)) < 1e-9 && abs(s3(2) - 1i) < 1e-9;
+u = unique([1+1i 1+1i 2]);
+ok4 = numel(u) == 2;
+[s4, ia] = sort([3+1i 1+2i 2-1i]);
+ok5 = sum(ia == [3 2 1]) == 3;
+sr = sortrows([3+1i; 1+2i; 2-1i]);
+ok6 = abs(sr(1) - (2-1i)) < 1e-12 && abs(sr(2) - (1+2i)) < 1e-12 && abs(sr(3) - (3+1i)) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6]);

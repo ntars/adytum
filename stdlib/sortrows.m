@@ -157,6 +157,24 @@ end
 end
 
 function c = cmp_num(a, b)
+if ~isreal(a) || ~isreal(b)
+    ma = abs(a); mb = abs(b);
+    if isnan(ma) && isnan(mb)
+        c = 0;
+    elseif isnan(ma)
+        c = 1;
+    elseif isnan(mb)
+        c = -1;
+    elseif ma < mb
+        c = -1;
+    elseif ma > mb
+        c = 1;
+    else
+        ga = angle(a); gb = angle(b);
+        if ga < gb, c = -1; elseif ga > gb, c = 1; else, c = 0; end
+    end
+    return;
+end
 if isnan(a) && isnan(b)
     c = 0;
 elseif isnan(a)
