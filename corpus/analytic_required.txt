@@ -132,3 +132,4 @@ toolbox2/matlab_ode_alias_batch
 toolbox2/matlab_nbin_batch
 toolbox2/matlab_png_batch
 toolbox2/matlab_bmp_batch
+toolbox2/matlab_quadrature_batch

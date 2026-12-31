@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (590)
+## Standard library functions (593)
 
 ### MException
 
@@ -3844,6 +3844,12 @@ NANMEDIAN  Median ignoring NaN.
 
 NANMIN  Minimum ignoring NaN.
 
+### nanprod
+
+`function y = nanprod(x)`
+
+NANPROD  Product ignoring NaN values.
+
 ### nanstd
 
 `function y = nanstd(x)`
@@ -4242,6 +4248,12 @@ QUAD  Adaptive numerical integration of fun over [a, b].
 
 QUAD2D  Numerically integrate f(x,y) over a <= x <= b, c <= y <= d.
 
+### quadgk
+
+`function q = quadgk(f, a, b, varargin)`
+
+QUADGK  Adaptive numerical integration (delegates to integral).
+
 ### quadl
 
 `function q = quadl(fun, a, b)`
@@ -4253,6 +4265,12 @@ QUADL  Adaptive quadrature (delegates to integral).
 `function [x, fval, exitflag, output] = quadprog(H, f, A, b, Aeq, beq, lb, ub, x0, options)`
 
 QUADPROG  Quadratic programming: min 0.5*x'*H*x + f'*x
+
+### quadv
+
+`function q = quadv(f, a, b, varargin)`
+
+QUADV  Vectorized adaptive numerical integration (delegates to integral).
 
 ### quantile
 

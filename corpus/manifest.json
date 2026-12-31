@@ -7436,6 +7436,15 @@
       "sha256": "4a925be7fa7a5eddd0668125d521c96c7c2658abdd3fd4b05fa045e6d502a5e0",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_quadrature_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_quadrature_batch",
+      "expect": "ok",
+      "sha256": "5023ea5988affe83b0a1ca43efedaca3ce0bbf6061f8ba57e3d55045d5ee92bf",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
