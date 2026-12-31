@@ -7130,6 +7130,15 @@
       "sha256": "a7efccb9cdd944b87dfd489c84862bc3f56fc6638d465e1a6ed1c271e14903d7",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_table_util_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_table_util_batch",
+      "expect": "ok",
+      "sha256": "469605f2067d31cd28e0222a0f5e3275c6abe480725862dffc97621fc9362aec",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

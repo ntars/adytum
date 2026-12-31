@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (479)
+## Standard library functions (481)
 
 ### MException
 
@@ -2143,6 +2143,12 @@ CONNCOMP  Connected components of a graph descriptor.
 `function C = conv2(A, B)`
 
 CONV2  2-D convolution (full) of matrices A and B.
+
+### convertvars
+
+`function T = convertvars(T, vars, datatype)`
+
+CONVERTVARS  Convert selected table variables to a target class.
 
 ### corr
 
@@ -3375,6 +3381,12 @@ MONTH  Month component of a datetime struct or date string.
 `function cd = months(n)`
 
 MONTHS  Calendar duration of n months.
+
+### movevars
+
+`function T = movevars(T, vars, where, ref)`
+
+MOVEVARS  Reorder table variables relative to a reference variable.
 
 ### movmax
 
