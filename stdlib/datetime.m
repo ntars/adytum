@@ -1,10 +1,11 @@
 function d = datetime(s, varargin)
-% DATETIME  Datetime struct from a date string.
+% DATETIME  Datetime struct from date strings, numeric date vectors, or datenums.
 %   d = datetime('2026-01-31')
-%   d = datetime('2026-01-31', 'TimeZone', 'UTC')
-%   d = datetime('2026-01-31 12:30:45')
-%   d = datetime('31-Jan-2026')
-%   d = datetime('now') / datetime('today')
+%   d = datetime(2026, 12, 31)             % Y, M, D calendar components
+%   d = datetime(2026, 12, 31, 10, 20, 30)
+%   d = datetime([2026 12 31])             % component vector
+%   d = datetime(738000)                   % MATLAB datenum scalar
+%   d = datetime('2026-01-31', 'TimeZone', 'UTC', 'Format', 'yyyy-MM-dd')
 if nargin < 1
     s = 'now';
 end
@@ -21,23 +22,64 @@ if iscell(s)
     return
 end
 if ~ischar(s) && ~isnumeric(s)
-    error('Adytum:InvalidArgument', 'datetime: expected a date string or serial number');
+    error('Adytum:InvalidArgument', 'datetime: expected a date string or numeric input');
 end
+% Separate Name-Value pairs from positional numeric arguments.
 tz = 'UTC';
 fmt = 'yyyy-MM-dd HH:mm:ss';
+pos = {};
 k = 1;
-while k + 1 <= numel(varargin)
-    if ischar(varargin{k}) && strcmpi(varargin{k}, 'TimeZone')
-        tz = varargin{k + 1};
-    elseif ischar(varargin{k}) && strcmpi(varargin{k}, 'Format')
-        fmt = varargin{k + 1};
+while k <= numel(varargin)
+    a = varargin{k};
+    if ischar(a) && k < numel(varargin) && ...
+            (strcmpi(a, 'TimeZone') || strcmpi(a, 'Format') || ...
+             strcmpi(a, 'InputFormat') || strcmpi(a, 'Locale'))
+        if strcmpi(a, 'TimeZone')
+            tz = varargin{k + 1};
+        elseif strcmpi(a, 'Format')
+            fmt = varargin{k + 1};
+        end
+        k = k + 2;
+    else
+        pos{end + 1} = a;
+        k = k + 1;
     end
-    k = k + 2;
 end
 if isnumeric(s)
-    [y, mo, da, hh, mi, ss] = serial_components(s);
+    if numel(s) >= 3 && isempty(pos)
+        comps = s(:)';
+    elseif numel(pos) >= 2
+        pn = zeros(1, numel(pos));
+        for i = 1:numel(pos)
+            pn(i) = double(pos{i});
+        end
+        comps = [double(s(:))', pn];
+    elseif numel(s) == 1 && isempty(pos)
+        [y, mo, da, hh, mi, ss] = serial_components(s);
+        d = struct('Year', y, 'Month', mo, 'Day', da, ...
+            'Hour', hh, 'Minute', mi, 'Second', ss, ...
+            'TimeZone', tz, 'Format', fmt, 'NaT', false);
+        return;
+    else
+        error('Adytum:InvalidArgument', 'datetime: invalid numeric date arguments');
+    end
+    if numel(comps) < 3
+        error('Adytum:InvalidArgument', 'datetime: numeric components need at least Y, M, D');
+    end
+    y = comps(1); mo = comps(2); da = comps(3);
+    hh = 0; mi = 0; ss = 0;
+    if numel(comps) >= 4, hh = comps(4); end
+    if numel(comps) >= 5, mi = comps(5); end
+    if numel(comps) >= 6, ss = comps(6); end
+    if y < 100
+        % MATLAB keeps small years as given for datetime(Y,M,D) (not datenum shift).
+    end
+    if isnan(y) || isnan(mo) || isnan(da) || mo < 1 || mo > 12 || da < 1 || da > 31
+        error('Adytum:InvalidDate', 'datetime: invalid date');
+    end
     d = struct('Year', y, 'Month', mo, 'Day', da, ...
-        'Hour', hh, 'Minute', mi, 'Second', ss, 'TimeZone', tz, 'Format', fmt, 'NaT', false);
+        'Hour', hh, 'Minute', mi, 'Second', ss, ...
+        'TimeZone', tz, 'Format', fmt, 'NaT', false);
     return;
 end
 ls = lower(strtrim(s));
@@ -67,6 +109,18 @@ if numel(parts) >= 2
 end
 dp = strsplit(datepart, '-');
 if numel(dp) ~= 3
+    dp2 = strsplit(datepart, '/');
+    if numel(dp2) == 3
+        mo = str2double(dp2{1}); da = str2double(dp2{2}); y = str2double(dp2{3});
+        if y < 100, y = 2000 + y; end
+        if mo < 1 || mo > 12 || da < 1 || da > 31
+            error('Adytum:InvalidDate', 'datetime: invalid date');
+        end
+        d = struct('Year', y, 'Month', mo, 'Day', da, ...
+            'Hour', hh, 'Minute', mi, 'Second', ss, ...
+            'TimeZone', tz, 'Format', fmt, 'NaT', false);
+        return;
+    end
     error('Adytum:InvalidDate', 'datetime: unrecognized date string');
 end
 if numel(dp{1}) == 4

@@ -6860,6 +6860,15 @@
       "sha256": "bd5de373759e83450a81bdbbc1ca271a3327ed4bfde3e35e4d09ed31e60d1e79",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/r3_01_datetime_numeric.m",
+      "suite": "toolbox2",
+      "topic": "r3_01_datetime_numeric",
+      "expect": "ok",
+      "sha256": "709864e507a5e22d66866ffe17f497e261f58d77e58f7821a7ad5d41f917fdde",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
