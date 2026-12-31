@@ -1,0 +1,12 @@
+ok1 = abs(deg2km(180) - pi*6371) < 1e-9;
+ok2 = abs(km2deg(pi*6371) - 180) < 1e-9;
+ok3 = abs(rad2km(pi) - pi*6371) < 1e-9;
+ok4 = abs(km2rad(pi*6371) - pi) < 1e-12;
+ok5 = abs(deg2km(180, 1) - pi) < 1e-12;
+ok6 = abs(km2deg(pi/2, 1) - 90) < 1e-12;
+ok7 = abs(rad2km(1, 2) - 2) < 1e-12;
+ok8 = abs(km2rad(2, 2) - 1) < 1e-12;
+v = deg2km([90 180], 1);
+ok9 = all(abs(v - [pi/2 pi]) < 1e-12);
+ok10 = abs(rad2km(1*pi/180, 10) - deg2km(1, 10)) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7 ok8 ok9 ok10]);

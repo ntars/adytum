@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (741)
+## Standard library functions (745)
 
 ### MException
 
@@ -2563,6 +2563,12 @@ DECIMATE  Downsample by factor r (simple decimation).
 `function [q, r] = deconv(b, a)`
 
 DECONV  Polynomial division: b = conv(a, q) + r.
+
+### deg2km
+
+`function km = deg2km(deg, radius)`
+
+DEG2KM  Convert angular distance in degrees to kilometers.
 
 ### deg2rad
 
@@ -3934,6 +3940,18 @@ JULIANDATE  Convert datetime/date to astronomical Julian date.
 
 KAISER  Kaiser window with parameter beta.
 
+### km2deg
+
+`function deg = km2deg(km, radius)`
+
+KM2DEG  Convert distance in kilometers to angular distance in degrees.
+
+### km2rad
+
+`function rad = km2rad(km, radius)`
+
+KM2RAD  Convert distance in kilometers to angular distance in radians.
+
 ### kmeans
 
 `function [idx, C] = kmeans(X, k)`
@@ -4871,6 +4889,12 @@ QZ  Generalized Schur decomposition (not implemented in 1.x).
 `function y = rad2deg(x)`
 
 RAD2DEG  Convert radians to degrees.
+
+### rad2km
+
+`function km = rad2km(rad, radius)`
+
+RAD2KM  Convert angular distance in radians to kilometers.
 
 ### randsample
 

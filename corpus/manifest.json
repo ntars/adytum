@@ -8057,6 +8057,15 @@
       "sha256": "fc348e2a559ad9b5e9dbc6c1a89ea0f8a292db57d099bf88c99bbf2354f7fbc8",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_geod_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_geod_batch",
+      "expect": "ok",
+      "sha256": "03a146e9c5087f0a7aea95d80ba0dde9b094d4637a85fa68e33fb5d69bf1195c",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -201,3 +201,4 @@ toolbox2/matlab_snr_batch
 toolbox2/matlab_waveform_batch
 toolbox2/matlab_signal_metrics_batch
 toolbox2/matlab_bwdist_batch
+toolbox2/matlab_geod_batch
