@@ -9,5 +9,9 @@ w = max(1, round(rect(3)));
 h = max(1, round(rect(4)));
 r2 = min(size(img, 1), y + h - 1);
 c2 = min(size(img, 2), x + w - 1);
-out = img(y:r2, x:c2);
+if numel(size(img)) >= 3
+    out = img(y:r2, x:c2, 1:size(img, 3));
+else
+    out = img(y:r2, x:c2);
+end
 end

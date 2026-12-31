@@ -228,3 +228,4 @@ toolbox2/matlab_r5_s_strings
 toolbox2/matlab_r5_s_scope
 toolbox2/matlab_r5_s_linalg
 toolbox2/matlab_r5_s_tables
+toolbox2/matlab_r5_s_images

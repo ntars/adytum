@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (805)
+## Standard library functions (806)
 
 ### MException
 
@@ -3471,6 +3471,12 @@ HISTCOUNTS2  2-D histogram counts with explicit bin edges.
 `function out = histeq(img, n)`
 
 HISTEQ  Histogram equalisation of an intensity image.
+
+### histfit
+
+`function h = histfit(x, nbins, dist)`
+
+HISTFIT  Histogram of data plus a fitted normal density curve.
 
 ### home
 

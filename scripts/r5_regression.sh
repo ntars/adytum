@@ -175,5 +175,19 @@ check S40b "2 A,B" "$out"
 out=$(ev "J=jsondecode('[{\"a\":1},{\"a\":2}]'); fprintf('%s %d %g %g\n',class(J),numel(J),J(1).a,J(2).a);")
 check S41 "struct 2 1 2" "$out"
 
+# ---------------- S wave: image/graphics ----------------
+out=$(ev "G=uint8([0 64;128 255]); imwrite(G,'$tmp/s42.jpg'); fid=fopen('$tmp/s42.jpg','r'); b=fread(fid,2,'uint8'); fclose(fid); J=imread('$tmp/s42.jpg'); ji=imfinfo('$tmp/s42.jpg'); fprintf('%d,%d %s %s\n',b(1),b(2),class(J),ji.Format);")
+check S42 "255,216 uint8 jpg" "$out"
+out=$(ev "A=uint8(reshape(mod(1:3*40*50,256),40,50,3)); Rs=imresize(A,0.5); fprintf('%s %dx%dx%d\n',class(Rs),size(Rs,1),size(Rs,2),size(Rs,3));")
+check S44 "uint8 20x25x3" "$out"
+out=$(ev "A=uint8(reshape(mod(1:3*40*50,256),40,50,3)); C=imcrop(A,[10 10 19 19]); fprintf('%dx%dx%d\n',size(C,1),size(C,2),size(C,3));")
+check S45 "19x19x3" "$out"
+out=$(ev "f=figure('Visible','off'); vals={bar([1 2 3]),barh([1 2]),scatter([1 2],[2 4]),pie([1 2]),surf(peaks(4)),mesh(peaks(4)),contour(peaks(4)),contourf(peaks(4)),imagesc(magic(4)),pcolor(magic(4)),histogram([1 2 2 3]),histfit([1 2 3 4 5]),boxplot([1 2 3 4]),heatmap([1 2;3 4]),plot3([1 2],[1 2],[1 2]),fill([0 1 1],[0 0 1],'r'),patch([0 1 1],[0 0 1],'g'),bar3(magic(3)),histogram2([1 2 2],[1 1 2])}; n=0; for k=1:numel(vals); if numel(vals{k})>=1; n=n+1; end; end; fprintf('%d\n',n); close(f);")
+check S46 "19" "$out"
+out=$(ev "f=figure('Visible','off'); plot(1:3); tv=get(gca,'XTick'); fprintf('%d\n',numel(tv)>0); close(f);")
+check S47 "1" "$out"
+out=$(ev "f=figure('Visible','off'); plot(1:3); cb=colorbar(); fprintf('%d\n',numel(cb)); close(f);")
+check S48 "1" "$out"
+
 echo "r5_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

@@ -5334,6 +5334,23 @@ pub fn imwrite(args: &[Value]) -> R {
         imwrite_bmp(&path, &dims, &data)?;
         return Ok(Value::empty_double());
     }
+    if lower.ends_with(".jpg") || lower.ends_with(".jpeg") {
+        let rows = dims.rows();
+        let cols = dims.cols();
+        let channels = if dims.ndims() >= 3 {
+            dims.as_slice()[2]
+        } else {
+            1
+        };
+        let bytes = crate::jpeg::encode(cols, rows, channels, &data)?;
+        std::fs::write(&path, bytes).map_err(|e| {
+            rt_error(
+                "Adytum:FileWrite",
+                format!("imwrite: cannot write {path}: {e}"),
+            )
+        })?;
+        return Ok(Value::empty_double());
+    }
     let (rows, cols) = (dims.rows(), dims.cols());
     let color = dims.ndims() >= 3 && dims.as_slice()[2] == 3;
     let mut out = if color {
@@ -5379,6 +5396,37 @@ pub fn imread(args: &[Value]) -> R {
     }
     if bytes.len() >= 2 && &bytes[0..2] == b"BM" {
         return imread_bmp(&bytes);
+    }
+    if bytes.len() >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8 {
+        let img = crate::jpeg::decode(&bytes)?;
+        let mut data = vec![0.0f64; img.width * img.height * img.channels];
+        if img.channels == 1 {
+            for r in 0..img.height {
+                for c in 0..img.width {
+                    data[c * img.height + r] = img.pixels[r * img.width + c] as f64;
+                }
+            }
+        } else {
+            for r in 0..img.height {
+                for c in 0..img.width {
+                    let base = (r * img.width + c) * img.channels;
+                    for k in 0..img.channels {
+                        data[r + c * img.height + k * img.height * img.width] =
+                            img.pixels[base + k] as f64;
+                    }
+                }
+            }
+        }
+        let dims = if img.channels == 1 {
+            Dims::matrix(img.height, img.width)
+        } else {
+            Dims::new(vec![img.height, img.width, img.channels])
+        };
+        return Ok(image_uint_value(
+            dims,
+            data,
+            adytum_core::IntKind::U8,
+        ));
     }
     let mut pos = 0usize;
     let magic = img_next_token(&bytes, &mut pos)

@@ -11,12 +11,25 @@ else
     n2 = max(1, round(n * arg));
 end
 if numel(size(img)) == 2
-    out = resample2(double(img), m, n, m2, n2, method);
-    return;
+    outd = resample2(double(img), m, n, m2, n2, method);
+else
+    outd = zeros(m2, n2, ch);
+    for k = 1:ch
+        outd(:, :, k) = resample2(double(img(:, :, k)), m, n, m2, n2, method);
+    end
 end
-out = zeros(m2, n2, ch);
-for k = 1:ch
-    out(:, :, k) = resample2(double(img(:, :, k)), m, n, m2, n2, method);
+if islogical(img)
+    out = logical(outd);
+elseif isa(img, 'uint8')
+    out = uint8(round(outd));
+elseif isa(img, 'uint16')
+    out = uint16(round(outd));
+elseif isa(img, 'int16')
+    out = int16(round(outd));
+elseif isa(img, 'single')
+    out = single(outd);
+else
+    out = outd;
 end
 end
 

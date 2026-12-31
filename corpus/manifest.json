@@ -8300,6 +8300,15 @@
       "sha256": "83325d77538356b85a3d2ae6c153d7b2c4f73b152ddd8ba12221b2e5aee9d779",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r5_s_images.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r5_s_images",
+      "expect": "ok",
+      "sha256": "9f0eae55df7d5e42f1e48bb95620e4c25977de7ff824209cf66b5f44e98ec3a3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

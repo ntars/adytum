@@ -22,6 +22,8 @@ elseif numel(lf) >= 4 && strcmp(lf(end-3:end), '.bmp')
     fmt = 'bmp';
 elseif numel(lf) >= 4 && (strcmp(lf(end-3:end), '.pgm') || strcmp(lf(end-3:end), '.ppm'))
     fmt = lf(end-2:end);
+elseif numel(lf) >= 4 && (strcmp(lf(end-3:end), '.jpg') || strcmp(lf(end-4:end), '.jpeg'))
+    fmt = 'jpg';
 else
     fmt = 'unknown';
 end

@@ -17,6 +17,8 @@ pub mod fft;
 pub mod font;
 pub mod graphics;
 pub mod help;
+/// Self-authored baseline JPEG encoder/decoder.
+pub mod jpeg;
 pub mod json;
 pub mod strings;
 pub mod xlsx;

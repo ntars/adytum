@@ -1002,7 +1002,7 @@ pub fn line(args: &[Value]) -> R {
             axes.lines.push(l);
         }
     }
-    Ok(Value::empty_double())
+    Ok(graphics_handle("line"))
 }
 
 /// Parses trailing Name-Value pairs into (lowercase name, value) pairs.
@@ -1299,6 +1299,39 @@ fn lim_value(v: Option<(f64, f64)>) -> Value {
     }
 }
 
+fn auto_ticks(lo: f64, hi: f64) -> Vec<f64> {
+    if !(lo.is_finite() && hi.is_finite()) {
+        return vec![0.0];
+    }
+    if !(hi > lo) {
+        return vec![lo];
+    }
+    let span = hi - lo;
+    let raw = span / 4.0;
+    let mag = 10f64.powf(raw.log10().floor());
+    let norm = raw / mag;
+    let step = if norm <= 1.0 {
+        1.0
+    } else if norm <= 2.0 {
+        2.0
+    } else if norm <= 5.0 {
+        5.0
+    } else {
+        10.0
+    } * mag;
+    let mut out = Vec::new();
+    let start = (lo / step).ceil() * step;
+    let mut v = start;
+    while v <= hi + step * 1e-9 && out.len() < 64 {
+        out.push(v);
+        v += step;
+    }
+    if out.is_empty() {
+        out.push(lo);
+    }
+    out
+}
+
 fn ticks_value(v: Option<&Vec<f64>>) -> Value {
     match v {
         Some(vals) => Value::Double(adytum_core::NumericArray::from_column_major(
@@ -1483,8 +1516,28 @@ pub fn get_fn(args: &[Value]) -> R {
                 }
                 "zlim" => Ok(lim_value(ax.zlim)),
                 "clim" => Ok(lim_value(ax.clim)),
-                "xtick" => Ok(ticks_value(ax.xticks.as_ref())),
-                "ytick" => Ok(ticks_value(ax.yticks.as_ref())),
+                "xtick" => {
+                    if ax.xticks.is_some() {
+                        Ok(ticks_value(ax.xticks.as_ref()))
+                    } else {
+                        let tb = tight_bounds(ax);
+                        let lo = ax.xlim.map(|l| l.0).unwrap_or(tb[0]);
+                        let hi = ax.xlim.map(|l| l.1).unwrap_or(tb[1]);
+                        let vals = auto_ticks(lo, hi);
+                        Ok(ticks_value(Some(&vals)))
+                    }
+                }
+                "ytick" => {
+                    if ax.yticks.is_some() {
+                        Ok(ticks_value(ax.yticks.as_ref()))
+                    } else {
+                        let tb = tight_bounds(ax);
+                        let lo = ax.ylim.map(|l| l.0).unwrap_or(tb[2]);
+                        let hi = ax.ylim.map(|l| l.1).unwrap_or(tb[3]);
+                        let vals = auto_ticks(lo, hi);
+                        Ok(ticks_value(Some(&vals)))
+                    }
+                }
                 "title" => Ok(Value::Char(adytum_core::CharArray::row(&ax.title))),
                 "xlabel" => Ok(Value::Char(adytum_core::CharArray::row(&ax.xlabel))),
                 "ylabel" => Ok(Value::Char(adytum_core::CharArray::row(&ax.ylabel))),
@@ -1649,7 +1702,7 @@ fn fill_impl(who: &str, args: &[Value]) -> R {
         }
         axes.polygons.push(PolyShape { xs, ys, face, edge });
     }
-    Ok(Value::empty_double())
+    Ok(graphics_handle("patch"))
 }
 
 /// Builtin `fill(x, y, color, ...)`: appends a filled polygon.
@@ -1939,7 +1992,7 @@ pub fn scatter(args: &[Value]) -> R {
         let color = (axes.lines.len() + axes.points.len() + axes.bars.len()) % PALETTE.len();
         axes.points.push(Points::new(xs, ys, color));
     }
-    Ok(Value::empty_double())
+    Ok(graphics_handle("line"))
 }
 
 /// Builtin `bar`: vertical bar chart (`bar(y)` or `bar(x, y)`).
@@ -1983,7 +2036,7 @@ pub fn bar(args: &[Value]) -> R {
             color,
         });
     }
-    Ok(Value::empty_double())
+    Ok(graphics_handle("bar"))
 }
 
 /// Builtin `hist`: histogram bar chart (`hist(y)` or `hist(y, nbins)`).
@@ -1994,7 +2047,7 @@ pub fn hist(args: &[Value]) -> R {
         None => 10,
     };
     if data.is_empty() {
-        return Ok(Value::empty_double());
+        return Ok(graphics_handle("bar"));
     }
     let mut mn = f64::INFINITY;
     let mut mx = f64::NEG_INFINITY;
@@ -2005,7 +2058,7 @@ pub fn hist(args: &[Value]) -> R {
         }
     }
     if !mn.is_finite() {
-        return Ok(Value::empty_double());
+        return Ok(graphics_handle("bar"));
     }
     if mn == mx {
         mn -= 0.5;
@@ -2042,7 +2095,7 @@ pub fn hist(args: &[Value]) -> R {
             color,
         });
     }
-    Ok(Value::empty_double())
+    Ok(graphics_handle("bar"))
 }
 
 /// Builtin `plot3(x, y, z)`: a 3D polyline drawn via axonometric projection.
@@ -2077,7 +2130,7 @@ pub fn plot3(args: &[Value]) -> R {
             % PALETTE.len();
         axes.lines3d.push(Line3 { pts, color });
     }
-    Ok(Value::empty_double())
+    Ok(graphics_handle("line"))
 }
 
 /// Builds grid wireframe lines for a matrix `z` (row/col indices as x/y).
@@ -2121,7 +2174,7 @@ pub fn surf(args: &[Value]) -> R {
             axes.lines3d.push(l);
         }
     }
-    Ok(Value::empty_double())
+    Ok(graphics_handle("surface"))
 }
 
 /// Builtin `mesh(z)`: alias of `surf` wireframe surface.
@@ -2491,7 +2544,7 @@ fn imagesc_impl(who: &str, args: &[Value]) -> R {
         x_range: xr,
         y_range: yr,
     });
-    Ok(Value::empty_double())
+    Ok(graphics_handle("surface"))
 }
 
 /// Builtin `imagesc(C)` / `imagesc(x, y, C)`: scalar-mapped heatmap (NaN cells
@@ -2542,7 +2595,7 @@ pub fn colorbar(args: &[Value]) -> R {
     let fig = current_figure_mut(&mut st)
         .ok_or_else(|| rt_error("Adytum:InvalidCall", "colorbar: no current figure"))?;
     fig.cur_mut().show_colorbar = on;
-    Ok(Value::empty_double())
+    Ok(graphics_handle("colorbar"))
 }
 
 /// Builtin `clim([lo hi])` / `caxis([lo hi])`: sets the colour limits.
@@ -4918,7 +4971,19 @@ pub fn is_graphics_value(v: &Value) -> bool {
     };
     matches!(
         c.as_string().to_ascii_lowercase().as_str(),
-        "line" | "legend" | "axes" | "figure" | "text" | "patch" | "surface" | "bar"
+        "line"
+            | "legend"
+            | "axes"
+            | "figure"
+            | "text"
+            | "patch"
+            | "surface"
+            | "bar"
+            | "colorbar"
+            | "image"
+            | "scatter"
+            | "histogram"
+            | "boxplot"
     )
 }
 
