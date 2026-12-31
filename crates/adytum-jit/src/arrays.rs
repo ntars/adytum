@@ -521,61 +521,80 @@ pub fn compile_arrays(func: &FunctionCode, out_var: &str) -> Result<JitResult, A
                             bcx.ins().fmax(a, b)
                         }
                         "sum" | "prod" | "mean" => {
-                                    // Array reduce: pop an array slot, loop over
-                                    // elements; scalar fallback for scalar args.
-                                    let v = stack.pop();
-                                    match v {
-                                        Some(AVal::Scalar(x)) => x,
-                                        Some(AVal::Slot(si)) => {
-                                            let base = bcx.ins().iadd_imm_s(slot_ptr, (si as i64 + 1) * SLOT_BYTES);
-                                            let ptr = bcx.ins().load(types::I64, MemFlagsData::new(), base, PTR_OFF);
-                                            let len = bcx.ins().load(types::I64, MemFlagsData::new(), base, LEN_OFF);
-                                            let zero = bcx.ins().f64const(0.0);
-                                            let one = bcx.ins().f64const(1.0);
-                                            let init = if name == "prod" { one } else { zero };
-                                            let loop_body = bcx.create_block();
-                                            let loop_exit = bcx.create_block();
-                                            let cont = bcx.create_block();
-                                            bcx.ins().jump(loop_body, &[]);
-                                            bcx.switch_to_block(loop_body);
-                                            let counter = bcx.declare_var(types::I64);
-                                            let acc_var = bcx.declare_var(types::F64);
-                                            let iconst_val = bcx.ins().iconst(types::I64, 1);
-                                            bcx.def_var(counter, iconst_val);
-                                            bcx.def_var(acc_var, init);
-                                            let counter_val = bcx.use_var(counter);
-                                            let done = bcx.ins().icmp(IntCC::SignedGreaterThanOrEqual, counter_val, len);
-                                            bcx.ins().brif(done, loop_exit, &[], cont, &[]);
-                                            let idx = bcx.ins().isub(counter_val, one);
-                                            let off = bcx.ins().ishl_imm_s(idx, 3);
-                                            let addr = bcx.ins().iadd(ptr, off);
-                                            let elem = bcx.ins().load(types::F64, MemFlagsData::new(), addr, 0);
-                                            let acc_val = bcx.use_var(acc_var);
-                                            let new_acc = if name == "sum" || name == "mean" {
-                                                bcx.ins().fadd(acc_val, elem)
-                                            } else {
-                                                bcx.ins().fmul(acc_val, elem)
-                                            };
-                                            let iconst1 = bcx.ins().iconst(types::I64, 1);
-                                            let next_counter = bcx.ins().iadd(counter_val, iconst1);
-                                            bcx.def_var(counter, next_counter);
-                                            bcx.def_var(acc_var, new_acc);
-                                            // Back-edge: jump back to loop body
-                                            bcx.ins().jump(loop_body, &[]);
-                                            bcx.switch_to_block(loop_exit);
-                                            let result = bcx.use_var(acc_var);
-                                            if name == "mean" {
-                                                let n = bcx.ins().fcvt_from_sint(types::F64, len);
-                                                bcx.ins().fdiv(result, n)
-                                            } else {
-                                                result
-                                            }
-                                        }
-                                        _ => {
-                                            return Ok(JitResult::NotEligible("sum/prod/mean on non-scalar not supported".into()));
-                                        }
+                            // Array reduce: pop an array slot, loop over
+                            // elements; scalar fallback for scalar args.
+                            let v = stack.pop();
+                            match v {
+                                Some(AVal::Scalar(x)) => x,
+                                Some(AVal::Slot(si)) => {
+                                    let base = bcx
+                                        .ins()
+                                        .iadd_imm_s(slot_ptr, (si as i64 + 1) * SLOT_BYTES);
+                                    let ptr = bcx.ins().load(
+                                        types::I64,
+                                        MemFlagsData::new(),
+                                        base,
+                                        PTR_OFF,
+                                    );
+                                    let len = bcx.ins().load(
+                                        types::I64,
+                                        MemFlagsData::new(),
+                                        base,
+                                        LEN_OFF,
+                                    );
+                                    let zero = bcx.ins().f64const(0.0);
+                                    let one = bcx.ins().f64const(1.0);
+                                    let init = if name == "prod" { one } else { zero };
+                                    let loop_body = bcx.create_block();
+                                    let loop_exit = bcx.create_block();
+                                    let cont = bcx.create_block();
+                                    bcx.ins().jump(loop_body, &[]);
+                                    bcx.switch_to_block(loop_body);
+                                    let counter = bcx.declare_var(types::I64);
+                                    let acc_var = bcx.declare_var(types::F64);
+                                    let iconst_val = bcx.ins().iconst(types::I64, 1);
+                                    bcx.def_var(counter, iconst_val);
+                                    bcx.def_var(acc_var, init);
+                                    let counter_val = bcx.use_var(counter);
+                                    let done = bcx.ins().icmp(
+                                        IntCC::SignedGreaterThanOrEqual,
+                                        counter_val,
+                                        len,
+                                    );
+                                    bcx.ins().brif(done, loop_exit, &[], cont, &[]);
+                                    let idx = bcx.ins().isub(counter_val, one);
+                                    let off = bcx.ins().ishl_imm_s(idx, 3);
+                                    let addr = bcx.ins().iadd(ptr, off);
+                                    let elem =
+                                        bcx.ins().load(types::F64, MemFlagsData::new(), addr, 0);
+                                    let acc_val = bcx.use_var(acc_var);
+                                    let new_acc = if name == "sum" || name == "mean" {
+                                        bcx.ins().fadd(acc_val, elem)
+                                    } else {
+                                        bcx.ins().fmul(acc_val, elem)
+                                    };
+                                    let iconst1 = bcx.ins().iconst(types::I64, 1);
+                                    let next_counter = bcx.ins().iadd(counter_val, iconst1);
+                                    bcx.def_var(counter, next_counter);
+                                    bcx.def_var(acc_var, new_acc);
+                                    // Back-edge: jump back to loop body
+                                    bcx.ins().jump(loop_body, &[]);
+                                    bcx.switch_to_block(loop_exit);
+                                    let result = bcx.use_var(acc_var);
+                                    if name == "mean" {
+                                        let n = bcx.ins().fcvt_from_sint(types::F64, len);
+                                        bcx.ins().fdiv(result, n)
+                                    } else {
+                                        result
                                     }
-                                  }
+                                }
+                                _ => {
+                                    return Ok(JitResult::NotEligible(
+                                        "sum/prod/mean on non-scalar not supported".into(),
+                                    ));
+                                }
+                            }
+                        }
                         "any" | "all" => {
                             let a = ps!(stack);
                             let zero = bcx.ins().f64const(0.0);
