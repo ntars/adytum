@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (618)
+## Standard library functions (620)
 
 ### MException
 
@@ -2855,6 +2855,12 @@ FPLOT3  Plot a parametric 3-D curve over an interval.
 `function H = freqresp(sys, w)`
 
 FREQRESP  Frequency response H(jw) of a tf/ss/zpk descriptor.
+
+### freqspace
+
+`function [f1, f2] = freqspace(n)`
+
+FREQSPACE  Frequency spacing for filter design.
 
 ### freqz
 
@@ -5381,6 +5387,12 @@ ZPK  Zero-pole-gain descriptor struct.
 `function [z, p, k] = zpkdata(sys)`
 
 ZPKDATA  Extract zeros, poles, gain from a zpk descriptor.
+
+### zplane
+
+`function h = zplane(z, p)`
+
+ZPLANE  Plot poles and zeros in the complex plane.
 
 ### zscore
 

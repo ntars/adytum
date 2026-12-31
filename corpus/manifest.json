@@ -7544,6 +7544,15 @@
       "sha256": "15d2793d7c22163c959ac63abea35d8a97470842e1d8865b1a51a13b5352f919",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_zplane_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_zplane_batch",
+      "expect": "ok",
+      "sha256": "e496f8c063aaf9e8191daa6f0c884524d7038cd2b9fb3ddcb76ab46d13aed5d5",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

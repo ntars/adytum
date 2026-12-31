@@ -1,0 +1,13 @@
+f = freqspace(5);
+ok1 = numel(f) == 5 && abs(f(1) + 1) < 1e-12 && abs(f(end) - 1) < 1e-12;
+[f1, f2] = freqspace(3);
+ok2 = size(f1, 1) == 3 && size(f1, 2) == 3 && abs(f2(1, 3) + 1) < 1e-12;
+figure;
+zplane([-1], [0.5]);
+saveas(gcf, '/tmp/r3_zplane.png');
+fid = fopen('/tmp/r3_zplane.png', 'r');
+ok3 = fid >= 0;
+fclose(fid);
+ok4 = abs(f(3)) < 1e-12;
+close all;
+result = double([ok1 ok2 ok3 ok4]);
