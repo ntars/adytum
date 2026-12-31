@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (528)
+## Standard library functions (531)
 
 ### MException
 
@@ -2025,6 +2025,12 @@ BWMORPH  Binary morphological operations with 3x3 structuring element.
 `function cd = caldays(n)`
 
 CALDAYS  Calendar duration of n days.
+
+### calendar
+
+`function C = calendar(y, m)`
+
+CALENDAR  Month calendar as a 6x7 matrix (Sunday first column).
 
 ### calendarDuration
 
@@ -3688,6 +3694,12 @@ NARGCHK  Legacy argument-count check; returns an error message or ''.
 
 NEIGHBORS  Neighbor node indices of a node.
 
+### newline
+
+`function c = newline()`
+
+NEWLINE  Newline character.
+
 ### normalize
 
 `function y = normalize(x)`
@@ -4811,6 +4823,12 @@ XLSWRITE  Write a numeric matrix to a single-sheet .xlsx file.
 `function y = year(d)`
 
 YEAR  Year component of a datetime struct or date string.
+
+### yeardays
+
+`function n = yeardays(y)`
+
+YEARDAYS  Number of days in a year.
 
 ### years
 
