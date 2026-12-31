@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (801)
+## Standard library functions (805)
 
 ### MException
 
@@ -5654,6 +5654,18 @@ SNR  Signal-to-noise ratio in dB.
 
 SORTROWS  Sort matrix rows or table rows by columns / variable names.
 
+### sos2tf
+
+`function [b, a] = sos2tf(sos, g)`
+
+SOS2TF  Convert second-order sections to a transfer function.
+
+### sos2zp
+
+`function [z, p, k] = sos2zp(sos, g)`
+
+SOS2ZP  Convert second-order sections to zeros, poles, and gain.
+
 ### sound
 
 `function sound(y, fs)`
@@ -5965,6 +5977,12 @@ TEXTSCAN  Read formatted data into a cell array of columns.
 `function sys = tf(num, den)`
 
 TF  Transfer function descriptor struct (Num/Den).
+
+### tf2sos
+
+`function [sos, g] = tf2sos(b, a)`
+
+TF2SOS  Convert transfer function coefficients to second-order sections.
 
 ### tf2ss
 
@@ -6457,6 +6475,12 @@ YUV2RGB  Convert YUV values to RGB color space (inverse of rgb2yuv).
 `function z = zero(sys)`
 
 ZERO  Zeros of a tf/ss/zpk system descriptor.
+
+### zp2sos
+
+`function [sos, g] = zp2sos(z, p, k)`
+
+ZP2SOS  Convert zeros, poles, and gain to second-order sections.
 
 ### zp2tf
 

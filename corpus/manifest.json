@@ -8246,6 +8246,15 @@
       "sha256": "7eabdab1a7abb3483a0eb59f50bcf5a7c301899b7069ea1ed09e25f78ba7a5f1",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_sos_convert_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_sos_convert_batch",
+      "expect": "ok",
+      "sha256": "02dd062d14be16aa7c90917d941031cf1ba06bf8abedbb35a962e397a1b47f7d",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
