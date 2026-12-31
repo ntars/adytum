@@ -8084,6 +8084,15 @@
       "sha256": "48823aed3fc520c6ec76a9f9623bd39d8b501600292b28e3ba694960ff3dc59b",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_control_margin_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_control_margin_batch",
+      "expect": "ok",
+      "sha256": "b7fde95a6730fcd0edef1cfc1bdc90f40ae87ec45a98d2a39eeedc9cbbe783d3",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

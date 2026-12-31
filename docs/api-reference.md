@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (752)
+## Standard library functions (756)
 
 ### MException
 
@@ -1857,6 +1857,12 @@ AXES  Return the current axes handle (headless graphics model).
 `function [T, B] = balance(A)`
 
 BALANCE  Diagonal scaling to improve matrix conditioning.
+
+### bandwidth
+
+`function fb = bandwidth(sys, drop)`
+
+BANDWIDTH  First frequency where the gain drops drop dB below DC gain.
 
 ### bartlett
 
@@ -3180,6 +3186,18 @@ GEOPDF  Geometric probability mass function (number of trials up to the first su
 
 GEORND  Geometric random numbers (number of failures before success).
 
+### getGainCrossover
+
+`function wc = getGainCrossover(sys, g)`
+
+GETGAINCROSSOVER  Frequencies where the system gain equals g.
+
+### getPeakGain
+
+`function [gpeak, fpeak] = getPeakGain(sys, tol)`
+
+GETPEAKGAIN  Peak magnitude (H-infinity norm) of a SISO system.
+
 ### gmres
 
 `function [x, flag, relres, iter] = gmres(A, b, tol, maxit)`
@@ -4191,6 +4209,12 @@ MAPMINMAX  Scale values to [ymin, ymax] (default [-1, 1]).
 `function Y = mapstd(X, ymean, ystd)`
 
 MAPSTD  Standardize values to zero mean and unit std (or given mean/std).
+
+### margin
+
+`function [Gm, Pm, Wcg, Wcp] = margin(sys)`
+
+MARGIN  Gain and phase margins of a SISO system.
 
 ### mat2gray
 
