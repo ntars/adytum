@@ -7985,6 +7985,15 @@
       "sha256": "c9d622301586dfca582cc0d95302b5b70a6cce6d46695ef8e055cee7984abd5e",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_local_extrema_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_local_extrema_batch",
+      "expect": "ok",
+      "sha256": "0ae28487f76e2f5b467ee0ed436ced2114730590e8d04611c70c27eda6fad06a",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

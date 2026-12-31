@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (722)
+## Standard library functions (724)
 
 ### MException
 
@@ -3753,6 +3753,18 @@ ISINTEGER  True when x is an integer-class array.
 `function tf = iskeyword(s)`
 
 ISKEYWORD  True when string is a MATLAB language keyword.
+
+### islocalmax
+
+`function tf = islocalmax(x)`
+
+ISLOCALMAX  Find local maxima.
+
+### islocalmin
+
+`function tf = islocalmin(x)`
+
+ISLOCALMIN  Find local minima.
 
 ### islower
 
