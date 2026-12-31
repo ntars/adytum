@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (578)
+## Standard library functions (580)
 
 ### MException
 
@@ -1815,6 +1815,12 @@ ASIND  Inverse sine in degrees.
 `function y = asinh(x)`
 
 ASINH  Inverse hyperbolic sine (complex-capable, elementwise).
+
+### associatedLaguerre
+
+`function y = associatedLaguerre(n, alpha, x)`
+
+ASSOCIATEDLAGUERRE  Generalized Laguerre polynomial L_n^alpha(x).
 
 ### atand
 
@@ -2915,6 +2921,12 @@ GAMRND  Gamma random numbers (integer shape via a sum of exponentials).
 `function w = gausswin(n, alpha)`
 
 GAUSSWIN  Gaussian window.
+
+### gegenbauerC
+
+`function y = gegenbauerC(n, lambda, x)`
+
+GEGENBAUERC  Gegenbauer polynomial C_n^lambda(x).
 
 ### genvarname
 
