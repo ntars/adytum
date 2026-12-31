@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (786)
+## Standard library functions (790)
 
 ### MException
 
@@ -2385,6 +2385,12 @@ CONVERTVARS  Convert selected table variables to a target class.
 `function T = convmtx(c, n)`
 
 CONVMTX  Convolution matrix.
+
+### convn
+
+`function C = convn(A, B, shape)`
+
+CONVN  N-dimensional convolution (full, same, or valid).
 
 ### corr
 
@@ -5294,6 +5300,12 @@ RESAMPLE  Linear-interpolation resampling by p / q.
 
 RESCALE  Map values of x linearly into [lo, hi] (default [0, 1]).
 
+### residue
+
+`function [r, p, k] = residue(b, a)`
+
+RESIDUE  Partial fraction expansion of a rational function in s.
+
 ### residuez
 
 `function [r, p, k] = residuez(b, a)`
@@ -5467,6 +5479,12 @@ SETXOR  Values appearing in a or b but not both (sorted).
 `function r = sfdr(x, fs)`
 
 SFDR  Spurious-free dynamic range in dB.
+
+### sgolay
+
+`function [b, g] = sgolay(order, framelen, weights)`
+
+SGOLAY  Savitzky-Golay smoothing filter design matrix.
 
 ### sgolayfilt
 
@@ -6067,6 +6085,12 @@ UNIFRND  Uniform random numbers on [a, b].
 `function c = uniquetol(a, tol)`
 
 UNIQUETOL  Unique values within tolerance (sorted).
+
+### unmkpp
+
+`function [breaks, coefs, npieces, order, dim] = unmkpp(pp)`
+
+UNMKPP  Extract the pieces of a piecewise polynomial structure.
 
 ### unstack
 
