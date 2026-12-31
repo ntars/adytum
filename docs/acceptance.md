@@ -1139,4 +1139,5 @@ probe turns green and a regression test guards it.
   - 新 `scripts/panic_scan.sh`（210 个恶意/边界 eval 片段，含索引/维度/reshape/cell2mat/字符串/正则/class 等；每子进程 RLIMIT_AS 2GB + 3s timeout；断言 stdout+stderr 无 `panicked at` 且退出码 ∈ {0,1,2}）→ 210/210 ok；Makefile 增 `panic-scan` 目标并加入 `ci`
 - 语料：新 `builtins/r3_05_cell2mat_bad`（错误黄金 `Adytum:DimensionsMismatch`，analytic）→ builtins **199/199**；goldens 777 → **778**
 - 验收：`cell2mat({[1 2],[3 4 5];[6 7],[8 9]})` → Adytum:DimensionsMismatch（非 panic）；原误 panic 输入 `{[1 2],[3];[4 5],[6]}` 实际是合法块网格 → 正确得 `[1 2 3;4 5 6]`；`bash scripts/panic_scan.sh` → ok (210 snippets)
+- 修正旧期望：`examples/expected/ex70_cell2mat_demo.txt` 旧值 `1 2 3`（旧 cell2mat 错误地横向拼接列块）→ 新真值 `1\n2\n3`（`cell2mat({1;2;3})` 竖直拼接 3x1）
 - 红探针：旧 `cell2mat` 直接按首块尺寸拼接导致 `left 8 right 6` panic；新实现改回旧拼接 → bad 用例/panic_scan FAIL
