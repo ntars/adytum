@@ -962,7 +962,6 @@ fn lower_assignment(
     let _ = nout;
 }
 
-
 /// Emits a zero-argument marker call carrying caller-side argument names so
 /// `inputname` can report the variable names used at the call site.
 fn push_arg_names(args: &[Expr], scope: &Scope, code: &mut Vec<Insn>) {

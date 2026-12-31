@@ -184,13 +184,16 @@ fn format_complex_text(z: adytum_core::Complex) -> String {
     }
 }
 
-
 fn format_duration_seconds(secs: f64) -> String {
     if secs.is_nan() {
         return "NaN".to_string();
     }
     if secs.is_infinite() {
-        return if secs > 0.0 { "Inf".to_string() } else { "-Inf".to_string() };
+        return if secs > 0.0 {
+            "Inf".to_string()
+        } else {
+            "-Inf".to_string()
+        };
     }
     let sign = if secs < 0.0 { "-" } else { "" };
     let abs = secs.abs();
@@ -205,7 +208,9 @@ fn format_duration_seconds(secs: f64) -> String {
             hours,
             minutes,
             seconds as i64,
-            format!("{frac:.6}").trim_start_matches("0.").trim_end_matches('0')
+            format!("{frac:.6}")
+                .trim_start_matches("0.")
+                .trim_end_matches('0')
         )
     } else {
         format!("{sign}{:02}:{:02}:{:02}", hours, minutes, seconds as i64)
@@ -365,17 +370,18 @@ fn char_rows_value(value: &Value) -> Result<Vec<String>, AdytumError> {
             }
             Ok(out)
         }
-        Value::Double(a) => Ok(vec![a
-            .data()
-            .iter()
-            .filter_map(|&x| {
-                if x.is_finite() && x >= 0.0 {
-                    char::from_u32((x as u32).min(0xFFFF))
-                } else {
-                    Some('\0')
-                }
-            })
-            .collect()]),
+        Value::Double(a) => Ok(vec![
+            a.data()
+                .iter()
+                .filter_map(|&x| {
+                    if x.is_finite() && x >= 0.0 {
+                        char::from_u32((x as u32).min(0xFFFF))
+                    } else {
+                        Some('\0')
+                    }
+                })
+                .collect(),
+        ]),
         other => Err(rt_error(
             "Adytum:InvalidArgument",
             format!("char: cannot convert {} to char", other.class_name()),
@@ -616,10 +622,7 @@ fn replace_fn(args: &[Value]) -> R {
             None => Value::Char(CharArray::row("")),
         },
         Value::Cell(c) => {
-            let parts: Vec<Value> = out
-                .iter()
-                .map(|t| Value::Char(CharArray::row(t)))
-                .collect();
+            let parts: Vec<Value> = out.iter().map(|t| Value::Char(CharArray::row(t))).collect();
             Value::Cell(CellArray::from_column_major(c.dims().clone(), parts))
         }
         _ => string_array_like(&v, out),
@@ -749,10 +752,7 @@ fn extract_between(args: &[Value]) -> R {
     }
     let value = match &v {
         Value::Char(_) => {
-            let parts: Vec<Value> = out
-                .iter()
-                .map(|s| Value::Char(CharArray::row(s)))
-                .collect();
+            let parts: Vec<Value> = out.iter().map(|s| Value::Char(CharArray::row(s))).collect();
             let n = parts.len();
             Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), parts))
         }
@@ -981,10 +981,7 @@ fn pad_fn(args: &[Value]) -> R {
             out.first().cloned().unwrap_or_default().as_str(),
         )),
         Value::Cell(c) => {
-            let parts: Vec<Value> = out
-                .iter()
-                .map(|t| Value::Char(CharArray::row(t)))
-                .collect();
+            let parts: Vec<Value> = out.iter().map(|t| Value::Char(CharArray::row(t))).collect();
             Value::Cell(CellArray::from_column_major(c.dims().clone(), parts))
         }
         _ => string_array_like(&v, out),
@@ -1005,10 +1002,7 @@ fn erase_fn(args: &[Value]) -> R {
             out.first().cloned().unwrap_or_default().as_str(),
         )),
         Value::Cell(c) => {
-            let parts: Vec<Value> = out
-                .iter()
-                .map(|t| Value::Char(CharArray::row(t)))
-                .collect();
+            let parts: Vec<Value> = out.iter().map(|t| Value::Char(CharArray::row(t))).collect();
             Value::Cell(CellArray::from_column_major(c.dims().clone(), parts))
         }
         _ => string_array_like(&v, out),
@@ -1277,10 +1271,7 @@ fn regexprep_fn(args: &[Value]) -> R {
             out.first().cloned().unwrap_or_default().as_str(),
         )),
         Value::Cell(c) => {
-            let parts: Vec<Value> = out
-                .iter()
-                .map(|t| Value::Char(CharArray::row(t)))
-                .collect();
+            let parts: Vec<Value> = out.iter().map(|t| Value::Char(CharArray::row(t))).collect();
             Value::Cell(CellArray::from_column_major(c.dims().clone(), parts))
         }
         _ => string_array_like(&v, out),

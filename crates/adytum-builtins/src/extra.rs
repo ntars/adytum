@@ -732,8 +732,6 @@ pub fn sortrows(args: &[Value]) -> R {
     Ok(Value::Double(NumericArray::from_column_major(dims, out)))
 }
 
-/// Builtin `unique`.
-
 fn unique_stable_flag(args: &[Value]) -> bool {
     args.iter().skip(1).any(|v| match v {
         Value::Char(a) => a.as_string().eq_ignore_ascii_case("stable"),
@@ -750,10 +748,7 @@ fn same_api_number(a: f64, b: f64) -> bool {
 }
 
 /// Unique elements of a datetime struct array; returns (C, ia, ic).
-fn datetime_unique_outputs(
-    st: &adytum_core::StructArray,
-    stable: bool,
-) -> (Value, Value, Value) {
+fn datetime_unique_outputs(st: &adytum_core::StructArray, stable: bool) -> (Value, Value, Value) {
     let n = st.numel();
     let nf = st.nfields();
     let mut order: Vec<usize> = (0..n).collect();
@@ -774,9 +769,7 @@ fn datetime_unique_outputs(
     let mut ic = vec![0.0f64; n];
     for &idx in &order {
         let serial = datetime_serial_at(st, idx).unwrap_or(f64::NAN);
-        let found = uniq_serial
-            .iter()
-            .position(|&u| same_api_number(u, serial));
+        let found = uniq_serial.iter().position(|&u| same_api_number(u, serial));
         if let Some(pos) = found {
             ic[idx] = (pos + 1) as f64;
         } else {
@@ -806,10 +799,7 @@ fn datetime_unique_outputs(
         Dims::matrix(1, ia.len()),
         ia,
     ));
-    let ic_val = Value::Double(NumericArray::from_column_major(
-        Dims::matrix(n, 1),
-        ic,
-    ));
+    let ic_val = Value::Double(NumericArray::from_column_major(Dims::matrix(n, 1), ic));
     (c_val, ia_val, ic_val)
 }
 /// Builtin `unique`: sorted unique elements (supports datetime arrays).
@@ -1367,7 +1357,7 @@ fn cat_along(dim: usize, args: &[Value]) -> R {
 
 /// Builtin `cat`.
 pub fn cat(args: &[Value]) -> R {
-    let dim = int_of(first(args)?, "cat")? as usize;
+    let dim = int_of(first(args)?, "cat")?;
     cat_along(dim, &args[1..])
 }
 
@@ -2075,16 +2065,14 @@ pub fn strsplit(args: &[Value]) -> Result<crate::BuiltinResult, AdytumError> {
         }
     }
     // A char delimiter array is interpreted per row by MATLAB; use rows.
-    if let Some(v) = args.get(1) {
-        if let Value::Char(a) = v {
-            if a.dims().rows() > 1 {
-                delims.clear();
-                let rows = a.dims().rows();
-                let cols = a.dims().cols();
-                for r in 0..rows {
-                    let units: Vec<u16> = (0..cols).map(|c| a.data()[r + c * rows]).collect();
-                    delims.push(String::from_utf16_lossy(&units));
-                }
+    if let Some(Value::Char(a)) = args.get(1) {
+        if a.dims().rows() > 1 {
+            delims.clear();
+            let rows = a.dims().rows();
+            let cols = a.dims().cols();
+            for r in 0..rows {
+                let units: Vec<u16> = (0..cols).map(|c| a.data()[r + c * rows]).collect();
+                delims.push(String::from_utf16_lossy(&units));
             }
         }
     }
@@ -2110,10 +2098,7 @@ pub fn strsplit(args: &[Value]) -> Result<crate::BuiltinResult, AdytumError> {
             parts.join("|")
         }
     };
-    let char_mode = given_delim
-        && delims.len() == 1
-        && delims[0].is_empty()
-        && !regex_mode;
+    let char_mode = given_delim && delims.len() == 1 && delims[0].is_empty() && !regex_mode;
     let mut parts: Vec<String> = Vec::new();
     let mut matched: Vec<String> = Vec::new();
     if !given_delim {
@@ -2168,7 +2153,10 @@ pub fn strsplit(args: &[Value]) -> Result<crate::BuiltinResult, AdytumError> {
     Ok(crate::BuiltinResult {
         values: vec![
             Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), data)),
-            Value::Cell(CellArray::from_column_major(Dims::matrix(1, nm), match_data)),
+            Value::Cell(CellArray::from_column_major(
+                Dims::matrix(1, nm),
+                match_data,
+            )),
         ],
         text: String::new(),
     })
@@ -2407,10 +2395,7 @@ fn parse_double_text(raw: &str) -> Value {
                 _ => None,
             }
         } else {
-            match parse_part(body) {
-                Some(i) => Some((0.0, i)),
-                None => None,
-            }
+            parse_part(body).map(|i| (0.0, i))
         }
     } else {
         None
@@ -2444,7 +2429,8 @@ pub fn str2double(args: &[Value]) -> R {
                         push_scalar_parts(&v, &mut re, &mut im);
                     }
                     Value::String(a) => {
-                        let v = parse_double_text(a.data().first().map(String::as_str).unwrap_or(""));
+                        let v =
+                            parse_double_text(a.data().first().map(String::as_str).unwrap_or(""));
                         push_scalar_parts(&v, &mut re, &mut im);
                     }
                     _ => {
@@ -2504,7 +2490,11 @@ pub fn str2double(args: &[Value]) -> R {
 fn push_scalar_parts(v: &Value, re: &mut Vec<f64>, im: &mut Vec<f64>) {
     match v {
         Value::Complex(c) => {
-            let z = c.data().first().copied().unwrap_or(Complex::new(f64::NAN, 0.0));
+            let z = c
+                .data()
+                .first()
+                .copied()
+                .unwrap_or(Complex::new(f64::NAN, 0.0));
             re.push(z.re);
             im.push(z.im);
         }
@@ -5519,11 +5509,7 @@ pub fn imread(args: &[Value]) -> R {
         } else {
             Dims::new(vec![img.height, img.width, img.channels])
         };
-        return Ok(image_uint_value(
-            dims,
-            data,
-            adytum_core::IntKind::U8,
-        ));
+        return Ok(image_uint_value(dims, data, adytum_core::IntKind::U8));
     }
     let mut pos = 0usize;
     let magic = img_next_token(&bytes, &mut pos)

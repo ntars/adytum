@@ -1785,10 +1785,7 @@ impl<'a> Vm<'a> {
             .next()
             .unwrap_or(raw)
             .trim_end_matches(".m");
-        if base.is_empty()
-            || base.starts_with('<')
-            || matches!(base, "eval" | "help" | "batch")
-        {
+        if base.is_empty() || base.starts_with('<') || matches!(base, "eval" | "help" | "batch") {
             String::new()
         } else {
             base.to_string()
@@ -2405,11 +2402,7 @@ impl<'a> Vm<'a> {
                     std::fs::read_to_string(unit).unwrap_or_default(),
                 )
             } else if self.loaded_paths.contains_key(unit) {
-                let path = self
-                    .loaded_paths
-                    .get(unit)
-                    .cloned()
-                    .unwrap_or_default();
+                let path = self.loaded_paths.get(unit).cloned().unwrap_or_default();
                 (
                     path.display().to_string(),
                     std::fs::read_to_string(&path).unwrap_or_default(),
@@ -2434,7 +2427,12 @@ impl<'a> Vm<'a> {
         let top = if let Some(last) = self.call_stack.last() {
             last.clone()
         } else if let Some((unit, _)) = error.location() {
-            if !unit.is_empty() && unit != self.unit.name && !unit.contains('/') && !unit.contains('\\') && !std::path::Path::new(unit).is_file() {
+            if !unit.is_empty()
+                && unit != self.unit.name
+                && !unit.contains('/')
+                && !unit.contains('\\')
+                && !std::path::Path::new(unit).is_file()
+            {
                 unit.to_string()
             } else if file.ends_with(&self.main_file_name()) {
                 if fname.is_empty() {
@@ -2472,11 +2470,7 @@ impl<'a> Vm<'a> {
                 };
                 // Skip the synthetic driver frame for the primary function of
                 // a function file (call site always line 1 col 1).
-                if k == 0
-                    && self.call_stack[0] == self.unit.name
-                    && loc.1 == 1
-                    && loc.2 == 1
-                {
+                if k == 0 && self.call_stack[0] == self.unit.name && loc.1 == 1 && loc.2 == 1 {
                     continue;
                 }
                 frames.push((name, loc.0, loc.1, loc.2));
@@ -3536,58 +3530,57 @@ impl<'a> Vm<'a> {
                     Err(_) => Ok(Some(vec![Value::empty_double()])),
                 }
             }
-            "eval" | "evalin" | "assignin" => {
-                match name {
-                    "eval" => {
-                        let code = char_arg(&args, 0, "eval")?;
-                        let ans_before = frame.locals.get("ans").cloned();
-                        self.eval_inline(&code, frame)?;
-                        let value = eval_result_value(&code, frame, ans_before.as_ref());
-                        return Ok(Some(vec![value]));
-                    }
-                    "evalin" => {
-                        let ws = char_arg(&args, 0, "evalin")?;
-                        let code = char_arg(&args, 1, "evalin")?;
-                        let prev = self.suppress_display;
-                        self.suppress_display = true;
-                        let outcome = match ws.as_str() {
-                            "caller" => {
-                                let ans_before = frame.locals.get("ans").cloned();
-                                self.eval_inline(&code, frame)
-                                    .map(|()| eval_result_value(&code, frame, ans_before.as_ref()))
-                            }
-                            "base" => self.eval_in_base_ws(&code),
-                            other => Err(rt_error(
-                                "Adytum:InvalidWorkspace",
-                                format!("evalin: unknown workspace '{other}'"),
-                            )),
-                        };
-                        self.suppress_display = prev;
-                        let value = outcome?;
-                        return Ok(Some(vec![value]));
-                    }
-                    _ => {
-                        let ws = char_arg(&args, 0, "assignin")?;
-                        let var = char_arg(&args, 1, "assignin")?;
-                        let value = args.get(2).cloned().ok_or_else(|| {
-                            rt_error("Adytum:InvalidCall", "assignin needs a value")
-                        })?;
-                        match ws.as_str() {
-                            "caller" => frame.store(&var, value, self),
-                            "base" => {
-                                self.base_workspace.insert(var, value);
-                            }
-                            other => {
-                                return Err(rt_error(
-                                    "Adytum:InvalidWorkspace",
-                                    format!("assignin: unknown workspace '{other}'"),
-                                ));
-                            }
-                        }
-                        return Ok(Some(Vec::new()));
-                    }
+            "eval" | "evalin" | "assignin" => match name {
+                "eval" => {
+                    let code = char_arg(&args, 0, "eval")?;
+                    let ans_before = frame.locals.get("ans").cloned();
+                    self.eval_inline(&code, frame)?;
+                    let value = eval_result_value(&code, frame, ans_before.as_ref());
+                    return Ok(Some(vec![value]));
                 }
-            }
+                "evalin" => {
+                    let ws = char_arg(&args, 0, "evalin")?;
+                    let code = char_arg(&args, 1, "evalin")?;
+                    let prev = self.suppress_display;
+                    self.suppress_display = true;
+                    let outcome = match ws.as_str() {
+                        "caller" => {
+                            let ans_before = frame.locals.get("ans").cloned();
+                            self.eval_inline(&code, frame)
+                                .map(|()| eval_result_value(&code, frame, ans_before.as_ref()))
+                        }
+                        "base" => self.eval_in_base_ws(&code),
+                        other => Err(rt_error(
+                            "Adytum:InvalidWorkspace",
+                            format!("evalin: unknown workspace '{other}'"),
+                        )),
+                    };
+                    self.suppress_display = prev;
+                    let value = outcome?;
+                    return Ok(Some(vec![value]));
+                }
+                _ => {
+                    let ws = char_arg(&args, 0, "assignin")?;
+                    let var = char_arg(&args, 1, "assignin")?;
+                    let value = args
+                        .get(2)
+                        .cloned()
+                        .ok_or_else(|| rt_error("Adytum:InvalidCall", "assignin needs a value"))?;
+                    match ws.as_str() {
+                        "caller" => frame.store(&var, value, self),
+                        "base" => {
+                            self.base_workspace.insert(var, value);
+                        }
+                        other => {
+                            return Err(rt_error(
+                                "Adytum:InvalidWorkspace",
+                                format!("assignin: unknown workspace '{other}'"),
+                            ));
+                        }
+                    }
+                    return Ok(Some(Vec::new()));
+                }
+            },
             "warning" => {
                 let a0 = args.first().map(char_value_text).unwrap_or_default();
                 let a1 = args.get(1).map(char_value_text);
@@ -5123,25 +5116,23 @@ impl<'a> Vm<'a> {
                     _ => None,
                 };
                 let mut frames: Vec<(String, i64)> = Vec::new();
-                if let Some(sv) = &stack_val {
-                    if let Value::Struct(st) = sv {
-                        let nf = st.nfields();
-                        let name_slot = st.slot_of("name");
-                        let line_slot = st.slot_of("line");
-                        for e in 0..st.numel() {
-                            let mut sname = String::new();
-                            let mut sline = 0i64;
-                            if let Some(slot) = name_slot {
-                                sname = char_value_text(&st.data()[e * nf + slot]);
-                            }
-                            if let Some(slot) = line_slot {
-                                sline = st.data()[e * nf + slot]
-                                    .as_f64()
-                                    .map(|x| x as i64)
-                                    .unwrap_or(0);
-                            }
-                            frames.push((sname, sline));
+                if let Some(Value::Struct(st)) = &stack_val {
+                    let nf = st.nfields();
+                    let name_slot = st.slot_of("name");
+                    let line_slot = st.slot_of("line");
+                    for e in 0..st.numel() {
+                        let mut sname = String::new();
+                        let mut sline = 0i64;
+                        if let Some(slot) = name_slot {
+                            sname = char_value_text(&st.data()[e * nf + slot]);
                         }
+                        if let Some(slot) = line_slot {
+                            sline = st.data()[e * nf + slot]
+                                .as_f64()
+                                .map(|x| x as i64)
+                                .unwrap_or(0);
+                        }
+                        frames.push((sname, sline));
                     }
                 }
                 let text = if id.is_empty() && message.is_empty() {
@@ -5150,9 +5141,7 @@ impl<'a> Vm<'a> {
                     format!("Error using MException (line 0)\n{message}\n\nError: {id}\n")
                 } else {
                     let (sname, sline) = &frames[0];
-                    let mut out = format!(
-                        "Error using {sname} (line {sline})\n{message}\n\n"
-                    );
+                    let mut out = format!("Error using {sname} (line {sline})\n{message}\n\n");
                     if !id.is_empty() {
                         out.push_str(&format!("Error: {id}\n"));
                     }
@@ -5740,11 +5729,7 @@ impl<'a> Vm<'a> {
                 let name = if argnum == 0 {
                     String::new()
                 } else {
-                    frame
-                        .arg_names
-                        .get(argnum - 1)
-                        .cloned()
-                        .unwrap_or_default()
+                    frame.arg_names.get(argnum - 1).cloned().unwrap_or_default()
                 };
                 Ok(Some(vec![Value::Char(CharArray::row(&name))]))
             }
@@ -7160,9 +7145,7 @@ fn datetime_binary_op(op: BinOp, a: &Value, b: &Value) -> Option<Value> {
 
 /// Elementwise `==`/`~=` between a categorical struct and a string, compared
 /// through the `Values` cell (MB-01 first-class categorical surface).
-fn categorical_parts(
-    st: &StructArray,
-) -> Option<(bool, Vec<String>, Dims, Vec<String>)> {
+fn categorical_parts(st: &StructArray) -> Option<(bool, Vec<String>, Dims, Vec<String>)> {
     let cats_slot = st.slot_of("Categories")?;
     let vals_slot = st.slot_of("Values")?;
     let cats: Vec<String> = match st.data().get(cats_slot)? {
@@ -7499,7 +7482,11 @@ fn binary_op(op: BinOp, a: &Value, b: &Value) -> Result<Value, AdytumError> {
             _ => None,
         };
         if let Some(eq) = handles {
-            return Ok(Value::logical_scalar(if op == BinOp::Eq { eq } else { !eq }));
+            return Ok(Value::logical_scalar(if op == BinOp::Eq {
+                eq
+            } else {
+                !eq
+            }));
         }
     }
     let (da_v, db_v) = (densify(a), densify(b));
@@ -9641,8 +9628,10 @@ fn index_write(
                         "cannot add a new category to an ordinal categorical array",
                     ));
                 }
-                let mut new_cats: Vec<Value> =
-                    cats.iter().map(|c| Value::Char(CharArray::row(c))).collect();
+                let mut new_cats: Vec<Value> = cats
+                    .iter()
+                    .map(|c| Value::Char(CharArray::row(c)))
+                    .collect();
                 new_cats.push(Value::Char(CharArray::row(&text)));
                 if let Some(slot) = updated.slot_of("Categories") {
                     updated.data_mut()[slot] = Value::Cell(CellArray::from_column_major(
@@ -9653,13 +9642,13 @@ fn index_write(
             }
             let vslot = updated.slot_of("Values").unwrap();
             let Value::Cell(cell) = updated.data()[vslot].clone() else {
-                return Err(rt_error("Adytum:InvalidArgument", "categorical: missing Values"));
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    "categorical: missing Values",
+                ));
             };
-            let new_cell = cell_assign(
-                Value::Cell(cell),
-                args,
-                Value::Char(CharArray::row(&text)),
-            )?;
+            let new_cell =
+                cell_assign(Value::Cell(cell), args, Value::Char(CharArray::row(&text)))?;
             updated.data_mut()[vslot] = new_cell;
             return Ok(Value::Struct(updated));
         }

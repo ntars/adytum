@@ -1293,8 +1293,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                     _ => {}
                 }
             }
-            let values =
-                adytum_linalg::qr_with(first_arg(args)?, nout.max(1), econ, vector)?;
+            let values = adytum_linalg::qr_with(first_arg(args)?, nout.max(1), econ, vector)?;
             Ok(BuiltinResult {
                 values,
                 text: String::new(),
@@ -1323,9 +1322,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "svd" => {
             let econ = match args.get(1) {
                 Some(Value::Double(a)) if a.numel() == 1 => a.data()[0] == 0.0,
-                Some(Value::Char(a)) => a
-                    .as_string()
-                    .eq_ignore_ascii_case("econ"),
+                Some(Value::Char(a)) => a.as_string().eq_ignore_ascii_case("econ"),
                 Some(Value::String(a)) => a
                     .data()
                     .first()

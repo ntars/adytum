@@ -1378,7 +1378,7 @@ fn auto_ticks(lo: f64, hi: f64) -> Vec<f64> {
     if !(lo.is_finite() && hi.is_finite()) {
         return vec![0.0];
     }
-    if !(hi > lo) {
+    if hi <= lo {
         return vec![lo];
     }
     let span = hi - lo;
@@ -1578,10 +1578,7 @@ pub fn set_fn(args: &[Value]) -> R {
                     }
                     "linewidth" => {
                         let w = val.as_f64().filter(|w| *w > 0.0).ok_or_else(|| {
-                            rt_error(
-                                "Adytum:InvalidArgument",
-                                "set: LineWidth must be positive",
-                            )
+                            rt_error("Adytum:InvalidArgument", "set: LineWidth must be positive")
                         })?;
                         line.width = w;
                     }
@@ -1601,10 +1598,7 @@ pub fn set_fn(args: &[Value]) -> R {
                     }
                     "markersize" => {
                         let ms = val.as_f64().filter(|m| *m > 0.0).ok_or_else(|| {
-                            rt_error(
-                                "Adytum:InvalidArgument",
-                                "set: MarkerSize must be positive",
-                            )
+                            rt_error("Adytum:InvalidArgument", "set: MarkerSize must be positive")
                         })?;
                         line.marker_size = ms;
                     }

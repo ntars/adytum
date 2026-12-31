@@ -1676,7 +1676,7 @@ pub fn svd_with(a: &Value, nout: usize, econ: bool) -> Result<Vec<Value>, Adytum
         return Ok(vec![crate::vec_to_col(data)]);
     }
     let (ufull, vfull, smat) = if econ {
-        let mut smat = Mat::zeros(k.max(0), k.max(0));
+        let mut smat = Mat::zeros(k, k);
         for i in 0..k {
             smat.set(i, i, Complex::new(s[i], 0.0));
         }
