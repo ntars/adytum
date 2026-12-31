@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (790)
+## Standard library functions (793)
 
 ### MException
 
@@ -2326,6 +2326,12 @@ CHIRP  Swept-frequency cosine signal.
 
 CLUSTER  Construct clusters from a hierarchical cluster tree.
 
+### cmdscale
+
+`function [Y, e] = cmdscale(D, p)`
+
+CMDSCALE  Classical multidimensional scaling.
+
 ### compan
 
 `function A = compan(p)`
@@ -2719,6 +2725,12 @@ DLMWRITE  Write a numeric matrix with a delimiter.
 `function [K, S, e] = dlqr(A, B, Q, R)`
 
 DLQR  Discrete-time LQR gain.
+
+### dlyap
+
+`function X = dlyap(A, B, C)`
+
+DLYAP  Solve discrete-time Lyapunov equations.
 
 ### dot
 
@@ -4127,6 +4139,12 @@ KNNSEARCH  Index of the nearest row of X for every row of Y (k = 1).
 `function p = kruskalwallis(varargin)`
 
 KRUSKALWALLIS  Kruskal-Wallis test p-value (chi-square approximation).
+
+### ksdensity
+
+`function [f, xi] = ksdensity(y, varargin)`
+
+KSDENSITY  Kernel smoothing density estimate (Gaussian kernel).
 
 ### kurtosis
 

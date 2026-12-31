@@ -219,3 +219,4 @@ toolbox2/matlab_stats_ecdf_cca_batch
 toolbox2/matlab_thresh_morph_num_batch
 toolbox2/matlab_filter_order_batch
 toolbox2/matlab_poly_filter_tools_batch
+toolbox2/matlab_kde_mds_lyap_batch

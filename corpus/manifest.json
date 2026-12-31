@@ -8219,6 +8219,15 @@
       "sha256": "f78144c7c578a4d421f0c315128a78370d1238e150e08b088305ca1e809d5876",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_kde_mds_lyap_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_kde_mds_lyap_batch",
+      "expect": "ok",
+      "sha256": "34298d2f4fb5b27dac9412071dda6f137c81f767c1478db73fa6d2fecc91c7e9",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
