@@ -1,0 +1,10 @@
+RGB = zeros(1, 1, 3); RGB(1, 1, 1) = 1;
+G = im2gray(RGB);
+ok1 = G(1, 1) > 0;
+B = imtranslate([1 2; 3 4], [1 0]);
+ok2 = sum(sum(B == [0 1; 0 3])) == 4;
+Q = imquantize([0 0.25 0.75 1], 0.5);
+ok3 = max(abs(Q - [1 1 2 2])) == 0;
+L = label2rgb([1 2; 2 1], [1 0 0; 0 1 0]);
+ok4 = L(1, 1, 1) == 1 && L(1, 2, 2) == 1 && L(1, 2, 1) == 0;
+result = double([ok1 ok2 ok3 ok4]);

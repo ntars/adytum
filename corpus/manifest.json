@@ -7697,6 +7697,15 @@
       "sha256": "c3e98453150e2809c929a4b9ae3f6cc55b01b955a87cbd37f44b1e51f878f0f7",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_color2_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_color2_batch",
+      "expect": "ok",
+      "sha256": "0d0bb78bb2d401d9fc45416e0c90ea3442a8439158554377c56edcdee0149ee0",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

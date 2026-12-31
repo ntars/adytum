@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (658)
+## Standard library functions (662)
 
 ### MException
 
@@ -3234,6 +3234,12 @@ IM2BW  Convert image to binary using threshold level (default 0.5).
 
 IM2DOUBLE  Convert image to double in [0,1].
 
+### im2gray
+
+`function G = im2gray(A)`
+
+IM2GRAY  Convert RGB image to grayscale.
+
 ### im2uint16
 
 `function J = im2uint16(A)`
@@ -3372,6 +3378,12 @@ IMPULSE  Impulse response of a continuous tf/ss/zpk system.
 
 IMPZ  Impulse response of a digital filter.
 
+### imquantize
+
+`function q = imquantize(A, levels)`
+
+IMQUANTIZE  Quantize image intensities using threshold levels.
+
 ### imregionalmax
 
 `function B = imregionalmax(A)`
@@ -3401,6 +3413,12 @@ IMSHARPEN  Unsharp-mask sharpening.
 `function B = imtophat(A, se)`
 
 IMTOPHAT  Top-hat transform: A - opening(A).
+
+### imtranslate
+
+`function B = imtranslate(A, shift)`
+
+IMTRANSLATE  Translate image by [tx ty] using nearest-neighbour affine warp.
 
 ### imwarp
 
@@ -3729,6 +3747,12 @@ KRUSKALWALLIS  Kruskal-Wallis test p-value (chi-square approximation).
 `function y = kurtosis(x)`
 
 KURTOSIS  Sample excess kurtosis (fourth standardized moment - 3).
+
+### label2rgb
+
+`function RGB = label2rgb(L, map)`
+
+LABEL2RGB  Convert label matrix to RGB image.
 
 ### laguerre
 
