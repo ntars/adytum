@@ -1,0 +1,1 @@
+{"schema":"adytum.oracle.golden/v2","case":"corpus/cases/toolbox2/matlab_num2hex_batch.m","source":{"kind":"analytic","note":"num2hex/hex2num IEEE754 batch"},"oracle":{"name":"adytum","version":"1.0.0"},"error":null,"class":"double","size":[1,11],"value":{"kind":"numeric","re":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"im":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}}

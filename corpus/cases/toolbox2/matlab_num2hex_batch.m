@@ -1,0 +1,15 @@
+ok1 = strcmp(num2hex(1), '3ff0000000000000');
+ok2 = strcmp(num2hex(-2), 'c000000000000000');
+ok3 = strcmp(num2hex(0.5), '3fe0000000000000');
+ok4 = strcmp(num2hex(pi), '400921fb54442d18');
+ok5 = strcmp(num2hex(realmax), '7fefffffffffffff') && strcmp(num2hex(realmin), '0010000000000000') && strcmp(num2hex(eps), '3cb0000000000000');
+ok6 = strcmp(num2hex(-Inf), 'fff0000000000000') && strcmp(num2hex(NaN), '7ff8000000000000') && strcmp(num2hex(-0), '8000000000000000');
+ok7 = hex2num('400921fb54442d18') == pi && hex2num('4004000000000000') == 2.5 && hex2num('c000000000000000') == -2;
+ok8 = hex2num('3FF0000000000000') == 1 && hex2num('7fefffffffffffff') == realmax && hex2num('0010000000000000') == realmin;
+ok9 = isinf(hex2num('7ff0000000000000')) && hex2num('7ff0000000000000') > 0 && isinf(hex2num('fff0000000000000')) && hex2num('fff0000000000000') < 0;
+ok10 = isnan(hex2num('7ff8000000000000')) && 1/hex2num('8000000000000000') == -Inf;
+x = [1.5, -2.25, 1e-300];
+h = num2hex(x);
+y = hex2num(h);
+ok11 = all(size(h) == [3 16]) && all(size(y) == [3 1]) && y(1) == x(1) && y(2) == x(2) && y(3) == x(3);
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7 ok8 ok9 ok10 ok11]);

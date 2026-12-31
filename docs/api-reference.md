@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (760)
+## Standard library functions (762)
 
 ### MException
 
@@ -3300,6 +3300,12 @@ HARMMEAN  Harmonic mean.
 
 HERMITE  Physicists' Hermite polynomial H_n(x).
 
+### hex2num
+
+`function x = hex2num(h)`
+
+HEX2NUM  Convert 16-digit IEEE 754 hex strings to double precision values.
+
 ### hgsave
 
 `function hgsave(H, filename)`
@@ -4543,6 +4549,12 @@ NTHROOT  Real n-th root (keeps the sign for odd n on negative values).
 `function RGB = ntsc2rgb(YIQ)`
 
 NTSC2RGB  Convert NTSC YIQ values to RGB color space.
+
+### num2hex
+
+`function h = num2hex(x)`
+
+NUM2HEX  Convert double precision values to 16-digit IEEE 754 hex strings.
 
 ### numEntries
 

@@ -8102,6 +8102,15 @@
       "sha256": "81cb990602b45be60a4a7bb240611e441b7a68b0d0afba8a02fca18324beed0c",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_num2hex_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_num2hex_batch",
+      "expect": "ok",
+      "sha256": "abdca0cc98c76548cd015827c7abf941fe5b4fd922cb9d5a4ddac9a8f0e2980f",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
