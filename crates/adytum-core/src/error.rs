@@ -117,7 +117,11 @@ impl fmt::Display for AdytumError {
                 write!(f, "syntax error at byte {offset}: {message}")
             }
             Self::Runtime { id, message } | Self::RuntimeAt { id, message, .. } => {
-                write!(f, "{id}: {message}")
+                if id.is_empty() {
+                    write!(f, "{message}")
+                } else {
+                    write!(f, "{id}: {message}")
+                }
             }
             Self::Io { message } => write!(f, "I/O error: {message}"),
         }

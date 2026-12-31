@@ -561,7 +561,13 @@ fn format_datetime_fields(
     let mut i = 0usize;
     while i < bytes.len() {
         let rest = &fmt[i..];
-        if rest.starts_with("yyyy") {
+        if rest.starts_with("uuuu") {
+            out.push_str(&format!("{y:04}"));
+            i += 4;
+        } else if rest.starts_with("uu") {
+            out.push_str(&format!("{:02}", y.rem_euclid(100)));
+            i += 2;
+        } else if rest.starts_with("yyyy") {
             out.push_str(&format!("{y:04}"));
             i += 4;
         } else if rest.starts_with("yy") {
@@ -642,7 +648,7 @@ pub fn format_datetime_elements(a: &StructArray) -> Vec<String> {
                 Value::String(t) => t.data().first().cloned(),
                 _ => None,
             })
-            .unwrap_or_else(|| "yyyy-MM-dd HH:mm:ss".to_string());
+            .unwrap_or_else(|| "dd-MMM-uuuu HH:mm:ss".to_string());
         out.push(format_datetime_fields(
             num("Year"),
             num("Month"),

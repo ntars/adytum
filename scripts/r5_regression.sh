@@ -20,6 +20,15 @@ check() { # check <id> <expected> <actual>
     fails=$((fails + 1))
   fi
 }
+check_has() { # check_has <id> <substring> <actual>
+  local id="$1" pat="$2" got="$3"
+  if [[ "$got" == *"$pat"* ]]; then
+    pass=$((pass + 1))
+  else
+    echo "FAIL $id: expected substring [$pat] in [$got]" >&2
+    fails=$((fails + 1))
+  fi
+}
 ev() { "$bin" eval "$1" 2>&1; }
 runfile() { "$bin" run "$1" 2>&1; }
 
@@ -339,6 +348,47 @@ out=$(ev "[p,S,mu]=polyfit([1 2 3],[2 4 6],1); fprintf('%.4f %.4f | %.4f %.4f\n'
 check E32 "0.0000 2.0000 | 2.0000 1.0000" "$out"
 out=$(ev "opts=optimset('TolX',1e-10); x=fminbnd(@(x)cos(x),0,3,opts); y=fminbnd(@(x)cos(x),0,4,opts); fprintf('%.6f %.6f\n',x,y);")
 check E33 "3.000000 3.141593" "$out"
+
+# ---------------- D wave: display/diagnostics ----------------
+out=$(ev "d=datetime(2020,1,15); fprintf('[%s]\n',char(d));")
+check D01 "[15-Jan-2020 00:00:00]" "$out"
+out=$(ev "fprintf('%g|%.4g|%.10g\n',1e-5,10000,1e-10);")
+check D02 "1e-05|1e+04|1e-10" "$out"
+cat > "$tmp/short_err.m" <<'M'
+function short_err()
+  x = 1;
+  inner();
+end
+function inner()
+  % helper
+  error('MyMod:Fail', 'oops %d', 42);
+end
+M
+out=$(runfile "$tmp/short_err.m")
+check_has D03a "short_err.m:7:" "$out"
+out=$("$bin" --trace-errors run "$tmp/short_err.m" 2>&1)
+check_has D03b "inner (short_err.m:7:" "$out"
+check_has D03c "short_err.m:3:3" "$out"
+if [[ "$out" == *"short_err.m:1:1"* ]]; then check D03d "no-spurious" "spurious"; else check D03d "no-spurious" "no-spurious"; fi
+cat > "$tmp/d04.m" <<'M'
+try
+  helper2(5);
+catch e
+  rp = getReport(e);
+  fprintf('%d %s %d|%d %d %d\n', e.stack(1).line > 1, e.stack(1).name, numel(e.stack), contains(rp, 'helper2'), contains(rp, 'boom 5'), contains(rp, 'Error in'));
+end
+function helper2(x)
+  z = x + 1;
+  error('X:deep', 'boom %d', x);
+end
+M
+out=$(runfile "$tmp/d04.m")
+check D04 "1 helper2 2" "${out%%|*}"
+check D05 "1 1 1" "${out#*|}"
+out=$(ev "try, error('plain message'); catch e, fprintf('[%s]\n', e.identifier); end")
+check D06 "[]" "$out"
+out=$(ev "f=figure('Visible','off'); h=plot(1:3); ax=gca(); cb=colorbar(); fprintf('%s %s %s %d %d\n',class(h),class(ax),class(cb),isgraphics(h),ishandle(h)); close(f);")
+check D07 "Line Axes ColorBar 1 1" "$out"
 
 echo "r5_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

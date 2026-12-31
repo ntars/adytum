@@ -2389,7 +2389,7 @@ impl<'a> Vm<'a> {
                 std::fs::read_to_string(path).unwrap_or_default(),
             )
         } else {
-            (self.cur_func_name.clone(), self.source_text.clone())
+            (self.main_file_name(), self.source_text.clone())
         };
         let (line, col) = line_col_offset(&text, offset);
         (file, line, col)
@@ -2404,8 +2404,20 @@ impl<'a> Vm<'a> {
                     unit.to_string(),
                     std::fs::read_to_string(unit).unwrap_or_default(),
                 )
+            } else if self.loaded_paths.contains_key(unit) {
+                let path = self
+                    .loaded_paths
+                    .get(unit)
+                    .cloned()
+                    .unwrap_or_default();
+                (
+                    path.display().to_string(),
+                    std::fs::read_to_string(&path).unwrap_or_default(),
+                )
             } else {
-                (unit.to_string(), String::new())
+                // Local function of the main unit: AST spans are offsets into
+                // the main source file.
+                (self.main_file_name(), self.source_text.clone())
             };
             let (line, col) = line_col_offset(&text, offset);
             return (file, line, col);
@@ -2421,18 +2433,22 @@ impl<'a> Vm<'a> {
         let (file, line, col) = self.loc_for_error(error);
         let top = if let Some(last) = self.call_stack.last() {
             last.clone()
-        } else if error.location().is_some() && !file.ends_with(&self.main_file_name()) {
-            std::path::Path::new(&file)
-                .file_stem()
-                .map(|s| s.to_string_lossy().to_string())
-                .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| {
-                    if fname.is_empty() {
-                        self.main_file_name()
-                    } else {
-                        fname.to_string()
-                    }
-                })
+        } else if let Some((unit, _)) = error.location() {
+            if !unit.is_empty() && unit != self.unit.name && !unit.contains('/') && !unit.contains('\\') && !std::path::Path::new(unit).is_file() {
+                unit.to_string()
+            } else if file.ends_with(&self.main_file_name()) {
+                if fname.is_empty() {
+                    self.main_file_name()
+                } else {
+                    fname.to_string()
+                }
+            } else {
+                std::path::Path::new(&file)
+                    .file_stem()
+                    .map(|s| s.to_string_lossy().to_string())
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| fname.to_string())
+            }
         } else if fname.is_empty() {
             self.main_file_name()
         } else {
@@ -2454,6 +2470,15 @@ impl<'a> Vm<'a> {
                 } else {
                     self.call_stack[k - 1].clone()
                 };
+                // Skip the synthetic driver frame for the primary function of
+                // a function file (call site always line 1 col 1).
+                if k == 0
+                    && self.call_stack[0] == self.unit.name
+                    && loc.1 == 1
+                    && loc.2 == 1
+                {
+                    continue;
+                }
                 frames.push((name, loc.0, loc.1, loc.2));
             }
         }
@@ -4536,7 +4561,7 @@ impl<'a> Vm<'a> {
                         let message = value_field_text(&value, "message");
                         let _ = obj;
                         Err(rt_error(
-                            if id.is_empty() { "Adytum:Error" } else { &id },
+                            &id,
                             if message.is_empty() {
                                 "error".to_string()
                             } else {
@@ -4549,7 +4574,7 @@ impl<'a> Vm<'a> {
                         let message = value_field_text(&value, "message");
                         let _ = st;
                         Err(rt_error(
-                            if id.is_empty() { "Adytum:Error" } else { &id },
+                            &id,
                             if message.is_empty() {
                                 "error".to_string()
                             } else {
@@ -5097,28 +5122,43 @@ impl<'a> Vm<'a> {
                     Value::ClassObject(obj) => obj.get("stack"),
                     _ => None,
                 };
-                let mut sname = String::new();
-                let mut sline = 0.0f64;
+                let mut frames: Vec<(String, i64)> = Vec::new();
                 if let Some(sv) = &stack_val {
-                    if let Some(v) = struct_field(sv, "name") {
-                        sname = char_value_text(&v);
+                    if let Value::Struct(st) = sv {
+                        let nf = st.nfields();
+                        let name_slot = st.slot_of("name");
+                        let line_slot = st.slot_of("line");
+                        for e in 0..st.numel() {
+                            let mut sname = String::new();
+                            let mut sline = 0i64;
+                            if let Some(slot) = name_slot {
+                                sname = char_value_text(&st.data()[e * nf + slot]);
+                            }
+                            if let Some(slot) = line_slot {
+                                sline = st.data()[e * nf + slot]
+                                    .as_f64()
+                                    .map(|x| x as i64)
+                                    .unwrap_or(0);
+                            }
+                            frames.push((sname, sline));
+                        }
                     }
-                    if let Some(v) = struct_field(sv, "line") {
-                        sline = v.as_f64().unwrap_or(0.0);
-                    }
-                }
-                if sname.is_empty() {
-                    sname = "MException".to_string();
                 }
                 let text = if id.is_empty() && message.is_empty() {
                     char_value_text(&value)
+                } else if frames.is_empty() {
+                    format!("Error using MException (line 0)\n{message}\n\nError: {id}\n")
                 } else {
-                    let mut out =
-                        format!("Error using {sname} (line {})\n{message}\n\n", sline as i64);
+                    let (sname, sline) = &frames[0];
+                    let mut out = format!(
+                        "Error using {sname} (line {sline})\n{message}\n\n"
+                    );
                     if !id.is_empty() {
                         out.push_str(&format!("Error: {id}\n"));
                     }
-                    out.push_str(&format!("Error in {sname} (line {})\n", sline as i64));
+                    for (name, line) in frames.iter().skip(1) {
+                        out.push_str(&format!("Error in {name} (line {line})\n"));
+                    }
                     out
                 };
                 Ok(Some(vec![Value::Char(CharArray::row(&text))]))

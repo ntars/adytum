@@ -23,7 +23,7 @@ if isstring(s)
     end
 end
 tz = 'UTC';
-fmt = 'yyyy-MM-dd HH:mm:ss';
+fmt = 'dd-MMM-uuuu HH:mm:ss';
 inputfmt = '';
 convert_from = '';
 pos = {};

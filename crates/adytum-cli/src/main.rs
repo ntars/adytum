@@ -600,6 +600,15 @@ fn format_error(source: &str, name: &str, error: &adytum_core::AdytumError) -> S
                 return format!("{unit}:{line}:{col}: {error}");
             }
         }
+        // A local function in the main file: its span offsets are relative to
+        // the main source buffer.
+        let label = if name == "eval" || name.ends_with(".m") {
+            name.to_string()
+        } else {
+            format!("{name}.m")
+        };
+        let (line, col) = line_col(source, offset);
+        return format!("{label}:{line}:{col}: {error}");
     }
     format!("{error}")
 }

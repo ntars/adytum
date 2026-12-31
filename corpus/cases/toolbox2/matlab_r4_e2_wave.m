@@ -1,6 +1,6 @@
 % R4 E-wave part 2: E19-E24, E29 (datetime/timetable/string conversions).
 s19 = string(datetime(2020, 1, 1));
-ok1 = strcmp(s19, '2020-01-01 00:00:00') && datetime("2020-01-01").Day == 1;
+ok1 = strcmp(s19, '01-Jan-2020 00:00:00') && datetime("2020-01-01").Day == 1;
 d20 = datetime(2020, 1, 1:3);
 ok2 = numel(d20) == 3 && d20(3).Day == 3;
 d20c = [datetime(2020, 1, 1); datetime(2020, 1, 2)];

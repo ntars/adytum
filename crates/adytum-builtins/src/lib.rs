@@ -654,6 +654,33 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 Value::Struct(st) if adytum_core::is_timetable_struct(st) => {
                     "timetable".to_string()
                 }
+                Value::Struct(st) => {
+                    let kind = st
+                        .slot_of("Type")
+                        .and_then(|i| st.data().get(i))
+                        .and_then(|v| match v {
+                            Value::Char(c) => Some(c.as_string()),
+                            _ => None,
+                        })
+                        .unwrap_or_default()
+                        .to_ascii_lowercase();
+                    match kind.as_str() {
+                        "line" => "Line".to_string(),
+                        "axes" => "Axes".to_string(),
+                        "figure" => "Figure".to_string(),
+                        "text" => "Text".to_string(),
+                        "patch" => "Patch".to_string(),
+                        "surface" => "Surface".to_string(),
+                        "bar" => "Bar".to_string(),
+                        "colorbar" => "ColorBar".to_string(),
+                        "image" => "Image".to_string(),
+                        "legend" => "Legend".to_string(),
+                        "scatter" => "Scatter".to_string(),
+                        "histogram" => "Histogram".to_string(),
+                        "boxplot" => "BoxPlot".to_string(),
+                        _ => "struct".to_string(),
+                    }
+                }
                 other => other.class_name().to_string(),
             };
             single(Value::Char(CharArray::row(&name)))
@@ -3355,7 +3382,16 @@ fn format_significant(x: f64, prec: usize) -> String {
         let s = format!("{:.*e}", (p - 1) as usize, x);
         if let Some((mant, e)) = s.split_once('e') {
             let ev: i32 = e.parse().unwrap_or(0);
-            return format!("{}e{:+03}", mant, ev);
+            let mut mant = mant.to_string();
+            if mant.contains('.') {
+                while mant.ends_with('0') {
+                    mant.pop();
+                }
+                if mant.ends_with('.') {
+                    mant.pop();
+                }
+            }
+            return format!("{mant}e{ev:+03}");
         }
         return s;
     }
@@ -3432,11 +3468,11 @@ fn int2str(value: &Value) -> Value {
 
 fn error_args(args: &[Value]) -> Result<(String, String), AdytumError> {
     match args {
-        [] => Ok(("Adytum:Error".into(), String::new())),
+        [] => Ok((String::new(), String::new())),
         [one] => {
             let text = string_arg(one, "error")
                 .unwrap_or_else(|_| display::format_value(one, display::Format::Short));
-            Ok(("Adytum:Error".into(), text))
+            Ok((String::new(), text))
         }
         [id, fmt, rest @ ..] => {
             let id_text = string_arg(id, "id")?;
@@ -3556,7 +3592,7 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
                         'g' | 'G' => format_significant(x, prec.max(1)),
                         _ => format!("{x:.prec$}"),
                     };
-                    let body = if conv == 'E' {
+                    let body = if conv == 'E' || conv == 'G' {
                         body.to_uppercase()
                     } else {
                         body

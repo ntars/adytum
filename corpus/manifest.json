@@ -4571,7 +4571,7 @@
       "suite": "builtins",
       "topic": "datetime_format",
       "expect": "ok",
-      "sha256": "34a1a11a631da30ba2cec906e28012bbf117b4a78685b961c831c7d4db530803",
+      "sha256": "887e46f19c58092b74a382e95593c403d230c7676c5c6ebd69a813fccf67f4b9",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8162,7 +8162,7 @@
       "suite": "toolbox2",
       "topic": "matlab_r4_e2_wave",
       "expect": "ok",
-      "sha256": "f4c3ca2be45d68bc6d3f08ad25a5ddd885c3198ac36a02834cd8a30ccb26e0ba",
+      "sha256": "36b4393e1c48878faaf5b427d8aec28eca37bd8c7b3db9ce49d9f149a4a1f192",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8171,7 +8171,7 @@
       "suite": "toolbox2",
       "topic": "matlab_r4_d_wave",
       "expect": "ok",
-      "sha256": "e22916bf0cd431985cf42118e3b45c7b8ebd45710dabb9cf7d14e07cbc1059a6",
+      "sha256": "205fefd1e0736f1e5ed7ea5ac59984c428872e805faf825e74085089733cf45a",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8343,6 +8343,15 @@
       "topic": "matlab_r5_e_io_graphics",
       "expect": "ok",
       "sha256": "610265bf2a131931abc60035076621cfac004abb3bf9a4245c69c4feac8d9a5d",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r5_d_display.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r5_d_display",
+      "expect": "ok",
+      "sha256": "b485c167282db3aac4e54e8e5c77700e77991b8cc51549cf9e2c082788ddca7a",
       "license": "MIT",
       "origin": "self-authored"
     }

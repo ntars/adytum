@@ -1,8 +1,8 @@
 % R4 D wave: D01 datetime display, D02 whos('-file') output, D03 freqz default 512.
 out1 = evalc('disp(datetime(2020, 1, 15));');
-ok1 = ~isempty(strfind(out1, '2020-01-15')) && isempty(strfind(out1, 'Year'));
+ok1 = ~isempty(strfind(out1, '15-Jan-2020')) && isempty(strfind(out1, 'Year'));
 out2 = evalc('disp(datetime({''2020-01-01''; ''2020-01-02''}));');
-ok2 = ~isempty(strfind(out2, '2020-01-01')) && ~isempty(strfind(out2, '2020-01-02')) && isempty(strfind(out2, 'struct array'));
+ok2 = ~isempty(strfind(out2, '01-Jan-2020')) && ~isempty(strfind(out2, '02-Jan-2020')) && isempty(strfind(out2, 'struct array'));
 A = 1;
 save('/tmp/r4_d_data.mat', 'A');
 ZZZZ = 42;

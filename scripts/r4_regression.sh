@@ -202,7 +202,7 @@ check E30 "2 1" "$out"
 
 # ---------------- E wave part 2 ----------------
 out=$(ev "s=string(datetime(2020,1,1)); d=datetime(\"2020-01-01\"); fprintf('%s|%d\n', s, d.Day);")
-check E19 "2020-01-01 00:00:00|1" "$out"
+check E19 "01-Jan-2020 00:00:00|1" "$out"
 out=$(ev "d=datetime(2020,1,1:3); d2=[datetime(2020,1,1); datetime(2020,1,2)]; d3=repmat(datetime(2020,1,1),1,2); d4=datetime(2020,1,1):datetime(2020,1,3); d5=datetime(20200115,'ConvertFrom','yyyymmdd'); fprintf('%d %d %d %d %d\n', numel(d), size(d2,1), numel(d3), numel(d4), d5.Day);")
 check E20 "3 2 2 3 15" "$out"
 out=$(ev "TT=timetable(datetime(2020,1,1),1); t=datetime({'2020-01-01';'2020-01-02'}); TT2=timetable(t,[1;2],'VariableNames',{'X'}); fprintf('%d %d\n', istimetable(TT), numel(TT2.X));")
@@ -216,9 +216,9 @@ check E29 "2 2" "$out"
 
 # ---------------- D wave ----------------
 out=$(ev "disp(datetime(2020,1,15));")
-check D01a "2020-01-15 00:00:00" "$out"
+check D01a "15-Jan-2020 00:00:00" "$out"
 out=$(ev "disp(datetime({'2020-01-01';'2020-01-02'}));")
-check D01b "$(printf '2020-01-01 00:00:00\n2020-01-02 00:00:00')" "$out"
+check D01b "$(printf '01-Jan-2020 00:00:00\n02-Jan-2020 00:00:00')" "$out"
 out=$(ev "A=1; save('$tmp/v_data.mat','A'); ZZZZ=42; whos('-file','$tmp/v_data.mat');")
 check D02 "$(printf '  Name      Size            Bytes  Class\n  A         1x1                  8  double')" "$out"
 out=$(ev "[b,a]=butter(2,0.5); h=freqz(b,a); fprintf('n=%d\n', numel(h));")
