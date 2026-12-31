@@ -147,3 +147,4 @@ toolbox2/matlab_real_batch
 toolbox2/matlab_zplane_batch
 toolbox2/matlab_initial_batch
 toolbox2/matlab_nyquist_batch
+toolbox2/matlab_binary_image2_batch

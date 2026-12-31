@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (623)
+## Standard library functions (627)
 
 ### MException
 
@@ -2044,6 +2044,12 @@ BWAREA  Area (count of nonzero pixels) of a binary image.
 
 BWAREAOPTFILT  Keep connected components whose area lies in range.
 
+### bwareaopen
+
+`function BW2 = bwareaopen(BW, P)`
+
+BWAREAOPEN  Remove connected components smaller than P pixels.
+
 ### bwconncomp
 
 `function CC = bwconncomp(BW, conn)`
@@ -2061,6 +2067,12 @@ BWLABEL  4-connected component labelling of a binary image.
 `function B = bwmorph(BW, op, n)`
 
 BWMORPH  Binary morphological operations with 3x3 structuring element.
+
+### bwperim
+
+`function B = bwperim(BW)`
+
+BWPERIM  Boundary pixels of a binary image.
 
 ### c2d
 
@@ -3210,6 +3222,12 @@ IMAGE  Display an image / matrix as a heatmap (delegates to imagesc).
 
 IMBINARIZE  Binarize an image using Otsu threshold (or given level).
 
+### imclearborder
+
+`function B = imclearborder(BW)`
+
+IMCLEARBORDER  Remove connected components touching the image border.
+
 ### imclose
 
 `function B = imclose(A, se)`
@@ -3293,6 +3311,12 @@ IMPULSE  Impulse response of a continuous tf/ss/zpk system.
 `function h = impz(b, a, n)`
 
 IMPZ  Impulse response of a digital filter.
+
+### imregionalmax
+
+`function B = imregionalmax(A)`
+
+IMREGIONALMAX  Regional maxima of an image (8-neighbourhood).
 
 ### imresize
 
@@ -4136,9 +4160,9 @@ OUTERJOIN3  Outer-join three tables (left-associative outerjoin).
 
 ### padarray
 
-`function B = padarray(A, padsize, padval)`
+`function B = padarray(A, padsize, padval, direction)`
 
-PADARRAY  Pad A with padval on all sides by padsize = [pr pc].
+PADARRAY  Pad an array with a constant value.
 
 ### pagemtimes
 

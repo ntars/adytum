@@ -1,0 +1,13 @@
+P = padarray([1 2; 3 4], [1 1]);
+ok1 = size(P, 1) == 4 && size(P, 2) == 4 && P(2, 2) == 1 && P(3, 3) == 4 && P(1, 1) == 0;
+BW = logical([1 0 0; 0 0 1; 0 0 1]);
+R = bwareaopen(BW, 2);
+ok2 = sum(R(:)) == 2 && R(1, 1) == 0 && R(3, 3) == 1;
+W = bwperim(logical(ones(3, 3)));
+ok3 = sum(W(:)) == 8;
+B = false(4, 4); B(2, 2) = true; B(1, 4) = true;
+C = imclearborder(B);
+ok4 = C(2, 2) == 1 && C(1, 4) == 0;
+M = imregionalmax([1 2 1; 2 3 2; 1 2 1]);
+ok5 = M(2, 2) == 1 && M(1, 1) == 0;
+result = double([ok1 ok2 ok3 ok4 ok5]);
