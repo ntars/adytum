@@ -7715,6 +7715,15 @@
       "sha256": "a61118e8ae656779157dbd1c059f690f15d3cbf2e268f47c743b592699540096",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_gray_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_gray_batch",
+      "expect": "ok",
+      "sha256": "aed60717be28c91c60608fdaaaaf555e5f8051ea2ae430af37e2ea43046a2cd1",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

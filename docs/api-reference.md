@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (665)
+## Standard library functions (668)
 
 ### MException
 
@@ -3072,6 +3072,12 @@ Central-difference gradient of a vector (unit spacing by default).
 
 GRAPH  Undirected graph descriptor from adjacency matrix or edge lists.
 
+### gray2ind
+
+`function [X, map] = gray2ind(I, n)`
+
+GRAY2IND  Convert grayscale image to indexed image.
+
 ### graythresh
 
 `function t = graythresh(img)`
@@ -3390,6 +3396,12 @@ IMQUANTIZE  Quantize image intensities using threshold levels.
 
 IMREGIONALMAX  Regional maxima of an image (8-neighbourhood).
 
+### imregionalmin
+
+`function B = imregionalmin(A)`
+
+IMREGIONALMIN  Regional minima of an image (8-neighbourhood).
+
 ### imresize
 
 `function out = imresize(img, scale)`
@@ -3425,6 +3437,12 @@ IMTRANSLATE  Translate image by [tx ty] using nearest-neighbour affine warp.
 `function B = imwarp(A, tform, varargin)`
 
 IMWARP  Nearest-neighbour affine image warp.
+
+### ind2gray
+
+`function G = ind2gray(X, map)`
+
+IND2GRAY  Convert indexed image with colormap to grayscale.
 
 ### ind2rgb
 

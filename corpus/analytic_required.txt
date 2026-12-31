@@ -163,3 +163,4 @@ toolbox2/matlab_sinpi_batch
 toolbox2/matlab_fplot_batch
 toolbox2/matlab_color2_batch
 toolbox2/matlab_wav_batch
+toolbox2/matlab_gray_batch
