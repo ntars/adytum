@@ -7976,6 +7976,15 @@
       "sha256": "32ece76c2be3b4a604d43520ee063cb382c00380375cfac83d004a0418d56433",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_freqs_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_freqs_batch",
+      "expect": "ok",
+      "sha256": "c9d622301586dfca582cc0d95302b5b70a6cce6d46695ef8e055cee7984abd5e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

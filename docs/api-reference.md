@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (721)
+## Standard library functions (722)
 
 ### MException
 
@@ -2969,6 +2969,12 @@ FPLOT3  Plot a parametric 3-D curve over an interval.
 `function H = freqresp(sys, w)`
 
 FREQRESP  Frequency response H(jw) of a tf/ss/zpk descriptor.
+
+### freqs
+
+`function H = freqs(b, a, w)`
+
+FREQS  Analog filter frequency response H(jw)=B(jw)/A(jw).
 
 ### freqspace
 
