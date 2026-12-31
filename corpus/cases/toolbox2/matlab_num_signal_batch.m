@@ -1,0 +1,11 @@
+A = [1 2; 3 4];
+Y = polyvalm([1 0 -1], A);
+ok1 = max(max(abs(Y - [6 10; 15 21]))) == 0;
+c = fftconv([1 2], [3 4]);
+ok2 = numel(c) == 3 && max(abs(c - [3 10 8])) < 1e-10;
+[pks, locs] = findpeaks([1 3 2 5 4]);
+ok3 = numel(pks) == 2 && abs(pks(1) - 3) < 1e-12 && abs(pks(2) - 5) < 1e-12 && locs(1) == 2 && locs(2) == 4;
+J = wiener2(ones(5, 5), [3 3]);
+ok4 = max(max(abs(J - ones(5, 5)))) < 1e-12;
+ok5 = abs(sum(J(:)) - 25) < 1e-12;
+result = double([ok1 ok2 ok3 ok4 ok5]);

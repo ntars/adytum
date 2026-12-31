@@ -12,9 +12,9 @@ Status tags: `match` â€” agrees with the self-developed golden corpus; `diff` â€
 
 | Level | Count | Note |
 |---|---|---|
-| Fully aligned | 990 | implemented names with Track T golden coverage |
+| Fully aligned | 994 | implemented names with Track T golden coverage |
 | Partial | 0 | no open P-class gaps (see api-gap.md) |
-| Not supported (N) | 34 | out of scope; declared below (compat#unsupported) |
+| Not supported (N) | 33 | out of scope; declared below (compat#unsupported) |
 
 ## 18-row difference ledger (RT-12a)
 

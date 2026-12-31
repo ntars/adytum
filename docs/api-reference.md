@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (481)
+## Standard library functions (485)
 
 ### MException
 
@@ -2478,6 +2478,12 @@ FCDF  F cumulative distribution function.
 
 FEEDBACK  Close feedback loop for tf descriptors (default negative).
 
+### fftconv
+
+`function y = fftconv(x, y)`
+
+FFTCONV  Convolution using FFT.
+
 ### fftshift
 
 `function y = fftshift(x)`
@@ -2537,6 +2543,12 @@ FILTFILT  Zero-phase forward-backward filtering.
 `function h = fimplicit(f, interval, varargin)`
 
 FIMPLICIT  Plot the implicit curve f(x,y)=0 over interval [xmin xmax ymin ymax].
+
+### findpeaks
+
+`function [pks, locs] = findpeaks(y)`
+
+FINDPEAKS  Local maxima of a vector.
 
 ### finv
 
@@ -3726,6 +3738,12 @@ Antiderivative of polynomial p with integration constant k (default 0).
 
 Evaluates polynomial p (descending powers) at x.
 
+### polyvalm
+
+`function Y = polyvalm(p, A)`
+
+POLYVALM  Evaluate polynomial p with a square matrix argument.
+
 ### posixtime
 
 `function s = posixtime(d)`
@@ -4457,6 +4475,12 @@ WEEKDAY  Day of week for a datetime: 1 = Sunday ... 7 = Saturday.
 `function d = weeks(x)`
 
 WEEKS  Duration of x weeks.
+
+### wiener2
+
+`function J = wiener2(I, wsize, noise)`
+
+WIENER2  Adaptive Wiener noise-reduction filter (2-D local statistics).
 
 ### window
 

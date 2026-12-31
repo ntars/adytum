@@ -99,3 +99,4 @@ toolbox2/matlab_ml_batch2
 toolbox2/matlab_image_core_batch
 toolbox2/matlab_binary_image_batch
 toolbox2/matlab_table_util_batch
+toolbox2/matlab_num_signal_batch
