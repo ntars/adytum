@@ -1296,3 +1296,4 @@ probe turns green and a regression test guards it.
 - 新 stdlib：`erfcinv`、`gammaincinv`（二分）、`betaincinv`（二分）、`expint`（E1 级数/渐近）、`poissrnd`、`binornd`、`betarnd`
 - 语料：新 `toolbox2/matlab_probability_batch`（analytic，8 断言）→ toolbox2 **170/170**；goldens 796 → **797**
 - 验收：erfcinv(0.5)=0.4769362762；erf/erfc(0.4769362762)=0.5；gammaincinv(1,0.5)=ln2；betaincinv=0.5；expint(1)=0.2193839344；随机数范围合法
+- 黄金修正（旧值错误）：`124_gamma_beta_erf`、`125_erfc_nthroot_idivide`、`175_gammainc_chi2cdf` 中 erf/erfc 旧值为 A&S 7.1.26 近似（erf(1)=0.8427006897475899 → 新真值 0.84270079294971545；erfc(1)=0.15729931025241006 → 0.15729920705028455；erf(sqrt(0.5))=0.6826894723352727 → 0.6826894921370863），真值由高精度不完全伽马 erf 推导；已同步黄金并转 analytic 来源说明
