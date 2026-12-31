@@ -5051,7 +5051,7 @@ fn imread_bmp(bytes: &[u8]) -> R {
     }
     let top_down = height_i < 0;
     let bytes_pp = (bpp / 8) as usize;
-    let stride = (width * bytes_pp + 3) / 4 * 4;
+    let stride = (width * bytes_pp).div_ceil(4) * 4;
     if pixel_off + stride * height > bytes.len() {
         return Err(rt_error("Adytum:ImageFormat", "bmp: truncated pixel data"));
     }
@@ -5090,7 +5090,7 @@ fn imwrite_bmp(path: &str, dims: &Dims, data: &[f64]) -> Result<(), AdytumError>
             "imwrite: BMP requires 3-channel RGB",
         ));
     }
-    let stride = (cols * 3 + 3) / 4 * 4;
+    let stride = (cols * 3).div_ceil(4) * 4;
     let pixel_size = stride * rows;
     let file_size = 54 + pixel_size;
     let mut out = vec![0u8; file_size];
