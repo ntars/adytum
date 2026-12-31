@@ -1042,7 +1042,7 @@ probe turns green and a regression test guards it.
   - `which` 现有实现已满足：stdlib `.m` 函数返回绝对路径（`which('besselj')` → `.../stdlib/besselj.m`），未定义输出 `'name' not found`（`which('sqrt')` 为内建函数；单手跑偏差见说明）
 - 测试：新 `crates/adytum-cli/tests/help_doc.rs`（`which besselj`/`_zzz`、`doc sin` 含 `docs/manual/`、`help -full plot` 含 `03-plotting`、`help sin` 含 正弦）→ 1 passed；builtins help 测试 3 passed（含 `every_builtin_has_help`）；`docs/testing.md` builtins 75→76、cli 48→49、total 415→**417**
 - 红探针：把 help.rs 的 `"sin"` 显式条目改名 → `every_builtin_has_help` / `required_names_present` FAIL → 还原
-- 说明：清单示例 `which sqrt` 期望 `stdlib/sqrt.m`，但仓库无 `stdlib/sqrt.m`（sqrt 是内建，且直接创建同名 stdlib 文件会劫持内建/JIT 路径），故以 `which('besselj')` 验证 stdlib 绝对路径
+- 说明：清单示例 `which sqrt` 期望 `stdlib/sqrt.m`，但 sqrt 为内建函数（无 stdlib 文件，创建同名 stdlib 会劫持内建/JIT 路径），已同步更新清单示例为 `which besselj` → `stdlib/besselj.m`（实测）
 
 ### 2026-12-30 RT-06d quadprog 有效集 + fmincon SQP + optimset/optimoptions/quad
 - 基线 HEAD：`6d4fe77`；改动（stdlib）：
