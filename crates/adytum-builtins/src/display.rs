@@ -125,6 +125,9 @@ pub fn format_value(value: &Value, format: Format) -> String {
         Value::Struct(a) if adytum_core::is_datetime_struct(a) && datetime_nat(a) => {
             "NaT".to_string()
         }
+        Value::Struct(a) if adytum_core::is_calendar_duration_struct(a) => {
+            format_calendar_duration(a)
+        }
         Value::Struct(a) => format_struct(a, format),
         Value::Sparse(sp) => {
             let (rows, cols) = (sp.rows(), sp.cols());
@@ -481,16 +484,6 @@ fn format_cell(a: &CellArray, format: Format) -> String {
     format!("{{{}}}", parts.join("  "))
 }
 
-fn datetime_nat(st: &StructArray) -> bool {
-    st.slot_of("NaT")
-        .and_then(|i| st.data().get(i))
-        .map(|v| match v {
-            Value::Logical(l) => l.data().first().copied().unwrap_or(false),
-            Value::Double(a) => a.data().first().map(|x| *x != 0.0).unwrap_or(false),
-            _ => false,
-        })
-        .unwrap_or(false)
-}
 
 /// Compact numeric formatting for duration display (no trailing zeros).
 fn compact_number(x: f64) -> String {
@@ -530,6 +523,195 @@ fn format_duration(a: &StructArray) -> String {
         (abs / 86400.0, "days")
     };
     format!("{sign}{} {unit}", compact_number(value))
+}
+
+fn month_short(m: i64) -> &'static str {
+    const NAMES: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    NAMES[(m.clamp(1, 12) - 1) as usize]
+}
+
+fn month_long(m: i64) -> &'static str {
+    const NAMES: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    NAMES[(m.clamp(1, 12) - 1) as usize]
+}
+
+fn format_datetime_fields(
+    y: i64,
+    mo: i64,
+    da: i64,
+    hh: i64,
+    mi: i64,
+    ss: i64,
+    fmt: &str,
+) -> String {
+    let mut out = String::new();
+    let bytes = fmt.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let rest = &fmt[i..];
+        if rest.starts_with("yyyy") {
+            out.push_str(&format!("{y:04}"));
+            i += 4;
+        } else if rest.starts_with("yy") {
+            out.push_str(&format!("{:02}", y.rem_euclid(100)));
+            i += 2;
+        } else if rest.starts_with("MMMM") {
+            out.push_str(month_long(mo));
+            i += 4;
+        } else if rest.starts_with("MMM") {
+            out.push_str(month_short(mo));
+            i += 3;
+        } else if rest.starts_with("MM") {
+            out.push_str(&format!("{mo:02}"));
+            i += 2;
+        } else if rest.starts_with('M') {
+            out.push_str(&format!("{mo}"));
+            i += 1;
+        } else if rest.starts_with("dd") {
+            out.push_str(&format!("{da:02}"));
+            i += 2;
+        } else if rest.starts_with('d') {
+            out.push_str(&format!("{da}"));
+            i += 1;
+        } else if rest.starts_with("HH") {
+            out.push_str(&format!("{hh:02}"));
+            i += 2;
+        } else if rest.starts_with('H') {
+            out.push_str(&format!("{hh}"));
+            i += 1;
+        } else if rest.starts_with("mm") {
+            out.push_str(&format!("{mi:02}"));
+            i += 2;
+        } else if rest.starts_with('m') {
+            out.push_str(&format!("{mi}"));
+            i += 1;
+        } else if rest.starts_with("ss") {
+            out.push_str(&format!("{ss:02}"));
+            i += 2;
+        } else if rest.starts_with('s') {
+            out.push_str(&format!("{ss}"));
+            i += 1;
+        } else {
+            let ch = rest.chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    out
+}
+
+/// Formats each element of a datetime struct array to its display string.
+pub fn format_datetime_elements(a: &StructArray) -> Vec<String> {
+    let nf = a.nfields();
+    let n = a.numel();
+    let mut out = Vec::with_capacity(n);
+    for e in 0..n {
+        let get = |name: &str| -> Option<&Value> {
+            a.slot_of(name).and_then(|i| a.data().get(e * nf + i))
+        };
+        let is_nat = match get("NaT") {
+            Some(Value::Logical(l)) => l.data().first().copied().unwrap_or(false),
+            Some(Value::Double(d)) => d.data().first().map(|x| *x != 0.0).unwrap_or(false),
+            _ => false,
+        };
+        if is_nat {
+            out.push("NaT".to_string());
+            continue;
+        }
+        let num = |name: &str| -> i64 {
+            get(name)
+                .and_then(|v| v.as_f64())
+                .map(|x| x.round() as i64)
+                .unwrap_or(0)
+        };
+        let fmt = get("Format")
+            .and_then(|v| match v {
+                Value::Char(c) => Some(c.as_string()),
+                Value::String(t) => t.data().first().cloned(),
+                _ => None,
+            })
+            .unwrap_or_else(|| "yyyy-MM-dd HH:mm:ss".to_string());
+        out.push(format_datetime_fields(
+            num("Year"),
+            num("Month"),
+            num("Day"),
+            num("Hour"),
+            num("Minute"),
+            num("Second"),
+            &fmt,
+        ));
+    }
+    out
+}
+
+fn datetime_nat(st: &StructArray) -> bool {
+    st.slot_of("NaT")
+        .and_then(|i| st.data().get(i))
+        .map(|v| match v {
+            Value::Logical(l) => l.data().first().copied().unwrap_or(false),
+            Value::Double(a) => a.data().first().map(|x| *x != 0.0).unwrap_or(false),
+            _ => false,
+        })
+        .unwrap_or(false)
+}
+
+#[allow(dead_code)]
+fn format_datetime_struct(a: &StructArray) -> String {
+    let cells = format_datetime_elements(a);
+    if cells.is_empty() {
+        return "[]".into();
+    }
+    if cells.len() == 1 {
+        return cells[0].clone();
+    }
+    let rows = a.dims().rows().max(1);
+    let cols = a.dims().cols().max(1);
+    let mut lines = Vec::with_capacity(rows);
+    for r in 0..rows {
+        let mut row = Vec::with_capacity(cols);
+        for c in 0..cols {
+            row.push(cells[r + c * rows].clone());
+        }
+        lines.push(row.join("  "));
+    }
+    lines.join("\n")
+}
+
+fn format_calendar_duration(a: &StructArray) -> String {
+    let nf = a.nfields();
+    let n = a.numel();
+    let mut parts = Vec::with_capacity(n);
+    for e in 0..n {
+        let num = |name: &str| -> f64 {
+            a.slot_of(name)
+                .and_then(|i| a.data().get(e * nf + i))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0)
+        };
+        let m = num("Months");
+        let d = num("Days");
+        parts.push(format!("{}mo {}d", m, d));
+    }
+    if parts.len() == 1 {
+        parts[0].clone()
+    } else {
+        parts.join("  ")
+    }
 }
 
 fn format_struct(a: &StructArray, format: Format) -> String {

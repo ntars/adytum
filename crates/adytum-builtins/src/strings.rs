@@ -217,6 +217,13 @@ fn string_ctor(args: &[Value]) -> R {
             let data: Vec<String> = a.data().iter().map(|z| format_complex_text(*z)).collect();
             one(string_array_like(&v, data))
         }
+        Value::Struct(a) if adytum_core::is_datetime_struct(a) => {
+            let data = crate::display::format_datetime_elements(a);
+            one(Value::String(StringArray::from_column_major(
+                a.dims().clone(),
+                data,
+            )))
+        }
         Value::Cell(c) => {
             let mut data: Vec<String> = Vec::with_capacity(c.data().len());
             for el in c.data() {
@@ -256,6 +263,31 @@ fn char_ctor(args: &[Value]) -> R {
     let v = string_arg(args, 0, "char")?;
     match &v {
         Value::Char(_) => one(v),
+        Value::Struct(a) if adytum_core::is_datetime_struct(a) => {
+            let elems = crate::display::format_datetime_elements(a);
+            if elems.len() <= 1 {
+                one(Value::Char(CharArray::row(
+                    elems.first().map(String::as_str).unwrap_or(""),
+                )))
+            } else {
+                let max_len = elems
+                    .iter()
+                    .map(|s| s.encode_utf16().count())
+                    .max()
+                    .unwrap_or(0);
+                let nrows = elems.len();
+                let mut units = vec![32u16; nrows * max_len];
+                for (r, text) in elems.iter().enumerate() {
+                    for (j, u) in text.encode_utf16().enumerate() {
+                        units[r + j * nrows] = u;
+                    }
+                }
+                one(Value::Char(CharArray::from_column_major(
+                    Dims::matrix(nrows, max_len),
+                    units,
+                )))
+            }
+        }
         Value::String(a) => {
             if a.numel() == 1 {
                 return one(Value::Char(CharArray::row(&a.data()[0])));

@@ -200,5 +200,19 @@ check E25 "2x2x2" "$out"
 out=$(ev "T=table([1;2],{'a';'b'},'VariableNames',{'ID','Name'}); Ts=sortrows(T,'ID','descend'); fprintf('%d %d\n', Ts.ID(1), Ts.ID(2));")
 check E30 "2 1" "$out"
 
+# ---------------- E wave part 2 ----------------
+out=$(ev "s=string(datetime(2020,1,1)); d=datetime(\"2020-01-01\"); fprintf('%s|%d\n', s, d.Day);")
+check E19 "2020-01-01 00:00:00|1" "$out"
+out=$(ev "d=datetime(2020,1,1:3); d2=[datetime(2020,1,1); datetime(2020,1,2)]; d3=repmat(datetime(2020,1,1),1,2); d4=datetime(2020,1,1):datetime(2020,1,3); d5=datetime(20200115,'ConvertFrom','yyyymmdd'); fprintf('%d %d %d %d %d\n', numel(d), size(d2,1), numel(d3), numel(d4), d5.Day);")
+check E20 "3 2 2 3 15" "$out"
+out=$(ev "TT=timetable(datetime(2020,1,1),1); t=datetime({'2020-01-01';'2020-01-02'}); TT2=timetable(t,[1;2],'VariableNames',{'X'}); fprintf('%d %d\n', istimetable(TT), numel(TT2.X));")
+check E21 "1 2" "$out"
+out=$(ev "d=dateshift(datetime(2020,1,15),'start','week'); d2=dateshift(datetime(2020,1,15),'end','week'); fprintf('%d %d\n', d.Day, d2.Day);")
+check E22 "12 18" "$out"
+out=$(ev "d=datetime('15/01/2020','InputFormat','dd/MM/yyyy'); d2=datetime('2020/01/15','InputFormat','yyyy/MM/dd'); fprintf('%d %d\n', d.Month, d2.Month);")
+check E23 "1 1" "$out"
+out=$(ev "d=datetime({'2020-01-01';'2020-01-02'})+caldays(1); d2=datetime({'2020-01-31';'2020-02-29'})+calmonths(1); fprintf('%d %d\n', numel(d), numel(d2));")
+check E29 "2 2" "$out"
+
 echo "r4_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

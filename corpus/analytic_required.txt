@@ -212,3 +212,4 @@ toolbox2/matlab_r4_p_wave
 toolbox2/matlab_r4_s1_wave
 toolbox2/matlab_r4_s2_wave
 toolbox2/matlab_r4_e1_wave
+toolbox2/matlab_r4_e2_wave

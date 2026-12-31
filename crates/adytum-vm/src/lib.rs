@@ -7845,7 +7845,104 @@ fn colon_values(start: f64, step: f64, stop: f64) -> Vec<f64> {
     out
 }
 
+fn datetime_colon(
+    start: &Value,
+    step: Option<&Value>,
+    stop: &Value,
+) -> Result<Option<Value>, AdytumError> {
+    let (Some((_, starts)), Some((_, stops))) = (datetime_vec(start), datetime_vec(stop)) else {
+        return Ok(None);
+    };
+    if starts.len() != 1 || stops.len() != 1 {
+        return Err(rt_error(
+            "Adytum:InvalidOperand",
+            "datetime colon requires scalar endpoints",
+        ));
+    }
+    let mut cur = starts[0].clone();
+    let stop_serial = datetime_serial(&stops[0]).ok_or_else(|| {
+        rt_error("Adytum:InvalidOperand", "datetime colon endpoint is not a datetime")
+    })?;
+    let start_serial = datetime_serial(&cur).unwrap_or(f64::NAN);
+    if start_serial.is_nan() || stop_serial.is_nan() {
+        return Ok(Some(assemble_struct_array(
+            Dims::matrix(1, 1),
+            vec![cur],
+        )));
+    }
+    let mut elems: Vec<StructArray> = Vec::new();
+    let mut guard = 0usize;
+    let mut direction_positive = true;
+    loop {
+        guard += 1;
+        if guard > 1_000_000 {
+            return Err(rt_error(
+                "Adytum:InvalidOperand",
+                "datetime colon produced too many elements",
+            ));
+        }
+        let serial = datetime_serial(&cur).unwrap_or(f64::NAN);
+        if direction_positive {
+            if serial > stop_serial + 1e-9 {
+                break;
+            }
+        } else if serial < stop_serial - 1e-9 {
+            break;
+        }
+        elems.push(cur.clone());
+        let next = if let Some(step_val) = step {
+            if let Some((_, secs)) = duration_vec(step_val) {
+                let dv = secs[0];
+                if dv == 0.0 {
+                    return Err(rt_error(
+                        "Adytum:InvalidOperand",
+                        "datetime colon step must be nonzero",
+                    ));
+                }
+                if guard == 1 {
+                    direction_positive = dv > 0.0;
+                }
+                match shift_datetime_seconds(&cur, dv) {
+                    Value::Struct(st) => st,
+                    _ => break,
+                }
+            } else if let Some((_, cals)) = calendar_vec(step_val) {
+                let (mo, da) = cals[0];
+                if mo == 0.0 && da == 0.0 {
+                    return Err(rt_error(
+                        "Adytum:InvalidOperand",
+                        "datetime colon step must be nonzero",
+                    ));
+                }
+                if guard == 1 {
+                    direction_positive = mo > 0.0 || (mo == 0.0 && da > 0.0);
+                }
+                match shift_datetime(&cur, mo, da) {
+                    Some(Value::Struct(st)) => st,
+                    _ => break,
+                }
+            } else {
+                return Err(rt_error(
+                    "Adytum:InvalidOperand",
+                    "datetime colon step must be a duration or calendarDuration",
+                ));
+            }
+        } else {
+            match shift_datetime(&cur, 0.0, 1.0) {
+                Some(Value::Struct(st)) => st,
+                _ => break,
+            }
+        };
+        cur = next;
+    }
+    let n = elems.len();
+    Ok(Some(assemble_struct_array(Dims::matrix(1, n), elems)))
+}
+
 fn colon2_value(a: &Value, b: &Value) -> Result<Value, AdytumError> {
+    if let Some(out) = datetime_colon(a, None, b)? {
+        return Ok(out);
+    }
     let (sa, sb) = (scalar_real(a)?, scalar_real(b)?);
     let data = colon_values(sa, 1.0, sb);
     let n = data.len();
@@ -7856,6 +7953,9 @@ fn colon2_value(a: &Value, b: &Value) -> Result<Value, AdytumError> {
 }
 
 fn colon3_value(a: &Value, b: &Value, c: &Value) -> Result<Value, AdytumError> {
+    if let Some(out) = datetime_colon(a, Some(b), c)? {
+        return Ok(out);
+    }
     let (sa, sb, sc) = (scalar_real(a)?, scalar_real(b)?, scalar_real(c)?);
     let data = colon_values(sa, sb, sc);
     let n = data.len();
@@ -10066,7 +10166,79 @@ fn wrap_concat(
     }
 }
 
+fn concat_struct_arrays(values: &[Value], horizontal: bool) -> Option<Result<Value, AdytumError>> {
+    if !values.iter().all(|v| matches!(v, Value::Struct(_))) {
+        return None;
+    }
+    let mut structs = Vec::with_capacity(values.len());
+    for v in values {
+        if let Value::Struct(st) = v {
+            if st.numel() == 0 {
+                continue;
+            }
+            structs.push(st);
+        }
+    }
+    if structs.is_empty() {
+        return None;
+    }
+    let fields = structs[0].fields().to_vec();
+    if structs.iter().any(|st| st.fields() != fields.as_slice()) {
+        return None;
+    }
+    let nf = fields.len();
+    let mut out_data = Vec::new();
+    if horizontal {
+        let rows = structs[0].dims().rows();
+        if structs.iter().any(|st| st.dims().rows() != rows) {
+            return None;
+        }
+        let total_cols: usize = structs.iter().map(|st| st.dims().cols()).sum();
+        for st in &structs {
+            let cols = st.dims().cols();
+            for c in 0..cols {
+                for r in 0..rows {
+                    let elem = r + c * rows;
+                    for f in 0..nf {
+                        out_data.push(st.data()[elem * nf + f].clone());
+                    }
+                }
+            }
+        }
+        Some(Ok(Value::Struct(StructArray::from_column_major(
+            Dims::matrix(rows, total_cols),
+            fields,
+            out_data,
+        ))))
+    } else {
+        let cols = structs[0].dims().cols();
+        if structs.iter().any(|st| st.dims().cols() != cols) {
+            return None;
+        }
+        let total_rows: usize = structs.iter().map(|st| st.dims().rows()).sum();
+        for c in 0..cols {
+            for st in &structs {
+                let rows = st.dims().rows();
+                for r in 0..rows {
+                    let elem = r + c * rows;
+                    for f in 0..nf {
+                        out_data.push(st.data()[elem * nf + f].clone());
+                    }
+                }
+            }
+        }
+        Some(Ok(Value::Struct(StructArray::from_column_major(
+            Dims::matrix(total_rows, cols),
+            fields,
+            out_data,
+        ))))
+    }
+}
+
 fn horzcat(elements: &[Value]) -> Result<Value, AdytumError> {
+    if let Some(res) = concat_struct_arrays(elements, true) {
+        return res;
+    }
     if elements.iter().any(|v| matches!(v, Value::String(_))) {
         return string_concat(elements, true);
     }
@@ -10136,6 +10308,9 @@ fn horzcat(elements: &[Value]) -> Result<Value, AdytumError> {
 }
 
 fn vertcat(rows: &[Value]) -> Result<Value, AdytumError> {
+    if let Some(res) = concat_struct_arrays(rows, false) {
+        return res;
+    }
     if rows.iter().any(|v| matches!(v, Value::String(_))) {
         return string_concat(rows, false);
     }

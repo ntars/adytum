@@ -1,13 +1,60 @@
 function d = datetime(s, varargin)
-% DATETIME  Datetime struct from date strings, numeric date vectors, or datenums.
+% DATETIME  Datetime array/struct from date strings, numeric components or datenums.
 %   d = datetime('2026-01-31')
+%   d = datetime("2026-01-31")             % string scalar accepted
 %   d = datetime(2026, 12, 31)             % Y, M, D calendar components
 %   d = datetime(2026, 12, 31, 10, 20, 30)
+%   d = datetime(2020, 1, 1:3)             % vector components -> datetime array
 %   d = datetime([2026 12 31])             % component vector
 %   d = datetime(738000)                   % MATLAB datenum scalar
 %   d = datetime('2026-01-31', 'TimeZone', 'UTC', 'Format', 'yyyy-MM-dd')
 if nargin < 1
     s = 'now';
+end
+if isstring(s)
+    if numel(s) == 1
+        s = char(s);
+    else
+        c = cell(size(s));
+        for k = 1:numel(s)
+            c{k} = char(s(k));
+        end
+        s = c;
+    end
+end
+tz = 'UTC';
+fmt = 'yyyy-MM-dd HH:mm:ss';
+inputfmt = '';
+convert_from = '';
+pos = {};
+k = 1;
+while k <= numel(varargin)
+    a = varargin{k};
+    if (ischar(a) || isstring(a)) && k < numel(varargin)
+        key = lower(char(a));
+        if strcmp(key, 'timezone')
+            tz = char(varargin{k + 1});
+            k = k + 2;
+            continue;
+        elseif strcmp(key, 'format')
+            fmt = char(varargin{k + 1});
+            k = k + 2;
+            continue;
+        elseif strcmp(key, 'inputformat')
+            inputfmt = char(varargin{k + 1});
+            k = k + 2;
+            continue;
+        elseif strcmp(key, 'convertfrom')
+            convert_from = lower(char(varargin{k + 1}));
+            k = k + 2;
+            continue;
+        elseif strcmp(key, 'locale')
+            k = k + 2;
+            continue;
+        end
+    end
+    pos{end + 1} = a;
+    k = k + 1;
 end
 if iscell(s)
     d = [];
@@ -19,83 +66,107 @@ if iscell(s)
             d(k) = e;
         end
     end
-    return
+    return;
 end
 if ~ischar(s) && ~isnumeric(s)
     error('Adytum:InvalidArgument', 'datetime: expected a date string or numeric input');
 end
-% Separate Name-Value pairs from positional numeric arguments.
-tz = 'UTC';
-fmt = 'yyyy-MM-dd HH:mm:ss';
-pos = {};
-k = 1;
-while k <= numel(varargin)
-    a = varargin{k};
-    if ischar(a) && k < numel(varargin) && ...
-            (strcmpi(a, 'TimeZone') || strcmpi(a, 'Format') || ...
-             strcmpi(a, 'InputFormat') || strcmpi(a, 'Locale'))
-        if strcmpi(a, 'TimeZone')
-            tz = varargin{k + 1};
-        elseif strcmpi(a, 'Format')
-            fmt = varargin{k + 1};
-        end
-        k = k + 2;
-    else
-        pos{end + 1} = a;
-        k = k + 1;
-    end
-end
 if isnumeric(s)
-    if numel(s) >= 3 && isempty(pos)
-        comps = s(:)';
-    elseif numel(pos) >= 2
-        pn = zeros(1, numel(pos));
+    if ~isempty(convert_from)
+        d = datetime_from_converted(s, convert_from, tz, fmt);
+        return;
+    end
+    if ~isempty(pos)
+        comps = cell(1, numel(pos) + 1);
+        comps{1} = double(s);
         for i = 1:numel(pos)
-            pn(i) = double(pos{i});
+            comps{i + 1} = double(pos{i});
         end
-        comps = [double(s(:))', pn];
-    elseif numel(s) == 1 && isempty(pos)
+        if numel(comps) < 3
+            error('Adytum:InvalidArgument', 'datetime: numeric components need at least Y, M, D');
+        end
+        y = comps{1}; mo = comps{2}; da = comps{3};
+        hh = 0; mi = 0; ss = 0;
+        if numel(comps) >= 4, hh = comps{4}; end
+        if numel(comps) >= 5, mi = comps{5}; end
+        if numel(comps) >= 6, ss = comps{6}; end
+        shape = [1 1];
+        for i = 1:numel(comps)
+            if numel(comps{i}) > 1
+                shape = size(comps{i});
+                break;
+            end
+        end
+        y = expand_comp(y, shape);
+        mo = expand_comp(mo, shape);
+        da = expand_comp(da, shape);
+        hh = expand_comp(hh, shape);
+        mi = expand_comp(mi, shape);
+        ss = expand_comp(ss, shape);
+        if any(isnan(y(:))) || any(isnan(mo(:))) || any(isnan(da(:))) || ...
+                any(mo(:) < 1) || any(mo(:) > 12) || any(da(:) < 1) || any(da(:) > 31)
+            error('Adytum:InvalidDate', 'datetime: invalid date');
+        end
+        d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false(size(y)));
+        return;
+    end
+    if numel(s) == 1
         [y, mo, da, hh, mi, ss] = serial_components(s);
-        d = struct('Year', y, 'Month', mo, 'Day', da, ...
-            'Hour', hh, 'Minute', mi, 'Second', ss, ...
-            'TimeZone', tz, 'Format', fmt, 'NaT', false);
+        d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false);
+        return;
+    end
+    if isvector(s) && numel(s) >= 3
+        comps = s(:)';
+        y = comps(1); mo = comps(2); da = comps(3);
+        hh = 0; mi = 0; ss = 0;
+        if numel(comps) >= 4, hh = comps(4); end
+        if numel(comps) >= 5, mi = comps(5); end
+        if numel(comps) >= 6, ss = comps(6); end
+        if isnan(y) || isnan(mo) || isnan(da) || mo < 1 || mo > 12 || da < 1 || da > 31
+            error('Adytum:InvalidDate', 'datetime: invalid date');
+        end
+        d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false);
+        return;
+    elseif ndims(s) == 2 && size(s, 2) >= 3
+        y = s(:, 1); mo = s(:, 2); da = s(:, 3);
+        hh = zeros(size(y)); mi = zeros(size(y)); ss = zeros(size(y));
+        if size(s, 2) >= 4, hh = s(:, 4); end
+        if size(s, 2) >= 5, mi = s(:, 5); end
+        if size(s, 2) >= 6, ss = s(:, 6); end
+        d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false(size(y)));
         return;
     else
-        error('Adytum:InvalidArgument', 'datetime: invalid numeric date arguments');
+        n = numel(s);
+        y = zeros(size(s)); mo = zeros(size(s)); da = zeros(size(s));
+        hh = zeros(size(s)); mi = zeros(size(s)); ss = zeros(size(s));
+        for k = 1:n
+            [yk, mok, dak, hhk, mik, ssk] = serial_components(s(k));
+            y(k) = yk; mo(k) = mok; da(k) = dak;
+            hh(k) = hhk; mi(k) = mik; ss(k) = ssk;
+        end
+        d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false(size(s)));
+        return;
     end
-    if numel(comps) < 3
-        error('Adytum:InvalidArgument', 'datetime: numeric components need at least Y, M, D');
-    end
-    y = comps(1); mo = comps(2); da = comps(3);
-    hh = 0; mi = 0; ss = 0;
-    if numel(comps) >= 4, hh = comps(4); end
-    if numel(comps) >= 5, mi = comps(5); end
-    if numel(comps) >= 6, ss = comps(6); end
-    if y < 100
-        % MATLAB keeps small years as given for datetime(Y,M,D) (not datenum shift).
-    end
-    if isnan(y) || isnan(mo) || isnan(da) || mo < 1 || mo > 12 || da < 1 || da > 31
-        error('Adytum:InvalidDate', 'datetime: invalid date');
-    end
-    d = struct('Year', y, 'Month', mo, 'Day', da, ...
-        'Hour', hh, 'Minute', mi, 'Second', ss, ...
-        'TimeZone', tz, 'Format', fmt, 'NaT', false);
-    return;
 end
 ls = lower(strtrim(s));
 if strcmp(ls, 'now')
     c = clock;
-    d = struct('Year', c(1), 'Month', c(2), 'Day', c(3), ...
-        'Hour', c(4), 'Minute', c(5), 'Second', floor(c(6)), 'TimeZone', tz, 'Format', fmt, 'NaT', false);
+    d = make_datetime_array(c(1), c(2), c(3), c(4), c(5), floor(c(6)), tz, fmt, false);
     return;
-elseif strcmpi(ls, 'nat')
-    d = struct('Year', 0, 'Month', 0, 'Day', 0, ...
-        'Hour', 0, 'Minute', 0, 'Second', 0, 'TimeZone', tz, 'Format', fmt, 'NaT', true);
+elseif strcmp(ls, 'nat')
+    d = make_datetime_array(0, 0, 0, 0, 0, 0, tz, fmt, true);
     return;
 elseif strcmp(ls, 'today')
     c = clock;
-    d = struct('Year', c(1), 'Month', c(2), 'Day', c(3), ...
-        'Hour', 0, 'Minute', 0, 'Second', 0, 'TimeZone', tz, 'Format', fmt, 'NaT', false);
+    d = make_datetime_array(c(1), c(2), c(3), 0, 0, 0, tz, fmt, false);
+    return;
+end
+if ~isempty(inputfmt)
+    [y, mo, da, hh, mi, ss] = parse_with_format(strtrim(s), inputfmt);
+    if isnan(y) || isnan(mo) || isnan(da) || mo < 1 || mo > 12 || da < 1 || da > 31
+        error('Adytum:InvalidDate', 'datetime: invalid date');
+    end
+    d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false);
     return;
 end
 parts = strsplit(strtrim(s), ' ');
@@ -116,9 +187,7 @@ if numel(dp) ~= 3
         if mo < 1 || mo > 12 || da < 1 || da > 31
             error('Adytum:InvalidDate', 'datetime: invalid date');
         end
-        d = struct('Year', y, 'Month', mo, 'Day', da, ...
-            'Hour', hh, 'Minute', mi, 'Second', ss, ...
-            'TimeZone', tz, 'Format', fmt, 'NaT', false);
+        d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false);
         return;
     end
     error('Adytum:InvalidDate', 'datetime: unrecognized date string');
@@ -135,8 +204,152 @@ end
 if isnan(y) || isnan(mo) || isnan(da) || mo < 1 || mo > 12 || da < 1 || da > 31
     error('Adytum:InvalidDate', 'datetime: invalid date');
 end
-d = struct('Year', y, 'Month', mo, 'Day', da, ...
-    'Hour', hh, 'Minute', mi, 'Second', ss, 'TimeZone', tz, 'Format', fmt, 'NaT', false);
+d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false);
+end
+
+function d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, nat)
+sz = size(y);
+n = numel(y);
+tzc = cell(sz);
+fmtc = cell(sz);
+natc = cell(sz);
+for k = 1:n
+    tzc{k} = tz;
+    fmtc{k} = fmt;
+    natc{k} = nat;
+end
+d = struct('Year', num2cell(y), 'Month', num2cell(mo), 'Day', num2cell(da), ...
+    'Hour', num2cell(hh), 'Minute', num2cell(mi), 'Second', num2cell(ss), ...
+    'TimeZone', tzc, 'Format', fmtc, 'NaT', natc);
+end
+
+function c = expand_comp(v, shape)
+if isscalar(v)
+    c = v * ones(shape);
+elseif numel(v) == prod(shape)
+    c = reshape(v, shape);
+else
+    error('Adytum:InvalidArgument', 'datetime: numeric components must be scalar or matching size');
+end
+end
+
+function d = datetime_from_converted(s, mode, tz, fmt)
+n = numel(s);
+y = zeros(size(s)); mo = zeros(size(s)); da = zeros(size(s));
+hh = zeros(size(s)); mi = zeros(size(s)); ss = zeros(size(s));
+for k = 1:n
+    v = double(s(k));
+    if strcmp(mode, 'datenum')
+        [yk, mok, dak, hhk, mik, ssk] = serial_components(v);
+    elseif strcmp(mode, 'posixtime')
+        [yk, mok, dak, hhk, mik, ssk] = serial_components(v / 86400 + 719529);
+    elseif strcmp(mode, 'juliandate')
+        [yk, mok, dak, hhk, mik, ssk] = serial_components(v - 1721059);
+    elseif strcmp(mode, 'excel')
+        [yk, mok, dak, hhk, mik, ssk] = serial_components(v + 693960);
+    elseif strcmp(mode, 'yyyymmdd')
+        yk = floor(v / 10000);
+        mok = floor(mod(v, 10000) / 100);
+        dak = mod(v, 100);
+        hhk = 0; mik = 0; ssk = 0;
+    else
+        error('Adytum:InvalidArgument', 'datetime: unsupported ConvertFrom value');
+    end
+    y(k) = yk; mo(k) = mok; da(k) = dak;
+    hh(k) = hhk; mi(k) = mik; ss(k) = ssk;
+end
+d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false(size(s)));
+end
+
+function [y, mo, da, hh, mi, ss] = parse_with_format(str, fmt)
+y = 0; mo = 0; da = 0; hh = 0; mi = 0; ss = 0;
+si = 1; fi = 1;
+L = numel(fmt); S = numel(str);
+while fi <= L
+    ch = fmt(fi);
+    if isletter(ch)
+        fj = fi;
+        while fj <= L && fmt(fj) == ch
+            fj = fj + 1;
+        end
+        tok = fmt(fi:fj-1);
+        n = fj - fi;
+        if strcmp(tok, 'yyyy')
+            [val, si] = read_num(str, si, 4);
+            y = val;
+        elseif strcmp(tok, 'yy')
+            [val, si] = read_num(str, si, 2);
+            y = 2000 + val;
+        elseif strcmp(tok, 'MMMM') || strcmp(tok, 'MMM')
+            if n == 3
+                word = str(si:si+2);
+                si = si + 3;
+            else
+                j = si;
+                while j <= S && isletter(str(j))
+                    j = j + 1;
+                end
+                word = str(si:j-1);
+                si = j;
+            end
+            mo = month_num(word);
+        elseif strcmp(tok, 'MM')
+            [val, si] = read_num(str, si, 2);
+            mo = val;
+        elseif strcmp(tok, 'M')
+            [val, si] = read_num(str, si, 2);
+            mo = val;
+        elseif strcmp(tok, 'dd')
+            [val, si] = read_num(str, si, 2);
+            da = val;
+        elseif strcmp(tok, 'd')
+            [val, si] = read_num(str, si, 2);
+            da = val;
+        elseif strcmp(tok, 'HH')
+            [val, si] = read_num(str, si, 2);
+            hh = val;
+        elseif strcmp(tok, 'H')
+            [val, si] = read_num(str, si, 2);
+            hh = val;
+        elseif strcmp(tok, 'mm')
+            [val, si] = read_num(str, si, 2);
+            mi = val;
+        elseif strcmp(tok, 'm')
+            [val, si] = read_num(str, si, 2);
+            mi = val;
+        elseif strcmp(tok, 'ss')
+            [val, si] = read_num(str, si, 2);
+            ss = val;
+        elseif strcmp(tok, 's')
+            [val, si] = read_num(str, si, 2);
+            ss = val;
+        end
+        fi = fj;
+    else
+        if ch == ' '
+            while si <= S && str(si) == ' '
+                si = si + 1;
+            end
+        elseif si <= S && str(si) == ch
+            si = si + 1;
+        end
+        fi = fi + 1;
+    end
+end
+end
+
+function [val, si] = read_num(str, si, maxlen)
+S = numel(str);
+j = si;
+while j <= S && j - si < maxlen && ~isnan(str2double(str(j)))
+    j = j + 1;
+end
+if j == si
+    val = NaN;
+else
+    val = str2double(str(si:j-1));
+end
+si = j;
 end
 
 function m = month_num(name)
