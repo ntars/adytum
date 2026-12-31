@@ -1,0 +1,10 @@
+X = [1 2; 3 4];
+[cA, cH, cV, cD] = dwt2(X, 'haar');
+Y = idwt2(cA, cH, cV, cD, 'haar');
+ok1 = max(abs(Y(:) - X(:))) < 1e-12;
+ok2 = cA == 5 && cH == -1 && cV == -2 && cD == 0;
+A = ones(2, 2);
+[cA2, cH2, cV2, cD2] = dwt2(A, 'haar');
+ok3 = cA2 == 2 && cH2 == 0 && cV2 == 0 && cD2 == 0;
+ok4 = abs(cA^2 + cH^2 + cV^2 + cD^2 - sum(X(:).^2)) < 1e-12;
+result = double([ok1 ok2 ok3 ok4]);
