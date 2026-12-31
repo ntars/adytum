@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (451)
+## Standard library functions (459)
 
 ### MException
 
@@ -1755,6 +1755,12 @@ ADDCATS  Append new categories to a categorical array.
 `function dt = addtodate(d, q, interval)`
 
 ADDTODATE  Add q units of interval to a datetime struct.
+
+### adjacency
+
+`function A = adjacency(G)`
+
+ADJACENCY  Adjacency matrix of a graph descriptor.
 
 ### anova1
 
@@ -2092,6 +2098,12 @@ COMPASS  Polar vector plot from origin (U,V) or complex Z.
 
 COMPOSE  Format values with a sprintf format (char result).
 
+### conncomp
+
+`function [bins, binsizes] = conncomp(G)`
+
+CONNCOMP  Connected components of a graph descriptor.
+
 ### conv
 
 `function y = conv(a, b)`
@@ -2246,6 +2258,12 @@ DECONV  Polynomial division: b = conv(a, q) + r.
 
 DEG2RAD  Convert degrees to radians.
 
+### degree
+
+`function d = degree(G)`
+
+DEGREE  Node degrees of a graph descriptor.
+
 ### del2
 
 `function L = del2(U)`
@@ -2268,11 +2286,23 @@ DICTEQ  Key equality for dictionary: text-like keys compare by text.
 
 `function obj = dictionary(ks, vs)`
 
+### digraph
+
+`function G = digraph(A, B)`
+
+DIGRAPH  Directed graph descriptor from adjacency matrix or edge lists.
+
 ### discretize
 
 `function idx = discretize(x, edges)`
 
 DISCRETIZE  Bin indices for x given increasing edges.
+
+### distances
+
+`function D = distances(G)`
+
+DISTANCES  All-pairs shortest path distances (unweighted).
 
 ### dlmread
 
@@ -2663,6 +2693,12 @@ GMRES  Solve A*x = b (dense direct fallback; returns residual diagnostics).
 `function g = gradient(y, h)`
 
 Central-difference gradient of a vector (unit spacing by default).
+
+### graph
+
+`function G = graph(A, B)`
+
+GRAPH  Undirected graph descriptor from adjacency matrix or edge lists.
 
 ### graythresh
 
@@ -3340,6 +3376,12 @@ NANVAR  Variance ignoring NaN.
 
 NARGCHK  Legacy argument-count check; returns an error message or ''.
 
+### neighbors
+
+`function nb = neighbors(G, node)`
+
+NEIGHBORS  Neighbor node indices of a node.
+
 ### normalize
 
 `function y = normalize(x)`
@@ -3881,6 +3923,12 @@ SETXOR  Values appearing in a or b but not both (sorted).
 `function [b, nshifts] = shiftdim(a, n)`
 
 SHIFTDIM  Shift dimensions: no argument drops leading singleton dims;
+
+### shortestpath
+
+`function path = shortestpath(G, s, t)`
+
+SHORTESTPATH  Shortest path between two nodes (unweighted).
 
 ### signbit
 

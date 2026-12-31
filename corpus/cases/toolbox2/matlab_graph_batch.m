@@ -1,0 +1,16 @@
+A = [0 1 1; 1 0 0; 1 0 0];
+G = graph(A);
+ok1 = max(max(abs(adjacency(G) - A))) == 0;
+ok2 = max(abs(degree(G) - [2; 1; 1])) == 0;
+nb = neighbors(G, 1);
+ok3 = numel(nb) == 2 && any(nb == 2) && any(nb == 3);
+D = distances(G);
+ok4 = D(2, 3) == 2;
+p = shortestpath(G, 2, 3);
+ok5 = numel(p) == 3 && p(1) == 2 && p(2) == 1 && p(3) == 3;
+G2 = graph([0 1 0; 1 0 0; 0 0 0]);
+[bins, sizes] = conncomp(G2);
+ok6 = bins(1) == bins(2) && bins(3) ~= bins(1) && numel(sizes) == 2;
+DG = digraph([1 2], [2 3]);
+ok7 = degree(DG)(1) == 1 && degree(DG)(2) == 2;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7]);
