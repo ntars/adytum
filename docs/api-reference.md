@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (561)
+## Standard library functions (562)
 
 ### MException
 
@@ -2495,6 +2495,12 @@ DURATION  Duration (typed struct with a Seconds field).
 `function out = edge(img)`
 
 EDGE  Sobel gradient-magnitude edge map (threshold 0.15).
+
+### ellipj
+
+`function [sn, cn, dn] = ellipj(u, m, tol)`
+
+ELLIPJ  Jacobi elliptic functions sn, cn, dn for parameter m.
 
 ### ellipke
 

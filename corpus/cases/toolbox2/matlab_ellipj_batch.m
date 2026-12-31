@@ -1,0 +1,10 @@
+[s0, c0, d0] = ellipj(0, 0.5);
+ok1 = abs(s0) < 1e-12 && abs(c0 - 1) < 1e-12 && abs(d0 - 1) < 1e-12;
+[K, E] = ellipke(0.5);
+[s1, c1, d1] = ellipj(K, 0.5);
+ok2 = abs(s1 - 1) < 1e-9 && abs(c1) < 1e-9 && abs(d1 - sqrt(0.5)) < 1e-9;
+[s2, c2, d2] = ellipj(0.7, 0);
+ok3 = abs(s2 - sin(0.7)) < 1e-12 && abs(c2 - cos(0.7)) < 1e-12 && abs(d2 - 1) < 1e-12;
+sv = ellipj([0, 0.7], 0);
+ok4 = numel(sv) == 2 && abs(sv(2) - sin(0.7)) < 1e-12;
+result = double([ok1 ok2 ok3 ok4]);

@@ -7310,6 +7310,15 @@
       "sha256": "77781e54f47d24ad712c195e924dcd54b972d5a08f637f94f4e3395ed2bb1cfd",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_ellipj_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_ellipj_batch",
+      "expect": "ok",
+      "sha256": "6dce9b99556746958ccbfd010ce785a5d81980cade228041b9e2fe2d443066af",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -118,3 +118,4 @@ toolbox2/matlab_sparse_batch
 toolbox2/matlab_data_util_batch
 toolbox2/matlab_moving_outlier_batch
 toolbox2/matlab_special_airy_batch
+toolbox2/matlab_ellipj_batch
