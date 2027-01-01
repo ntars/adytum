@@ -370,8 +370,10 @@ mod tests {
         let p = matrix_power(&a, &Value::scalar(3.0)).unwrap();
         assert_eq!(nums(&p), vec![1.0, 3.0, 0.0, 1.0]);
         let sing = dmat(&[1.0, 2.0, 2.0, 4.0], 2, 2);
-        let err = mldivide(&sing, &dmat(&[1.0, 2.0], 2, 1)).unwrap_err();
-        assert_eq!(err.kind(), "runtime");
+        // R7 E02: MATLAB returns Inf/NaN for a singular system instead of throwing.
+        let out = mldivide(&sing, &dmat(&[1.0, 2.0], 2, 1)).unwrap();
+        let vals = nums(&out);
+        assert!(vals.iter().any(|v| v.is_nan() || v.is_infinite()));
     }
 
     #[test]

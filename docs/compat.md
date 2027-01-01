@@ -613,7 +613,9 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   JPEG quantization tables; `imrotate` preserves the input class.
 - Math: `gcd`/`lcm` broadcast arrays; `gammaln(Inf)=Inf`, `gamma` at negative
   integers is `Inf`; `gammaincinv(p,a)` argument order; `gammainc(...,'upper')`;
-  `kurtosis` biased by default (`flag=0` unbiased); `quantile` handles `dim`
+  `kurtosis` returns the biased fourth standardized moment by default (not
+  excess; `flag=0` unbiased); `skewness` returns the biased third moment by
+  default (`flag=0` unbiased); `quantile` handles `dim`
   and NaN omission; `trimmean` rounds the trim count; `smoothdata` supports
   method/window; `spline` returns a pp struct with two outputs; `xcorr` accepts
   one input; `legendre` returns `(n+1)`-vector for scalar `x` and supports
@@ -642,3 +644,52 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   `toolbox2/05_expm_filter_legendre`, `toolbox2/matlab_gap_final`,
   `toolbox2/matlab_probability_batch`, `toolbox2/matlab_r5_e_datatypes`;
   existing golden source notes are preserved.
+
+## R7 blind-test alignment (2027-01-01)
+
+- `kurtosis` returns the biased fourth standardized moment by default
+  (`flag=1`, not excess; `flag=0` unbiased), and `skewness` returns the
+  biased third standardized moment by default (`flag=0` unbiased). (The R6
+  probe expected excess kurtosis; MATLAB public semantics win and the
+  old-value/new-truth derivation is recorded in `docs/acceptance.md`.)
+- `gamma(Inf)=Inf`; `ismissing(datetime('NaT'))=1`; `double(string(missing))=NaN`;
+  `rem(x,0)=NaN` while `mod(x,0)=x`; `asin`/`acos` outside `[-1,1]` return
+  complex values; `nthroot` rejects negative inputs with even `n`;
+  `sign(±Inf)=±1`; `xor` uses exclusive-or; empty `std`/`var`/`median`
+  return `NaN`; `det` returns real `NaN` on NaN inputs and IEEE `±Inf` on
+  Inf inputs; `datestr` supports `FFF` milliseconds.
+- String/container classes: `double(string(missing))=NaN`; `count` accepts
+  string patterns and scalar strings; `categorical` constructor maps
+  `missing` to undefined; `mat2str` supports logical/char/complex and prints
+  `Inf`; `sprintf`/`fprintf` honor flags/width/precision and `%s` numeric
+  code conversion; `repmat`/`circshift`/`fliplr`/`flipud`/`sort`/`unique`/`cat`
+  preserve char/logical/integer classes; `repmat` accepts cell/string;
+  `abs`/`sum`/`min`/`max` preserve integer classes; `cell2mat` preserves char;
+  `struct2cell` returns an N×1 column cell; `ones`/`zeros`/`eye` accept class
+  names; `struct([])` is an empty struct; `isfield` accepts cell queries;
+  string array literals accept `missing`; `unique(...,'rows')` and third
+  output orientation follow MATLAB; `intersect`/`union`/`setdiff` accept
+  cellstr; `isequal` compares numeric/logical/char values without requiring
+  the same class (MATLAB public semantics).
+- Tables/IO/graphics/scope: table brace `T{:,j}` keeps cell columns; MAT
+  v5/v7 save/load round-trips tables via a marker struct; timetable
+  `size`/`numel` agree with `height`/`width`; `fscanf` with an `Inf`
+  dimension reads the full stream; xlsx write/read supports mixed cell
+  sheets (headers + strings); `fopen` returns -1 on failure; `fread`
+  supports `'*char'`; `xlabel`/`ylabel` and `get(gca,'XLabel'/'YLabel')`
+  return Text handles; Line `XData`/`YData` and `get(h)` are supported;
+  `findobj` finds graphics objects; `histogram` returns a Histogram handle
+  with `Counts`; axes `XGrid`/`Box` are readable/writable; `tiledlayout`
+  keeps existing axes/line handles valid; `assignin('base')`/`evalin('caller')`
+  target the script/caller workspace; nested closure handles accept arguments;
+  classdef `get.X`/`set.X` accessors work for ordinary and Dependent
+  properties; `delete(listener)` unregisters listeners; `isa(obj,'handle')`
+  and `superclass` recognize handle classes.
+- CLI/display: `disp(char matrix)` prints row by row; `--jit` rejects invalid
+  values with exit code 2; `bench --suite perf` reports consistent
+  `cases_total`/`cases_passed`/`pass_rate`; `run script.m -- args` injects
+  `varargin`.
+- Sparse `norm`: MATLAB does not support `norm(X,2)` for sparse X and points
+  to the Frobenius norm; Adytum defines `norm(sparse)`/`norm(sparse,'fro')`
+  as the Frobenius norm (matching the R7 E01 probe expectation; recorded as a
+  documented sparse usability extension).

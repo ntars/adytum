@@ -1718,8 +1718,8 @@ fn get_all_props(handle: &Value, ty: &str, fig: &Figure) -> R {
                 return Ok(Value::empty_double());
             };
             let tb = tight_bounds(ax);
-            let xlim = ax.xlim.map(|(a, b)| (a, b)).unwrap_or((tb[0], tb[1]));
-            let ylim = ax.ylim.map(|(a, b)| (a, b)).unwrap_or((tb[2], tb[3]));
+            let xlim = ax.xlim.unwrap_or((tb[0], tb[1]));
+            let ylim = ax.ylim.unwrap_or((tb[2], tb[3]));
             Ok(Value::Struct(adytum_core::StructArray::from_column_major(
                 adytum_core::Dims::scalar(),
                 vec![

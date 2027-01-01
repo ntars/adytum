@@ -54,7 +54,8 @@ check S03 "2x3" "$out"
 out=$(ev "A=sum(ones(0,3),1); fprintf('s1=%dx%d ', size(A,1),size(A,2)); B=sum(ones(0,3),2); fprintf('s2=%dx%d ', size(B,1),size(B,2)); C=mean(ones(0,3),1); fprintf('m=%dx%d\n', size(C,1),size(C,2));")
 check S04 "s1=1x3 s2=0x1 m=1x3" "$out"
 out=$(ev "fprintf('%g %g %g\n', mod(5,0), rem(5,0), mod(-5,0));")
-check S05 "5 5 -5" "$out"
+# R7 S19: MATLAB mod(x,0)=x, rem(x,0)=NaN (old expectation rem(5,0)=5 was the bug)
+check S05 "5 NaN -5" "$out"
 out=$(ev "x=bitshift(uint8(255),1); fprintf('%s:%g\n', class(x), x);")
 check S06a "uint8:254" "$out"
 out=$(ev "x=bitshift(int8(100),1); fprintf('%s:%g\n', class(x), x);")

@@ -2698,9 +2698,7 @@ impl<'a> Vm<'a> {
             if pc >= code.len() {
                 break;
             }
-            if !self.caller_writes.is_empty()
-                && (frame.name == "<script>" || frame.name == "<base>")
-            {
+            if !self.caller_writes.is_empty() && frame.name.starts_with('<') {
                 for (k, v) in std::mem::take(&mut self.caller_writes) {
                     frame.locals.insert(k, v);
                 }
@@ -3864,16 +3862,37 @@ impl<'a> Vm<'a> {
             "assert" => {
                 let cond = args.first().and_then(Value::as_bool).unwrap_or(false);
                 if !cond {
+                    let looks_like_id = |text: &str| -> bool {
+                        !text.contains('%')
+                            && !text.contains(' ')
+                            && text.contains(':')
+                            && text.split(':').all(|part| {
+                                !part.is_empty()
+                                    && part
+                                        .chars()
+                                        .next()
+                                        .map(|c| c.is_ascii_alphabetic() || c == '_')
+                                        .unwrap_or(false)
+                                    && part
+                                        .chars()
+                                        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+                            })
+                    };
                     if args.len() >= 3 {
-                        // assert(cond, msgID, msgFmt, A1, ...)
-                        let id = char_value_text(&args[1]);
-                        let fmt = char_value_text(&args[2]);
-                        let message = if args.len() > 3 {
-                            adytum_builtins::format_printf(&fmt, &args[3..])?
-                        } else {
-                            fmt
-                        };
-                        return Err(rt_error(&id, message));
+                        let second = char_value_text(&args[1]);
+                        if looks_like_id(&second) {
+                            // assert(cond, msgID, msgFmt, A1, ...)
+                            let fmt = char_value_text(&args[2]);
+                            let message = if args.len() > 3 {
+                                adytum_builtins::format_printf(&fmt, &args[3..])?
+                            } else {
+                                fmt
+                            };
+                            return Err(rt_error(&second, message));
+                        }
+                        // assert(cond, msgFmt, A1, ...)
+                        let message = adytum_builtins::format_printf(&second, &args[2..])?;
+                        return Err(rt_error("Adytum:AssertionFailed", message));
                     }
                     let message = match args.get(1) {
                         Some(v) => char_value_text(v),
@@ -6591,7 +6610,7 @@ impl Frame {
                 .insert((self.name.clone(), name.to_string()), value);
             return;
         }
-        if self.name == "<script>" || self.name == "<base>" {
+        if self.name.starts_with('<') {
             vm.base_workspace.insert(name.to_string(), value.clone());
             if vm.track_base_writes {
                 vm.eval_writes.insert(name.to_string());

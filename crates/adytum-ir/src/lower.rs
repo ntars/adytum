@@ -1369,7 +1369,7 @@ fn lower_expr(
             brace,
         } => {
             match &target.kind {
-                ExprKind::Ident(name) if !scope.assigned.contains(name) => {
+                ExprKind::Ident(name) if !*brace && !scope.assigned.contains(name) => {
                     // `f(x)` where f is not a variable: a function call.
                     for arg in args {
                         lower_expandable_arg(arg, code, scope, functions, temps);

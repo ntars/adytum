@@ -8432,7 +8432,7 @@
       "suite": "toolbox2",
       "topic": "matlab_r6_e_lang",
       "expect": "ok",
-      "sha256": "51d9ee9195afe84fc01603188d43d88c06ca82d2ce70e1c962126595d01cf0fc",
+      "sha256": "05d4a18d8c3230277f63a7b24e234ea1ee3867269073892e19cba333e14acf45",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8450,7 +8450,7 @@
       "suite": "toolbox2",
       "topic": "matlab_r6_s_lang_math",
       "expect": "ok",
-      "sha256": "bf461215439e6264ba72ad6a164eb09e78887464793b8a8d49ca6a87e8360b96",
+      "sha256": "4fd1a99a499c1f64e62ce6eb9e69ff862593b036fed81c33cdbe45317e024673",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8505,6 +8505,42 @@
       "topic": "matlab_interp_chi2gof_fitdist_batch",
       "expect": "ok",
       "sha256": "0ea33cdc12a8f1ed0a6c6a08bfc58bbdc20bd85c85060959b3fbb052eca9dc22",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r7_s_stats_strings.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r7_s_stats_strings",
+      "expect": "ok",
+      "sha256": "aee54db64136e7115a28a13dfb6c6f9886e9a32be4d7cd59790218fb874eec68",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r7_s_arrays_tables_io.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r7_s_arrays_tables_io",
+      "expect": "ok",
+      "sha256": "33ba3ef2dddce53daeefe1245a2725fe77242b9d0496883061965fafbf60aab2",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r7_e_lang_linalg_graphics.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r7_e_lang_linalg_graphics",
+      "expect": "ok",
+      "sha256": "4328ac21fd4448b9f2d94c60aafd0b15ef6a9ff51db15efd060e4569ac179e07",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r7_d_display.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r7_d_display",
+      "expect": "ok",
+      "sha256": "3b676d0e43b5eea66623065b8be6a36aa485c8a58cfea21abb06e6bfb53fde87",
       "license": "MIT",
       "origin": "self-authored"
     }

@@ -1976,6 +1976,24 @@ pub fn kron(a: &Value, b: &Value) -> Result<Value, AdytumError> {
 /// LU solve that tolerates singular matrices (MATLAB `\` warning + Inf/NaN).
 fn lu_solve_vec_relaxed(lu: &Lu, b: &[Complex]) -> Vec<Complex> {
     let n = lu.lu.rows;
+    let is_real = b.iter().all(|z| z.im == 0.0) && lu.lu.data.iter().all(|z| z.im == 0.0);
+    if is_real {
+        let mut y: Vec<f64> = (0..n).map(|i| b[lu.perm[i]].re).collect();
+        for i in 0..n {
+            for k in 0..i {
+                y[i] -= lu.lu.get(i, k).re * y[k];
+            }
+        }
+        for i in (0..n).rev() {
+            let mut acc = y[i];
+            for k in (i + 1)..n {
+                acc -= lu.lu.get(i, k).re * y[k];
+            }
+            let pivot = lu.lu.get(i, i).re;
+            y[i] = if pivot == 0.0 { acc / 0.0 } else { acc / pivot };
+        }
+        return y.into_iter().map(|v| Complex::new(v, 0.0)).collect();
+    }
     let mut y: Vec<Complex> = (0..n).map(|i| b[lu.perm[i]]).collect();
     for i in 0..n {
         for k in 0..i {

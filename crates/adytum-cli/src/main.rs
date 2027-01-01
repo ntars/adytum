@@ -2094,7 +2094,8 @@ mod tests {
             "off".into(),
             "eval".into(),
             "disp(1)".into(),
-        ]);
+        ])
+        .unwrap();
         assert_eq!(out, vec!["eval".to_string(), "disp(1)".to_string()]);
         assert!(!adytum_vm::jit_enabled());
         let out = preprocess_args(vec![
@@ -2102,11 +2103,13 @@ mod tests {
             "on".into(),
             "eval".into(),
             "disp(1)".into(),
-        ]);
+        ])
+        .unwrap();
         assert_eq!(out, vec!["eval".to_string(), "disp(1)".to_string()]);
         assert!(adytum_vm::jit_enabled());
-        let out = preprocess_args(vec!["--trace-errors".into(), "version".into()]);
+        let out = preprocess_args(vec!["--trace-errors".into(), "version".into()]).unwrap();
         assert_eq!(out, vec!["version".to_string()]);
+        assert!(preprocess_args(vec!["--jit".into(), "bogus".into(), "eval".into()]).is_err());
     }
 
     #[test]

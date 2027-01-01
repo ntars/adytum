@@ -1513,9 +1513,7 @@ fn cat_typed(
     } else if any_char {
         Value::Char(CharArray::from_column_major(
             dims,
-            out.iter()
-                .map(|&x| x.max(0.0).min(65535.0) as u16)
-                .collect(),
+            out.iter().map(|&x| x.clamp(0.0, 65535.0) as u16).collect(),
         ))
     } else if let Some(kind) = int_kind {
         Value::Int(adytum_core::IntArray::from_column_major_saturating(

@@ -22,7 +22,7 @@
 
 Track T suites (self-developed corpus): `core` (89), `builtins` (201),
 `linalg` (48), `program` (6), `sparse` (27), `lang` (39), `toolbox` (97),
-`io` (50), `table` (21), `formats` (15), `plot` (28), `gpu` (6), `toolbox2` (329) — all cases and goldens are authored/recorded in this
+`io` (50), `table` (21), `formats` (15), `plot` (28), `gpu` (6), `toolbox2` (333) — all cases and goldens are authored/recorded in this
 repository (`adytum oracle record --suite <suite>`, oracle = adytum).
 
 ## Oracle report fields (A-40)
@@ -48,6 +48,13 @@ that every corpus case has a golden and vice versa, that each golden's
 are repo-relative (`corpus/cases/...`), and that goldens match git HEAD.
 Regenerating goldens (`scripts/generate_golden.py`) must be a separate
 commit; pass `--allow-diff` only for local inspection.
+
+## Blind-test regression scripts
+
+`bash scripts/r4_regression.sh` (85), `bash scripts/r5_regression.sh` (97),
+`bash scripts/r6_regression.sh` (87) and `bash scripts/r7_regression.sh` (68)
+are rerunnable semantic regression scripts over the release CLI (R7 covers
+S01–S35, E01–E25 and D01–D05).
 
 ## Claim and provenance gates
 
@@ -88,7 +95,7 @@ per crate (checked by `python3 scripts/test_counts.py`):
 
 Total `#[test]`: **418** across 17 crates.
 
-The Track T golden suite adds 956 corpus cases across 12 suites (above).
+The Track T golden suite adds 960 corpus cases across 12 suites (above).
 
 ### Syntax suite (no goldens)
 

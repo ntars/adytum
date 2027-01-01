@@ -251,3 +251,7 @@ toolbox2/matlab_control_analysis_batch
 toolbox2/matlab_signal_ar_mtm_batch
 toolbox2/matlab_image_boundary_hough_batch
 toolbox2/matlab_interp_chi2gof_fitdist_batch
+toolbox2/matlab_r7_d_display
+toolbox2/matlab_r7_e_lang_linalg_graphics
+toolbox2/matlab_r7_s_arrays_tables_io
+toolbox2/matlab_r7_s_stats_strings

@@ -19,7 +19,7 @@ every case recorded from a self-authored golden value.
 | `iqr` | interquartile range | toolbox/34-35 |
 | `zscore` | standardized z-scores | toolbox/36-37 |
 | `skewness` | sample skewness (third moment) | toolbox/38-39 |
-| `kurtosis` | sample excess kurtosis (fourth moment - 3) | toolbox/40-41 |
+| `kurtosis` | sample kurtosis (biased fourth standardized moment, not excess; flag=0 unbiased) | toolbox/40-41 |
 | `histcounts` | equal-width bin counts | toolbox/42-43 |
 | `normpdf` | Gaussian pdf (mu/sigma optional) | toolbox/63-64 |
 | `normcdf` | A&S erf approximation | toolbox/65-66 |
