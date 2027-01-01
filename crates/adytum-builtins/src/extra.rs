@@ -5670,7 +5670,8 @@ pub fn strjust(args: &[Value]) -> R {
     if let Value::Char(a) = first(args)? {
         let dims = a.dims().clone();
         let rows = dims.rows();
-        let mut cols = dims.cols().max(1);
+        let in_cols = dims.cols().max(1);
+        let mut cols = in_cols;
         if args.len() >= 2 {
             if let Some(w) = args.get(1).and_then(Value::as_f64) {
                 cols = cols.max(w.max(1.0) as usize);
@@ -5678,11 +5679,17 @@ pub fn strjust(args: &[Value]) -> R {
         }
         let mut out = vec![32u16; rows * cols];
         for r in 0..rows {
-            let row_units: Vec<u16> = (0..cols).map(|c| a.data()[r + c * rows]).collect();
+            let row_units: Vec<u16> = (0..in_cols).map(|c| a.data()[r + c * rows]).collect();
             let row_text = String::from_utf16_lossy(&row_units);
             let trimmed = row_text.trim_matches(|c: char| c == ' ' || c == '\t');
             let t_units: Vec<u16> = trimmed.encode_utf16().collect();
-            let pad = cols.saturating_sub(t_units.len());
+            let t_units = t_units
+                .iter()
+                .copied()
+                .chain(std::iter::repeat(32u16))
+                .take(cols)
+                .collect::<Vec<u16>>();
+            let pad = cols - t_units.len();
             let left = match mode.as_str() {
                 "left" => 0,
                 "center" => pad / 2,
@@ -5694,7 +5701,7 @@ pub fn strjust(args: &[Value]) -> R {
                 } else {
                     32
                 };
-                out[r + c * cols] = u;
+                out[r * cols + c] = u;
             }
         }
         return Ok(Value::Char(CharArray::from_column_major(
