@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (851)
+## Standard library functions (855)
 
 ### MException
 
@@ -2085,6 +2085,12 @@ BLACKMANHARRIS  Four-term Blackman-Harris window.
 `function [mag, phase, wout] = bode(sys, w)`
 
 BODE  Frequency response magnitude/phase for a tf/ss/zpk system.
+
+### bodeplot
+
+`function h = bodeplot(sys, w)`
+
+BODEPLOT  Bode magnitude/phase plot of a SISO system (headless).
 
 ### bohman
 
@@ -5124,6 +5130,12 @@ PERIODOGRAM  Power spectral density estimate via the FFT.
 
 PID  Create a PID controller descriptor (parallel form).
 
+### pidtune
+
+`function [C, info] = pidtune(sys, varargin)`
+
+PIDTUNE  Tune a P/PI/PID/PIDF controller for a SISO plant.
+
 ### pivot
 
 `function W = pivot(S, data, var, varargin)`
@@ -5327,6 +5339,12 @@ PSNR  Peak signal-to-noise ratio with class-dependent default peak.
 `function P = pwelch(x)`
 
 PWELCH  Windowed periodogram estimate (single Hamming-windowed segment).
+
+### pzmap
+
+`function [p, z] = pzmap(sys)`
+
+PZMAP  Pole-zero map of a SISO system (headless plot).
 
 ### qamdemod
 
@@ -5675,6 +5693,12 @@ RGB2YCBCR  Convert RGB (MxNx3 or Nx3/1x3) to YCbCr.
 `function YUV = rgb2yuv(RGB)`
 
 RGB2YUV  Convert RGB values to YUV color space (BT.601 full range).
+
+### rlocus
+
+`function [r, k] = rlocus(sys, k)`
+
+RLOCUS  Root locus of a SISO system (headless plot).
 
 ### rmmissing
 

@@ -12,7 +12,7 @@ Status tags: `match` â€” agrees with the self-developed golden corpus; `diff` â€
 
 | Level | Count | Note |
 |---|---|---|
-| Fully aligned | 1362 | implemented names with Track T golden coverage |
+| Fully aligned | 1367 | implemented names with Track T golden coverage |
 | Partial | 0 | no open P-class gaps (see api-gap.md) |
 | Not supported (N) | 33 | out of scope; declared below (compat#unsupported) |
 
@@ -693,3 +693,22 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   to the Frobenius norm; Adytum defines `norm(sparse)`/`norm(sparse,'fro')`
   as the Frobenius norm (matching the R7 E01 probe expectation; recorded as a
   documented sparse usability extension).
+
+## Control plotting/tuning batch (2027-01-01)
+
+- `pzmap` draws poles (`x`) and zeros (`o`) on the complex plane in the
+  headless figure and returns column-vector poles/zeros when outputs are
+  requested; `tf`, `ss`, `zpk` and `pid` descriptors are accepted.
+- `rlocus` evaluates closed-loop roots of `den + k*num` for explicit gains
+  (default 200 log-spaced gains from 0) and plots the branches with open-loop
+  poles/zeros when called without outputs.
+- `bodeplot` plots magnitude in dB and unwrapped phase in degrees versus
+  `log10(w)` on two headless subplots and returns a struct with `Type`,
+  `Frequency`, `Magnitude`, `Phase` and `Figure`.
+- `pidtune` is a self-authored loop-shaping tuner: P/PI/PID/PIDF controllers
+  are designed to make `|G(jwc)C(jwc)| = 1` and `angle(G(jwc)C(jwc)) =
+  -180 + PhaseMargin` at the selected crossover frequency. The PI phase is
+  solved analytically; PID splits integral/derivative contributions with a
+  0.25 rule; PIDF uses `Tf = 0.1/wc`. Auto crossover picks the plant gain
+  crossover and moves to the nearest feasible frequency for the requested
+  controller type.

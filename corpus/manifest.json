@@ -8543,6 +8543,15 @@
       "sha256": "3b676d0e43b5eea66623065b8be6a36aa485c8a58cfea21abb06e6bfb53fde87",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_control_plot_tune_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_control_plot_tune_batch",
+      "expect": "ok",
+      "sha256": "c8bebf008f327e9d3233127d4b6428f1a3022ae2dbd8fa18444ed9dfa1bb02b0",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
