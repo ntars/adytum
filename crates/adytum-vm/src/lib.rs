@@ -9339,6 +9339,7 @@ fn element_at_generic(target: &Value, index: usize) -> Result<Value, AdytumError
         Value::String(a) => Ok(Value::String(adytum_core::StringArray::scalar(
             a.data()[index].clone(),
         ))),
+        Value::ClassObject(obj) => Ok(Value::ClassObject(obj.element(index))),
         Value::Struct(s) => {
             let nf = s.nfields();
             let start = index * nf;
@@ -9402,6 +9403,21 @@ fn gather_linear(target: &Value, positions: &[usize], shape: Dims) -> Result<Val
             shape,
             s.fields().to_vec(),
             data,
+        )));
+    }
+    if let Value::ClassObject(obj) = target {
+        let elements: Vec<Vec<(String, Value)>> = positions
+            .iter()
+            .map(|&p| {
+                let e = obj.element(p);
+                e.entries()
+            })
+            .collect();
+        return Ok(Value::ClassObject(adytum_core::ClassObject::from_elements(
+            obj.class.clone(),
+            obj.handle,
+            shape,
+            elements,
         )));
     }
     let mut collected: Vec<Value> = Vec::with_capacity(positions.len());
@@ -9876,6 +9892,133 @@ fn merge_imag(value: Value, imag: Vec<f64>, force_complex: bool) -> Value {
 
 /// Indexed assignment into a struct array (element replacement, growth and
 /// deletion). Field sets are aligned by name; new fields default to `[]`.
+/// Indexed assignment into a classdef object array (`v(1) = CV(...)`,
+/// `v(2) = CV(...)`). New slots are filled with a default element carrying the
+/// same property names as `base`.
+fn class_index_write(
+    base: adytum_core::ClassObject,
+    args: &[Value],
+    value: Value,
+) -> Result<Value, AdytumError> {
+    let Value::ClassObject(rhs) = value else {
+        return Err(rt_error(
+            "Adytum:InvalidAssignment",
+            "cannot assign a non-object value into an object array",
+        ));
+    };
+    let single_rhs = rhs.numel() == 1;
+    let elem = if single_rhs { rhs.clone() } else { rhs.element(0) };
+    let mut class = base.class.clone();
+    let handle = base.handle;
+    if class.is_empty() {
+        class = elem.class.clone();
+    }
+    let old_dims = base.dims().clone();
+    let old_n = base.numel();
+    let old_rows = old_dims.rows();
+    let old_cols = old_dims.cols();
+    let mut positions: Vec<usize> = Vec::new();
+    let mut new_dims: Option<Dims> = None;
+    if args.len() == 1 {
+        match parse_index_arg(&args[0], old_n, true)? {
+            IdxArg::All => positions.extend(0..old_n),
+            IdxArg::Positions(p) => {
+                let maxp = p.iter().copied().max().unwrap_or(0);
+                let target_n = old_n.max(maxp);
+                if target_n != old_n || old_n == 0 {
+                    let nd = if old_n == 0 {
+                        if old_cols == 1 && old_rows > 1 {
+                            Dims::matrix(target_n, 1)
+                        } else if old_rows > 1 {
+                            Dims::matrix(target_n, 1)
+                        } else {
+                            Dims::matrix(1, target_n)
+                        }
+                    } else if old_cols == 1 && old_rows > 1 {
+                        Dims::matrix(target_n, 1)
+                    } else {
+                        Dims::matrix(1, target_n)
+                    };
+                    new_dims = Some(nd);
+                }
+                positions.extend(p.into_iter().map(|x| x - 1));
+            }
+        }
+    } else if args.len() == 2 {
+        let rows_idx = match &args[0] {
+            Value::Colon => (1..=old_rows.max(1)).collect::<Vec<_>>(),
+            _ => write_plan(&args[0], old_rows)?,
+        };
+        let cols_idx = match &args[1] {
+            Value::Colon => (1..=old_cols.max(1)).collect::<Vec<_>>(),
+            _ => write_plan(&args[1], old_cols)?,
+        };
+        let new_rows = old_rows.max(rows_idx.iter().copied().max().unwrap_or(0));
+        let new_cols = old_cols.max(cols_idx.iter().copied().max().unwrap_or(0));
+        new_dims = Some(Dims::matrix(new_rows, new_cols));
+        for &c in &cols_idx {
+            for &r in &rows_idx {
+                positions.push((c - 1) * new_rows + (r - 1));
+            }
+        }
+    } else {
+        return Err(rt_error(
+            "Adytum:InvalidIndex",
+            "object array assignment supports at most two indices",
+        ));
+    }
+    let dims = new_dims.unwrap_or_else(|| old_dims.clone());
+    let new_n = dims.numel();
+    if new_n == 0 {
+        return Ok(Value::ClassObject(adytum_core::ClassObject::from_elements(
+            class,
+            handle,
+            dims,
+            Vec::new(),
+        )));
+    }
+    let props = elem.property_names();
+    let default = adytum_core::ClassObject::new(class.clone(), &props, handle);
+    let default_entries = default.entries();
+    let mut elements: Vec<Vec<(String, Value)>> = Vec::with_capacity(new_n);
+    for i in 0..new_n {
+        if i < old_n {
+            let e = base.element(i);
+            let mut entries = e.entries();
+            for (k, v) in &default_entries {
+                if !entries.iter().any(|(ek, _)| ek == k) {
+                    entries.push((k.clone(), v.clone()));
+                }
+            }
+            elements.push(entries);
+        } else {
+            elements.push(default_entries.clone());
+        }
+    }
+    let rhs_elements: Vec<Vec<(String, Value)>> = if single_rhs {
+        vec![elem.entries()]
+    } else {
+        (0..rhs.numel()).map(|i| rhs.element(i).entries()).collect()
+    };
+    for (k, &pos) in positions.iter().enumerate() {
+        if pos >= new_n {
+            continue;
+        }
+        let src = if single_rhs {
+            0
+        } else {
+            k.min(rhs_elements.len().saturating_sub(1))
+        };
+        if rhs_elements.is_empty() {
+            continue;
+        }
+        elements[pos] = rhs_elements[src].clone();
+    }
+    Ok(Value::ClassObject(adytum_core::ClassObject::from_elements(
+        class, handle, dims, elements,
+    )))
+}
+
 fn struct_index_write(st: StructArray, args: &[Value], value: Value) -> Result<Value, AdytumError> {
     let old_n = st.numel();
     let old_rows = st.dims().rows();
@@ -10336,6 +10479,26 @@ fn index_write(
             let empty = StructArray::from_column_major(a.dims().clone(), Vec::new(), Vec::new());
             return struct_index_write(empty, args, value);
         }
+        if a.numel() == 0 && matches!(value, Value::ClassObject(_)) {
+            // Assigning an object into an undefined variable creates an object
+            // array (1x1 for `v(1) = CV(...)`, grown as needed).
+            let base = match &value {
+                Value::ClassObject(o) => o.default_element(),
+                _ => unreachable!(),
+            };
+            let mut empty = adytum_core::ClassObject::from_elements(
+                base.class.clone(),
+                base.handle,
+                Dims::matrix(1, 0),
+                Vec::new(),
+            );
+            // Keep a zero-length array marker whose class/properties seed growth.
+            let _ = &mut empty;
+            return class_index_write(base, args, value);
+        }
+    }
+    if let Value::ClassObject(obj) = &target {
+        return class_index_write(obj.clone(), args, value);
     }
     if let Value::Sparse(sp) = &target {
         if !brace {

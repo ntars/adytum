@@ -9,14 +9,18 @@ use crate::dims::Dims;
 use crate::sparse::SparseArray;
 use crate::tables::TableValue;
 
-/// A `classdef` instance: class name and ordered property values.
+/// A `classdef` instance: class name and ordered property values. Instances
+/// can be scalar (the common case) or N-D object arrays (one property buffer
+/// per element).
 pub struct ClassObject {
     /// Class name.
     pub class: String,
-    /// Property values in declaration order. Handle classes share this
-    /// buffer between copies; value classes copy it on first write
-    /// (copy-on-write).
-    fields: std::sync::Arc<std::sync::Mutex<Vec<(String, Value)>>>,
+    /// Property buffers, one per array element (column-major). Handle classes
+    /// share each element buffer between copies; value classes copy an
+    /// element buffer on first write (copy-on-write).
+    fields: Vec<std::sync::Arc<std::sync::Mutex<Vec<(String, Value)>>>>,
+    /// Array dimensions (1x1 for scalar instances).
+    dims: Dims,
     /// True for handle classes.
     pub handle: bool,
 }
@@ -25,7 +29,8 @@ impl std::fmt::Debug for ClassObject {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ClassObject")
             .field("class", &self.class)
-            .field("fields", &*self.fields.lock().unwrap())
+            .field("fields", &*self.fields[0].lock().unwrap())
+            .field("dims", &self.dims)
             .field("handle", &self.handle)
             .finish()
     }
@@ -33,9 +38,15 @@ impl std::fmt::Debug for ClassObject {
 
 impl PartialEq for ClassObject {
     fn eq(&self, other: &Self) -> bool {
-        self.class == other.class
-            && self.handle == other.handle
-            && *self.fields.lock().unwrap() == *other.fields.lock().unwrap()
+        if self.class != other.class || self.handle != other.handle || self.dims != other.dims {
+            return false;
+        }
+        self.fields.len() == other.fields.len()
+            && self
+                .fields
+                .iter()
+                .zip(other.fields.iter())
+                .all(|(a, b)| *a.lock().unwrap() == *b.lock().unwrap())
     }
 }
 
@@ -44,6 +55,7 @@ impl Clone for ClassObject {
         Self {
             class: self.class.clone(),
             fields: self.fields.clone(),
+            dims: self.dims.clone(),
             handle: self.handle,
         }
     }
@@ -54,14 +66,78 @@ impl ClassObject {
     pub fn new(class: impl Into<String>, properties: &[String], handle: bool) -> Self {
         Self {
             class: class.into(),
-            fields: std::sync::Arc::new(std::sync::Mutex::new(
+            fields: vec![std::sync::Arc::new(std::sync::Mutex::new(
                 properties
                     .iter()
                     .map(|name| (name.clone(), Value::empty_double()))
                     .collect(),
-            )),
+            ))],
+            dims: Dims::scalar(),
             handle,
         }
+    }
+
+    /// Builds an N-D object array from per-element property buffers.
+    pub fn from_elements(
+        class: impl Into<String>,
+        handle: bool,
+        dims: Dims,
+        elements: Vec<Vec<(String, Value)>>,
+    ) -> Self {
+        Self {
+            class: class.into(),
+            fields: elements
+                .into_iter()
+                .map(|e| std::sync::Arc::new(std::sync::Mutex::new(e)))
+                .collect(),
+            dims,
+            handle,
+        }
+    }
+
+    /// Array dimensions of the instance.
+    pub fn dims(&self) -> &Dims {
+        &self.dims
+    }
+
+    /// Number of elements in the object array.
+    pub fn numel(&self) -> usize {
+        self.fields.len()
+    }
+
+    /// Returns element `index` as a scalar object (shared buffer).
+    pub fn element(&self, index: usize) -> Self {
+        let idx = index.min(self.fields.len().saturating_sub(1));
+        Self {
+            class: self.class.clone(),
+            fields: vec![self.fields[idx].clone()],
+            dims: Dims::scalar(),
+            handle: self.handle,
+        }
+    }
+
+    /// Replaces element `index` with a scalar object's buffer.
+    pub fn set_element(&mut self, index: usize, value: &Self) {
+        if index < self.fields.len() && !value.fields.is_empty() {
+            self.fields[index] = value.fields[0].clone();
+        }
+    }
+
+    /// Property names of the first element (used to default-fill arrays).
+    pub fn property_names(&self) -> Vec<String> {
+        self.fields[0]
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(k, _)| k.clone())
+            .collect()
+    }
+
+    /// Returns a scalar default instance with the same class/properties
+    /// (empty double property values).
+    pub fn default_element(&self) -> Self {
+        let props = self.property_names();
+        Self::new(self.class.clone(), &props, self.handle)
     }
 
     /// True when both references point at the same shared handle object
@@ -70,7 +146,13 @@ impl ClassObject {
         self.handle
             && other.handle
             && self.class == other.class
-            && std::sync::Arc::ptr_eq(&self.fields, &other.fields)
+            && self.dims == other.dims
+            && self.fields.len() == other.fields.len()
+            && self
+                .fields
+                .iter()
+                .zip(other.fields.iter())
+                .all(|(a, b)| std::sync::Arc::ptr_eq(a, b))
     }
 
     /// Class name (MATLAB `class()` returns the concrete class name).
@@ -78,9 +160,9 @@ impl ClassObject {
         "object"
     }
 
-    /// Reads a property by name (cloned snapshot).
+    /// Reads a property by name from the first element (cloned snapshot).
     pub fn get(&self, name: &str) -> Option<Value> {
-        self.fields
+        self.fields[0]
             .lock()
             .unwrap()
             .iter()
@@ -88,19 +170,24 @@ impl ClassObject {
             .map(|(_, v)| v.clone())
     }
 
-    /// All property values (cloned snapshot, declaration order).
+    /// All property values of the first element (cloned snapshot).
     pub fn entries(&self) -> Vec<(String, Value)> {
-        self.fields.lock().unwrap().clone()
+        self.fields[0].lock().unwrap().clone()
     }
 
-    /// Sets or appends a property. Handle objects mutate the shared buffer;
-    /// value objects copy it first when shared with another binding.
+    /// Sets or appends a property on the first element. Handle objects mutate
+    /// the shared buffer; value objects copy it first when shared.
     pub fn set(&mut self, name: &str, value: Value) {
-        if !self.handle && std::sync::Arc::strong_count(&self.fields) > 1 {
-            let copied = self.fields.lock().unwrap().clone();
-            self.fields = std::sync::Arc::new(std::sync::Mutex::new(copied));
+        if self.fields.is_empty() {
+            self.fields.push(std::sync::Arc::new(std::sync::Mutex::new(
+                Vec::new(),
+            )));
         }
-        let mut fields = self.fields.lock().unwrap();
+        if !self.handle && std::sync::Arc::strong_count(&self.fields[0]) > 1 {
+            let copied = self.fields[0].lock().unwrap().clone();
+            self.fields[0] = std::sync::Arc::new(std::sync::Mutex::new(copied));
+        }
+        let mut fields = self.fields[0].lock().unwrap();
         if let Some((_, slot)) = fields.iter_mut().find(|(k, _)| k == name) {
             *slot = value;
         } else {
@@ -285,7 +372,7 @@ impl Value {
             Self::Logical(a) => a.dims().clone(),
             Self::Char(a) => a.dims().clone(),
             Self::String(a) => a.dims().clone(),
-            Self::ClassObject(_) => Dims::scalar(),
+            Self::ClassObject(a) => a.dims().clone(),
             Self::Table(a) => Dims::matrix(a.nrows, a.names.len()),
             Self::Sparse(a) => a.dims().clone(),
             Self::Cell(a) => a.dims().clone(),
