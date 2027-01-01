@@ -5727,7 +5727,12 @@ pub fn strjust(args: &[Value]) -> R {
         "left" => format!("{trimmed_str}{}", " ".repeat(pad)),
         "center" => {
             let left = pad / 2;
-            format!("{}{}{}", " ".repeat(left), trimmed_str, " ".repeat(pad - left))
+            format!(
+                "{}{}{}",
+                " ".repeat(left),
+                trimmed_str,
+                " ".repeat(pad - left)
+            )
         }
         _ => format!("{}{}", " ".repeat(pad), trimmed_str),
     };
