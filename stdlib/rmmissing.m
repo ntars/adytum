@@ -23,6 +23,22 @@ if istable(x)
     end
     return;
 end
-x = x(:);
-y = x(~isnan(x));
+if isvector(x)
+    if isrow(x)
+        y = x(~isnan(x));
+        y = reshape(y, 1, numel(y));
+    else
+        y = x(~isnan(x));
+        y = reshape(y, numel(y), 1);
+    end
+    return;
+end
+keep = true(size(x, 1), 1);
+for r = 1:size(x, 1)
+    row = x(r, :);
+    if any(isnan(row(:)))
+        keep(r) = false;
+    end
+end
+y = x(keep, :);
 end

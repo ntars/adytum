@@ -5,9 +5,8 @@ for i = 1:numel(x)
     xx = x(i);
     bb = b(min(i, numel(b)));
     if xx < 0 && bb ~= fix(bb)
-        y(i) = NaN;
-    else
-        y(i) = xx^bb;
+        error('Adytum:InvalidArgument', 'realpow: X and Y must be real');
     end
+    y(i) = xx^bb;
 end
 end

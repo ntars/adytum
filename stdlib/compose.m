@@ -4,9 +4,8 @@ function out = compose(fmt, varargin)
 %   of character vectors (or a string array when fmt is a string) matching
 %   the size of A. Multiple inputs are expanded elementwise with scalar
 %   expansion.
-use_string = false;
+use_string = true;
 if isstring(fmt)
-    use_string = true;
     fmt = char(fmt);
 end
 if ~ischar(fmt)

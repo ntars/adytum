@@ -1,9 +1,19 @@
 function y = movmax(x, k)
-% MOVMAX  Centered moving maximum.
+% MOVMAX  Centered moving max.
 if nargin < 2
     k = 3;
 end
-x = x(:);
+if isvector(x)
+    y = reshape(movmax_vec(x(:), k), size(x));
+else
+    y = zeros(size(x));
+    for c = 1:size(x, 2)
+        y(:, c) = movmax_vec(x(:, c), k);
+    end
+end
+end
+
+function y = movmax_vec(x, k)
 n = numel(x);
 h = floor(k / 2);
 y = zeros(n, 1);

@@ -179,9 +179,8 @@ impl ClassObject {
     /// the shared buffer; value objects copy it first when shared.
     pub fn set(&mut self, name: &str, value: Value) {
         if self.fields.is_empty() {
-            self.fields.push(std::sync::Arc::new(std::sync::Mutex::new(
-                Vec::new(),
-            )));
+            self.fields
+                .push(std::sync::Arc::new(std::sync::Mutex::new(Vec::new())));
         }
         if !self.handle && std::sync::Arc::strong_count(&self.fields[0]) > 1 {
             let copied = self.fields[0].lock().unwrap().clone();

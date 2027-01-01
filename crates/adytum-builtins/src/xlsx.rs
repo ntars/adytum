@@ -345,6 +345,12 @@ pub fn xlsx_write_builtin(args: &[Value]) -> R {
             ));
         }
     };
+    if path.to_ascii_lowercase().ends_with(".xls") {
+        return Err(rt_error(
+            "Adytum:Xlsx",
+            "xlsxwrite: legacy .xls format is not supported; use .xlsx",
+        ));
+    }
     let matrix = args.get(1).ok_or_else(|| {
         rt_error(
             "Adytum:InvalidCall",
@@ -367,6 +373,12 @@ pub fn xlsx_read_builtin(args: &[Value]) -> R {
             ));
         }
     };
+    if path.to_ascii_lowercase().ends_with(".xls") {
+        return Err(rt_error(
+            "Adytum:Xlsx",
+            "xlsxread: legacy .xls format is not supported",
+        ));
+    }
     read_xlsx(Path::new(&path))
 }
 

@@ -11,7 +11,18 @@ if istable(x)
     return;
 end
 if isstruct(x) && isfield(x, 'NaT')
-    tf = logical(x.NaT);
+    nat = x.NaT;
+    if iscell(nat)
+        tf = false(size(nat));
+        for k = 1:numel(nat)
+            tf(k) = logical(nat{k});
+        end
+    else
+        tf = logical(nat);
+    end
+    if numel(tf) == numel(x)
+        tf = reshape(tf, size(x));
+    end
     return;
 end
 if ischar(x)

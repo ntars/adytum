@@ -1,5 +1,9 @@
 function writecell(C, filename)
-% WRITECELL  Write a cell array to a CSV text file (pairs with readcell).
+% WRITECELL  Write a cell array to a CSV text file or .xlsx workbook.
+if ischar(filename) && numel(filename) >= 5 && strcmpi(filename(end-4:end), '.xlsx')
+    xlsxwrite(filename, C);
+    return;
+end
 fid = fopen(filename, 'w');
 if fid < 0
     error('Adytum:FileNotFound', 'writecell: cannot open file for writing');

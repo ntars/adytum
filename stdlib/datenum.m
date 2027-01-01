@@ -10,7 +10,9 @@ if numel(varargin) == 1
         n = datenum(d.Year, d.Month, d.Day, d.Hour, d.Minute, d.Second);
         return;
     elseif isstruct(a)
-        n = datenum(a.Year, a.Month, a.Day, a.Hour, a.Minute, a.Second);
+        y = a.Year; mo = a.Month; da = a.Day;
+        hh = a.Hour; mi = a.Minute; ss = a.Second;
+        n = datenum(y, mo, da, hh, mi, ss);
         return;
     end
     error('Adytum:InvalidArgument', 'datenum: expected a date string, struct or numeric date parts');

@@ -57,11 +57,13 @@ for k = 1:numel(vals)
             vals{k} = vv;
         end
     elseif isnumeric(vals{k})
-        if isnan(vals{k})
+        if isempty(vals{k}) || isnan(vals{k})
             vals{k} = '<undefined>';
         else
             vals{k} = num2str(vals{k});
         end
+    elseif ischar(vals{k}) && isempty(vals{k})
+        vals{k} = '<undefined>';
     end
 end
 if isempty(valueset)

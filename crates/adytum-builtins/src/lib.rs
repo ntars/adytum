@@ -882,11 +882,10 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 })?)
             }
         }
-        "Inf" | "inf" | "NaN" | "nan" | "eps" => {
+        "Inf" | "inf" | "NaN" | "nan" => {
             let base = match name {
                 "Inf" | "inf" => f64::INFINITY,
-                "NaN" | "nan" => f64::NAN,
-                _ => f64::EPSILON,
+                _ => f64::NAN,
             };
             if args.is_empty() {
                 single(Value::scalar(base))
@@ -895,6 +894,67 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                     Value::Double(NumericArray::filled(n, base))
                 })?)
             }
+        }
+        "eps" => {
+            if args.is_empty() {
+                return single(Value::scalar(f64::EPSILON));
+            }
+            let arg = first_arg(args)?;
+            if let Value::Single(a) = arg {
+                let data: Vec<f32> = a
+                    .data()
+                    .iter()
+                    .map(|&x| {
+                        let xf = x as f64;
+                        if xf == 0.0 {
+                            f32::from_bits(1)
+                        } else if !xf.is_finite() {
+                            f32::NAN
+                        } else {
+                            let e = xf.abs().log2().floor() as i32 - 23;
+                            (2.0f64).powi(e) as f32
+                        }
+                    })
+                    .collect();
+                return single(Value::Single(adytum_core::SingleArray::from_column_major(
+                    a.dims().clone(),
+                    data,
+                )));
+            }
+            let (dims, data) = match arg {
+                Value::Double(a) => (a.dims().clone(), a.data().to_vec()),
+                Value::Complex(a) => (a.dims().clone(), a.data().iter().map(|z| z.re).collect()),
+                Value::Int(a) => (
+                    a.dims().clone(),
+                    a.data().iter().map(|&x| x as f64).collect(),
+                ),
+                Value::Logical(a) => (
+                    a.dims().clone(),
+                    a.data()
+                        .iter()
+                        .map(|&b| if b { 1.0 } else { 0.0 })
+                        .collect(),
+                ),
+                Value::Char(a) => (
+                    a.dims().clone(),
+                    a.data().iter().map(|&u| u as f64).collect(),
+                ),
+                _ => return single(Value::scalar(f64::EPSILON)),
+            };
+            let out: Vec<f64> = data
+                .iter()
+                .map(|&x| {
+                    if x == 0.0 {
+                        f64::from_bits(1)
+                    } else if !x.is_finite() {
+                        f64::NAN
+                    } else {
+                        let e = x.abs().log2().floor() as i32 - 52;
+                        (2.0f64).powi(e)
+                    }
+                })
+                .collect();
+            single(Value::Double(NumericArray::from_column_major(dims, out)))
         }
         "nargin" => Err(rt_error(
             "Adytum:Unsupported",
@@ -3124,6 +3184,37 @@ fn cumsum(args: &[Value]) -> Result<Value, AdytumError> {
     if matches!(value, Value::Complex(_)) {
         return cumsum_complex(args, value);
     }
+    if let Value::Int(a) = value {
+        let dims = a.dims().clone();
+        let dim = args
+            .get(1)
+            .and_then(Value::as_f64)
+            .map(|d| d.max(1.0) as usize)
+            .unwrap_or_else(|| first_non_singleton(&dims));
+        let mut shape: Vec<usize> = dims.as_slice().to_vec();
+        let nd = shape.len().max(dim).max(2);
+        shape.resize(nd, 1);
+        let d = dim - 1;
+        let stride: usize = shape[..d].iter().product::<usize>();
+        let len = shape[d];
+        let outer: usize = shape[d + 1..].iter().product::<usize>();
+        let mut out = vec![0i64; a.data().len()];
+        for o in 0..outer {
+            for s2 in 0..stride {
+                let mut acc = 0i64;
+                for k in 0..len {
+                    let idx = o * stride * len + k * stride + s2;
+                    acc = acc.saturating_add(a.data()[idx]);
+                    out[idx] = acc;
+                }
+            }
+        }
+        return Ok(Value::Int(IntArray::from_column_major_saturating(
+            a.kind(),
+            Dims::new(shape),
+            out,
+        )));
+    }
     let (dims, data) = real_vec(value)?;
     let dim = args
         .get(1)
@@ -3888,12 +3979,36 @@ fn printf_numeric(v: &Value) -> f64 {
 /// element (column-major), and the format string is recycled until the data is
 /// exhausted. `sprintf('%d', [1 2 3])` yields `"123"` and
 /// `sprintf('%d\n', [1 2 3])` yields `"1\n2\n3\n"`.
+fn unescape_printf_format(fmt: &str) -> String {
+    let mut out = String::with_capacity(fmt.len());
+    let mut it = fmt.chars().peekable();
+    while let Some(ch) = it.next() {
+        if ch == '\\' {
+            match it.next() {
+                Some('n') => out.push('\n'),
+                Some('t') => out.push('\t'),
+                Some('r') => out.push('\r'),
+                Some('\\') => out.push('\\'),
+                Some('a') => out.push('\u{7}'),
+                Some('b') => out.push('\u{8}'),
+                Some('f') => out.push('\u{c}'),
+                Some('v') => out.push('\u{b}'),
+                Some(other) => {
+                    out.push('\\');
+                    out.push(other);
+                }
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
     // MATLAB processes C-style escapes in the format string.
-    let fmt = fmt
-        .replace("\\n", "\n")
-        .replace("\\t", "\t")
-        .replace("\\r", "\r");
+    let fmt = unescape_printf_format(fmt);
     // Flatten array arguments into a MATLAB data stream.
     let mut items: Vec<Value> = Vec::new();
     for a in args {

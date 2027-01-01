@@ -7,7 +7,7 @@ if istable(x)
     for j = 1:numel(names)
         col = x.(names{j});
         if isnumeric(col) || islogical(col)
-            cols{j} = fill_vector(double(col), method);
+            cols{j} = fillmissing(col, method);
         else
             cols{j} = col;
         end
@@ -15,11 +15,17 @@ if istable(x)
     y = table(cols{:}, 'VariableNames', names);
     return;
 end
-y = fill_vector(x, method);
+if isvector(x)
+    y = reshape(fill_vector(x(:), method), size(x));
+else
+    y = x;
+    for c = 1:size(x, 2)
+        y(:, c) = fill_vector(x(:, c), method);
+    end
+end
 end
 
 function y = fill_vector(x, method)
-x = x(:);
 n = numel(x);
 y = x;
 for k = 1:n

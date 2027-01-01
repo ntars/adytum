@@ -8,6 +8,7 @@ if nargin < 2
         tol = 1e-6;
     end
 end
+want_char = nargout <= 1;
 n = zeros(size(x));
 d = ones(size(x));
 for k = 1:numel(x)
@@ -45,5 +46,25 @@ for k = 1:numel(x)
         n(k) = sgn * p2;
         d(k) = q2;
     end
+end
+if want_char
+    if numel(x) == 1
+        if d == 1
+            n = sprintf('%d', n);
+        else
+            n = sprintf('%d/%d', n, d);
+        end
+    else
+        parts = cell(1, numel(n));
+        for k = 1:numel(n)
+            if d(k) == 1
+                parts{k} = sprintf('%d', n(k));
+            else
+                parts{k} = sprintf('%d/%d', n(k), d(k));
+            end
+        end
+        n = char(parts);
+    end
+    d = [];
 end
 end

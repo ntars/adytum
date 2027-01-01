@@ -1,21 +1,28 @@
-function [tf, loc] = matches(str, pat)
+function [tf, loc] = matches(str, pat, varargin)
 % MATCHES  Determine whether a string matches any of a set of patterns.
-%   TF = matches(STR, PAT) returns true when STR matches one of the
-%   patterns in PAT. STR may be a character row vector, a cell array of
-%   character vectors, or a string array. PAT may be a character vector,
-%   a string array, or a cell array of character vectors.
-%   [TF, LOC] = matches(...) also returns the 1-based index of the first
-%   matching pattern, or 0 when there is no match. TF and LOC keep the
-%   shape of STR.
 if nargin < 2
     error('Adytum:InvalidArgument', 'matches: STR and PAT are required');
+end
+ignore_case = false;
+i = 1;
+while i <= numel(varargin)
+    a = varargin{i};
+    if (ischar(a) || isstring(a)) && i < numel(varargin)
+        key = lower(char(a));
+        if strcmp(key, 'ignorecase')
+            ignore_case = logical(varargin{i + 1});
+            i = i + 2;
+            continue;
+        end
+    end
+    i = i + 1;
 end
 pats = normalize_patterns(pat);
 if ischar(str)
     if size(str, 1) > 1
         error('Adytum:InvalidArgument', 'matches: char STR must be a row vector');
     end
-    [tf, loc] = match_one(str, pats);
+    [tf, loc] = match_one(str, pats, ignore_case);
     return;
 end
 if isstring(str)
@@ -23,7 +30,7 @@ if isstring(str)
     tf = false(sz);
     loc = zeros(sz);
     for i = 1:numel(str)
-        [tf(i), loc(i)] = match_one(char(str(i)), pats);
+        [tf(i), loc(i)] = match_one(char(str(i)), pats, ignore_case);
     end
     return;
 end
@@ -32,7 +39,7 @@ if iscellstr(str)
     tf = false(sz);
     loc = zeros(sz);
     for i = 1:numel(str)
-        [tf(i), loc(i)] = match_one(str{i}, pats);
+        [tf(i), loc(i)] = match_one(str{i}, pats, ignore_case);
     end
     return;
 end
@@ -59,11 +66,16 @@ else
 end
 end
 
-function [tf, idx] = match_one(s, pats)
+function [tf, idx] = match_one(s, pats, ignore_case)
 tf = false;
 idx = 0;
 for j = 1:numel(pats)
-    if strcmp(s, pats{j})
+    if ignore_case
+        eq = strcmpi(s, pats{j});
+    else
+        eq = strcmp(s, pats{j});
+    end
+    if eq
         tf = true;
         idx = j;
         return;

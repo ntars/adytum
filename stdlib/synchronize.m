@@ -4,8 +4,8 @@ ta = A.Time(:);
 tb = B.Time(:);
 common = sort(unique([ta; tb]));
 n = numel(common);
-names_a = timetable_var_names(A);
-names_b = timetable_var_names(B);
+names_a = timetable_var_names(A, 'DataA');
+names_b = timetable_var_names(B, 'DataB');
 all_cols = {};
 all_names = {};
 for k = 1:numel(names_a)
@@ -43,7 +43,7 @@ for k = 1:numel(all_names)
 end
 end
 
-function names = timetable_var_names(T)
+function names = timetable_var_names(T, default_name)
 f = fieldnames(T);
 names = {};
 for k = 1:numel(f)
@@ -51,16 +51,16 @@ for k = 1:numel(f)
         names{end + 1} = f{k};
     end
 end
-if isempty(names)
-    names = {'Var1'};
+if isempty(names) || (numel(names) == 1 && strcmp(names{1}, 'Var1'))
+    names = {default_name};
 end
 end
 
 function col = timetable_col(T, name)
-if strcmp(name, 'Var1') && ~isfield(T, 'Var1')
-    col = T.Data;
-else
+if isfield(T, name)
     col = T.(name);
+else
+    col = T.Data;
 end
 end
 

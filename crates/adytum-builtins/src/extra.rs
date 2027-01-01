@@ -6,8 +6,8 @@
 #![allow(clippy::needless_range_loop)]
 
 use adytum_core::{
-    AdytumError, CellArray, CharArray, Complex, ComplexArray, Dims, LogicalArray, NumericArray,
-    StructArray, Value, rt_error,
+    AdytumError, CellArray, CharArray, Complex, ComplexArray, Dims, IntArray, LogicalArray,
+    NumericArray, StructArray, Value, rt_error,
 };
 
 type R = Result<Value, AdytumError>;
@@ -3223,9 +3223,42 @@ fn dims_from(args: &[Value]) -> Result<Dims, AdytumError> {
 
 /// Builtin `num2cell`.
 pub fn num2cell(args: &[Value]) -> R {
-    let (dims, data) = real_data(first(args)?)?;
-    let cells: Vec<Value> = data.into_iter().map(Value::scalar).collect();
-    Ok(Value::Cell(CellArray::from_column_major(dims, cells)))
+    let arg = first(args)?;
+    let cells: Vec<Value> = match arg {
+        Value::Char(a) => a
+            .data()
+            .iter()
+            .map(|&u| Value::Char(CharArray::from_column_major(Dims::scalar(), vec![u])))
+            .collect(),
+        Value::Logical(a) => a.data().iter().map(|&b| Value::logical_scalar(b)).collect(),
+        Value::Int(a) => a
+            .data()
+            .iter()
+            .map(|&x| {
+                Value::Int(IntArray::from_column_major_saturating(
+                    a.kind(),
+                    Dims::scalar(),
+                    vec![x],
+                ))
+            })
+            .collect(),
+        Value::Single(a) => a
+            .data()
+            .iter()
+            .map(|&x| {
+                Value::Single(adytum_core::SingleArray::from_column_major(
+                    Dims::scalar(),
+                    vec![x],
+                ))
+            })
+            .collect(),
+        Value::Double(a) => a.data().iter().map(|&x| Value::scalar(x)).collect(),
+        other => {
+            let (_, data) = real_data(other)?;
+            data.into_iter().map(Value::scalar).collect()
+        }
+    };
+    Ok(Value::Cell(CellArray::from_column_major(arg.dims(), cells)))
 }
 
 /// Builtin `swapbytes`: swap byte ordering of numeric arrays.
@@ -3589,9 +3622,28 @@ pub fn cell2mat(args: &[Value]) -> R {
         }
         row_off += row_heights[r];
     }
+    let out_dims = Dims::matrix(total_rows, total_cols);
+    if cell.data().iter().all(|v| matches!(v, Value::Logical(_))) {
+        let flags: Vec<bool> = out.iter().map(|&x| x != 0.0).collect();
+        return Ok(Value::Logical(LogicalArray::from_column_major(
+            out_dims, flags,
+        )));
+    }
+    if let Some(Value::Int(first_int)) = cell.data().first() {
+        let kind = first_int.kind();
+        if cell
+            .data()
+            .iter()
+            .all(|v| matches!(v, Value::Int(a) if a.kind() == kind))
+        {
+            let vals: Vec<i64> = out.iter().map(|&x| x as i64).collect();
+            return Ok(Value::Int(IntArray::from_column_major_saturating(
+                kind, out_dims, vals,
+            )));
+        }
+    }
     Ok(Value::Double(NumericArray::from_column_major(
-        Dims::matrix(total_rows, total_cols),
-        out,
+        out_dims, out,
     )))
 }
 /// Builtin `mat2cell`: split a matrix into a cell array of blocks.
@@ -3669,21 +3721,43 @@ pub fn struct_fn(args: &[Value]) -> R {
     }
     let mut fields = Vec::new();
     let mut values = Vec::new();
-    let mut max_len = 1usize;
+    let mut shape: Option<Dims> = None;
+    let mut empty_cell = false;
     let mut pair_index = 0;
     while pair_index < args.len() {
         let name = as_text(&args[pair_index], "struct")?;
         let value = args[pair_index + 1].clone();
-        let len = match &value {
-            Value::Cell(c) => c.numel(),
-            _ => 1,
-        };
-        max_len = max_len.max(len);
+        if let Value::Cell(c) = &value {
+            if c.numel() == 0 {
+                empty_cell = true;
+            } else if c.numel() > 1 {
+                match &shape {
+                    None => shape = Some(c.dims().clone()),
+                    Some(d) if d == c.dims() => {}
+                    Some(_) => {
+                        return Err(rt_error(
+                            "Adytum:DimensionsMismatch",
+                            "struct: cell array values must have the same size",
+                        ));
+                    }
+                }
+            }
+        }
         fields.push(name);
         values.push(value);
         pair_index += 2;
     }
-    if max_len == 1 {
+    if empty_cell {
+        // struct('a', {}) is a 0x0 struct array with field a.
+        return Ok(Value::Struct(StructArray::from_column_major(
+            Dims::empty(),
+            fields,
+            Vec::new(),
+        )));
+    }
+    let dims = shape.unwrap_or_else(Dims::scalar);
+    let n = dims.numel();
+    if n == 1 {
         let data: Vec<Value> = values
             .into_iter()
             .map(|v| match v {
@@ -3692,16 +3766,15 @@ pub fn struct_fn(args: &[Value]) -> R {
             })
             .collect();
         Ok(Value::Struct(StructArray::from_column_major(
-            Dims::scalar(),
-            fields,
-            data,
+            dims, fields, data,
         )))
     } else {
         let nf = fields.len();
-        let mut data = Vec::with_capacity(max_len * nf);
-        for e in 0..max_len {
+        let mut data = Vec::with_capacity(n * nf);
+        for e in 0..n {
             for value in &values {
                 let element = match value {
+                    Value::Cell(c) if c.numel() == 1 => c.data()[0].clone(),
                     Value::Cell(c) => c.data().get(e).cloned().unwrap_or_else(Value::empty_double),
                     other => other.clone(),
                 };
@@ -3709,9 +3782,7 @@ pub fn struct_fn(args: &[Value]) -> R {
             }
         }
         Ok(Value::Struct(StructArray::from_column_major(
-            Dims::matrix(1, max_len),
-            fields,
-            data,
+            dims, fields, data,
         )))
     }
 }
@@ -3824,23 +3895,37 @@ pub fn setfield(args: &[Value]) -> R {
 /// Builtin `rmfield`.
 pub fn rmfield(args: &[Value]) -> R {
     let s = struct_of(args, "rmfield")?;
-    let name = as_text(second(args)?, "rmfield")?;
-    let slot = s
-        .slot_of(&name)
-        .ok_or_else(|| rt_error("Adytum:NonExistentField", format!("no such field '{name}'")))?;
+    let names: Vec<String> = match second(args)? {
+        Value::Cell(c) => c
+            .data()
+            .iter()
+            .map(|v| as_text(v, "rmfield"))
+            .collect::<Result<Vec<_>, _>>()?,
+        Value::String(a) => a.data().to_vec(),
+        other => vec![as_text(other, "rmfield")?],
+    };
+    let mut remove_slots: Vec<usize> = Vec::new();
+    for name in &names {
+        let slot = s.slot_of(name).ok_or_else(|| {
+            rt_error("Adytum:NonExistentField", format!("no such field '{name}'"))
+        })?;
+        if !remove_slots.contains(&slot) {
+            remove_slots.push(slot);
+        }
+    }
     let fields: Vec<String> = s
         .fields()
         .iter()
         .enumerate()
-        .filter(|(i, _)| *i != slot)
+        .filter(|(i, _)| !remove_slots.contains(i))
         .map(|(_, f)| f.clone())
         .collect();
     let nf = s.nfields();
     let mut data = Vec::new();
     for e in 0..s.numel() {
-        for (i, f) in s.fields().iter().enumerate() {
-            if i != slot {
-                data.push(s.data()[e * nf + s.slot_of(f).unwrap()].clone());
+        for (i, _) in s.fields().iter().enumerate() {
+            if !remove_slots.contains(&i) {
+                data.push(s.data()[e * nf + i].clone());
             }
         }
     }
@@ -3853,9 +3938,46 @@ pub fn rmfield(args: &[Value]) -> R {
 
 /// Builtin `orderfields`.
 pub fn orderfields(args: &[Value]) -> R {
-    let mut s = struct_of(args, "orderfields")?;
-    let mut order: Vec<usize> = (0..s.nfields()).collect();
-    order.sort_by(|&a, &b| s.fields()[a].cmp(&s.fields()[b]));
+    let s = struct_of(args, "orderfields")?;
+    let order: Vec<usize> = if let Some(spec) = args.get(1) {
+        let wanted: Vec<String> = match spec {
+            Value::Cell(c) => c
+                .data()
+                .iter()
+                .map(|v| as_text(v, "orderfields"))
+                .collect::<Result<Vec<_>, _>>()?,
+            Value::String(a) => a.data().to_vec(),
+            Value::Struct(s2) => s2.fields().to_vec(),
+            other => vec![as_text(other, "orderfields")?],
+        };
+        if wanted.len() != s.nfields() {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "orderfields: field order must list every field exactly once",
+            ));
+        }
+        let mut idx = Vec::with_capacity(wanted.len());
+        for name in &wanted {
+            let slot = s.slot_of(name).ok_or_else(|| {
+                rt_error(
+                    "Adytum:NonExistentField",
+                    format!("orderfields: no such field '{name}'"),
+                )
+            })?;
+            if idx.contains(&slot) {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    "orderfields: duplicate field in order",
+                ));
+            }
+            idx.push(slot);
+        }
+        idx
+    } else {
+        let mut ord: Vec<usize> = (0..s.nfields()).collect();
+        ord.sort_by(|&a, &b| s.fields()[a].cmp(&s.fields()[b]));
+        ord
+    };
     let fields: Vec<String> = order.iter().map(|&i| s.fields()[i].clone()).collect();
     let nf = s.nfields();
     let mut data = Vec::new();
@@ -3864,8 +3986,11 @@ pub fn orderfields(args: &[Value]) -> R {
             data.push(s.data()[e * nf + i].clone());
         }
     }
-    s = StructArray::from_column_major(s.dims().clone(), fields, data);
-    Ok(Value::Struct(s))
+    Ok(Value::Struct(StructArray::from_column_major(
+        s.dims().clone(),
+        fields,
+        data,
+    )))
 }
 
 /// Builtin `cell2struct`.
@@ -3893,30 +4018,67 @@ pub fn cell2struct(args: &[Value]) -> R {
         .iter()
         .map(|v| as_text(v, "cell2struct"))
         .collect::<Result<_, _>>()?;
-    if cell.numel() % fields.len() != 0 {
+    let dim = args.get(2).and_then(Value::as_f64).unwrap_or(1.0).round() as usize;
+    let dims = cell.dims().clone();
+    let rows = dims.rows();
+    let cols = dims.cols();
+    if dims.ndims() > 2 {
         return Err(rt_error(
-            "Adytum:DimensionsMismatch",
-            "cell2struct: cell size must be a multiple of field count",
+            "Adytum:InvalidArgument",
+            "cell2struct: only 2-D cell arrays are supported",
         ));
     }
     let nfields = fields.len();
-    let nelem = cell.numel() / nfields;
     let mut data = Vec::with_capacity(cell.numel());
-    for e in 0..nelem {
-        for f in 0..nfields {
-            data.push(cell.data()[f * nelem + e].clone());
+    let out_dims;
+    if dim == 1 {
+        if rows != nfields {
+            return Err(rt_error(
+                "Adytum:DimensionsMismatch",
+                "cell2struct: size(C,1) must equal number of fields",
+            ));
         }
+        out_dims = Dims::matrix(1, cols);
+        for j in 0..cols {
+            for f in 0..nfields {
+                data.push(cell.data()[f + j * rows].clone());
+            }
+        }
+    } else if dim == 2 {
+        if cols != nfields {
+            return Err(rt_error(
+                "Adytum:DimensionsMismatch",
+                "cell2struct: size(C,2) must equal number of fields",
+            ));
+        }
+        out_dims = Dims::matrix(rows, 1);
+        for i in 0..rows {
+            for f in 0..nfields {
+                data.push(cell.data()[i + f * rows].clone());
+            }
+        }
+    } else {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "cell2struct: dim must be 1 or 2",
+        ));
     }
     Ok(Value::Struct(StructArray::from_column_major(
-        Dims::matrix(1, nelem),
-        fields,
-        data,
+        out_dims, fields, data,
     )))
 }
 
 /// Builtin `struct2cell`.
 pub fn struct2cell(args: &[Value]) -> R {
-    let s = struct_of(args, "struct2cell")?;
+    let s = match first(args)? {
+        Value::Struct(s) => s.clone(),
+        _ => {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "struct2cell: expected a struct",
+            ));
+        }
+    };
     let data: Vec<Value> = s.data().to_vec();
     let dims = if s.numel() == 1 {
         Dims::matrix(s.nfields(), 1)
@@ -4101,6 +4263,37 @@ pub fn cumprod(args: &[Value]) -> R {
             ));
         }
     }
+    if let Value::Int(a) = first(args)? {
+        let dims = a.dims().clone();
+        let dim = args
+            .get(1)
+            .and_then(Value::as_f64)
+            .map(|d| d.max(1.0) as usize)
+            .unwrap_or_else(|| cdefault_dim(&dims));
+        let mut shape: Vec<usize> = dims.as_slice().to_vec();
+        let nd = shape.len().max(dim).max(2);
+        shape.resize(nd, 1);
+        let d = dim - 1;
+        let len = shape[d];
+        let stride: usize = shape[..d].iter().product::<usize>();
+        let outer: usize = shape[d + 1..].iter().product::<usize>();
+        let mut out = vec![0i64; a.data().len()];
+        for o in 0..outer {
+            for s2 in 0..stride {
+                let mut acc = 1i64;
+                for k in 0..len {
+                    let idx = o * stride * len + k * stride + s2;
+                    acc = acc.saturating_mul(a.data()[idx]);
+                    out[idx] = acc;
+                }
+            }
+        }
+        return Ok(Value::Int(IntArray::from_column_major_saturating(
+            a.kind(),
+            Dims::new(shape),
+            out,
+        )));
+    }
     if let Value::Complex(a) = first(args)? {
         let dims = a.dims().clone();
         let data = a.data().to_vec();
@@ -4194,33 +4387,94 @@ pub fn cumprod(args: &[Value]) -> R {
     Ok(Value::Double(NumericArray::from_column_major(dims, out)))
 }
 
-/// Builtin `diff`: first differences along the first non-singleton dimension.
+/// Builtin `diff(X[, n[, dim]])`: nth differences (preserving integer classes).
 pub fn diff(args: &[Value]) -> R {
-    let (dims, data) = real_data(first(args)?)?;
-    let rows = dims.rows();
-    let cols = dims.cols();
-    if rows == 1 {
-        if cols <= 1 {
-            return Ok(Value::Double(NumericArray::zeros(Dims::matrix(1, 0))));
+    let value = first(args)?;
+    let int_kind = match value {
+        Value::Int(a) => Some(a.kind()),
+        _ => None,
+    };
+    let dims = value.dims();
+    let order = args
+        .get(1)
+        .and_then(Value::as_f64)
+        .map(|x| x.max(0.0).round() as usize)
+        .unwrap_or(1);
+    let dim = args
+        .get(2)
+        .and_then(Value::as_f64)
+        .map(|x| x.max(1.0).round() as usize)
+        .unwrap_or_else(|| {
+            dims.as_slice()
+                .iter()
+                .position(|&d| d != 1)
+                .map(|i| i + 1)
+                .unwrap_or(1)
+        });
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let mut len = shape[d];
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    if let Some(kind) = int_kind {
+        let Value::Int(a) = value else { unreachable!() };
+        let mut data: Vec<i64> = a.data().to_vec();
+        for _ in 0..order {
+            if len <= 1 {
+                shape[d] = 0;
+                data.clear();
+                len = 0;
+                break;
+            }
+            let new_len = len - 1;
+            let mut out = vec![0i64; stride * new_len * outer];
+            for o in 0..outer {
+                for s2 in 0..stride {
+                    for k in 0..new_len {
+                        let src = o * stride * len + k * stride + s2;
+                        let dst = o * stride * new_len + k * stride + s2;
+                        out[dst] = data[src + stride].saturating_sub(data[src]);
+                    }
+                }
+            }
+            data = out;
+            len = new_len;
+            shape[d] = new_len;
         }
-        let out: Vec<f64> = (1..cols).map(|c| data[c] - data[c - 1]).collect();
-        return Ok(row(out));
+        return Ok(Value::Int(IntArray::from_column_major_saturating(
+            kind,
+            Dims::new(shape),
+            data,
+        )));
     }
-    if rows <= 1 {
-        let n = cols - 1;
-        let out: Vec<f64> = (0..n).map(|c| data[c + 1] - data[c]).collect();
-        return Ok(row(out));
-    }
-    let nr = rows - 1;
-    let mut out = vec![0.0; nr * cols];
-    for c in 0..cols {
-        for r in 0..nr {
-            out[r + c * nr] = data[r + 1 + c * rows] - data[r + c * rows];
+    let (_, mut data) = real_data(value)?;
+    for _ in 0..order {
+        if len <= 1 {
+            shape[d] = 0;
+            data.clear();
+            len = 0;
+            break;
         }
+        let new_len = len - 1;
+        let mut out = vec![0.0f64; stride * new_len * outer];
+        for o in 0..outer {
+            for s2 in 0..stride {
+                for k in 0..new_len {
+                    let src = o * stride * len + k * stride + s2;
+                    let dst = o * stride * new_len + k * stride + s2;
+                    out[dst] = data[src + stride] - data[src];
+                }
+            }
+        }
+        data = out;
+        len = new_len;
+        shape[d] = new_len;
     }
     Ok(Value::Double(NumericArray::from_column_major(
-        Dims::matrix(nr, cols),
-        out,
+        Dims::new(shape),
+        data,
     )))
 }
 
@@ -5198,7 +5452,13 @@ pub fn erf_fn(args: &[Value]) -> R {
     let out: Vec<f64> = data
         .iter()
         .map(|&x| {
-            if x == 0.0 {
+            if x.is_nan() {
+                f64::NAN
+            } else if x == f64::INFINITY {
+                1.0
+            } else if x == f64::NEG_INFINITY {
+                -1.0
+            } else if x == 0.0 {
                 0.0
             } else {
                 let p = gammainc_p_scalar(x * x, 0.5);
@@ -5215,7 +5475,13 @@ pub fn erfc_fn(args: &[Value]) -> R {
     let out: Vec<f64> = data
         .iter()
         .map(|&x| {
-            if x >= 0.0 {
+            if x.is_nan() {
+                f64::NAN
+            } else if x == f64::INFINITY {
+                0.0
+            } else if x == f64::NEG_INFINITY {
+                2.0
+            } else if x >= 0.0 {
                 gammainc_q_scalar(x * x, 0.5)
             } else {
                 1.0 + gammainc_p_scalar(x * x, 0.5)
@@ -5396,11 +5662,38 @@ pub fn strtok_fn(args: &[Value]) -> Result<(Value, Value), AdytumError> {
 
 /// Builtin `strjust`: `strjust(str [, 'left'|'right'|'center'])`.
 pub fn strjust(args: &[Value]) -> R {
-    let text = as_text(first(args)?, "strjust")?;
     let mode = match args.get(1) {
         Some(v) => as_text(v, "strjust")?.to_lowercase(),
         None => "right".to_string(),
     };
+    if let Value::Char(a) = first(args)? {
+        let dims = a.dims().clone();
+        let rows = dims.rows();
+        let cols = dims.cols();
+        let mut out = vec![32u16; rows * cols];
+        for r in 0..rows {
+            let row_units: Vec<u16> = (0..cols).map(|c| a.data()[r + c * rows]).collect();
+            let row_text = String::from_utf16_lossy(&row_units);
+            let trimmed = row_text.trim_matches(|c: char| c == ' ' || c == '\t');
+            let t_units: Vec<u16> = trimmed.encode_utf16().collect();
+            let pad = cols.saturating_sub(t_units.len());
+            let left = match mode.as_str() {
+                "left" => 0,
+                "center" => pad / 2,
+                _ => pad,
+            };
+            for c in 0..cols {
+                let u = if c >= left && c < left + t_units.len() {
+                    t_units[c - left]
+                } else {
+                    32
+                };
+                out[r + c * rows] = u;
+            }
+        }
+        return Ok(Value::Char(CharArray::from_column_major(dims, out)));
+    }
+    let text = as_text(first(args)?, "strjust")?;
     let trimmed = text.trim_matches(|c: char| c == ' ' || c == '\t');
     let width = text.chars().count();
     let trimmed_len = trimmed.chars().count();
@@ -5774,11 +6067,15 @@ pub fn groupsummary(args: &[Value]) -> R {
             ));
         }
     }
-    let method = args
-        .get(2)
-        .map(|v| as_text(v, "groupsummary").unwrap_or_default())
-        .unwrap_or_else(|| "sum".to_string())
-        .to_lowercase();
+    let method = match args.get(2) {
+        Some(Value::Handle(adytum_core::FunctionHandle::Named(n))) => n.to_lowercase(),
+        Some(Value::Handle(adytum_core::FunctionHandle::Anon { name, .. })) => name.to_lowercase(),
+        Some(v) => as_text(v, "groupsummary")
+            .unwrap_or_else(|_| "sum".to_string())
+            .trim_start_matches('@')
+            .to_lowercase(),
+        None => "sum".to_string(),
+    };
     let mut group_cols: Vec<Value> = Vec::new();
     for name in &group_names {
         let Some(col) = t.column(name) else {
@@ -6163,9 +6460,13 @@ pub fn histc(args: &[Value]) -> R {
             counts[m - 1] += 1.0;
         }
     }
+    let out_dims = if first(args)?.dims().rows() == 1 && first(args)?.dims().cols() > 1 {
+        Dims::matrix(1, m)
+    } else {
+        Dims::matrix(m, 1)
+    };
     Ok(Value::Double(NumericArray::from_column_major(
-        Dims::matrix(m, 1),
-        counts,
+        out_dims, counts,
     )))
 }
 
@@ -7035,6 +7336,15 @@ pub fn dir_fn(args: &[Value]) -> R {
     };
     let folder = dir.to_string_lossy().to_string();
     let mut entries: Vec<(String, f64, bool)> = Vec::new();
+    let listing_dir = file_pat == "*";
+    if listing_dir && dir.is_dir() {
+        for special in [".", ".."] {
+            let p = dir.join(special);
+            let meta = std::fs::metadata(&p).ok();
+            let bytes = meta.as_ref().map(|m| m.len() as f64).unwrap_or(0.0);
+            entries.push((special.to_string(), bytes, true));
+        }
+    }
     if let Ok(rd) = std::fs::read_dir(&dir) {
         for e in rd.flatten() {
             let n = e.file_name().to_string_lossy().to_string();

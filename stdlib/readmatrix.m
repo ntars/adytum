@@ -3,6 +3,7 @@ function M = readmatrix(filename, varargin)
 %   Auto-detects a text header row, supports Delimiter, NumHeaderLines and
 %   Range ([r1 c1 r2 c2]); non-numeric entries become NaN.
 delim = ',';
+delim_given = false;
 skip = 0;
 has_range = false;
 range = [];
@@ -12,6 +13,7 @@ while i <= numel(varargin)
     key = lower(char(varargin{i}));
     if strcmp(key, 'delimiter')
       delim = char(varargin{i + 1});
+      delim_given = true;
       if numel(delim) == 2 && delim(1) == '\\'
         if delim(2) == 't'
           delim = sprintf('\t');
@@ -117,6 +119,19 @@ end
 if isempty(lines)
   M = [];
   return;
+end
+if ~delim_given
+  line1 = lines{1};
+  nt = numel(strfind(line1, sprintf('\t')));
+  ns = numel(strfind(line1, ';'));
+  nc = numel(strfind(line1, ','));
+  if nt > 0 && nt >= ns && nt >= nc
+    delim = sprintf('\t');
+  elseif ns > 0 && ns >= nc
+    delim = ';';
+  else
+    delim = ',';
+  end
 end
 if skip == 0 && numel(lines) > 1
   first_parts = strsplit(lines{1}, delim);

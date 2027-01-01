@@ -48,6 +48,41 @@ elseif strcmp(w, 'end')
     else
         error('Adytum:InvalidArgument', 'dateshift: unknown unit');
     end
+elseif strcmp(w, 'next') || strcmp(w, 'previous')
+    delta = 1;
+    if strcmp(w, 'previous')
+        delta = -1;
+    end
+    if strcmp(u, 'year')
+        t.Year = t.Year + delta; t.Month = 1; t.Day = 1;
+        t.Hour = 0; t.Minute = 0; t.Second = 0;
+    elseif strcmp(u, 'quarter')
+        q = floor((t.Month - 1) / 3);
+        t.Month = q * 3 + 1; t.Day = 1;
+        t.Hour = 0; t.Minute = 0; t.Second = 0;
+        t = addtodate(t, delta * 3, 'month');
+    elseif strcmp(u, 'month')
+        t.Day = 1; t.Hour = 0; t.Minute = 0; t.Second = 0;
+        t = addtodate(t, delta, 'month');
+    elseif strcmp(u, 'week')
+        wd = weekday(t);
+        t = addtodate(t, -(wd - 1), 'day');
+        t.Hour = 0; t.Minute = 0; t.Second = 0;
+        t = addtodate(t, delta * 7, 'day');
+    elseif strcmp(u, 'day')
+        t.Hour = 0; t.Minute = 0; t.Second = 0;
+        t = addtodate(t, delta, 'day');
+    elseif strcmp(u, 'hour')
+        t.Minute = 0; t.Second = 0;
+        t = addtodate(t, delta, 'hour');
+    elseif strcmp(u, 'minute')
+        t.Second = 0;
+        t = addtodate(t, delta, 'minute');
+    elseif strcmp(u, 'second')
+        t = addtodate(t, delta, 'second');
+    else
+        error('Adytum:InvalidArgument', 'dateshift: unknown unit');
+    end
 else
     error('Adytum:InvalidArgument', 'dateshift: unknown shift');
 end

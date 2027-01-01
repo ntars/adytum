@@ -1,6 +1,7 @@
 function dlmwrite(filename, M, varargin)
 % DLMWRITE  Write a numeric matrix with a delimiter and optional offsets.
 delim = ',';
+precision = '%g';
 r0 = 0;
 c0 = 0;
 i = 1;
@@ -21,6 +22,7 @@ while i <= numel(varargin)
             i = i + 2;
             continue;
         elseif strcmp(key, 'precision')
+            precision = char(varargin{i + 1});
             i = i + 2;
             continue;
         end
@@ -47,7 +49,7 @@ for i = 1:size(M, 1)
     end
     for j = 1:size(M, 2)
         if j > 1, fprintf(fid, '%s', delim); end
-        fprintf(fid, '%g', M(i, j));
+        fprintf(fid, precision, M(i, j));
     end
     fprintf(fid, '\n');
 end

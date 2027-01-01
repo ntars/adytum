@@ -122,11 +122,28 @@ fn predicate_bool(name: &str, args: &[Value]) -> Result<BuiltinResult, AdytumErr
             format!("{name}: expected string or char"),
         )
     })?;
+    let mut ignore_case = false;
+    let mut oi = 2usize;
+    while oi < args.len() {
+        if let Some(key) = strings_of(&args[oi]).and_then(|v| v.first().cloned()) {
+            if key.eq_ignore_ascii_case("IgnoreCase") {
+                ignore_case = args.get(oi + 1).and_then(Value::as_bool).unwrap_or(false);
+                oi += 2;
+                continue;
+            }
+        }
+        oi += 1;
+    }
     let flags: Vec<bool> = elementwise_strings(&lhs, &rhs, |a, b| {
+        let (a2, b2) = if ignore_case {
+            (a.to_lowercase(), b.to_lowercase())
+        } else {
+            (a.to_string(), b.to_string())
+        };
         let hit = match name {
-            "contains" => a.contains(b),
-            "startsWith" => a.starts_with(b),
-            _ => a.ends_with(b),
+            "contains" => a2.contains(&b2),
+            "startsWith" => a2.starts_with(&b2),
+            _ => a2.ends_with(&b2),
         };
         if hit { "1".into() } else { "0".into() }
     })?

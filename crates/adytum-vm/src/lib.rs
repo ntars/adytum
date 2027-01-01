@@ -3815,12 +3815,21 @@ impl<'a> Vm<'a> {
                 }
                 let (id, message) = match a1 {
                     Some(msg) => {
-                        let formatted = if args.len() > 2 {
-                            adytum_builtins::format_printf(&msg, &args[2..])?
+                        if a0.contains('%') {
+                            let formatted = if args.len() > 1 {
+                                adytum_builtins::format_printf(&a0, &args[1..])?
+                            } else {
+                                a0.clone()
+                            };
+                            (String::new(), formatted)
                         } else {
-                            msg
-                        };
-                        (a0.clone(), formatted)
+                            let formatted = if args.len() > 2 {
+                                adytum_builtins::format_printf(&msg, &args[2..])?
+                            } else {
+                                msg
+                            };
+                            (a0.clone(), formatted)
+                        }
                     }
                     None => (String::new(), a0.clone()),
                 };
@@ -5980,12 +5989,18 @@ impl<'a> Vm<'a> {
             "who" => {
                 let mut names: Vec<String> = frame.locals.keys().cloned().collect();
                 names.sort();
-                if !names.is_empty() {
-                    let line = names.join("  ");
-                    self.emit(&line);
-                    self.emit("\n");
+                let cells: Vec<Value> = names
+                    .iter()
+                    .map(|n| Value::Char(CharArray::row(n)))
+                    .collect();
+                let cell = Value::Cell(CellArray::from_column_major(
+                    Dims::matrix(names.len(), 1),
+                    cells,
+                ));
+                if args.is_empty() {
+                    return Ok(Some(vec![cell]));
                 }
-                Ok(Some(Vec::new()))
+                Ok(Some(vec![cell]))
             }
             "format" => {
                 let text = args.first().map(char_value_text).unwrap_or_default();
@@ -9907,7 +9922,11 @@ fn class_index_write(
         ));
     };
     let single_rhs = rhs.numel() == 1;
-    let elem = if single_rhs { rhs.clone() } else { rhs.element(0) };
+    let elem = if single_rhs {
+        rhs.clone()
+    } else {
+        rhs.element(0)
+    };
     let mut class = base.class.clone();
     let handle = base.handle;
     if class.is_empty() {
