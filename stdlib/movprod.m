@@ -3,6 +3,7 @@ function y = movprod(x, k)
 if nargin < 2
     k = 3;
 end
+was_row = isrow(x);
 x = x(:);
 n = numel(x);
 h = floor(k / 2);
@@ -12,5 +13,8 @@ for i = 1:n
     hi = min(n, i + h);
     w = x(lo:hi);
     y(i) = prod(w);
+end
+if was_row
+    y = y';
 end
 end

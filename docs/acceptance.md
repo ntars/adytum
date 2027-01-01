@@ -17,9 +17,9 @@ Run against a fresh `git clone --branch 1.0.0` of the repository
 | Release build | `cargo build --release -p adytum-cli` | ok |
 | Version | `target/release/adytum --version` | `adytum 1.0.0` |
 | Workspace tests | `cargo test --workspace` | all pass, 0 failed |
-| Golden gate | `python3 scripts/golden_gate.py` | 963 goldens, 0 problems |
+| Golden gate | `python3 scripts/golden_gate.py` | 967 goldens, 0 problems |
 | Cleanroom gate | `bash scripts/cleanroom_check.sh` | cleanroom: 0 problems |
-| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 963 goldens) |
+| Claim gate | `bash scripts/verify_claims.sh` | consistent (1.0.0, 17 crates, 967 goldens) |
 | Usability gate | `bash scripts/usability_gate.sh` | all checks passed |
 
 CI and release: `CI 52233987961` (commit `588d070`) **success** (all 15 jobs);
@@ -2174,3 +2174,24 @@ probe turns green and a regression test guards it.
 - 语料：新 `toolbox2/matlab_plot_bubble_swarm_stacked_region_batch`（analytic，64 断言）→ toolbox2 **336/336**；goldens 962 → **963**
 - 验收：bubblechart 三元素/标量广播/颜色名/数值向量/N×3 RGB/RGB 三元组数据均正确存储，导出 PNG，长度不匹配/负尺寸/NaN/空输入/非法颜色/非数值/缺参均报错；swarmchart 对 x=[1 1 1 2 2]、y=[0 0 0 1 1] 得偏移 [-0.1 0 0.1 -0.05 0.05] 与抖动后 x=[0.9 1 1.1 1.95 2.05]，Width=0.2 得 [-0.2 0 0.2]，不同 Y 不偏移，sz/c 校验与导出 PNG，非法长度/Width/未知选项/缺值/NaN/坏尺寸报错；stackedplot 数值矩阵得 XData=[1;2;3]/YData 原值/默认标签 Y1,Y2/NumAxes=2，x+y1+y2 与 x+[y1 y2]、元胞 {y1,y2} 一致，timetable 单/双变量与 table 输入保留 Time/列名，导出 PNG，无参/长度不匹配/标签数不符/未知选项/缺值/元胞不等长/非数值报错；xregion 在已有曲线上得 Value=[2 4]/YLimits=[2 6]/默认 FaceColor 且曲线保留，向量边界与 'FaceColor','r'/'FaceAlpha',0.5 生效，RGB 边界生效，空坐标轴 YLimits=[0 1]，导出 PNG，无参/单参/相等或逆序边界/NaN/越界 RGB/越界 alpha/未知选项/缺值/非数值报错
 - 门禁：`python3 scripts/golden_gate.py` 963 goldens / 0 problems（提交后）；`bash scripts/verify_claims.sh` consistent（1.0.0, 17 crates, 963 goldens）；`bash scripts/doc_claims_check.sh` ok；`bash scripts/cleanroom_check.sh` 0 problems；`adytum oracle run --suite toolbox2` 336/336
+
+### 2027-01-02 R8 盲测 97 缺陷分波修复（P→S→E→D）
+
+- 修复点（按波）：
+  - P 波（P01）：classdef 对象数组改为逐元素属性缓冲（`Value::ClassObject` 支持 N-D 对象数组），`v(1)=CV(1,2)` 不再触发内部 panic。
+  - S 波（S01–S53）：datetime 列向量保形、`ismissing/isnat` 同形、NaT 分量 NaN；categorical undefined 类别、`categories` 列向；`groupsummary` mean 与变量名；`table2struct` 列向；`synchronize` 命名；`readmatrix` TSV/分号；`xlsxwrite` 拒绝 `.xls`；`fileread/filewrite` UTF-8 往返；`writecell` 真 xlsx；`sprintf` 反斜杠转义；`rat` 字符输出；`eps(0)` 最小次正规、`eps(single)` 单精度；`bitset` 清位；`realpow` 复数结果报错；`double(enum)` 序号；`struct('a',{})` 空 struct 数组；嵌套函数共享父工作区（S23/S24，含同名嵌套函数按父函数限定）；`warning` 无 identifier 形式；`orderfields` 指定顺序；`cell2struct` 列向；`cell2mat` 保留类；`num2cell` char 元胞；`cumsum/cumprod/diff` 整数类；`inv` 奇异返回 Inf/NaN；`diff(X,n)`；`fillmissing/rmmissing/isoutlier/rmoutliers/mov*` 行向保形；`erf/erfc(±Inf)`；`histc` 行向；`count` 不重叠；`contains/startsWith/endsWith` IgnoreCase；`matches` 模式数组；`strjust` 矩阵保形；`extractBefore/After` string 标量；string 标量按元素索引（`s(1)` 为整串，越界报错）；`compose` 返回 string；`split` 行向；`figure('Name','Color','Position')` 构造；`plot(matrix)` 按列多条线并返回句柄数组；`Children` 最新在前；axes `Position` 与 `subplot` 默认布局；图形对象 Color 精确往返；`who()` 返回 cellstr；`close all` 后 `gcf` 新建图。
+  - E 波（E01–E40）：中文/Unicode 标识符；table 花括号赋值；`dateshift` next/previous/calendar；`ttsort` datetime 时间列；`normalize` range/center；`cellfun`/`arrayfun` UniformOutput 默认报错；一元内建实参/输出个数校验；`nargin('plus'|'minus'|'mtimes')=2`；`c{1}(5)` 等表达式结果调用；`rmfield` cellstr；`struct2cell` struct 数组；`setxor` cellstr；`[R,p]=chol`；`matches` IgnoreCase；`strip` 侧向；figure/axes 缺失属性（Visible/Colormap/Children/Position/ZLabel/XDir/XTickLabel）；scatter/plot3/imagesc/text/rectangle/annotation 返回可解析句柄；`findobj` 支持 Tag 与 axes；Line `Tag`/`DisplayName`；Text `FontSize`；`plotmatrix` 返回 axes 句柄矩阵；`savefig`/`hgsave` 写 MAT v5 `.fig`；`xline` 三参；基类 private 属性经子类实例仍不可读；`delete(listener)` 只移除该监听器；UTF-8 BOM 源文件；`dlmwrite` `precision`。
+  - D 波（D01–D03）：`dir` 返回 `.`/`..`；`pkg remove` 未安装包非 0 退出；Line 默认 `LineWidth=0.5`。
+- 既有黄金/测试修正（旧值错在哪 + 新真值推导）：
+  - `corpus/golden/plot/*.json`（18 个）：旧 SVG 里 `stroke-width="1"` 来自旧默认线宽 1；MATLAB Line 默认 `LineWidth=0.5`（R8 D03），故按新默认重录（`scripts/gen_plot_golden.py`）。
+  - `builtins/111_movmean_movsum_histc`、`128_timeofday_missing`、`152_mov_family`、`170_fillmissing`、`171_outliers`：旧黄金/用例对行向量输入做了转置，源于旧实现把行向量输出成列向量（R8 S33–S38）；MATLAB 保留输入方向，用例去掉多余转置（列向量输入保留 `'`）。
+  - `builtins/134_filesystem`：旧用例假设 `dir` 不含 `.`/`..`（n1=2）；MATLAB `dir` 含 `.` 与 `..`（R8 D01），改用 `find(strcmp({L.name},'a.txt'))` 定位条目并更新黄金（n1=4）。
+  - `toolbox2/matlab_r5_s_strings`：`ok11` 旧断言 `iscell(compose(...))` 来自旧 `compose` 返回 cellstr；MATLAB `compose` 返回 string 数组（R8 S45），改为 `isstring` 断言；同步 `scripts/r5_regression.sh` S17 期望 `cell|1.23|5.68|2 char|3-4 → string|1.23|5.68|2 string|3-4`。
+  - `toolbox2/matlab_sinpi_batch`：`ok4` 旧断言 `isnan(realpow(-2,0.5))` 来自旧 `realpow` 静默返回 NaN；MATLAB `realpow` 对复数结果报错（R8 S20），改为断言报错。
+  - 单元测试：`crates/adytum-vm/src/lib.rs::string_class_basics` 旧断言 `s="abc"; s(2)` 为 "b"（旧按字符索引），按 MATLAB string 数组语义改为 `s(1)` 为整串、`s(2)` 越界报错；`crates/adytum-vm/tests/props.rs` 两条 string 索引不变量同步改为 string 数组元素索引。
+- 报告探针期望与 MATLAB 公开语义不一致的登记：
+  - R8 S04 探针期望 `[n,name]=weekday(datetime(2020,1,1))` 返回 `Wednesday`；MATLAB `weekday` 默认 `form='short'` 返回 `'Wed'`，长名需 `weekday(d,'long')`。实现按 MATLAB 保留默认短名，并同时支持 `'long'`。
+  - R8 E07 附带的 `zeros(1,2,3,4)` 在 MATLAB 中是合法的 4-D 零数组，不作为报错处理；仅对一元内建实参个数与输出个数校验（`sin(1,2)`、`[a,b]=sin(0)` 报错）。
+- 新语料：`toolbox2/matlab_r8_s_arrays_strings`（analytic，10 断言）、`matlab_r8_e_lang`（10）、`matlab_r8_e_graphics`（12）、`matlab_r8_d_misc`（2）；`corpus/analytic_required.txt` +4、`corpus/manifest.json` +4；goldens 963 → **967**（toolbox2 336 → **340**）。
+- 回归脚本：`scripts/r8_regression.sh` 98 断言（覆盖 P01、S01–S53、E01–E40、D01–D03 最小复现与多文件/CLI 场景）。
+- 门禁：golden_gate 967/0；verify_claims consistent（1.0.0, 17 crates, 967 goldens）；doc_claims_check ok；cleanroom 0；r4_regression 85/85；r5_regression 97/97；r6_regression 87/87；r7_regression 68/68；r8_regression 98/98；cargo test --workspace 全绿；fmt/clippy 全绿；13 个 oracle 套件 967/967（toolbox2 340/340、builtins 201/201、plot 28/28 等）。

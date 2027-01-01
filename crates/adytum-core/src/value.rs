@@ -230,6 +230,11 @@ pub enum FunctionHandle {
         params: Vec<String>,
         /// Captured variables (name and value) snapped at closure creation.
         captured: Vec<(String, Value)>,
+        /// Shared workspace of the enclosing function, so anonymous closures
+        /// created in the same parent frame see each other's nested updates.
+        shared: Option<std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, Value>>>>,
+        /// Enclosing function scope for nested-function lookup.
+        scope: String,
         /// Index into the owning unit's function table.
         body: usize,
         /// Source text as written (used by `func2str`).
@@ -268,6 +273,8 @@ impl PartialEq for FunctionHandle {
                     name: na,
                     params: pa,
                     captured: ca,
+                    shared: _,
+                    scope: _,
                     body: ba,
                     text: ta,
                 },
@@ -275,6 +282,8 @@ impl PartialEq for FunctionHandle {
                     name: nb,
                     params: pb,
                     captured: cb,
+                    shared: _,
+                    scope: _,
                     body: bb,
                     text: tb,
                 },

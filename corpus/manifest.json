@@ -4544,7 +4544,7 @@
       "suite": "builtins",
       "topic": "movmean_movsum_histc",
       "expect": "ok",
-      "sha256": "295a9f8b182d16082c726838fb18785ba24d1297630171b3a77ffd6e5183a182",
+      "sha256": "a6a1211a3c3175e2febcd2b5ab11b36de5d4d283304cf1e4229e8779d296051d",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -4706,7 +4706,7 @@
       "suite": "builtins",
       "topic": "timeofday_missing",
       "expect": "ok",
-      "sha256": "324ab51888e87fbaabdc10a7ddf48ea6321d195368ee7a05bde171a620c1b7fb",
+      "sha256": "b68ae8a95ac2c56c3a32600080f5c73d6489797710feea70578fac14281c405c",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -4760,7 +4760,7 @@
       "suite": "builtins",
       "topic": "filesystem",
       "expect": "ok",
-      "sha256": "f6abec8fb9f42e91cfaaba5c3271ea477554e2cb0215c99b33b02d9429014ce5",
+      "sha256": "31fd04406c5abdd73e0b9ee2472a88ed0946b735b698b2a7b22f3a850a3f2570",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -4922,7 +4922,7 @@
       "suite": "builtins",
       "topic": "mov_family",
       "expect": "ok",
-      "sha256": "0a18f652c95700eaf1da3b4952b3296e49b4a1645a85fb9312426085185369d6",
+      "sha256": "26e9fd28eacac4a194e1efc4bc63c686a9eb62c1f79e2c30e51b3710aae5901a",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -5084,7 +5084,7 @@
       "suite": "builtins",
       "topic": "fillmissing",
       "expect": "ok",
-      "sha256": "85d13fa63cc85d11a937e1cd3128ddf60bb9e8fc40aa6dd78d66b44d95bc6de0",
+      "sha256": "1b9f18c3078bd2a330bee1d5d8d5bb80d484cc88db1f497d6b4a1c32c2023b27",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -5093,7 +5093,7 @@
       "suite": "builtins",
       "topic": "outliers",
       "expect": "ok",
-      "sha256": "dbaddcbf42a8ce63ed69af65176ed00199ef33a20cde30b46ce3d70c7f6b9f9b",
+      "sha256": "7bceca1a2e02315da96e7b9039962de292eb4f983be040d7455337f738e90532",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -7685,7 +7685,7 @@
       "suite": "toolbox2",
       "topic": "matlab_sinpi_batch",
       "expect": "ok",
-      "sha256": "e57fd72eab12169c77f27132bed59759ccdeb3403ee1244d9ae3696ce0697884",
+      "sha256": "72c586961462e519bff2305b7a7c225d8b3bd5253f8a84cdac44f840c0a9528f",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8270,7 +8270,7 @@
       "suite": "toolbox2",
       "topic": "matlab_r5_s_strings",
       "expect": "ok",
-      "sha256": "20f5df07c0e19e099cbf978cf02ad829a2f43b4e583e3b99d9481da826cd00dc",
+      "sha256": "c15eeb8cf610182df7b7fddc9e24b0231f42391c15be1f3713a6804657ecebf8",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8568,6 +8568,42 @@
       "topic": "matlab_plot_bubble_swarm_stacked_region_batch",
       "expect": "ok",
       "sha256": "a25ae9f82167e9962e8f84757d67cb99c5564540a6caa71b58c6c31e09107d8e",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r8_s_arrays_strings.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r8_s_arrays_strings",
+      "expect": "ok",
+      "sha256": "80378b07c84fde255247ca96b705fa8093d82a9adc3ab17472ab7ca718c813aa",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r8_e_lang.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r8_e_lang",
+      "expect": "ok",
+      "sha256": "9ff7e8c996bed8a82e962a0c8789965aa6a58816343f540d0472ada987d473d1",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r8_e_graphics.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r8_e_graphics",
+      "expect": "ok",
+      "sha256": "96a51f367c1bb75d22845203cfdc48e4f99a104bade492dfe5c4983798582e05",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r8_d_misc.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r8_d_misc",
+      "expect": "ok",
+      "sha256": "82272b930677a7a1bef310053c99ef3cb3a9d2587aa5277e2e52a674eaac79b4",
       "license": "MIT",
       "origin": "self-authored"
     }

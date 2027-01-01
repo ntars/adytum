@@ -17,7 +17,7 @@ ok8 = isequal(double(sv), [97 32 32; 98 99 100]);
 ok9 = strcmp(deblank('  hi  '), '  hi');
 ok10 = strcmp(strtrim(sprintf(' a \t\n')), 'a');
 cc = compose('%.2f', [1.234 5.678]);
-ok11 = iscell(cc) && numel(cc) == 2 && strcmp(cc{1}, '1.23') && strcmp(cc{2}, '5.68');
+ok11 = isstring(cc) && numel(cc) == 2 && strcmp(char(cc(1)), '1.23') && strcmp(char(cc(2)), '5.68');
 ok11b = strcmp(compose('%d-%d', 3, 4), '3-4');
 ex = extractBetween('a[b]c[d]','[',']');
 ok12 = iscell(ex) && numel(ex) == 2 && strcmp(ex{1}, 'b') && strcmp(ex{2}, 'd');

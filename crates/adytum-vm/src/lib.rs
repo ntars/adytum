@@ -926,6 +926,20 @@ impl<'a> Vm<'a> {
         self.unit.functions.iter().find(|f| f.name == name).cloned()
     }
 
+    /// Resolves `name` against the enclosing function scope first, so nested
+    /// functions (`Parent.inner`) bind to their own parent.
+    fn find_scoped_function(&self, name: &str, scope: &str) -> Option<FunctionCode> {
+        // Class scopes resolve methods through the class machinery instead
+        // (`OpC(1)` must construct an object, not call the raw method body).
+        if !scope.is_empty() && !self.classes.contains_key(scope) {
+            let candidate = format!("{scope}.{name}");
+            if let Some(func) = self.find_function(&candidate) {
+                return Some(func);
+            }
+        }
+        self.find_function(name)
+    }
+
     /// Declared nargin/nargout for a named function (user, builtin or VM builtin).
     fn function_arity(&self, name: &str, want_out: bool) -> Option<f64> {
         let func = self
@@ -1088,6 +1102,7 @@ impl<'a> Vm<'a> {
         args: Vec<Value>,
         nout: usize,
         parent_locals: &mut HashMap<String, Value>,
+        parent_scope: &str,
     ) -> Result<Vec<Value>, AdytumError> {
         if self.depth >= MAX_DEPTH {
             return Err(rt_error(
@@ -1102,6 +1117,7 @@ impl<'a> Vm<'a> {
         let args_len = args.len();
         let mut frame = Frame::new(func);
         frame.name = func.name.clone();
+        frame.scope = parent_scope.to_string();
         frame.provided = args_len;
         frame.arg_names = std::mem::take(&mut self.pending_arg_names);
         // Persistent variables start as `[]` (MATLAB semantics).
@@ -1117,11 +1133,30 @@ impl<'a> Vm<'a> {
                 frame.locals.insert(k.clone(), v.clone());
             }
         }
-        // Bind params (override copied values)
-        for (param, value) in func.params.iter().zip(args) {
+        // Bind params (override copied values); trailing args go into varargin.
+        let has_varargin = func.params.last().map(|p| p == "varargin").unwrap_or(false);
+        let fixed = if has_varargin {
+            func.params.len().saturating_sub(1)
+        } else {
+            func.params.len()
+        };
+        let mut extra = args;
+        let rest = if has_varargin {
+            extra.split_off(fixed.min(extra.len()))
+        } else {
+            Vec::new()
+        };
+        for (param, value) in func.params[..fixed.min(extra.len())].iter().zip(extra) {
             if param != "~" {
                 frame.locals.insert(param.clone(), value);
             }
+        }
+        if has_varargin {
+            let k = rest.len();
+            frame.locals.insert(
+                "varargin".into(),
+                Value::Cell(CellArray::from_column_major(Dims::matrix(1, k), rest)),
+            );
         }
         frame
             .locals
@@ -1616,6 +1651,13 @@ impl<'a> Vm<'a> {
         }
         if unit.kind != FileKind::Function {
             return Ok(None);
+        }
+        // Qualify local function names with the file name so same-named
+        // helpers in different files do not collide (`extractAfter.extract_one`).
+        for f in unit.functions.iter_mut() {
+            if !f.name.starts_with(&format!("{name}.")) {
+                f.name = format!("{name}.{}", f.name);
+            }
         }
         let offset = self.unit.functions.len();
         adytum_ir::shift_anonymous(&mut unit, offset);
@@ -2129,6 +2171,31 @@ impl<'a> Vm<'a> {
         }
         if let Some(values) = self.construct_class(name, args.clone(), nout)? {
             return Ok(values);
+        }
+        // double(enum) / single(enum) return the enumeration ordinal.
+        if matches!(name, "double" | "single") {
+            if let Some(Value::ClassObject(obj)) = args.first() {
+                if let Some(info) = self.classes.get(&obj.class) {
+                    if !info.enumeration.is_empty() {
+                        let member = obj
+                            .get("Name")
+                            .map(|v| char_value_text(&v))
+                            .unwrap_or_default();
+                        if let Some(idx) = info.enumeration.iter().position(|e| *e == member) {
+                            let ordinal = (idx + 1) as f64;
+                            let value = if name == "double" {
+                                Value::scalar(ordinal)
+                            } else {
+                                Value::Single(adytum_core::SingleArray::from_column_major(
+                                    Dims::scalar(),
+                                    vec![ordinal as f32],
+                                ))
+                            };
+                            return Ok(vec![value]);
+                        }
+                    }
+                }
+            }
         }
         if adytum_builtins::is_builtin(name) {
             let result = adytum_builtins::call(name, &args, nout)?;
@@ -3257,10 +3324,22 @@ impl<'a> Vm<'a> {
                 }
                 // Nested function shared workspace: if the called function is
                 // marked nested, copy parent locals in and back out.
-                if let Some(func) = self.find_function(name) {
+                if let Some(func) = self.find_scoped_function(name, &frame.scope) {
                     if func.nested {
-                        let values =
-                            self.call_user_nested(&func, args, *nout, &mut frame.locals)?;
+                        let values = self.call_user_nested(
+                            &func,
+                            args,
+                            *nout,
+                            &mut frame.locals,
+                            &frame.scope,
+                        )?;
+                        stack.extend(values);
+                        *pc += 1;
+                        return Ok(false);
+                    } else if func.name != *name {
+                        // File-qualified local function (`file.helper`).
+                        let values = self.call_user(&func, args, *nout, Vec::new())?;
+                        self.pending_arg_names.clear();
                         stack.extend(values);
                         *pc += 1;
                         return Ok(false);
@@ -3328,10 +3407,10 @@ impl<'a> Vm<'a> {
             Insn::HandleRef(name) => {
                 // A handle to a nested function escapes with a snapshot of the
                 // parent workspace so it stays usable after the parent returns.
-                let nested = self.find_function(name).map(|f| f.nested).unwrap_or(false);
-                let handle = if nested {
+                let resolved = self.find_scoped_function(name, &frame.scope);
+                let handle = if let Some(func) = resolved.filter(|f| f.nested) {
                     adytum_core::FunctionHandle::Nested {
-                        name: name.clone(),
+                        name: func.name.clone(),
                         shared: std::sync::Arc::new(std::sync::Mutex::new(frame.locals.clone())),
                     }
                 } else {
@@ -3353,10 +3432,19 @@ impl<'a> Vm<'a> {
                         pairs.push((name.clone(), value));
                     }
                 }
+                if frame.nested_shared.is_none() {
+                    frame.nested_shared = Some(std::sync::Arc::new(std::sync::Mutex::new(
+                        frame.locals.clone(),
+                    )));
+                }
+                let shared = frame.nested_shared.clone();
+                let scope = frame.scope.clone();
                 stack.push(Value::Handle(adytum_core::FunctionHandle::Anon {
                     name: "anonymous".into(),
                     params: params.clone(),
                     captured: pairs,
+                    shared,
+                    scope,
                     body: *index,
                     text: text.clone(),
                 }));
@@ -6492,6 +6580,8 @@ impl<'a> Vm<'a> {
             adytum_core::FunctionHandle::Anon {
                 params,
                 captured,
+                shared,
+                scope,
                 body,
                 text,
                 ..
@@ -6548,7 +6638,20 @@ impl<'a> Vm<'a> {
                 let func = self.unit.functions.get(body).cloned().ok_or_else(|| {
                     rt_error("Adytum:Internal", "anonymous function body missing")
                 })?;
-                let mut values = self.call_user(&func, args, effective_nout, captured)?;
+                let mut values = if let Some(arc) = shared {
+                    // Run the anonymous body against the parent's shared
+                    // workspace so nested-function updates persist.
+                    let mut workspace = arc.lock().unwrap().clone();
+                    for (k, v) in captured {
+                        workspace.entry(k).or_insert(v);
+                    }
+                    let values =
+                        self.call_user_nested(&func, args, effective_nout, &mut workspace, &scope)?;
+                    *arc.lock().unwrap() = workspace;
+                    values
+                } else {
+                    self.call_user(&func, args, effective_nout, captured)?
+                };
                 if nout == 0 {
                     values.clear();
                 }
@@ -6600,6 +6703,13 @@ struct Frame {
     expansions: Vec<Expansion>,
     output: String,
     name: String,
+    /// Shared workspace of the enclosing function for nested-function
+    /// closures created in this frame (persists across calls).
+    nested_shared:
+        Option<std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, Value>>>>,
+    /// Enclosing function name, used to resolve parent-qualified nested
+    /// function names (`Parent.inner`).
+    scope: String,
 }
 
 /// Iteration source for a `for` loop. Numeric/generic arrays are applied
@@ -6640,6 +6750,12 @@ impl Frame {
             expansions: Vec::new(),
             output: String::new(),
             name: func.name.clone(),
+            nested_shared: None,
+            scope: func
+                .name
+                .rsplit_once('.')
+                .map(|(parent, _)| parent.to_string())
+                .unwrap_or_else(|| func.name.clone()),
         }
     }
 

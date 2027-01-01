@@ -56,7 +56,7 @@ pub fn lower(program: &Program, unit_name: &str) -> Unit {
         }
         let mut compiled = Vec::new();
         for (index, def) in defs.iter().enumerate() {
-            compiled.push(compile_function(def, index > 0, &mut functions));
+            compiled.push(compile_function(def, index > 0, &mut functions, ""));
         }
         let main = compiled.remove(0);
         // Local functions become callable through the unit table.
@@ -75,7 +75,7 @@ pub fn lower(program: &Program, unit_name: &str) -> Unit {
     let mut main_stmts = Vec::new();
     for stmt in &program.body {
         if let StmtKind::Function(def) = &stmt.kind {
-            let compiled = compile_function(def, true, &mut functions);
+            let compiled = compile_function(def, true, &mut functions, "");
             functions.push(compiled);
         } else {
             main_stmts.push(stmt.clone());
@@ -150,7 +150,7 @@ fn compile_classes(body: &[Stmt], unit: &mut Unit) {
         let mut constructor = None;
         for def in &class.methods {
             let mangled = format!("{}.{}", class.name, def.name);
-            let mut compiled = compile_function(def, true, &mut unit.functions);
+            let mut compiled = compile_function(def, true, &mut unit.functions, "");
             compiled.name = mangled.clone();
             if def.name == class.name {
                 constructor = Some(mangled.clone());
@@ -284,6 +284,7 @@ fn compile_function(
     def: &FunctionDef,
     is_local: bool,
     functions: &mut Vec<FunctionCode>,
+    prefix: &str,
 ) -> FunctionCode {
     let _ = is_local;
     let mut code = FunctionCode {
@@ -307,12 +308,20 @@ fn compile_function(
         spans: Vec::new(),
     };
     // Nested function definitions (`function` inside a function body) are
-    // compiled into the unit's function table so calls resolve; they do not
-    // yet share the parent workspace (documented in docs/compat.md).
+    // compiled into the unit's function table with a parent-qualified name
+    // (`Parent.inner`) so same-named nested functions in different parents
+    // do not collide.
+    let my_prefix = if prefix.is_empty() {
+        def.name.clone()
+    } else {
+        format!("{prefix}.{}", def.name)
+    };
     for stmt in &def.body {
         if let StmtKind::Function(inner) = &stmt.kind {
-            let mut nf = compile_function(inner, true, functions);
+            let child_name = format!("{my_prefix}.{}", inner.name);
+            let mut nf = compile_function(inner, true, functions, &my_prefix);
             nf.nested = true;
+            nf.name = child_name;
             functions.push(nf);
         }
     }
