@@ -3833,7 +3833,11 @@ impl<'a> Vm<'a> {
                     }
                     None => (String::new(), a0.clone()),
                 };
-                self.last_warning = Some((message.clone(), id.clone()));
+                if message.is_empty() && !id.is_empty() {
+                    self.last_warning = Some((id.clone(), String::new()));
+                } else {
+                    self.last_warning = Some((message.clone(), id.clone()));
+                }
                 let off = self
                     .warning_states
                     .get("all")
