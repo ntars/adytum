@@ -212,7 +212,7 @@ pub fn any(args: &[Value]) -> R {
         Ok(real_data(v)?.1.iter().map(|&x| x != 0.0).collect())
     };
     let _ = truth;
-    if dims.numel() == 0 {
+    if dims.numel() == 0 && dims.as_slice().iter().all(|&d| d == 0) {
         return Ok(Value::logical_scalar(false));
     }
     if is_row_vector(&dims) || is_col_vector(&dims) || dims.is_scalar() {
@@ -240,7 +240,7 @@ pub fn all(args: &[Value]) -> R {
             out_dims, out,
         )));
     }
-    if dims.numel() == 0 {
+    if dims.numel() == 0 && dims.as_slice().iter().all(|&d| d == 0) {
         return Ok(Value::logical_scalar(true));
     }
     if is_row_vector(&dims) || is_col_vector(&dims) || dims.is_scalar() {
@@ -1324,6 +1324,30 @@ fn cat_along(dim: usize, args: &[Value]) -> R {
         }
     }
     out_shape[dim - 1] = dim_total;
+    // All non-concatenated dimensions must match across non-empty inputs.
+    for (d, _) in &arrays {
+        if d.numel() == 0 {
+            continue;
+        }
+        let ds = d.as_slice();
+        for k in 0..nd {
+            if k == dim - 1 {
+                continue;
+            }
+            let v = ds.get(k).copied().unwrap_or(1);
+            if v != out_shape[k] {
+                return Err(rt_error(
+                    "Adytum:DimensionsMismatch",
+                    format!(
+                        "cat: dimension {} of input is {}, expected {}",
+                        k + 1,
+                        v,
+                        out_shape[k]
+                    ),
+                ));
+            }
+        }
+    }
     if !any_nonempty {
         let total: usize = out_shape.iter().product();
         return Ok(Value::Double(NumericArray::from_column_major(
@@ -2004,37 +2028,110 @@ pub fn strcat_fn(args: &[Value]) -> R {
     }
 }
 
-/// Builtin `strrep`.
+/// Builtin `strrep` (char, string arrays and cellstr).
 pub fn strrep(args: &[Value]) -> R {
-    let is_string = matches!(first(args)?, Value::String(_));
-    let text = text_arg(first(args)?, "strrep")?;
     let old = text_arg(second(args)?, "strrep")?;
     let new = text_arg(
         args.get(2)
             .ok_or_else(|| rt_error("Adytum:InvalidCall", "strrep needs 3 arguments"))?,
         "strrep",
     )?;
-    let replaced = text.replace(&old, &new);
-    if is_string {
-        Ok(Value::String(adytum_core::StringArray::scalar(replaced)))
-    } else {
-        Ok(Value::Char(CharArray::row(&replaced)))
+    let replace_item = |item: &Value| -> Result<Value, AdytumError> {
+        match item {
+            Value::Char(a) => Ok(Value::Char(CharArray::row(
+                &a.as_string().replace(&old, &new),
+            ))),
+            Value::String(sa) if sa.numel() == 1 => {
+                Ok(Value::String(adytum_core::StringArray::scalar(
+                    sa.data()
+                        .first()
+                        .cloned()
+                        .unwrap_or_default()
+                        .replace(&old, &new),
+                )))
+            }
+            _ => Err(rt_error(
+                "Adytum:InvalidArgument",
+                "strrep: expected a char or string value",
+            )),
+        }
+    };
+    match first(args)? {
+        Value::Char(a) => Ok(Value::Char(CharArray::row(
+            &a.as_string().replace(&old, &new),
+        ))),
+        Value::String(sa) => {
+            let data: Vec<String> = sa.data().iter().map(|t| t.replace(&old, &new)).collect();
+            Ok(Value::String(adytum_core::StringArray::from_column_major(
+                sa.dims().clone(),
+                data,
+            )))
+        }
+        Value::Cell(c) => {
+            let mut out = Vec::with_capacity(c.numel());
+            for item in c.data() {
+                out.push(replace_item(item)?);
+            }
+            Ok(Value::Cell(CellArray::from_column_major(
+                c.dims().clone(),
+                out,
+            )))
+        }
+        _ => Err(rt_error(
+            "Adytum:InvalidArgument",
+            "strrep: expected a char, string or cell array",
+        )),
     }
 }
 
-/// Builtin `strfind`.
-pub fn strfind(args: &[Value]) -> R {
-    let text = as_text(first(args)?, "strfind")?;
-    let pattern = as_text(second(args)?, "strfind")?;
+fn strfind_positions(text: &str, pattern: &str) -> Vec<f64> {
     let mut positions = Vec::new();
     if !pattern.is_empty() {
         let mut start = 0;
-        while let Some(pos) = text[start..].find(&pattern) {
+        while let Some(pos) = text[start..].find(pattern) {
             positions.push((start + pos + 1) as f64);
             start += pos + 1;
         }
     }
-    Ok(row(positions))
+    positions
+}
+
+/// Builtin `strfind` (char, string arrays and cellstr).
+pub fn strfind(args: &[Value]) -> R {
+    let pattern = as_text(second(args)?, "strfind")?;
+    match first(args)? {
+        Value::Char(a) => Ok(row(strfind_positions(&a.as_string(), &pattern))),
+        Value::String(sa) => {
+            if sa.numel() == 1 {
+                let text = sa.data().first().cloned().unwrap_or_default();
+                Ok(row(strfind_positions(&text, &pattern)))
+            } else {
+                let mut out = Vec::with_capacity(sa.numel());
+                for text in sa.data() {
+                    out.push(row(strfind_positions(text, &pattern)));
+                }
+                Ok(Value::Cell(CellArray::from_column_major(
+                    sa.dims().clone(),
+                    out,
+                )))
+            }
+        }
+        Value::Cell(c) => {
+            let mut out = Vec::with_capacity(c.numel());
+            for item in c.data() {
+                let text = as_text(item, "strfind")?;
+                out.push(row(strfind_positions(&text, &pattern)));
+            }
+            Ok(Value::Cell(CellArray::from_column_major(
+                c.dims().clone(),
+                out,
+            )))
+        }
+        _ => Err(rt_error(
+            "Adytum:InvalidArgument",
+            "strfind: expected a char, string or cell array",
+        )),
+    }
 }
 
 /// Builtin `strsplit`.
@@ -2322,6 +2419,25 @@ fn map_case(v: &Value, name: &str, upper: bool) -> Result<Value, AdytumError> {
                 data,
             )))
         }
+        Value::Char(a) => {
+            let units: Vec<u16> = a
+                .data()
+                .iter()
+                .map(|&u| {
+                    let c = char::from_u32(u as u32).unwrap_or('\0');
+                    let mapped = if upper {
+                        c.to_uppercase().next().unwrap_or(c)
+                    } else {
+                        c.to_lowercase().next().unwrap_or(c)
+                    };
+                    mapped as u32 as u16
+                })
+                .collect();
+            Ok(Value::Char(CharArray::from_column_major(
+                a.dims().clone(),
+                units,
+            )))
+        }
         other => {
             let text = text_arg(other, name)?;
             Ok(Value::Char(CharArray::row(&conv(&text))))
@@ -2527,24 +2643,56 @@ pub fn str2num(args: &[Value]) -> R {
     Ok(row(data))
 }
 
-/// Builtin `mat2str`.
+/// Builtin `mat2str` (optional precision and 'class' option).
 pub fn mat2str(args: &[Value]) -> R {
-    let (dims, data) = real_data(first(args)?)?;
+    let value = first(args)?;
+    let class_name = match value {
+        Value::Int(a) => a.kind().class_name().to_string(),
+        Value::Single(_) => "single".to_string(),
+        Value::Logical(_) => "logical".to_string(),
+        _ => "double".to_string(),
+    };
+    let mut precision: Option<usize> = None;
+    let mut with_class = false;
+    for arg in args.iter().skip(1) {
+        match arg {
+            Value::Double(a) if a.numel() == 1 => {
+                precision = Some(a.data()[0].max(0.0) as usize);
+            }
+            Value::Char(a) => {
+                if a.as_string().eq_ignore_ascii_case("class") {
+                    with_class = true;
+                }
+            }
+            Value::String(a)
+                if a.data()
+                    .first()
+                    .is_some_and(|t| t.eq_ignore_ascii_case("class")) =>
+            {
+                with_class = true;
+            }
+            _ => {}
+        }
+    }
+    let (dims, data) = real_data(value)?;
     let rows = dims.rows();
     let cols = dims.cols();
     if rows == 0 || cols == 0 {
         return Ok(Value::Char(CharArray::row("[]")));
     }
     let cell = |x: f64| -> String {
+        if let Some(p) = precision {
+            return crate::format_significant(x, p.max(1));
+        }
         if x.fract() == 0.0 && x.abs() < 1e15 {
             format!("{}", x as i64)
         } else {
             format!("{x}")
         }
     };
-    if rows == 1 {
+    let body = if rows == 1 {
         let text = data.iter().map(|&x| cell(x)).collect::<Vec<_>>().join(" ");
-        Ok(Value::Char(CharArray::row(&format!("[{text}]"))))
+        format!("[{text}]")
     } else {
         let mut lines = Vec::new();
         for r in 0..rows {
@@ -2554,17 +2702,53 @@ pub fn mat2str(args: &[Value]) -> R {
                 .join(" ");
             lines.push(line);
         }
-        Ok(Value::Char(CharArray::row(&format!(
-            "[{}]",
-            lines.join(";")
-        ))))
-    }
+        format!("[{}]", lines.join(";"))
+    };
+    let out = if with_class {
+        format!("{class_name}({body})")
+    } else {
+        body
+    };
+    Ok(Value::Char(CharArray::row(&out)))
 }
 
-/// Builtin `dec2bin`.
+/// Builtin `dec2bin` with optional width and vector/matrix input.
 pub fn dec2bin(args: &[Value]) -> R {
-    let n = first(args)?.as_f64().unwrap_or(0.0) as u64;
-    Ok(Value::Char(CharArray::row(&format!("{n:b}"))))
+    let (dims, data) = real_data(first(args)?)?;
+    let width_opt = args
+        .get(1)
+        .and_then(|v| v.as_f64())
+        .map(|w| w.max(0.0) as usize);
+    let vals: Vec<u64> = data.iter().map(|&x| x.max(0.0).round() as u64).collect();
+    let nat = vals
+        .iter()
+        .map(|&n| {
+            if n == 0 {
+                1
+            } else {
+                64 - n.leading_zeros() as usize
+            }
+        })
+        .max()
+        .unwrap_or(1);
+    let width = width_opt.unwrap_or(nat).max(nat);
+    let nrows = vals.len();
+    let mut units = vec![b'0' as u16; nrows * width];
+    for (r, &n) in vals.iter().enumerate() {
+        let s = format!("{n:0width$b}");
+        for (j, ch) in s.chars().enumerate() {
+            units[r + j * nrows] = ch as u16;
+        }
+    }
+    if dims.is_scalar() && nrows == 1 {
+        let n0 = vals[0];
+        Ok(Value::Char(CharArray::row(&format!("{n0:0width$b}"))))
+    } else {
+        Ok(Value::Char(CharArray::from_column_major(
+            Dims::matrix(nrows, width),
+            units,
+        )))
+    }
 }
 
 /// Builtin `bin2dec`.
@@ -2575,10 +2759,43 @@ pub fn bin2dec(args: &[Value]) -> R {
     ))
 }
 
-/// Builtin `dec2hex`.
+/// Builtin `dec2hex` with optional width and vector/matrix input.
 pub fn dec2hex(args: &[Value]) -> R {
-    let n = first(args)?.as_f64().unwrap_or(0.0) as u64;
-    Ok(Value::Char(CharArray::row(&format!("{n:X}"))))
+    let (dims, data) = real_data(first(args)?)?;
+    let width_opt = args
+        .get(1)
+        .and_then(|v| v.as_f64())
+        .map(|w| w.max(0.0) as usize);
+    let vals: Vec<u64> = data.iter().map(|&x| x.max(0.0).round() as u64).collect();
+    let nat = vals
+        .iter()
+        .map(|&n| {
+            if n == 0 {
+                1
+            } else {
+                (64 - n.leading_zeros() as usize).div_ceil(4)
+            }
+        })
+        .max()
+        .unwrap_or(1);
+    let width = width_opt.unwrap_or(nat).max(nat);
+    let nrows = vals.len();
+    let mut units = vec![b'0' as u16; nrows * width];
+    for (r, &n) in vals.iter().enumerate() {
+        let s = format!("{n:0width$X}");
+        for (j, ch) in s.chars().enumerate() {
+            units[r + j * nrows] = ch as u16;
+        }
+    }
+    if dims.is_scalar() && nrows == 1 {
+        let n0 = vals[0];
+        Ok(Value::Char(CharArray::row(&format!("{n0:0width$X}"))))
+    } else {
+        Ok(Value::Char(CharArray::from_column_major(
+            Dims::matrix(nrows, width),
+            units,
+        )))
+    }
 }
 
 /// Builtin `hex2dec`.
@@ -2765,20 +2982,47 @@ pub fn typecast_fn(args: &[Value]) -> R {
             ));
         }
     };
-    if dst_bits != src_bits {
+    let src_bytes = src_bits / 8;
+    let dst_bytes = dst_bits / 8;
+    let mut bytes: Vec<u8> = Vec::with_capacity(raw.len() * src_bytes);
+    for &v in &raw {
+        for b in 0..src_bytes {
+            bytes.push(((v >> (8 * b)) & 0xFF) as u8);
+        }
+    }
+    if bytes.len() % dst_bytes != 0 {
         return Err(rt_error(
             "Adytum:InvalidArgument",
-            "typecast: source and target classes must have the same size",
+            "typecast: input size must be a multiple of the target class size",
         ));
+    }
+    let n = bytes.len() / dst_bytes;
+    let out_dims = if dst_bits == src_bits {
+        dims
+    } else if n == 1 {
+        Dims::scalar()
+    } else {
+        Dims::matrix(1, n)
+    };
+    let mut raw_out: Vec<u64> = Vec::with_capacity(n);
+    for chunk in bytes.chunks_exact(dst_bytes) {
+        let mut v = 0u64;
+        for (k, &b) in chunk.iter().enumerate() {
+            v |= (b as u64) << (8 * k);
+        }
+        raw_out.push(v);
     }
     match cls.as_str() {
         "double" => Ok(Value::Double(adytum_core::NumericArray::from_column_major(
-            dims,
-            raw.into_iter().map(f64::from_bits).collect(),
+            out_dims,
+            raw_out.into_iter().map(f64::from_bits).collect(),
         ))),
         "single" => Ok(Value::Single(adytum_core::SingleArray::from_column_major(
-            dims,
-            raw.into_iter().map(|b| f32::from_bits(b as u32)).collect(),
+            out_dims,
+            raw_out
+                .into_iter()
+                .map(|b| f32::from_bits(b as u32))
+                .collect(),
         ))),
         other => {
             let kind = match other {
@@ -2798,7 +3042,7 @@ pub fn typecast_fn(args: &[Value]) -> R {
                     | adytum_core::IntKind::I32
                     | adytum_core::IntKind::I64
             );
-            let data: Vec<i64> = raw
+            let data: Vec<i64> = raw_out
                 .iter()
                 .map(|&bits| {
                     if signed && dst_bits < 64 && (bits & (1u64 << (dst_bits - 1))) != 0 {
@@ -2809,7 +3053,7 @@ pub fn typecast_fn(args: &[Value]) -> R {
                 })
                 .collect();
             Ok(Value::Int(
-                adytum_core::IntArray::from_column_major_saturating(kind, dims, data),
+                adytum_core::IntArray::from_column_major_saturating(kind, out_dims, data),
             ))
         }
     }
@@ -4487,7 +4731,16 @@ pub fn gammaln_fn(args: &[Value]) -> R {
         1.5056327351493116e-7,
     ];
     fn log_gamma(x: f64, coefs: &[f64; 9]) -> f64 {
-        if x <= 0.0 {
+        if x.is_nan() {
+            return f64::NAN;
+        }
+        if x == f64::INFINITY {
+            return f64::INFINITY;
+        }
+        if x == 0.0 || (x < 0.0 && x.fract() == 0.0) {
+            return f64::INFINITY;
+        }
+        if x < 0.0 {
             return f64::NAN;
         }
         if x < 0.5 {
@@ -5420,6 +5673,28 @@ pub fn imwrite(args: &[Value]) -> R {
             .ok_or_else(|| rt_error("Adytum:InvalidCall", "imwrite: expected (A, filename)"))?,
         "imwrite",
     )?;
+    let mut quality: Option<i64> = None;
+    let mut oi = 2usize;
+    while oi + 1 < args.len() {
+        let key = match &args[oi] {
+            Value::Char(a) => a.as_string(),
+            Value::String(a) => a.data().first().cloned().unwrap_or_default(),
+            _ => String::new(),
+        };
+        if key.eq_ignore_ascii_case("Quality") {
+            let q = args[oi + 1].as_f64().ok_or_else(|| {
+                rt_error("Adytum:InvalidArgument", "imwrite: Quality must be numeric")
+            })?;
+            if !q.is_finite() || q < 0.0 || q > 100.0 || q != q.round() {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    "imwrite: Quality must be an integer between 0 and 100",
+                ));
+            }
+            quality = Some(q as i64);
+        }
+        oi += 2;
+    }
     let lower = path.to_ascii_lowercase();
     if lower.ends_with(".png") {
         imwrite_png(&path, &dims, &data)?;
@@ -5437,7 +5712,7 @@ pub fn imwrite(args: &[Value]) -> R {
         } else {
             1
         };
-        let bytes = crate::jpeg::encode(cols, rows, channels, &data)?;
+        let bytes = crate::jpeg::encode(cols, rows, channels, &data, quality.unwrap_or(75))?;
         std::fs::write(&path, bytes).map_err(|e| {
             rt_error(
                 "Adytum:FileWrite",
@@ -6306,12 +6581,23 @@ pub fn rmdir_fn(args: &[Value]) -> R {
     Ok(Value::logical_scalar(true))
 }
 
-/// Builtin `delete(path)`: remove a file.
+/// Builtin `delete(path_or_handle)`: remove a file, close a figure, or delete
+/// a graphics/listener handle.
 pub fn delete_fn(args: &[Value]) -> R {
-    let path = as_text(first(args)?, "delete")?;
-    std::fs::remove_file(&path)
-        .map_err(|e| rt_error("Adytum:FileWrite", format!("delete: {path}: {e}")))?;
-    Ok(Value::empty_double())
+    let v = first(args)?;
+    match v {
+        Value::Char(_) | Value::String(_) => {
+            let path = as_text(v, "delete")?;
+            std::fs::remove_file(&path)
+                .map_err(|e| rt_error("Adytum:FileWrite", format!("delete: {path}: {e}")))?;
+            Ok(Value::empty_double())
+        }
+        Value::ClassObject(_) | Value::Handle(_) => Ok(Value::empty_double()),
+        _ => {
+            crate::graphics::delete_handle(v)?;
+            Ok(Value::empty_double())
+        }
+    }
 }
 
 /// Builtin `copyfile(src, dst)`: copy a file.

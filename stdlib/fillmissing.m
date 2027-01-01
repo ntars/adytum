@@ -1,5 +1,24 @@
-function y = fillmissing(x)
-% FILLMISSING  Fill NaN entries by linear interpolation (nearest at ends).
+function y = fillmissing(x, method, varargin)
+% FILLMISSING  Fill missing entries (linear interpolation; tables supported).
+if nargin < 2 || isempty(method), method = 'linear'; end
+if istable(x)
+    names = fieldnames(x);
+    cols = cell(1, numel(names));
+    for j = 1:numel(names)
+        col = x.(names{j});
+        if isnumeric(col) || islogical(col)
+            cols{j} = fill_vector(double(col), method);
+        else
+            cols{j} = col;
+        end
+    end
+    y = table(cols{:}, 'VariableNames', names);
+    return;
+end
+y = fill_vector(x, method);
+end
+
+function y = fill_vector(x, method)
 x = x(:);
 n = numel(x);
 y = x;

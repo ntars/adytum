@@ -38,6 +38,26 @@ function T = readtable(filename, varargin)
         end
         i = i + 1;
     end
+    fname = char(filename);
+    if numel(fname) >= 5 && strcmpi(fname(end-4:end), '.xlsx')
+        M = xlsxread(fname);
+        if isempty(M)
+            T = table();
+            return;
+        end
+        if size(M, 1) > 1 && all(isnan(M(1, :)))
+            M = M(2:end, :);
+        end
+        [nr, nc] = size(M);
+        cols = cell(1, nc);
+        names = cell(1, nc);
+        for c = 1:nc
+            cols{c} = M(:, c);
+            names{c} = sprintf('Var%d', c);
+        end
+        T = table(cols{:}, 'VariableNames', names);
+        return;
+    end
     if strcmp(delim, '')
         raw = fileread(filename);
         if contains(raw, sprintf('\t'))

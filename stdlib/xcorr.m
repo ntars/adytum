@@ -1,6 +1,10 @@
 function r = xcorr(x, y)
-% XCORR  Cross-correlation of two real vectors via convolution.
+% XCORR  Cross-correlation (or autocorrelation with one input) via convolution.
 x = x(:);
-y = y(:);
+if nargin < 2 || isempty(y)
+    y = x;
+else
+    y = y(:);
+end
 r = conv(x, flipud(y));
 end

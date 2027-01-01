@@ -1,5 +1,6 @@
-function p = gammainc(x, a)
-% GAMMAINC  Regularized lower incomplete gamma P(a, x).
+function p = gammainc(x, a, type)
+% GAMMAINC  Regularized incomplete gamma P(a, x) or Q(a, x) for 'upper'.
+if nargin < 3 || isempty(type), type = 'lower'; end
 p = zeros(size(x));
 for k = 1:numel(x)
     xv = x(k);
@@ -46,5 +47,8 @@ for k = 1:numel(x)
         q = exp(-xv + a * log(xv) - gammaln(a)) * h;
         p(k) = 1 - q;
     end
+end
+if strcmpi(char(type), 'upper')
+    p = 1 - p;
 end
 end

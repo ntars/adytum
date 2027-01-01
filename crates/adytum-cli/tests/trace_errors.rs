@@ -50,7 +50,7 @@ fn err_stack_has_file_line_col() {
     .unwrap();
     std::fs::write(
         d.join("tryit.m"),
-        "try\n  helper()\ncatch e\n  fprintf('name=%s line=%d file=%s col=%d\\n', e.stack(1).name, e.stack(1).line, e.stack(1).file, e.stack(1).col);\nend\n",
+        "try\n  helper()\ncatch e\n  fprintf('name=%s line=%d file=%s col=%d\\n', e.stack(1).name, e.stack(1).line, e.stack(1).file, e.stack(1).column);\nend\n",
     )
     .unwrap();
     let out = Command::new(bin())

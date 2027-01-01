@@ -61,6 +61,9 @@ mf = mon_full{mo};
 ds = day_short{w};
 df = day_full{w};
 if hh < 12, ampm = 'AM'; else, ampm = 'PM'; end
+uses_ampm = ~isempty(strfind(s, 'AM')) || ~isempty(strfind(s, 'PM'));
+h12 = mod(hh, 12);
+if h12 == 0, h12 = 12; end
 s = strrep(s, 'yyyy', sprintf('%04.0f', y));
 s = strrep(s, 'mmmm', mf);
 s = strrep(s, 'dddd', df);
@@ -69,7 +72,11 @@ s = strrep(s, 'ddd', ds);
 s = strrep(s, 'yy', sprintf('%02.0f', mod(y, 100)));
 s = strrep(s, 'mm', sprintf('%02.0f', mo));
 s = strrep(s, 'dd', sprintf('%02.0f', da));
-s = strrep(s, 'HH', sprintf('%02.0f', hh));
+if uses_ampm
+    s = strrep(s, 'HH', sprintf('%02.0f', h12));
+else
+    s = strrep(s, 'HH', sprintf('%02.0f', hh));
+end
 s = strrep(s, 'MM', sprintf('%02.0f', mi));
 s = strrep(s, 'SS', sprintf('%02.0f', round(sec)));
 s = strrep(s, 'AM', ampm);

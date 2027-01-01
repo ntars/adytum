@@ -1047,6 +1047,11 @@ pub fn orth(a: &Value) -> Result<Value, AdytumError> {
 
 /// Linear-algebra builtin `lu`.
 pub fn lu(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
+    lu_with(a, nout, false)
+}
+
+/// `lu` with the MATLAB `'vector'` option returning permutation indices.
+pub fn lu_with(a: &Value, nout: usize, vector: bool) -> Result<Vec<Value>, AdytumError> {
     let m = to_mat(a)?;
     if !m.is_square() {
         return Err(rt_error(
@@ -1069,6 +1074,13 @@ pub fn lu(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
             }
         }
         Ok(vec![from_mat(l2), from_mat(u)])
+    } else if vector {
+        let n = lu.perm.len();
+        let mut pv = Mat::zeros(n, 1);
+        for (i, &row) in lu.perm.iter().enumerate() {
+            pv.set(i, 0, Complex::new((row + 1) as f64, 0.0));
+        }
+        Ok(vec![from_mat(l), from_mat(u), from_mat(pv)])
     } else {
         Ok(vec![from_mat(l), from_mat(u), from_mat(p)])
     }
@@ -1556,6 +1568,11 @@ fn real_schur_matrix(a: &Mat) -> (Mat, Mat) {
 
 /// Linear-algebra builtin `schur`: `[U,T] = schur(A)` with U'*A*U = T.
 pub fn schur(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
+    schur_with(a, nout, false)
+}
+
+/// `schur` with the MATLAB `'complex'` option forcing complex Schur form.
+pub fn schur_with(a: &Value, nout: usize, complex_form: bool) -> Result<Vec<Value>, AdytumError> {
     let m = to_mat(a)?;
     if !m.is_square() {
         return Err(rt_error(
@@ -1573,7 +1590,7 @@ pub fn schur(a: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
         });
     }
     let all_real = m.data.iter().all(|z| z.im == 0.0);
-    if all_real {
+    if all_real && !complex_form {
         let (u, t) = real_schur_matrix(&m);
         let uv = from_mat(u);
         let tv = from_mat(t);

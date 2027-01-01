@@ -176,6 +176,10 @@ fn all_numbers(items: &[Json]) -> bool {
         .all(|e| matches!(e, Json::Number(_)) || matches!(e, Json::Null))
 }
 
+fn all_booleans(items: &[Json]) -> bool {
+    items.iter().all(|e| matches!(e, Json::Bool(_)))
+}
+
 fn number_row(items: &[Json]) -> Vec<f64> {
     items
         .iter()
@@ -198,6 +202,15 @@ fn from_json(json: &Json) -> Result<Value, AdytumError> {
         Json::Array(items) => {
             if items.is_empty() {
                 return Ok(Value::empty_double());
+            }
+            // Array of booleans -> logical column vector.
+            if all_booleans(items) {
+                let data: Vec<bool> = items
+                    .iter()
+                    .map(|e| matches!(e, Json::Bool(true)))
+                    .collect();
+                let dims = Dims::matrix(data.len(), 1);
+                return Ok(Value::Logical(LogicalArray::from_column_major(dims, data)));
             }
             // Array of numbers -> column vector.
             if all_numbers(items) {

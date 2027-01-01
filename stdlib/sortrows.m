@@ -11,6 +11,68 @@ end
 if nargin < 3
     direction = [];
 end
+if istimetable(A)
+    names = fieldnames(A);
+    n = height(A);
+    if isempty(spec)
+        key_name = 'Time';
+        descend = false;
+    elseif ischar(spec) || isstring(spec)
+        sp = char(spec);
+        if strcmpi(sp, 'descend')
+            key_name = 'Time'; descend = true;
+        elseif strcmpi(sp, 'ascend')
+            key_name = 'Time'; descend = false;
+        else
+            key_name = sp; descend = false;
+        end
+    else
+        key_name = 'Time'; descend = false;
+    end
+    if ~isfield(A, key_name)
+        error('Adytum:InvalidArgument', 'sortrows: unknown timetable variable');
+    end
+    key = A.(key_name);
+    if isstruct(key) && isfield(key, 'Year')
+        key = datenum(key);
+    end
+    key = key(:);
+    order = 1:n;
+    for i = 2:n
+        cur = order(i);
+        j = i - 1;
+        while j >= 1
+            a = key(order(j)); b = key(cur);
+            if descend
+                c = a < b;
+            else
+                c = a > b;
+            end
+            if c
+                order(j + 1) = order(j);
+                j = j - 1;
+            else
+                break;
+            end
+        end
+        order(j + 1) = cur;
+    end
+    B = A;
+    for k = 1:numel(names)
+        nm = names{k};
+        fld = A.(nm);
+        if isvector(fld) && numel(fld) == n
+            B.(nm) = fld(order);
+        elseif isnumeric(fld) && size(fld, 1) == n
+            B.(nm) = fld(order, :);
+        elseif iscell(fld) && numel(fld) == n
+            B.(nm) = fld(order);
+        else
+            B.(nm) = fld;
+        end
+    end
+    return;
+end
 if istable(A)
     names = A.Properties.VariableNames;
     ncol = numel(names);
@@ -153,6 +215,12 @@ for k = 1:numel(cols)
         else
             c = 0;
         end
+    elseif isstring(col)
+        a = char(col(r1)); b = char(col(r2));
+        c = cmp_char(a, b);
+    elseif ischar(col)
+        a = col(r1, :); b = col(r2, :);
+        c = cmp_char(a, b);
     else
         a = col(r1); b = col(r2);
         c = cmp_num(a, b);

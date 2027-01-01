@@ -1,7 +1,7 @@
 ok1 = abs(erfcinv(0.5) - 0.4769362762044699) < 1e-12;
 x = 0.4769362762044699;
 ok2 = abs(erf(x) - 0.5) < 1e-12 && abs(erfc(x) - 0.5) < 1e-12;
-ok3 = abs(gammaincinv(1, 0.5) - log(2)) < 1e-9;
+ok3 = abs(gammaincinv(0.5, 1) - log(2)) < 1e-9;
 ok4 = abs(betaincinv(1, 1, 0.5) - 0.5) < 1e-12;
 ok5 = abs(expint(1) - 0.2193839343955203) < 1e-9;
 r = poissrnd(3);

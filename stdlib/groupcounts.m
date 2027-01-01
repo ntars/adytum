@@ -147,13 +147,14 @@ end
 function [ur, cnt, rep] = unique_code_rows(codes)
     nrows = size(codes, 1);
     ncols = size(codes, 2);
-    ur = zeros(0, ncols);
-    cnt = zeros(0, 1);
-    rep = zeros(0, 1);
+    ur = zeros(nrows, ncols);
+    cnt = zeros(nrows, 1);
+    rep = zeros(nrows, 1);
+    m = 0;
     for r = 1:nrows
         row = codes(r, :);
         found = 0;
-        for g = 1:size(ur, 1)
+        for g = 1:m
             if row_same(row, ur(g, :))
                 cnt(g) = cnt(g) + 1;
                 found = 1;
@@ -161,12 +162,15 @@ function [ur, cnt, rep] = unique_code_rows(codes)
             end
         end
         if ~found
-            g = size(ur, 1) + 1;
-            ur(g, :) = row;
-            cnt(g) = 1;
-            rep(g) = r;
+            m = m + 1;
+            ur(m, :) = row;
+            cnt(m) = 1;
+            rep(m) = r;
         end
     end
+    ur = reshape(ur(1:m, :), m, ncols);
+    cnt = reshape(cnt(1:m), m, 1);
+    rep = reshape(rep(1:m), m, 1);
 end
 
 function e = row_same(a, b)

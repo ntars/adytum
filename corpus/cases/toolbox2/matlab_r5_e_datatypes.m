@@ -26,7 +26,7 @@ TT1 = timetable(t1, [1; 2], 'VariableNames', {'A'});
 t2 = datetime({'2020-01-02'; '2020-01-03'});
 TT2 = timetable(t2, [20; 30], 'VariableNames', {'B'});
 J = synchronize(TT1, TT2);
-ok9 = numel(J.Time) == 1 && J.Time(1).Day == 2 && J.DataA(1) == 2 && J.DataB(1) == 20;
+ok9 = numel(J.Time) == 3 && J.Time(1).Day == 1 && J.Time(2).Day == 2 && J.Time(3).Day == 3 && J.A(1) == 1 && J.A(2) == 2 && isnan(J.A(3)) && isnan(J.B(1)) && J.B(2) == 20 && J.B(3) == 30;
 TTm = timetable(datetime(2020, 1, 1), 5);
 ok10 = strcmp(class(TTm), 'timetable') && isfield(TTm.Properties, 'VariableNames');
 [G, ID] = findgroups({'b'; 'a'; 'b'});

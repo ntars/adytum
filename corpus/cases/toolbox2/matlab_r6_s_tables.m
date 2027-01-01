@@ -1,0 +1,50 @@
+% R6 S/E wave tables/timetable/categorical (S33-S36,E15,E22,E23,E25,E27,E33,E34,E36,E39).
+t1 = datetime({'2020-01-01'; '2020-01-02'});
+TT1 = timetable(t1, [1; 2], 'VariableNames', {'A'});
+t2 = datetime({'2020-01-02'; '2020-01-03'});
+TT2 = timetable(t2, [20; 30], 'VariableNames', {'B'});
+J = synchronize(TT1, TT2);
+ok1 = istimetable(J) && strcmp(class(J), 'timetable') && height(J) == 3 && width(J) == 2 && J.A(1) == 1 && isnan(J.A(3)) && isnan(J.B(1)) && J.B(2) == 20;
+c = categorical({'b', 'a', 'b'});
+T = table(c, 'VariableNames', {'C'});
+ok2 = height(T) == 3 && width(T) == 1;
+T2 = table([1; 2], {'a'; 'b'}, 'VariableNames', {'N', 'S'});
+v = T2{2, 2};
+C = table2cell(T2);
+st = table2struct(T2);
+ok3 = ischar(v) && ischar(C{2, 2}) && ischar(st(2).S);
+ok4 = false;
+try
+    timetable(datetime({'2020-01-01'; '2020-01-02'}), [1; 2; 3]);
+catch
+    ok4 = true;
+end
+Tg = table([1; 1; 2], 'VariableNames', {'G'});
+Sg = groupcounts(Tg, 'G');
+ok5 = height(Sg) == 2 && width(Sg) == 3;
+qd = quantile([1 2; 3 4], 0.5, 2);
+ok6 = isequal(size(qd), [2 1]) && abs(qd(2) - 3.5) < 1e-12;
+Tx = table([1; 2], {'a'; 'b'}, 'VariableNames', {'N', 'S'});
+writetable(Tx, '/tmp/r6_readtable.xlsx');
+U = readtable('/tmp/r6_readtable.xlsx');
+ok7 = height(U) == 2 && width(U) == 2;
+Ts = table([1; 2], ["b"; "a"], 'VariableNames', {'N', 'S'});
+Us = sortrows(Ts, 'S');
+ok8 = Us.N(1) == 2;
+Tv = table([1; 2], [3; 4], 'VariableNames', {'A', 'B'});
+rv = rowfun(@(a, b) a + b, Tv, 'OutputVariableNames', {'S'});
+ok9 = rv.S(1) == 4;
+Ta = table([1; 2], 'VariableNames', {'A'});
+Tb = table([3; 4], 'VariableNames', {'A'});
+Tc = [Ta; Tb];
+ok10 = height(Tc) == 4;
+Tm = table([1; NaN; 3], 'VariableNames', {'N'});
+Uf = fillmissing(Tm, 'linear');
+Ur = rmmissing(Tm);
+ok11 = abs(Uf.N(2) - 2) < 1e-9 && height(Ur) == 2;
+TTd = timetable(datetime({'2020-01-01'; '2020-01-02'}), [1; 2]);
+ok12 = strcmp(strjoin(TTd.Properties.VariableNames, ','), 'Var1') && TTd.Var1(2) == 2;
+TTs = timetable([3; 1; 2], [30; 10; 20]);
+Sr = sortrows(TTs);
+ok13 = Sr.Time(1) == 1;
+result = double([ok1 ok2 ok3 ok4 ok5 ok6 ok7 ok8 ok9 ok10 ok11 ok12 ok13]);

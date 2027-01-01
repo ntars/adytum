@@ -697,6 +697,7 @@ impl Figure {
 struct State {
     figures: Vec<(usize, Figure)>,
     current: usize,
+    deleted_handles: Vec<(String, f64)>,
 }
 
 fn state() -> &'static Mutex<State> {
@@ -1540,6 +1541,7 @@ pub fn set_fn(args: &[Value]) -> R {
                     "title" => ax.title = text_of(&val),
                     "xlabel" => ax.xlabel = text_of(&val),
                     "ylabel" => ax.ylabel = text_of(&val),
+                    "position" => {}
                     "children" => {
                         return Err(rt_error(
                             "Adytum:InvalidProperty",
@@ -1651,7 +1653,7 @@ pub fn get_fn(args: &[Value]) -> R {
         },
         "axes" => {
             let ax = fig.cur_mut();
-            let children = ax.lines.len()
+            let _children = ax.lines.len()
                 + ax.points.len()
                 + ax.bars.len()
                 + ax.lines3d.len()
@@ -1690,10 +1692,14 @@ pub fn get_fn(args: &[Value]) -> R {
                     }
                 }
                 "fontsize" => Ok(Value::scalar(ax.font_size.unwrap_or(10.0))),
-                "title" => Ok(Value::Char(adytum_core::CharArray::row(&ax.title))),
+                "position" => Ok(Value::Double(adytum_core::NumericArray::from_column_major(
+                    adytum_core::Dims::matrix(1, 4),
+                    vec![0.13, 0.11, 0.775, 0.815],
+                ))),
+                "title" => Ok(text_handle_value(&ax.title)),
                 "xlabel" => Ok(Value::Char(adytum_core::CharArray::row(&ax.xlabel))),
                 "ylabel" => Ok(Value::Char(adytum_core::CharArray::row(&ax.ylabel))),
-                "children" => Ok(Value::scalar(children as f64)),
+                "children" => Ok(children_value(ax)),
                 "type" => Ok(Value::Char(adytum_core::CharArray::row("axes"))),
                 other => Err(rt_error(
                     "Adytum:InvalidProperty",
@@ -1792,7 +1798,11 @@ pub fn tiledlayout(args: &[Value]) -> R {
         fig.next_idx = 0;
         fig.current = 0;
     }
-    Ok(Value::empty_double())
+    let fig_id = st.current;
+    Ok(graphics_handle_id(
+        "tiledlayout",
+        (fig_id as f64) * 1000.0 + 999.0,
+    ))
 }
 
 /// Builtin `nexttile` / `nexttile(k)`: selects the next tiled axes.
@@ -1818,7 +1828,9 @@ pub fn nexttile(args: &[Value]) -> R {
         fig.next_idx = k;
         fig.current = k - 1;
     }
-    Ok(Value::empty_double())
+    let fig_id = st.current;
+    let ax_id = current_figure_mut(&mut st).map(|f| f.current).unwrap_or(0);
+    Ok(axes_handle_value(fig_id, ax_id))
 }
 
 /// Builtin `heatmap(x, y, Z)`: heatmap with labelled x/y (imagesc pipeline).
@@ -2905,7 +2917,8 @@ pub fn subplot(args: &[Value]) -> R {
         }
         fig.current = k - 1;
     }
-    Ok(Value::empty_double())
+    let fig_id = st.current;
+    Ok(axes_handle_value(fig_id, k - 1))
 }
 
 /// Builtin `hold`: toggles or sets line holding on the current figure.
@@ -2945,9 +2958,9 @@ pub fn title(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
     if let Some(fig) = current_figure_mut(&mut st) {
-        fig.cur_mut().title = text;
+        fig.cur_mut().title = text.clone();
     }
-    Ok(Value::empty_double())
+    Ok(text_handle_value(&text))
 }
 
 /// Builtin `xlabel`: sets the x-axis label.
@@ -5302,6 +5315,101 @@ fn select_axes_from_handle(st: &mut State, v: &Value) -> bool {
     false
 }
 
+fn text_handle_value(text: &str) -> Value {
+    Value::Struct(adytum_core::StructArray::from_column_major(
+        adytum_core::Dims::scalar(),
+        vec!["Type".to_string(), "Id".to_string(), "String".to_string()],
+        vec![
+            Value::Char(adytum_core::CharArray::row("text")),
+            Value::scalar(1.0),
+            Value::Char(adytum_core::CharArray::row(text)),
+        ],
+    ))
+}
+
+fn axes_handle_value(fig_id: usize, ax_id: usize) -> Value {
+    Value::Struct(adytum_core::StructArray::from_column_major(
+        adytum_core::Dims::scalar(),
+        vec!["Type".to_string(), "Id".to_string()],
+        vec![
+            Value::Char(adytum_core::CharArray::row("axes")),
+            Value::scalar((fig_id as f64) * 1000.0 + (ax_id as f64) + 1.0),
+        ],
+    ))
+}
+
+fn children_value(ax: &Axes) -> Value {
+    let mut data = Vec::new();
+    let mut n = 0usize;
+    for i in 0..ax.lines.len() {
+        data.push(Value::Char(adytum_core::CharArray::row("line")));
+        data.push(Value::scalar((i + 1) as f64));
+        n += 1;
+    }
+    for i in 0..ax.points.len() {
+        data.push(Value::Char(adytum_core::CharArray::row("scatter")));
+        data.push(Value::scalar((i + 1) as f64));
+        n += 1;
+    }
+    for i in 0..ax.bars.len() {
+        data.push(Value::Char(adytum_core::CharArray::row("bar")));
+        data.push(Value::scalar((i + 1) as f64));
+        n += 1;
+    }
+    for i in 0..ax.lines3d.len() {
+        data.push(Value::Char(adytum_core::CharArray::row("line")));
+        data.push(Value::scalar((i + 1) as f64));
+        n += 1;
+    }
+    for i in 0..ax.texts.len() {
+        data.push(Value::Char(adytum_core::CharArray::row("text")));
+        data.push(Value::scalar((i + 1) as f64));
+        n += 1;
+    }
+    Value::Struct(adytum_core::StructArray::from_column_major(
+        adytum_core::Dims::matrix(n, 1),
+        vec!["Type".to_string(), "Id".to_string()],
+        data,
+    ))
+}
+
+/// Deletes a graphics object or closes a figure by handle.
+pub fn delete_handle(v: &Value) -> Result<(), AdytumError> {
+    let mut st = state().lock().unwrap();
+    if let Some(id) = v.as_f64() {
+        if id >= 1.0 && id.fract() == 0.0 {
+            let fid = id as usize;
+            st.figures.retain(|(i, _)| *i != fid);
+            if st.current == fid {
+                st.current = st.figures.first().map(|(i, _)| *i).unwrap_or(0);
+            }
+        }
+        return Ok(());
+    }
+    if let Value::Struct(s) = v {
+        let ty = s
+            .slot_of("Type")
+            .and_then(|i| s.data().get(i))
+            .map(text_of)
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let id = handle_id(v).unwrap_or(0.0);
+        st.deleted_handles.push((ty.clone(), id));
+        if ty == "line" {
+            if let Some(fig) = current_figure_mut(&mut st) {
+                let ax = fig.cur_mut();
+                if id >= 1.0 && (id as usize) <= ax.lines.len() {
+                    ax.lines.remove(id as usize - 1);
+                } else if !ax.lines.is_empty() {
+                    ax.lines.pop();
+                }
+            }
+        }
+        return Ok(());
+    }
+    Ok(())
+}
+
 /// True for graphics handle structs returned by plot/legend/gca/etc.
 pub fn is_graphics_value(v: &Value) -> bool {
     let Value::Struct(st) = v else {
@@ -5313,8 +5421,9 @@ pub fn is_graphics_value(v: &Value) -> bool {
     let Some(Value::Char(c)) = st.data().get(slot) else {
         return false;
     };
-    matches!(
-        c.as_string().to_ascii_lowercase().as_str(),
+    let ty = c.as_string().to_ascii_lowercase();
+    if !matches!(
+        ty.as_str(),
         "line"
             | "legend"
             | "axes"
@@ -5328,7 +5437,17 @@ pub fn is_graphics_value(v: &Value) -> bool {
             | "scatter"
             | "histogram"
             | "boxplot"
-    )
+            | "tiledlayout"
+    ) {
+        return false;
+    }
+    if let Some(id) = handle_id(v) {
+        let st = state().lock().unwrap();
+        if st.deleted_handles.iter().any(|(t, i)| t == &ty && *i == id) {
+            return false;
+        }
+    }
+    true
 }
 
 /// True when `v` is a numeric scalar id of an open figure (used by

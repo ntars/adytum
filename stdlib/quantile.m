@@ -1,29 +1,51 @@
-function y = quantile(x, p)
-% QUANTILE  Quantiles along the first non-singleton dimension (columns for matrices).
-%   y = quantile(x)      median (p = 0.5).
-%   y = quantile(x, p)   quantile(s) at probability p (0 <= p <= 1).
-% Uses the MATLAB default plotting-position algorithm: the i-th order
-% statistic sits at probability (i - 0.5) / n.
-if nargin < 2
-    p = 0.5;
-end
+function y = quantile(x, p, dim)
+% QUANTILE  Quantiles along a dimension (MATLAB default plotting-position).
+%   y = quantile(x)            median
+%   y = quantile(x, p)         quantile(s) at probability p
+%   y = quantile(x, p, dim)    quantiles along dimension dim
+if nargin < 2 || isempty(p), p = 0.5; end
+if nargin < 3, dim = []; end
+ps = p(:);
 if isvector(x)
-    y = quantile_vec(x(:), p);
-    y = reshape(y, size(p));
+    y = quantile_vec(x(:), ps);
+    if isscalar(p)
+        y = y(1);
+    else
+        y = reshape(y, size(p));
+    end
     return;
 end
 [m, n] = size(x);
-ps = p(:);
-np = numel(ps);
-out = zeros(np, n);
-for j = 1:n
-    out(:, j) = quantile_vec(x(:, j), ps);
+if isempty(dim)
+    if m ~= 1
+        dim = 1;
+    else
+        dim = 2;
+    end
 end
-y = out;
+if dim == 1
+    np = numel(ps);
+    out = zeros(np, n);
+    for j = 1:n
+        out(:, j) = quantile_vec(x(:, j), ps);
+    end
+    y = out;
+elseif dim == 2
+    np = numel(ps);
+    out = zeros(m, np);
+    for i = 1:m
+        out(i, :) = quantile_vec(x(i, :).', ps);
+    end
+    y = out;
+else
+    error('Adytum:InvalidArgument', 'quantile: dim must be 1 or 2');
+end
 end
 
 function y = quantile_vec(x, p)
-x = sort(x(:));
+x = x(:);
+x = x(~isnan(x));
+x = sort(x);
 n = numel(x);
 ps = p(:);
 if n == 0

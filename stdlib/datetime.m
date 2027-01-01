@@ -24,6 +24,7 @@ if isstring(s)
 end
 tz = 'UTC';
 fmt = 'dd-MMM-uuuu HH:mm:ss';
+fmt_given = false;
 inputfmt = '';
 convert_from = '';
 pos = {};
@@ -38,6 +39,7 @@ while k <= numel(varargin)
             continue;
         elseif strcmp(key, 'format')
             fmt = char(varargin{k + 1});
+            fmt_given = true;
             k = k + 2;
             continue;
         elseif strcmp(key, 'inputformat')
@@ -55,6 +57,34 @@ while k <= numel(varargin)
     end
     pos{end + 1} = a;
     k = k + 1;
+end
+if isstruct(s) && isfield(s, 'Year')
+    oldtz = '';
+    if isfield(s, 'TimeZone')
+        tv = s.TimeZone;
+        if iscell(tv) && ~isempty(tv)
+            oldtz = char(tv{1});
+        elseif ischar(tv)
+            oldtz = tv;
+        elseif isstring(tv)
+            oldtz = char(tv);
+        end
+    end
+    if ~isempty(oldtz) && ~strcmpi(oldtz, tz)
+        yv = double(s.Year); mv = double(s.Month); dv = double(s.Day);
+        hv = double(s.Hour);
+        delta = (tz_offset(yv, mv, dv, hv, tz) - tz_offset(yv, mv, dv, hv, oldtz)) * 3600;
+        serial = datenum(s) + delta / 86400;
+        d = datetime(serial, 'TimeZone', tz);
+        if fmt_given, d.Format = fmt; end
+    else
+        d = s;
+        if ~isempty(tz)
+            d.TimeZone = tz;
+        end
+        if fmt_given, d.Format = fmt; end
+    end
+    return;
 end
 if iscell(s)
     [nr, nc] = size(s);
@@ -155,6 +185,19 @@ if isnumeric(s)
         d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false(size(s)));
         return;
     end
+end
+if ~isempty(strfind(s, '-'))
+    if ~isempty(strfind(s, 'T'))
+        s = strrep(s, 'T', ' ');
+    end
+    if ~isempty(strfind(s, 't'))
+        s = strrep(s, 't', ' ');
+    end
+end
+s = strtrim(s);
+if numel(s) >= 1 && (s(end) == 'Z' || s(end) == 'z')
+    s = strtrim(s(1:end-1));
+    tz = 'UTC';
 end
 ls = lower(strtrim(s));
 if strcmp(ls, 'now')
@@ -397,5 +440,41 @@ if mo > 2
     y = C - 4716;
 else
     y = C - 4715;
+end
+end
+
+
+function off = tz_offset(y, m, d, h, zone)
+z = lower(strtrim(char(zone)));
+if isempty(z) || strcmp(z, 'utc') || strcmp(z, 'gmt') || strcmp(z, 'z')
+    off = 0;
+elseif strcmp(z, 'america/new_york')
+    if m >= 4 && m <= 10
+        off = -4;
+    else
+        off = -5;
+    end
+elseif strcmp(z, 'america/chicago')
+    if m >= 4 && m <= 10, off = -5; else, off = -6; end
+elseif strcmp(z, 'america/denver')
+    if m >= 4 && m <= 10, off = -6; else, off = -7; end
+elseif strcmp(z, 'america/los_angeles')
+    if m >= 4 && m <= 10, off = -7; else, off = -8; end
+elseif strcmp(z, 'america/phoenix')
+    off = -7;
+elseif strcmp(z, 'europe/london')
+    if m >= 4 && m <= 10, off = 1; else, off = 0; end
+elseif strcmp(z, 'europe/berlin') || strcmp(z, 'europe/paris') || strcmp(z, 'europe/rome')
+    if m >= 4 && m <= 10, off = 2; else, off = 1; end
+elseif strcmp(z, 'asia/shanghai') || strcmp(z, 'asia/hong_kong') || strcmp(z, 'asia/singapore')
+    off = 8;
+elseif strcmp(z, 'asia/tokyo') || strcmp(z, 'asia/seoul')
+    off = 9;
+elseif strcmp(z, 'asia/kolkata') || strcmp(z, 'asia/calcutta')
+    off = 5.5;
+elseif strcmp(z, 'australia/sydney')
+    if m >= 10 || m <= 3, off = 11; else, off = 10; end
+else
+    off = 0;
 end
 end

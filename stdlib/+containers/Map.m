@@ -5,10 +5,18 @@ classdef Map < handle
     Count = 0
   end
   methods
-    function obj = Map(ks, vs)
+    function obj = Map(varargin)
+      obj.ks = {};
+      obj.vs = {};
+      obj.Count = 0;
       if nargin == 0
         return;
       end
+      if (ischar(varargin{1}) || isstring(varargin{1})) && ...
+         (strcmpi(char(varargin{1}), 'KeyType') || strcmpi(char(varargin{1}), 'ValueType') || strcmpi(char(varargin{1}), 'UniformValues'))
+        return;
+      end
+      ks = varargin{1};
       if iscell(ks)
         obj.ks = ks;
       else
@@ -16,10 +24,13 @@ classdef Map < handle
       end
       if nargin < 2
         obj.vs = cell(size(obj.ks));
-      elseif iscell(vs)
-        obj.vs = vs;
       else
-        obj.vs = num2cell(vs);
+        vs = varargin{2};
+        if iscell(vs)
+          obj.vs = vs;
+        else
+          obj.vs = num2cell(vs);
+        end
       end
       obj.Count = numel(obj.ks);
     end

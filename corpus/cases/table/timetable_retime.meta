@@ -1,1 +1,1 @@
-{"source": {"kind": "analytic", "note": "constructed"}}
+{"source": {"kind": "analytic", "note": "constructed truth: ttsort orders [1 2 3] data [10 20 30]; retime nearest; synchronize union times [1 2 3 4] with NaN fill"}}

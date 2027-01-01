@@ -1455,6 +1455,9 @@ impl<'a> Parser<'a> {
                     continue;
                 }
                 TokenKind::LBrace => {
+                    if self.cur().space_before && !self.matrix_stack.is_empty() {
+                        break;
+                    }
                     lhs = self.parse_index(lhs, true);
                     continue;
                 }

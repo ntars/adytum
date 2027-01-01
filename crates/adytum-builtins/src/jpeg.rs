@@ -1,7 +1,7 @@
 //! Self-authored baseline JPEG encoder/decoder (sequential DCT, Huffman).
 //!
 //! Supports 8-bit grayscale and RGB images. The encoder uses 4:4:4 sampling
-//! (1x1 for every component) and quality-100 quantization (all ones); the
+//! (1x1 for every component) and quality-scaled quantization tables; the
 //! decoder reads the DQT/SOF0/DHT/SOS segments and supports arbitrary
 //! sampling factors by nearest-neighbour upsampling.
 
@@ -119,6 +119,28 @@ const AC_CHR_VALS: [u8; 162] = [
     0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,
     0xf9, 0xfa,
 ];
+
+const BASE_LUMA_Q: [u8; 64] = [
+    16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56,
+    14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113,
+    92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99,
+];
+const BASE_CHROMA_Q: [u8; 64] = [
+    17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99,
+    47, 66, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+    99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+];
+
+fn scaled_quant_table(base: &[u8; 64], quality: i64) -> [u8; 64] {
+    let q = quality.clamp(1, 100);
+    let scale = if q < 50 { 5000 / q } else { 200 - 2 * q };
+    let mut out = [0u8; 64];
+    for i in 0..64 {
+        let v = (base[i] as i64 * scale + 50) / 100;
+        out[i] = v.clamp(1, 255) as u8;
+    }
+    out
+}
 
 fn encode_table(bits: &[u8; 16], vals: &[u8]) -> [Option<(u16, u8)>; 256] {
     let mut table = [None; 256];
@@ -284,6 +306,7 @@ pub fn encode(
     height: usize,
     channels: usize,
     data: &[f64],
+    quality: i64,
 ) -> Result<Vec<u8>, AdytumError> {
     if width == 0 || height == 0 {
         return Err(rt_error("Adytum:ImageFormat", "imwrite: empty image"));
@@ -320,6 +343,8 @@ pub fn encode(
         }
     }
     let cos = cosine_table();
+    let q_luma = scaled_quant_table(&BASE_LUMA_Q, quality);
+    let q_chroma = scaled_quant_table(&BASE_CHROMA_Q, quality);
     let dc_lum = encode_table(&DC_LUM_BITS, &DC_LUM_VALS);
     let ac_lum = encode_table(&AC_LUM_BITS, &AC_LUM_VALS);
     let dc_chr = encode_table(&DC_CHR_BITS, &DC_CHR_VALS);
@@ -339,9 +364,10 @@ pub fn encode(
                 }
                 let coeff = fdct(&block, &cos);
                 let mut q = [0i32; 64];
+                let qt = if comp == 0 { &q_luma } else { &q_chroma };
                 for z in 0..64 {
                     let (r, c) = ZIGZAG[z];
-                    q[z] = coeff[r * 8 + c].round() as i32;
+                    q[z] = (coeff[r * 8 + c] / qt[z] as f64).round() as i32;
                 }
                 let (dct, act) = if comp == 0 {
                     (&dc_lum, &ac_lum)
@@ -391,13 +417,13 @@ pub fn encode(
     // APP0 JFIF
     let app0 = [b'J', b'F', b'I', b'F', 0, 1, 1, 0, 0, 1, 0, 1, 0, 0];
     push_segment(&mut out, 0xE0, &app0);
-    // DQT: all-ones quantization tables in zigzag order.
+    // DQT: scaled quantization tables in zigzag order.
     let mut dqt = Vec::new();
     dqt.push(0x00);
-    dqt.extend(std::iter::repeat_n(1u8, 64));
+    dqt.extend_from_slice(&q_luma);
     if ncomp == 3 {
         dqt.push(0x01);
-        dqt.extend(std::iter::repeat_n(1u8, 64));
+        dqt.extend_from_slice(&q_chroma);
     }
     push_segment(&mut out, 0xDB, &dqt);
     // SOF0

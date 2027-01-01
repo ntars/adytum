@@ -1,11 +1,17 @@
 function c = mergecats(c, oldnames, newname)
-% MERGECATS  Merge several categories into a single new category.
+% MERGECATS  Merge several categories into a single category.
+%   mergecats(c, oldnames, newname)
+%   mergecats(c, oldnames)   uses the first old name as the merged name
 if ~iscategorical(c)
     error('Adytum:InvalidArgument', 'mergecats: expected a categorical array');
 end
-if ischar(oldnames)
-    oldnames = {oldnames};
+if ischar(oldnames) || isstring(oldnames)
+    oldnames = {char(oldnames)};
 end
+if nargin < 3 || isempty(newname)
+    newname = oldnames{1};
+end
+newname = char(newname);
 cats = c.Categories;
 vals = c.Values;
 newcats = {};

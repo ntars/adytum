@@ -8,12 +8,25 @@ ca = cos(a); sa = sin(a);
 cy = (m + 1) / 2; cx = (n + 1) / 2;
 bil = strcmpi(method, 'bilinear') || strcmpi(method, 'linear');
 if numel(size(img)) == 2
-    out = rotate2(double(img), m, n, ca, sa, cy, cx, bil);
-    return;
+    outd = rotate2(double(img), m, n, ca, sa, cy, cx, bil);
+else
+    outd = zeros(m, n, ch);
+    for k = 1:ch
+        outd(:, :, k) = rotate2(double(img(:, :, k)), m, n, ca, sa, cy, cx, bil);
+    end
 end
-out = zeros(m, n, ch);
-for k = 1:ch
-    out(:, :, k) = rotate2(double(img(:, :, k)), m, n, ca, sa, cy, cx, bil);
+if islogical(img)
+    out = logical(outd);
+elseif isa(img, 'uint8')
+    out = uint8(round(outd));
+elseif isa(img, 'uint16')
+    out = uint16(round(outd));
+elseif isa(img, 'int16')
+    out = int16(round(outd));
+elseif isa(img, 'single')
+    out = single(outd);
+else
+    out = outd;
 end
 end
 

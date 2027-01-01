@@ -160,9 +160,21 @@ impl TableValue {
         if columns.is_empty() {
             return Ok(Self::empty());
         }
-        let nrows = columns[0].dims().rows();
+        let column_rows = |col: &Value| -> usize {
+            if let Value::Struct(st) = col {
+                if crate::is_categorical_struct(st) {
+                    if let Some(slot) = st.slot_of("Values") {
+                        if let Some(v) = st.data().get(slot) {
+                            return v.dims().rows();
+                        }
+                    }
+                }
+            }
+            col.dims().rows()
+        };
+        let nrows = column_rows(&columns[0]);
         for (i, col) in columns.iter().enumerate() {
-            let rows = col.dims().rows();
+            let rows = column_rows(col);
             if rows != nrows {
                 return Err(crate::rt_error(
                     "Adytum:TableDimensionMismatch",

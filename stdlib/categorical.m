@@ -4,17 +4,21 @@ function c = categorical(x, varargin)
 %   categorical(values, valueset)
 %   categorical(..., 'Ordinal', true)
 if isstring(x)
-    vals = {};
+    vals = cell(size(x));
     for k = 1:numel(x)
         vals{k} = char(x(k));
     end
-    vals = vals(:);
 elseif iscell(x)
-    vals = x(:);
+    vals = x;
 elseif ischar(x)
     vals = {x};
+elseif isnumeric(x)
+    vals = cell(size(x));
+    for k = 1:numel(x)
+        vals{k} = num2str(x(k));
+    end
 else
-    error('Adytum:InvalidArgument', 'categorical: expected a cell array of strings');
+    error('Adytum:InvalidArgument', 'categorical: expected a cell array, string array or numeric array');
 end
 valueset = {};
 ordinal = false;
@@ -41,11 +45,20 @@ while i <= numel(varargin)
     end
     i = i + 1;
 end
+if (iscell(x) || isstring(x)) && isvector(vals) && numel(vals) > 1
+    vals = vals(:);
+end
+for k = 1:numel(vals)
+    if isstring(vals{k})
+        vals{k} = char(vals{k});
+    elseif isnumeric(vals{k})
+        vals{k} = num2str(vals{k});
+    end
+end
 if isempty(valueset)
     cats = {};
     for k = 1:numel(vals)
         v = vals{k};
-        if isstring(v), v = char(v); end
         found = 0;
         for j = 1:numel(cats)
             if strcmp(v, cats{j})
@@ -57,8 +70,6 @@ if isempty(valueset)
             cats{end + 1} = v;
         end
     end
-    % Default categories are sorted lexicographically, except ordinal
-    % arrays without an explicit valueset keep appearance order.
     if numel(cats) > 1 && ~ordinal
         cats = sort(cats);
     end
@@ -68,11 +79,6 @@ else
         v = valueset{k};
         if isstring(v), v = char(v); end
         cats{k} = v;
-    end
-end
-for k = 1:numel(vals)
-    if isstring(vals{k})
-        vals{k} = char(vals{k});
     end
 end
 c.Categories = cats;

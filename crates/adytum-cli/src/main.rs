@@ -615,6 +615,10 @@ fn format_error(source: &str, name: &str, error: &adytum_core::AdytumError) -> S
 
 /// Runs `eval` / `run` / `repl` through the VM.
 fn run_source_command(source: &str, name: &str) -> u8 {
+    run_source_command_args(source, name, &[])
+}
+
+fn run_source_command_args(source: &str, name: &str, cli_args: &[String]) -> u8 {
     use std::io::Write;
     // Stream console output to stdout and flush as it is produced so text
     // emitted before an error is preserved.
@@ -623,7 +627,7 @@ fn run_source_command(source: &str, name: &str) -> u8 {
         let _ = out.write_all(text.as_bytes());
         let _ = out.flush();
     };
-    match adytum_vm::run_streaming(source, name, &mut sink) {
+    match adytum_vm::run_streaming_args(source, name, cli_args, &mut sink) {
         Ok(_result) => {
             let _ = std::io::stdout().flush();
             0
@@ -689,7 +693,11 @@ fn run_command(args: &[String]) -> u8 {
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("script");
-    run_source_command(&source, name)
+    let mut cli_args: Vec<String> = Vec::new();
+    if let Some(pos) = args.iter().position(|a| a == "--") {
+        cli_args = args[pos + 1..].to_vec();
+    }
+    run_source_command_args(&source, name, &cli_args)
 }
 
 fn repl_command() -> u8 {

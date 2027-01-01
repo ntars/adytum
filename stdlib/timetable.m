@@ -1,5 +1,5 @@
 function T = timetable(t, varargin)
-% TIMETABLE  Minimal timetable struct: a time column plus data variable(s).
+% TIMETABLE  Timetable struct: a time column plus data variable(s).
 %   T = timetable(time, data)
 %   T = timetable(time, data, 'VariableNames', {'X'})
 names = {};
@@ -23,36 +23,41 @@ if nargin < 1
     T = struct('Time', [], 'Data', []);
     return;
 end
+nt = numel(t);
 if isempty(data_args)
-    v = zeros(numel(t), 0);
-elseif numel(data_args) == 1
-    v = data_args{1};
-    if isnumeric(v) && isvector(v) && numel(t) > 1
-        v = v(:);
-    end
+    v = zeros(nt, 0);
 else
     cols = cell(1, numel(data_args));
     for k = 1:numel(data_args)
         col = data_args{k};
-        if isnumeric(col) && isvector(col) && numel(t) > 1
+        if isnumeric(col) && isvector(col) && nt > 1
             col = col(:);
+        end
+        if nt == 1 && numel(col) ~= 1
+            error('Adytum:DimensionMismatch', 'timetable: data must have the same number of rows as time');
+        end
+        if size(col, 1) ~= nt && ~(isvector(col) && numel(col) == nt)
+            error('Adytum:DimensionMismatch', 'timetable: data must have the same number of rows as time');
         end
         cols{k} = col;
     end
-    if all(cellfun(@isnumeric, cols))
+    if numel(data_args) == 1
+        v = cols{1};
+    elseif all(cellfun(@isnumeric, cols))
         v = [cols{:}];
     else
         v = cols{1};
     end
 end
 T = struct('Time', t, 'Data', v);
+if isempty(names)
+    for k = 1:numel(data_args)
+        names{k} = sprintf('Var%d', k);
+    end
+end
 for k = 1:numel(names)
     if k <= numel(data_args)
-        col = data_args{k};
-        if isnumeric(col) && isvector(col) && numel(t) > 1
-            col = col(:);
-        end
-        T.(char(names{k})) = col;
+        T.(char(names{k})) = cols{k};
     end
 end
 end

@@ -313,8 +313,8 @@ out=$(ev "T=table([1;1;2;2],{'a';'b';'a';'b'},[10;20;30;40],'VariableNames',{'ID
 check E16 "w=3 vars=ID,a,b v=30,40" "$out"
 out=$(ev "T=timetable([1 2 3],[10;20;30]); R=retime(T,[1.4 2.6],'nearest'); fprintf('%d %g %g\n',numel(R.Time),R.Data(1),R.Data(2));")
 check E17 "2 10 30" "$out"
-out=$(ev "t1=datetime({'2020-01-01';'2020-01-02'}); TT1=timetable(t1,[1;2],'VariableNames',{'A'}); t2=datetime({'2020-01-02';'2020-01-03'}); TT2=timetable(t2,[20;30],'VariableNames',{'B'}); J=synchronize(TT1,TT2); fprintf('%d %d %g %g\n',numel(J.Time),J.Time(1).Day,J.DataA(1),J.DataB(1));")
-check E18 "1 2 2 20" "$out"
+out=$(ev "t1=datetime({'2020-01-01';'2020-01-02'}); TT1=timetable(t1,[1;2],'VariableNames',{'A'}); t2=datetime({'2020-01-02';'2020-01-03'}); TT2=timetable(t2,[20;30],'VariableNames',{'B'}); J=synchronize(TT1,TT2); fprintf('%d %d %d %g %g %d\n',numel(J.Time),J.Time(1).Day,J.Time(2).Day,J.A(2),J.B(2),isnan(J.A(3)));")
+check E18 "3 1 2 2 20 1" "$out"
 out=$(ev "TT=timetable(datetime(2020,1,1),5); fprintf('%s %d\n',class(TT),isfield(TT.Properties,'VariableNames'));")
 check E19 "timetable 1" "$out"
 out=$(ev "[G,ID]=findgroups({'b';'a';'b'}); fprintf('%d %d %d %d %s %s\n',numel(G),G(1),G(2),G(3),ID{1},ID{2});")

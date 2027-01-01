@@ -5,7 +5,11 @@ n = height(T);
 for r = 1:n
     for k = 1:numel(names)
         col = T.(names{k});
-        s(r).(names{k}) = col(r);
+        if iscell(col)
+            s(r).(names{k}) = col{r};
+        else
+            s(r).(names{k}) = col(r);
+        end
     end
 end
 end

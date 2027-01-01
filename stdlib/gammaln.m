@@ -3,7 +3,11 @@ function y = gammaln(x)
 y = zeros(size(x));
 for k = 1:numel(x)
     z = x(k);
-    if z < 0 && z == fix(z)
+    if isnan(z)
+        y(k) = NaN;
+    elseif isinf(z) && z > 0
+        y(k) = Inf;
+    elseif z < 0 && z == fix(z)
         y(k) = Inf;
     elseif z < 0
         y(k) = log(pi / abs(sin(pi * z))) - gammaln_pos(1 - z);

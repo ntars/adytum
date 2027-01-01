@@ -2915,7 +2915,7 @@
       "suite": "table",
       "topic": "varfun",
       "expect": "ok",
-      "sha256": "d31c3754147ce9c8a3f9370a933a8e7415ffe944c8f0b61e237bcca4d091d39d",
+      "sha256": "39df2163f72ebd8983c5ebc38b5c838a926c1881a9b1831598b3b2e356134da8",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -4409,7 +4409,7 @@
       "suite": "table",
       "topic": "rowfun",
       "expect": "ok",
-      "sha256": "b3026e5426718ba1a59270119650bce71db18f9a31354ffb7f65889ea004e409",
+      "sha256": "4235e207c78bc3f26ae934b3070a970c5f9d66359ab4704e4648f54b869141c0",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -5255,7 +5255,7 @@
       "suite": "builtins",
       "topic": "timetable",
       "expect": "ok",
-      "sha256": "61595d930b83169beca3f115c746afd56d175da91105b93b90ea12476d967235",
+      "sha256": "dbca72e91ecbce091d3f9d24fdfc39c4e8886471a7612a02f663a2e7788b7a99",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -5327,7 +5327,7 @@
       "suite": "toolbox2",
       "topic": "expm_filter_legendre",
       "expect": "ok",
-      "sha256": "1887ac81fe243e27bb13d6c495d5b2be07d3899f8597de3e381d1bacc0d349ab",
+      "sha256": "530998fa384e7aefbcc506638e2bff06d7fbaa9e5d8e876f1f684947f1312ab7",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -6776,7 +6776,7 @@
       "suite": "table",
       "topic": "timetable_retime",
       "expect": "ok",
-      "sha256": "05b36262f0b31c9a7f376f1f5c16ad5d9736e09cc97b2884936f359fd39ecc06",
+      "sha256": "1e85058167057fac22d70368f985a0b68ccfc4656bb281f6515fd3e77a2fa1a7",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -6974,7 +6974,7 @@
       "suite": "toolbox2",
       "topic": "matlab_gap_final",
       "expect": "ok",
-      "sha256": "16af8e715f66ed3875fd9eeb0f7c4f0f0e0b1c88fa0ca299cb90dd6624257765",
+      "sha256": "39d820d19abf85144aa823f818d89e43d649dd666e24a8924720ba292cd77d29",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -7073,7 +7073,7 @@
       "suite": "toolbox2",
       "topic": "matlab_probability_batch",
       "expect": "ok",
-      "sha256": "04334a9669213358d1314961c241458c0852d91f53b4e93cddd6c3832d545362",
+      "sha256": "a0b7ee1a5c8196bd6afce7ff6f0c37ed5e843e794eb77e5a96a678e8901396b7",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8333,7 +8333,7 @@
       "suite": "toolbox2",
       "topic": "matlab_r5_e_datatypes",
       "expect": "ok",
-      "sha256": "c1469fbaff2026ca28c10e113225cdfe7fc4c80ca1ce354a6359f5086ff6e7a8",
+      "sha256": "6c25fb15523dd8866c45e3db5b6458a9e41983d4c49f2ba912a5ebffd3af80ef",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -8415,6 +8415,60 @@
       "topic": "matlab_wavelet_plomb_batch",
       "expect": "ok",
       "sha256": "3b9e84af2e8d378a03132bc482ca41bbd2c56bf0254763e94a76c288483cbc8a",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r6_d_display.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r6_d_display",
+      "expect": "ok",
+      "sha256": "65f5cda52b8fca0d33bb77af0f2c577c6b396e22c34dbdbc12372ea2d4925dbd",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r6_e_lang.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r6_e_lang",
+      "expect": "ok",
+      "sha256": "51d9ee9195afe84fc01603188d43d88c06ca82d2ce70e1c962126595d01cf0fc",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r6_p_wave.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r6_p_wave",
+      "expect": "ok",
+      "sha256": "51403750732edd4f67f1dd7c1067a680a124216ad68774c560001df3e2331726",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r6_s_lang_math.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r6_s_lang_math",
+      "expect": "ok",
+      "sha256": "bf461215439e6264ba72ad6a164eb09e78887464793b8a8d49ca6a87e8360b96",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r6_s_strings_io.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r6_s_strings_io",
+      "expect": "ok",
+      "sha256": "48ccfe4c19baa082c6d54e798aab8c37ed6ccbf447a33ec9ea0bbc1c10c48794",
+      "license": "MIT",
+      "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_r6_s_tables.m",
+      "suite": "toolbox2",
+      "topic": "matlab_r6_s_tables",
+      "expect": "ok",
+      "sha256": "5358329e697e3c6ee4ca832aac407f3d9c31bcef4fcc84ee56fc5f2bd32e0ed8",
       "license": "MIT",
       "origin": "self-authored"
     }

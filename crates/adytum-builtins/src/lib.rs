@@ -1233,7 +1233,14 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "median" => single(extra::median(args)?),
         "std" | "var" => single(extra::var_std(name, args)?),
         "inv" => single(adytum_linalg::inv(first_arg(args)?)?),
-        "det" => single(adytum_linalg::det(first_arg(args)?)?),
+        "det" => {
+            let v = first_arg(args)?;
+            let dense = match v {
+                Value::Sparse(_) => extra::full(std::slice::from_ref(v))?,
+                _ => v.clone(),
+            };
+            single(adytum_linalg::det(&dense)?)
+        }
         "rank" => single(adytum_linalg::rank(first_arg(args)?)?),
         "trace" => single(adytum_linalg::trace(first_arg(args)?)?),
         "norm" => single(adytum_linalg::norm(args)?),
@@ -1258,7 +1265,15 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             single(adytum_linalg::chol_with(first_arg(args)?, lower)?)
         }
         "lu" => {
-            let values = adytum_linalg::lu(first_arg(args)?, nout.max(1))?;
+            let vector = args.iter().skip(1).any(|opt| match opt {
+                Value::Char(a) => a.as_string().eq_ignore_ascii_case("vector"),
+                Value::String(a) => a
+                    .data()
+                    .first()
+                    .is_some_and(|t| t.eq_ignore_ascii_case("vector")),
+                _ => false,
+            });
+            let values = adytum_linalg::lu_with(first_arg(args)?, nout.max(1), vector)?;
             Ok(BuiltinResult {
                 values,
                 text: String::new(),
@@ -1343,7 +1358,15 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             })
         }
         "schur" => {
-            let values = adytum_linalg::schur(first_arg(args)?, nout.max(1))?;
+            let complex = args.iter().skip(1).any(|opt| match opt {
+                Value::Char(a) => a.as_string().eq_ignore_ascii_case("complex"),
+                Value::String(a) => a
+                    .data()
+                    .first()
+                    .is_some_and(|t| t.eq_ignore_ascii_case("complex")),
+                _ => false,
+            });
+            let values = adytum_linalg::schur_with(first_arg(args)?, nout.max(1), complex)?;
             Ok(BuiltinResult {
                 values,
                 text: String::new(),
@@ -1567,7 +1590,7 @@ fn isprop_value(args: &[Value]) -> Result<Value, AdytumError> {
     };
     let found = match value {
         Value::ClassObject(obj) => obj.entries().iter().any(|(k, _)| *k == prop),
-        // Structs are plain data in this runtime (not property objects).
+        Value::Struct(st) => st.slot_of(&prop).is_some(),
         _ => false,
     };
     Ok(Value::logical_scalar(found))
@@ -1645,7 +1668,7 @@ fn reduction_complex(name: &str, args: &[Value], value: &Value) -> Result<Value,
     let opts = parse_reduce_opts(args, 1)?;
     let is_sum = name == "sum";
     let identity = Complex::new(if is_sum { 0.0 } else { 1.0 }, 0.0);
-    if dims.numel() == 0 {
+    if dims.numel() == 0 && dims.as_slice().iter().all(|&d| d == 0) {
         return Ok(Value::complex_scalar(identity));
     }
     if opts.all {
@@ -2804,7 +2827,11 @@ fn reduction(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
     let opts = parse_reduce_opts(args, 1)?;
     let is_sum = name == "sum";
     let identity = if is_sum { 0.0 } else { 1.0 };
-    if dims.numel() == 0 && opts.dim.is_none() && !opts.all {
+    if dims.numel() == 0
+        && dims.as_slice().iter().all(|&d| d == 0)
+        && opts.dim.is_none()
+        && !opts.all
+    {
         return Ok(Value::scalar(identity));
     }
     if opts.all {
@@ -2879,7 +2906,11 @@ fn mean(args: &[Value]) -> Result<Value, AdytumError> {
     }
     let (dims, data) = real_vec(value)?;
     let opts = parse_reduce_opts(args, 1)?;
-    if dims.numel() == 0 && opts.dim.is_none() && !opts.all {
+    if dims.numel() == 0
+        && dims.as_slice().iter().all(|&d| d == 0)
+        && opts.dim.is_none()
+        && !opts.all
+    {
         return Ok(Value::scalar(f64::NAN));
     }
     if opts.all {
@@ -3410,14 +3441,7 @@ fn num2str_precision(value: &Value, prec: usize) -> Value {
         Value::Double(a) if a.numel() == 1 => {
             Value::Char(CharArray::row(&format_significant(a.data()[0], prec)))
         }
-        Value::Double(a) => {
-            let parts: Vec<String> = a
-                .data()
-                .iter()
-                .map(|&x| format_significant(x, prec))
-                .collect();
-            Value::Char(CharArray::row(&parts.join("  ")))
-        }
+        Value::Double(a) => num2str_matrix(a.dims(), a.data(), Some(prec)),
         other => Value::Char(CharArray::row(&display::format_value(
             other,
             display::Format::Short,
@@ -3425,26 +3449,63 @@ fn num2str_precision(value: &Value, prec: usize) -> Value {
     }
 }
 
-fn num2str(value: &Value, _name: &str) -> Value {
-    let text = match value {
-        Value::Char(a) => a.as_string(),
-        Value::Double(a) => {
-            let parts: Vec<String> = a
-                .data()
-                .iter()
-                .map(|&x| {
-                    if x.fract() == 0.0 && x.abs() < 1e15 {
-                        format!("{}", x as i64)
-                    } else {
-                        format_significant(x, 5)
-                    }
-                })
-                .collect();
-            parts.join("  ")
+fn num2str_matrix(dims: &Dims, data: &[f64], prec: Option<usize>) -> Value {
+    let rows = dims.rows();
+    let cols = dims.cols();
+    if rows == 0 || cols == 0 {
+        return Value::Char(CharArray::row(""));
+    }
+    let fmt = |x: f64| -> String {
+        if let Some(p) = prec {
+            format_significant(x, p)
+        } else if x.fract() == 0.0 && x.abs() < 1e15 {
+            format!("{}", x as i64)
+        } else {
+            format_significant(x, 5)
         }
-        other => display::format_value(other, display::Format::Short),
     };
-    Value::Char(CharArray::row(&text))
+    if rows == 1 {
+        let parts: Vec<String> = (0..cols).map(|c| fmt(data[c])).collect();
+        return Value::Char(CharArray::row(&parts.join("  ")));
+    }
+    let row_strings: Vec<String> = if cols == 1 {
+        (0..rows).map(|r| fmt(data[r])).collect()
+    } else {
+        (0..rows)
+            .map(|r| {
+                (0..cols)
+                    .map(|c| fmt(data[r + c * rows]))
+                    .collect::<Vec<_>>()
+                    .join("  ")
+            })
+            .collect()
+    };
+    let width = row_strings
+        .iter()
+        .map(|s| s.encode_utf16().count())
+        .max()
+        .unwrap_or(0);
+    let mut units = vec![b' ' as u16; rows * width];
+    for (r, text) in row_strings.iter().enumerate() {
+        for (j, u) in text.encode_utf16().enumerate() {
+            units[r + j * rows] = u;
+        }
+    }
+    Value::Char(CharArray::from_column_major(
+        Dims::matrix(rows, width),
+        units,
+    ))
+}
+
+fn num2str(value: &Value, _name: &str) -> Value {
+    match value {
+        Value::Char(a) => Value::Char(CharArray::row(&a.as_string())),
+        Value::Double(a) => num2str_matrix(a.dims(), a.data(), None),
+        other => Value::Char(CharArray::row(&display::format_value(
+            other,
+            display::Format::Short,
+        ))),
+    }
 }
 
 fn int2str(value: &Value) -> Value {
@@ -3467,6 +3528,20 @@ fn error_args(args: &[Value]) -> Result<(String, String), AdytumError> {
     match args {
         [] => Ok((String::new(), String::new())),
         [one] => {
+            if let Value::Struct(st) = one {
+                if let (Some(id_slot), Some(msg_slot)) =
+                    (st.slot_of("identifier"), st.slot_of("message"))
+                {
+                    let field_text = |v: &Value| match v {
+                        Value::Char(a) => a.as_string(),
+                        Value::String(sa) => sa.data().first().cloned().unwrap_or_default(),
+                        other => display::format_value(other, display::Format::Short),
+                    };
+                    let id = st.data().get(id_slot).map(field_text).unwrap_or_default();
+                    let msg = st.data().get(msg_slot).map(field_text).unwrap_or_default();
+                    return Ok((id, msg));
+                }
+            }
             let text = string_arg(one, "error")
                 .unwrap_or_else(|_| display::format_value(one, display::Format::Short));
             Ok((String::new(), text))
@@ -3514,9 +3589,24 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
     let mut items: Vec<Value> = Vec::new();
     for a in args {
         match a {
+            Value::Double(arr) if arr.numel() == 0 => {}
+            Value::Complex(arr) if arr.numel() == 0 => {}
+            Value::Logical(arr) if arr.numel() == 0 => {}
+            Value::Single(arr) if arr.numel() == 0 => {}
+            Value::Int(arr) if arr.numel() == 0 => {}
             Value::Double(arr) if arr.numel() > 1 => {
                 for &x in arr.data() {
                     items.push(Value::scalar(x));
+                }
+            }
+            Value::Single(arr) if arr.numel() > 1 => {
+                for &x in arr.data() {
+                    items.push(Value::scalar(x as f64));
+                }
+            }
+            Value::Int(arr) if arr.numel() > 1 => {
+                for &x in arr.data() {
+                    items.push(Value::scalar(x as f64));
                 }
             }
             Value::Complex(arr) if arr.numel() > 1 => {
@@ -3529,9 +3619,12 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
                     items.push(Value::logical_scalar(b));
                 }
             }
+            Value::String(sa) if sa.numel() > 1 => {
+                for t in sa.data() {
+                    items.push(Value::String(adytum_core::StringArray::scalar(t.clone())));
+                }
+            }
             Value::Char(arr) if arr.numel() > 1 => {
-                // A char array stays a single item for %s; numeric formats
-                // read its first code unit (approximation kept conservative).
                 items.push(a.clone());
             }
             _ => items.push(a.clone()),
@@ -3549,13 +3642,36 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
                 continue;
             }
             let mut spec = String::new();
+            let mut dot_seen = false;
             while let Some(&c) = chars.peek() {
                 if c.is_ascii_digit() || c == '.' || c == '-' || c == '+' || c == ' ' || c == '#' {
+                    if c == '.' {
+                        dot_seen = true;
+                    }
                     spec.push(c);
                     chars.next();
+                } else if c == '*' {
+                    chars.next();
+                    let Some(v) = items.get(index).cloned() else {
+                        exhausted = true;
+                        break;
+                    };
+                    index += 1;
+                    let n = printf_numeric(&v).round() as i64;
+                    if dot_seen {
+                        spec.push_str(&format!("{}", n.max(0)));
+                    } else if n < 0 {
+                        spec.push('-');
+                        spec.push_str(&format!("{}", -n));
+                    } else {
+                        spec.push_str(&format!("{n}"));
+                    }
                 } else {
                     break;
                 }
+            }
+            if exhausted {
+                break;
             }
             let Some(conv) = chars.next() else { break };
             match conv {
@@ -3572,6 +3688,31 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
                         out.push_str(&format!("{n:<width$}"));
                     } else {
                         out.push_str(&format!("{n:>width$}"));
+                    }
+                }
+                'x' | 'X' | 'o' => {
+                    let Some(v) = items.get(index).cloned() else {
+                        exhausted = true;
+                        break;
+                    };
+                    index += 1;
+                    let n = printf_numeric(&v).round() as i64;
+                    let body = match conv {
+                        'x' => format!("{:x}", n as u64),
+                        'X' => format!("{:X}", n as u64),
+                        _ => format!("{:o}", n as u64),
+                    };
+                    let width: usize = spec.trim_start_matches('-').parse().unwrap_or(0);
+                    let pad = width.saturating_sub(body.chars().count());
+                    if spec.starts_with('-') {
+                        out.push_str(&body);
+                        out.extend(std::iter::repeat_n(' ', pad));
+                    } else if spec.trim_start_matches('-').starts_with('0') {
+                        out.extend(std::iter::repeat_n('0', pad));
+                        out.push_str(&body);
+                    } else {
+                        out.extend(std::iter::repeat_n(' ', pad));
+                        out.push_str(&body);
                     }
                 }
                 'f' | 'F' | 'g' | 'G' | 'e' | 'E' => {

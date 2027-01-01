@@ -7,7 +7,11 @@ C = cell(n, m);
 for k = 1:m
     col = T.(names{k});
     for r = 1:n
-        C{r, k} = col(r);
+        if iscell(col)
+            C{r, k} = col{r};
+        else
+            C{r, k} = col(r);
+        end
     end
 end
 end
