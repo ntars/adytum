@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (855)
+## Standard library functions (859)
 
 ### MException
 
@@ -1911,6 +1911,12 @@ BARTLETT  Bartlett (triangular) window.
 `function n = base2dec(s, base)`
 
 BASE2DEC  Convert a base-B digit string to a decimal number.
+
+### besself
+
+`function [b, a] = besself(n, Wo, opt)`
+
+BESSELF  Analog Bessel low-pass/high-pass/band-pass/band-stop filter.
 
 ### besselh
 
@@ -3386,6 +3392,12 @@ GETGAINCROSSOVER  Frequencies where the system gain equals g.
 
 GETPEAKGAIN  Peak magnitude (H-infinity norm) of a SISO system.
 
+### glmfit
+
+`function [b, dev, stats] = glmfit(X, y, distr, varargin)`
+
+GLMFIT  Generalized linear model fit via iteratively reweighted least squares.
+
 ### gmres
 
 `function [x, flag, relres, iter] = gmres(A, b, tol, maxit)`
@@ -4281,6 +4293,12 @@ JULIANDATE  Convert datetime/date to astronomical Julian date.
 `function w = kaiser(n, beta)`
 
 KAISER  Kaiser window with parameter beta.
+
+### kalman
+
+`function [kest, L, P] = kalman(sys, Q, R, N)`
+
+KALMAN  Steady-state Kalman estimator design for a state-space plant.
 
 ### km2deg
 
@@ -5435,6 +5453,12 @@ RAD2DEG  Convert radians to degrees.
 `function km = rad2km(rad, radius)`
 
 RAD2KM  Convert angular distance in radians to kilometers.
+
+### random
+
+`function r = random(varargin)`
+
+RANDOM  Random samples from a named probability distribution.
 
 ### randsample
 

@@ -12,7 +12,7 @@ Status tags: `match` — agrees with the self-developed golden corpus; `diff` �
 
 | Level | Count | Note |
 |---|---|---|
-| Fully aligned | 1367 | implemented names with Track T golden coverage |
+| Fully aligned | 1371 | implemented names with Track T golden coverage |
 | Partial | 0 | no open P-class gaps (see api-gap.md) |
 | Not supported (N) | 33 | out of scope; declared below (compat#unsupported) |
 
@@ -712,3 +712,20 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   0.25 rule; PIDF uses `Tf = 0.1/wc`. Auto crossover picks the plant gain
   crossover and moves to the nearest feasible frequency for the requested
   controller type.
+
+## Statistics/signal/control batch (2027-01-01)
+
+- `random` accepts the same distribution names/aliases and parameter order
+  as `makedist` (or a `makedist` descriptor), optional trailing size
+  arguments/vector, and samples via the inverse CDF of the distribution.
+- `glmfit` supports normal (identity), binomial (logit, with proportion,
+  count+`BinomialSize`, or N×2 `[successes trials]` responses) and Poisson
+  (log) models by IRLS, returning coefficient, residual deviance and a stats
+  struct with beta/dfe/s/sfit/covb/se/t/p/resid/fitted/dev.
+- `kalman` supports continuous and discrete (`sys.Ts > 0`) state-space
+  plants, scalar or matrix `Q`/`R`, and optional cross-covariance `N`; `kest`
+  is an `ss` descriptor with inputs `[u; y]` and outputs `[yhat; xhat]`.
+- `besself` constructs analog Bessel filters from the reverse Bessel
+  polynomial (DC gain 1, `Wo` frequency scaling) with low-pass, high-pass,
+  band-pass and band-stop transformations; numerator coefficients are padded
+  to the denominator length.
