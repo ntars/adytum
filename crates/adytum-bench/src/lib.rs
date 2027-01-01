@@ -467,7 +467,7 @@ fn run_perf_suite() -> Result<String, AdytumError> {
         "path": "run",
     }));
     let total_ms = round_ms(start.elapsed().as_secs_f64() * 1000.0);
-    let total = cases.len() as f64;
+    let total = results.len() as f64;
     let report = serde_json::json!({
         "schema": SCHEMA,
         "suite": "perf",

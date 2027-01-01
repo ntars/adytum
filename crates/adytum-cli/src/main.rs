@@ -55,7 +55,10 @@ const STUBS: &[(&str, &str)] = &[];
 
 fn main() -> ExitCode {
     install_flush_panic_hook();
-    let args = preprocess_args(std::env::args().skip(1).collect());
+    let args = match preprocess_args(std::env::args().skip(1).collect()) {
+        Ok(args) => args,
+        Err(code) => return ExitCode::from(code),
+    };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&args)));
     match result {
         Ok(code) => ExitCode::from(code),
@@ -79,24 +82,29 @@ fn install_flush_panic_hook() {
 
 /// Strips global flags (`--trace-errors`, `--jit off|on`) from the argument
 /// list and applies their in-process switches.
-fn preprocess_args(mut args: Vec<String>) -> Vec<String> {
+fn preprocess_args(mut args: Vec<String>) -> Result<Vec<String>, u8> {
     if let Some(pos) = args.iter().position(|a| a == "--trace-errors") {
         adytum_vm::set_trace_errors(true);
         args.remove(pos);
     }
     if let Some(pos) = args.iter().position(|a| a == "--jit") {
-        let value = args.get(pos + 1).cloned().unwrap_or_default();
-        adytum_vm::set_jit_enabled(!matches!(
-            value.trim().to_ascii_lowercase().as_str(),
-            "off" | "0" | "false" | "no"
-        ));
-        if pos + 1 < args.len() {
-            args.drain(pos..=pos + 1);
-        } else {
-            args.remove(pos);
-        }
+        let Some(value) = args.get(pos + 1).cloned() else {
+            eprintln!("adytum: --jit requires a value ('on' or 'off')");
+            return Err(2);
+        };
+        let norm = value.trim().to_ascii_lowercase();
+        let enabled = match norm.as_str() {
+            "on" | "1" | "true" | "yes" => true,
+            "off" | "0" | "false" | "no" => false,
+            _ => {
+                eprintln!("adytum: invalid --jit value '{value}': expected 'on' or 'off'");
+                return Err(2);
+            }
+        };
+        adytum_vm::set_jit_enabled(enabled);
+        args.drain(pos..=pos + 1);
     }
-    args
+    Ok(args)
 }
 
 fn run(args: &[String]) -> u8 {
