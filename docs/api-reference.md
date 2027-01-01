@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (840)
+## Standard library functions (843)
 
 ### MException
 
@@ -4996,6 +4996,12 @@ PASCAL  Symmetric Pascal matrix (binomial coefficients).
 
 PATHSEP  Path separator for this platform (';' on Windows, ':' elsewhere).
 
+### pburg
+
+`function [pxx, f] = pburg(x, p, nfft, fs)`
+
+PBURG  Autoregressive power spectral density estimate (Burg method).
+
 ### pca
 
 `function [coeff, score, latent] = pca(X)`
@@ -5019,6 +5025,12 @@ PCG  Preconditioned conjugate gradient (no preconditioner) for SPD systems.
 `function yi = pchip(x, y, xi)`
 
 PCHIP  Shape-preserving piecewise cubic Hermite interpolation.
+
+### pcov
+
+`function [pxx, f] = pcov(x, p, nfft, fs)`
+
+PCOV  Autoregressive power spectral density estimate (covariance method).
 
 ### pdf
 
@@ -5085,6 +5097,12 @@ PLACE  Pole placement (SISO via Ackermann; full-state feedback).
 `function [pxx, f] = plomb(x, t, f)`
 
 PLOMB  Lomb-Scargle power spectral density estimate.
+
+### pmtm
+
+`function [pxx, f] = pmtm(x, nw, nfft, fs)`
+
+PMTM  Thomson multitaper power spectral density estimate.
 
 ### poisscdf
 

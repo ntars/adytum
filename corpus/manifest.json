@@ -8480,6 +8480,15 @@
       "sha256": "b91b86cd3fe2e29a77112c22a7dbd9645d429123aa2db3620679212781634830",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_signal_ar_mtm_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_signal_ar_mtm_batch",
+      "expect": "ok",
+      "sha256": "5f65a73faeb40ff67753e0ef5d61553f740e6017fdce91a69f40cb04a13a1e02",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
