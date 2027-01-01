@@ -634,3 +634,11 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   columns; `dlmwrite` accepts name-value `'delimiter'`; `input()` parses
   numeric input; `cat` validates dimensions; `strfind`/`strrep` handle string
   arrays.
+- Existing self-recorded goldens and corpus expectations updated for MATLAB
+  semantics are recorded with old-value diagnosis and new-truth derivations in
+  `docs/acceptance.md` (R6 section): `toolbox/40_kurtosis_uniform`,
+  `toolbox/41_kurtosis_spike`, `builtins/189_timetable`,
+  `table/timetable_retime`, `table/02_varfun`, `table/11_rowfun`,
+  `toolbox2/05_expm_filter_legendre`, `toolbox2/matlab_gap_final`,
+  `toolbox2/matlab_probability_batch`, `toolbox2/matlab_r5_e_datatypes`;
+  existing golden source notes are preserved.

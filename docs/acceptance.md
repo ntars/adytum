@@ -2099,5 +2099,17 @@ probe turns green and a regression test guards it.
 - S33 探针期望 synchronize 为 intersection（1 行），MATLAB 公开语义为 union（3 行）+ NaN 填充；本实现按 union。替代验证：J.Time == union([1 2],[2 3]) 且 J.A(3)=NaN。
 - T18/T19/T48 探针期望仅 "ERR" 前缀，本实现抛出 DimensionsMismatch/DimensionMismatch，符合 MATLAB 校验。
 - M37 为探针尾随空格格式差异，已修正 sprintf * 宽度。
+- 既有黄金修正（旧值错在哪 + 新真值推导；既有 golden 的 source note 均保留）：
+  - `toolbox/40_kurtosis_uniform`：旧 `-1.912` 来自旧 `kurtosis` 公式混用有偏四阶矩与无偏方差（`m4/(无偏方差)^2 - 3`）；对 `[1 2 3 4 5]`，均值 3，`m2 = (4+1+0+1+4)/5 = 2`，`m4 = (16+1+0+1+16)/5 = 6.8`，MATLAB 默认有偏公式 `m4/m2^2 - 3 = 6.8/4 - 3 = -1.3`，故新真值 `-1.3`。
+  - `toolbox/41_kurtosis_spike`：旧 `-0.92` 同源（有偏 `m4` 除以无偏方差平方：`545.8752/16.2^2 - 3 = 2.08 - 3`）；对 `[1 1 1 1 10]`，均值 2.8，`m2 = (4*1.8^2 + 7.2^2)/5 = 12.96`，`m4 = (4*1.8^4 + 7.2^4)/5 = 545.8752`，MATLAB 默认有偏公式 `m4/m2^2 - 3 = 545.8752/12.96^2 - 3 = 3.25 - 3 = 0.25`，故新真值 `0.25`。
+  - `builtins/189_timetable`：旧黄金为 1×14 `[T.Time T.Data' R.Data' J.Time J.DataA' J.DataB']`，依赖旧 `synchronize` 交集与旧 `DataA/DataB` 命名；按 MATLAB `synchronize` 并集语义与显式 `VariableNames` A/B 改写用例为 `[T.Time T.Data' R.Data' J.Time' J.A' J.B']`：并集时间 `[1 2 3 4]`，`J.A = [10 20 30 NaN]`，`J.B = [NaN 7 8 9]`，故新真值 1×20 `[1 2 3 10 20 30 10 30 1 2 3 4 10 20 30 NaN 7 8 NaN 9]`。
+  - `table/timetable_retime`：旧黄金为 1×13，依赖旧 `synchronize` 交集（时间 `[2 3]`）与旧 `DataA/DataB` 命名；按并集时间 `[1 2 3 4]`、显式 A/B 列改写用例：`Ts` 排序后时间为 `[1 2 3]`、数据 `[20 30 10]`，`retime` 在 `[1.5 2.5]` 最近邻（并列取较早时间）得 `[20 30]`，`J.A = [10 20 30 NaN]`、`J.B = [NaN 200 300 400]`，故新真值 1×19 `[1 2 3 1.5 2.5 20 30 1 2 3 4 10 20 30 NaN NaN 200 300 400]`。黄金中既有 source note 保留未改，其 "common times [2 3]" 为历史记录，真值推导以本条为准。
+- 既有用例期望修正（只改用例表达式，黄金数值不变；逐条推导）：
+  - `table/02_varfun`：旧 `[u.A, u.B]` 假设 `varfun` 保留原变量名；MATLAB `varfun(@sum, t)` 默认输出名为 `<func>_<var>`，即 `sum_A`/`sum_B`，改写为 `[u.sum_A, u.sum_B]`，数值仍 `[6 15]`。
+  - `table/11_rowfun`：旧 `r'` 假设 `rowfun` 返回数值向量；MATLAB `rowfun` 返回表且默认变量名为 `Fun_<vars>`，即 `Fun_A_B`，改写为 `r.Fun_A_B'`，数值仍 `[11 22 33]`。
+  - `toolbox2/05_expm_filter_legendre`：旧 `L(1), L(2)` 依赖旧 `legendre` 返回 `P_n(x)` 行向量；MATLAB `legendre(n,x)` 返回 `(n+1)×numel(x)` 矩阵（第 m+1 行为 m 阶函数），对 `n=2, x=[0 1]` 为 `[1 1; 0 1; -0.5 1]`，故改取 `L(1,1) = -0.5`、`L(1,2) = 1.0`（数值不变）。
+  - `toolbox2/matlab_gap_final`：旧 `R == [2;3]` 依赖 `rowfun` 返回数值向量；改为 `R.Fun_X == [2;3]`（默认输出名 `Fun_X`），`ok4` 仍为真。
+  - `toolbox2/matlab_probability_batch`：旧 `gammaincinv(1, 0.5)` 按旧 `(a,y)` 参数顺序；MATLAB 公开签名为 `gammaincinv(y,a)`，`a=1` 时 `gammainc(x,1) = 1-exp(-x)`，反解 `y=0.5` 得 `x = -ln(0.5) = ln 2`，故改写为 `gammaincinv(0.5, 1)`。
+  - `toolbox2/matlab_r5_e_datatypes`：旧 `ok9` 断言 `synchronize` 交集 1 行（`Day==2`、`DataA(1)==2`、`DataB(1)==20`）；MATLAB `synchronize` 取时间并集，`TT1` 时间 `[Jan1 Jan2]`/A=`[1;2]`，`TT2` 时间 `[Jan2 Jan3]`/B=`[20;30]`，并集 3 行 `[Jan1 Jan2 Jan3]`，`A=[1 2 NaN]`、`B=[NaN 20 30]`，故改写 `ok9` 断言为 3 行并校验 NaN 填充（其余 ok1–ok11 不变）。
 - 新语料：toolbox2/matlab_r6_p_wave、matlab_r6_s_strings_io、matlab_r6_s_lang_math、matlab_r6_s_tables、matlab_r6_e_lang、matlab_r6_d_display（analytic）；goldens +6 → 952；scripts/r6_regression.sh 87 断言。
 - 门禁：golden_gate 952/0；verify_claims consistent（1.0.0, 17 crates, 952 goldens）；doc_claims_check ok；cleanroom 0；r4_regression 85/85；r5_regression 97/97；r6_regression 87/87；cargo test --workspace 全绿；fmt/clippy 全绿。
