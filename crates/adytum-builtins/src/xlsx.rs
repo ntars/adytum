@@ -33,8 +33,35 @@ fn col_letters(mut col: usize) -> String {
     out.into_iter().collect()
 }
 
-/// Writes a numeric matrix to `path` as a single-sheet `.xlsx` file.
+fn escape_xml(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+fn cell_text(value: &Value) -> Option<String> {
+    match value {
+        Value::Char(a) => Some(a.as_string()),
+        Value::String(a) => Some(a.data().first().cloned().unwrap_or_default()),
+        _ => None,
+    }
+}
+
+fn cell_number(value: &Value) -> Option<f64> {
+    match value {
+        Value::Double(a) => a.data().first().copied(),
+        Value::Single(a) => a.data().first().map(|&x| x as f64),
+        Value::Int(a) => a.data().first().map(|&x| x as f64),
+        Value::Logical(a) => a.data().first().map(|&b| if b { 1.0 } else { 0.0 }),
+        _ => None,
+    }
+}
+
+/// Writes a numeric matrix (or mixed cell array) to `path` as a single-sheet
+/// `.xlsx` file.
 pub fn write_xlsx(path: &Path, matrix: &Value) -> Result<(), AdytumError> {
+    let is_cell = matches!(matrix, Value::Cell(_));
     let (dims, data): (Dims, Vec<f64>) = match matrix {
         Value::Double(a) => (a.dims().clone(), a.data().to_vec()),
         Value::Single(a) => (
@@ -52,6 +79,7 @@ pub fn write_xlsx(path: &Path, matrix: &Value) -> Result<(), AdytumError> {
                 .map(|&b| if b { 1.0 } else { 0.0 })
                 .collect(),
         ),
+        Value::Cell(c) => (c.dims().clone(), vec![0.0; c.numel()]),
         _ => {
             return Err(rt_error(
                 "Adytum:InvalidArgument",
@@ -68,8 +96,30 @@ pub fn write_xlsx(path: &Path, matrix: &Value) -> Result<(), AdytumError> {
     for r in 0..rows {
         sheet.push_str(&format!("<row r=\"{}\">", r + 1));
         for c in 0..cols {
-            let v = data[c * rows + r];
             let cell = format!("{}{}", col_letters(c + 1), r + 1);
+            if is_cell {
+                if let Value::Cell(ca) = matrix {
+                    let elem = &ca.data()[r + c * rows];
+                    if let Some(text) = cell_text(elem) {
+                        sheet.push_str(&format!(
+                            "<c r=\"{cell}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">{}</t></is></c>",
+                            escape_xml(&text)
+                        ));
+                    } else if let Some(v) = cell_number(elem) {
+                        if v.is_finite() && v.fract() == 0.0 && v.abs() < 9.0e15 {
+                            sheet.push_str(&format!("<c r=\"{cell}\"><v>{}</v></c>", v as i64));
+                        } else if v.is_finite() {
+                            sheet.push_str(&format!("<c r=\"{cell}\"><v>{v}</v></c>"));
+                        } else {
+                            sheet.push_str(&format!("<c r=\"{cell}\"/>"));
+                        }
+                    } else {
+                        sheet.push_str(&format!("<c r=\"{cell}\"/>"));
+                    }
+                }
+                continue;
+            }
+            let v = data[c * rows + r];
             if v.is_finite() && v.fract() == 0.0 && v.abs() < 9.0e15 {
                 sheet.push_str(&format!("<c r=\"{cell}\"><v>{}</v></c>", v as i64));
             } else if v.is_finite() {
@@ -199,9 +249,14 @@ pub fn read_xlsx(path: &Path) -> Result<Value, AdytumError> {
 }
 
 fn parse_sheet(sheet: &str) -> Result<Value, AdytumError> {
-    let mut cells: Vec<((usize, usize), f64)> = Vec::new();
+    enum CellVal {
+        Num(f64),
+        Text(String),
+    }
+    let mut cells: Vec<((usize, usize), CellVal)> = Vec::new();
     let mut max_row = 0usize;
     let mut max_col = 0usize;
+    let mut any_text = false;
     let mut pos = 0usize;
     while let Some(off) = sheet[pos..].find("<c ") {
         let start = pos + off;
@@ -226,13 +281,22 @@ fn parse_sheet(sheet: &str) -> Result<Value, AdytumError> {
         } else {
             (gt + 1, "")
         };
-        let mut value = f64::NAN;
-        if let Some(vs) = body.find("<v>") {
+        let mut value = CellVal::Num(f64::NAN);
+        if let Some(ts) = body.find("<t") {
+            if let Some(tgt_rel) = body[ts..].find('>') {
+                let tstart = ts + tgt_rel + 1;
+                if let Some(te) = body[tstart..].find("</t>") {
+                    let text = unescape_xml(&body[tstart..tstart + te]);
+                    value = CellVal::Text(text);
+                    any_text = true;
+                }
+            }
+        } else if let Some(vs) = body.find("<v>") {
             let vs = vs + 3;
             if let Some(ve) = body[vs..].find("</v>") {
                 let text = unescape_xml(&body[vs..vs + ve]);
                 if let Ok(parsed) = text.trim().parse::<f64>() {
-                    value = parsed;
+                    value = CellVal::Num(parsed);
                 }
             }
         }
@@ -244,9 +308,24 @@ fn parse_sheet(sheet: &str) -> Result<Value, AdytumError> {
     if max_row == 0 || max_col == 0 {
         return Ok(Value::empty_double());
     }
+    if any_text {
+        let mut data = vec![Value::scalar(f64::NAN); max_row * max_col];
+        for ((row, col), value) in cells {
+            data[(col - 1) * max_row + (row - 1)] = match value {
+                CellVal::Num(x) => Value::scalar(x),
+                CellVal::Text(t) => Value::Char(adytum_core::CharArray::row(&t)),
+            };
+        }
+        return Ok(Value::Cell(adytum_core::CellArray::from_column_major(
+            Dims::matrix(max_row, max_col),
+            data,
+        )));
+    }
     let mut data = vec![f64::NAN; max_row * max_col];
     for ((row, col), value) in cells {
-        data[(col - 1) * max_row + (row - 1)] = value;
+        if let CellVal::Num(x) = value {
+            data[(col - 1) * max_row + (row - 1)] = x;
+        }
     }
     Ok(Value::Double(NumericArray::from_column_major(
         Dims::matrix(max_row, max_col),

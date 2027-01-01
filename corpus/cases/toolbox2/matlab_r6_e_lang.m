@@ -59,7 +59,7 @@ try
 catch
     ok15 = true;
 end
-ok16 = abs(kurtosis([1 2 3 4], 0) + 1.2) < 1e-9;
+ok16 = abs(kurtosis([1 2 3 4], 0) - 1.8) < 1e-9;
 ok17 = isequal(size(legendre(2, 0.5, 'norm')), [1 3]);
 [Lv, Uv, pv] = lu([1 2; 3 4], 'vector');
 ok18 = numel(pv) == 2 && isequal(size(pv), [2 1]);

@@ -78,7 +78,12 @@ else
     s = strrep(s, 'HH', sprintf('%02.0f', hh));
 end
 s = strrep(s, 'MM', sprintf('%02.0f', mi));
-s = strrep(s, 'SS', sprintf('%02.0f', round(sec)));
+ms = round((sec - floor(sec)) * 1000);
+if ms >= 1000
+    ms = 0;
+end
+s = strrep(s, 'FFF', sprintf('%03.0f', ms));
+s = strrep(s, 'SS', sprintf('%02.0f', floor(sec)));
 s = strrep(s, 'AM', ampm);
 s = strrep(s, 'PM', ampm);
 end

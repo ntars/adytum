@@ -36,7 +36,7 @@ hold off;
 close(f);
 ok10 = nc == 2;
 ok11 = strcmp(class(imrotate(uint8([1 2; 3 4]), 90)), 'uint8');
-ok12 = abs(kurtosis([1 2 3 4]) + 1.36) < 1e-9;
+ok12 = abs(kurtosis([1 2 3 4]) - 1.64) < 1e-9;
 p = legendre(2, 0.5);
 ok13 = isequal(size(p), [1 3]) && abs(p(1) + 0.125) < 1e-12;
 q = quantile([1 NaN 3 5], 0.5);

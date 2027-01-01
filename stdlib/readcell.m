@@ -6,7 +6,11 @@ end
 lf = lower(file);
 if numel(lf) >= 5 && (strcmp(lf(end-3:end), '.xls') || strcmp(lf(end-4:end), '.xlsx') || numel(lf) >= 5 && strcmp(lf(end-4:end), '.xlsx'))
     M = xlsxread(file, varargin{:});
-    C = num2cell(M);
+    if iscell(M)
+        C = M;
+    else
+        C = num2cell(M);
+    end
     return;
 end
 T = readtable(file, 'ReadVariableNames', false);

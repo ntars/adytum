@@ -477,6 +477,27 @@ fn effective_dims(value: &Value) -> Dims {
                 }
             }
         }
+        if adytum_core::is_timetable_struct(st) {
+            let rows = st
+                .slot_of("Time")
+                .and_then(|i| st.data().get(i))
+                .map(|v| v.numel())
+                .unwrap_or(0);
+            let named = st
+                .fields()
+                .iter()
+                .filter(|f| f.as_str() != "Time" && f.as_str() != "Data")
+                .count();
+            let cols = if named > 0 {
+                named
+            } else {
+                st.slot_of("Data")
+                    .and_then(|i| st.data().get(i))
+                    .map(|v| v.dims().cols().max(1))
+                    .unwrap_or(0)
+            };
+            return Dims::matrix(rows, cols);
+        }
     }
     value.dims()
 }
@@ -717,7 +738,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                     "isequal needs at least two arguments",
                 ));
             }
-            let equal = args.windows(2).all(|w| w[0] == w[1]);
+            let equal = args.windows(2).all(|w| isequal_pair(&w[0], &w[1]));
             single(Value::logical_scalar(equal))
         }
         "isnan" | "isinf" | "isfinite" => single(elementwise_predicate(name, first_arg(args)?)),
@@ -772,7 +793,22 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "disp" => {
             let value = first_arg(args)?;
             let text = match value {
-                Value::Char(a) => a.as_string(),
+                Value::Char(a) => {
+                    let dims = a.dims();
+                    let rows = dims.rows();
+                    let cols = dims.cols();
+                    if rows <= 1 {
+                        a.as_string()
+                    } else {
+                        let units = a.data();
+                        let mut lines = Vec::with_capacity(rows);
+                        for r in 0..rows {
+                            let row: Vec<u16> = (0..cols).map(|c| units[r + c * rows]).collect();
+                            lines.push(String::from_utf16_lossy(&row));
+                        }
+                        lines.join("\n")
+                    }
+                }
                 Value::String(a) if a.numel() == 1 => a.data().first().cloned().unwrap_or_default(),
                 _ => display::format_value(value, display::Format::Short),
             };
@@ -939,9 +975,8 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "hypot" => single(extra::hypot(args)?),
         "atan2" => single(extra::atan2(args)?),
         "power" => single(extra::power(args)?),
-        "asin" | "acos" | "atan" | "sinh" | "cosh" | "tanh" => {
-            single(extra::real_math(name, args)?)
-        }
+        "asin" | "acos" => single(elementwise_math(name, first_arg(args)?)?),
+        "atan" | "sinh" | "cosh" | "tanh" => single(extra::real_math(name, args)?),
         "cat" => single(extra::cat(args)?),
         "horzcat" => single(extra::horzcat_fn(args)?),
         "vertcat" => single(extra::vertcat_fn(args)?),
@@ -1464,19 +1499,67 @@ fn dims_from_shape(args: &[Value], start: usize) -> Result<Dims, AdytumError> {
     Ok(Dims::new(dims))
 }
 
+fn parse_class_arg(args: &[Value]) -> (&[Value], Option<String>) {
+    if let Some(last) = args.last() {
+        let name = match last {
+            Value::Char(a) => Some(a.as_string()),
+            Value::String(a) if a.numel() == 1 => a.data().first().cloned(),
+            _ => None,
+        };
+        if let Some(n) = name {
+            let l = n.to_ascii_lowercase();
+            if l == "double"
+                || l == "single"
+                || l == "logical"
+                || adytum_core::IntKind::from_class(&l).is_some()
+            {
+                return (&args[..args.len() - 1], Some(l));
+            }
+        }
+    }
+    (args, None)
+}
+
+fn typed_array(dims: Dims, class: Option<&str>, fill: f64, diag: bool) -> Value {
+    let n = dims.numel();
+    let mut data = vec![fill; n];
+    if diag {
+        let (r, c) = (dims.rows(), dims.cols());
+        for i in 0..r.min(c) {
+            data[i + i * r] = 1.0;
+        }
+    }
+    match class {
+        Some("single") => Value::Single(SingleArray::from_column_major(
+            dims,
+            data.iter().map(|&x| x as f32).collect(),
+        )),
+        Some("logical") => Value::Logical(LogicalArray::from_column_major(
+            dims,
+            data.iter().map(|&x| x != 0.0).collect(),
+        )),
+        Some(name) if adytum_core::IntKind::from_class(name).is_some() => {
+            let kind = adytum_core::IntKind::from_class(name).unwrap();
+            Value::Int(IntArray::from_column_major_saturating(
+                kind,
+                dims,
+                data.iter().map(|&x| x as i64).collect(),
+            ))
+        }
+        _ => Value::Double(NumericArray::from_column_major(dims, data)),
+    }
+}
+
 fn fill_array(args: &[Value], value: f64) -> Result<Value, AdytumError> {
-    let dims = dims_from_shape(args, 0)?;
-    Ok(Value::Double(NumericArray::filled(dims, value)))
+    let (shape_args, class) = parse_class_arg(args);
+    let dims = dims_from_shape(shape_args, 0)?;
+    Ok(typed_array(dims, class.as_deref(), value, false))
 }
 
 fn eye_array(args: &[Value]) -> Result<Value, AdytumError> {
-    let dims = dims_from_shape(args, 0)?;
-    let (r, c) = (dims.rows(), dims.cols());
-    let mut data = vec![0.0; r * c];
-    for i in 0..r.min(c) {
-        data[i + i * r] = 1.0;
-    }
-    Ok(Value::Double(NumericArray::from_column_major(dims, data)))
+    let (shape_args, class) = parse_class_arg(args);
+    let dims = dims_from_shape(shape_args, 0)?;
+    Ok(typed_array(dims, class.as_deref(), 0.0, true))
 }
 
 fn scalar_array(args: &[Value], build: impl Fn(Dims) -> Value) -> Result<Value, AdytumError> {
@@ -2069,57 +2152,73 @@ fn repmat(args: &[Value]) -> Result<Value, AdytumError> {
             "repmat needs a repeat factor",
         ));
     };
-    if let Value::Struct(a) = value {
-        let src_dims = a.dims();
-        let rows = src_dims.rows();
-        let cols = src_dims.cols();
-        let new_r = rows * tr;
-        let new_c = cols * tc;
-        let nf = a.nfields();
-        // Column-major output element order: for each output column, rows.
-        let mut data = Vec::with_capacity(new_r * new_c * nf);
-        for _bc in 0..tc {
-            for c in 0..cols {
-                for _br in 0..tr {
-                    for r in 0..rows {
-                        let src_elem = r + c * rows;
-                        for f in 0..nf {
-                            data.push(a.data()[src_elem * nf + f].clone());
-                        }
-                    }
-                }
-            }
-        }
-        return Ok(Value::Struct(StructArray::from_column_major(
-            Dims::matrix(new_r, new_c),
-            a.fields().to_vec(),
-            data,
-        )));
-    }
-    let (src_dims, data) = real_vec(value)?;
+    let src_dims = value.dims();
     let rows = src_dims.rows();
     let cols = src_dims.cols();
     let new_r = rows * tr;
     let new_c = cols * tc;
-    let mut out = vec![0.0; new_r * new_c];
-    for br in 0..tr {
-        for bc in 0..tc {
-            for c in 0..cols {
-                for r in 0..rows {
-                    let src = data[r + c * rows];
-                    let dst_r = r + br * rows;
-                    let dst_c = c + bc * cols;
-                    out[dst_r + dst_c * new_r] = src;
-                }
-            }
+    let dst_dims = Dims::matrix(new_r, new_c);
+    // Column-major source index for each output element.
+    let mut src_idx = Vec::with_capacity(new_r * new_c);
+    for c in 0..new_c {
+        for r in 0..new_r {
+            src_idx.push((r % rows.max(1)) + (c % cols.max(1)) * rows);
         }
     }
-    Ok(Value::Double(NumericArray::from_column_major(
-        Dims::matrix(new_r, new_c),
-        out,
-    )))
+    if let Value::Struct(a) = value {
+        let nf = a.nfields();
+        let mut data = Vec::with_capacity(new_r * new_c * nf);
+        for &si in &src_idx {
+            for f in 0..nf {
+                data.push(a.data()[si * nf + f].clone());
+            }
+        }
+        return Ok(Value::Struct(StructArray::from_column_major(
+            dst_dims,
+            a.fields().to_vec(),
+            data,
+        )));
+    }
+    let remap = |src: &[Value]| -> Vec<Value> { src_idx.iter().map(|&i| src[i].clone()).collect() };
+    match value {
+        Value::Cell(c) => Ok(Value::Cell(CellArray::from_column_major(
+            dst_dims,
+            remap(c.data()),
+        ))),
+        Value::String(a) => Ok(Value::String(adytum_core::StringArray::from_column_major(
+            dst_dims,
+            src_idx.iter().map(|&i| a.data()[i].clone()).collect(),
+        ))),
+        Value::Char(a) => Ok(Value::Char(CharArray::from_column_major(
+            dst_dims,
+            src_idx.iter().map(|&i| a.data()[i]).collect(),
+        ))),
+        Value::Logical(a) => Ok(Value::Logical(LogicalArray::from_column_major(
+            dst_dims,
+            src_idx.iter().map(|&i| a.data()[i]).collect(),
+        ))),
+        Value::Int(a) => Ok(Value::Int(IntArray::from_column_major_saturating(
+            a.kind(),
+            dst_dims,
+            src_idx.iter().map(|&i| a.data()[i]).collect(),
+        ))),
+        Value::Single(a) => Ok(Value::Single(SingleArray::from_column_major(
+            dst_dims,
+            src_idx.iter().map(|&i| a.data()[i]).collect(),
+        ))),
+        Value::Complex(a) => Ok(Value::Complex(ComplexArray::from_column_major(
+            dst_dims,
+            src_idx.iter().map(|&i| a.data()[i]).collect(),
+        ))),
+        _ => {
+            let (_, data) = real_vec(value)?;
+            Ok(Value::Double(NumericArray::from_column_major(
+                dst_dims,
+                src_idx.iter().map(|&i| data[i]).collect(),
+            )))
+        }
+    }
 }
-
 fn complex_parts(value: &Value) -> Option<(Dims, Vec<Complex>)> {
     match value {
         Value::Double(a) => Some((
@@ -2171,6 +2270,24 @@ fn from_complex(dims: Dims, data: Vec<Complex>) -> Value {
 }
 
 fn elementwise_math(name: &str, value: &Value) -> Result<Value, AdytumError> {
+    if let Value::Int(a) = value {
+        if matches!(name, "abs" | "sign" | "floor" | "ceil" | "round" | "fix") {
+            let out: Vec<i64> = a
+                .data()
+                .iter()
+                .map(|&x| match name {
+                    "abs" => x.saturating_abs(),
+                    "sign" => x.signum(),
+                    _ => x,
+                })
+                .collect();
+            return Ok(Value::Int(IntArray::from_column_major_saturating(
+                a.kind(),
+                a.dims().clone(),
+                out,
+            )));
+        }
+    }
     let (dims, data) = complex_parts(value).ok_or_else(|| {
         rt_error(
             "Adytum:InvalidArgument",
@@ -2197,8 +2314,14 @@ fn elementwise_math(name: &str, value: &Value) -> Result<Value, AdytumError> {
                 let m = z.abs();
                 if m == 0.0 {
                     Complex::new(0.0, 0.0)
-                } else if m.is_nan() {
+                } else if z.re.is_nan() || z.im.is_nan() {
                     Complex::new(f64::NAN, 0.0)
+                } else if m.is_infinite() {
+                    if z.im == 0.0 {
+                        Complex::new(z.re.signum(), 0.0)
+                    } else {
+                        Complex::new(z.re / m, z.im / m)
+                    }
                 } else {
                     Complex::new(z.re / m, z.im / m)
                 }
@@ -2210,6 +2333,8 @@ fn elementwise_math(name: &str, value: &Value) -> Result<Value, AdytumError> {
             "sin" => complex_sin(z),
             "cos" => complex_cos(z),
             "tan" => complex_sin(z) / complex_cos(z),
+            "asin" => complex_asin(z),
+            "acos" => Complex::new(std::f64::consts::FRAC_PI_2, 0.0) - complex_asin(z),
             _ => z,
         })
         .collect();
@@ -2226,6 +2351,30 @@ fn complex_cos(z: Complex) -> Complex {
     // cos(a+bi) = cos a cosh b - i sin a sinh b
     let (a, b) = (z.re, z.im);
     Complex::new(a.cos() * b.cosh(), -a.sin() * b.sinh())
+}
+
+fn complex_log(z: Complex) -> Complex {
+    Complex::new(z.abs().ln(), z.arg())
+}
+
+fn complex_asin(z: Complex) -> Complex {
+    // Principal branch; real inputs outside [-1,1] use the standard
+    // real-axis continuation matching MATLAB.
+    if z.im == 0.0 && z.re.is_finite() {
+        let x = z.re;
+        if x > 1.0 {
+            return Complex::new(std::f64::consts::FRAC_PI_2, x.acosh());
+        }
+        if x < -1.0 {
+            return Complex::new(-std::f64::consts::FRAC_PI_2, (-x).acosh());
+        }
+        return Complex::new(x.asin(), 0.0);
+    }
+    // asin(z) = -i log(iz + sqrt(1 - z^2))
+    let one_minus_z2 = Complex::new(1.0, 0.0) - z * z;
+    let inner = Complex::new(-z.im, z.re) + one_minus_z2.sqrt();
+    let lg = complex_log(inner);
+    Complex::new(lg.im, -lg.re)
 }
 
 fn elementwise_predicate(name: &str, value: &Value) -> Value {
@@ -2295,7 +2444,7 @@ fn pairwise(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
             ));
         }
         out.push(if y == 0.0 {
-            x
+            if name == "mod" { x } else { f64::NAN }
         } else {
             match name {
                 "mod" => x - (x / y).floor() * y,
@@ -2820,6 +2969,67 @@ fn table_ctor(args: &[Value]) -> Result<adytum_core::TableValue, AdytumError> {
 
 fn reduction(name: &str, args: &[Value]) -> Result<Value, AdytumError> {
     let value = first_arg(args)?;
+    if let Value::Int(a) = value {
+        let opts = parse_reduce_opts(args, 1)?;
+        let is_sum = name == "sum";
+        let identity: i64 = if is_sum { 0 } else { 1 };
+        let dims = a.dims().clone();
+        if dims.numel() == 0
+            && dims.as_slice().iter().all(|&d| d == 0)
+            && opts.dim.is_none()
+            && !opts.all
+        {
+            return Ok(Value::Int(IntArray::from_column_major_saturating(
+                a.kind(),
+                Dims::scalar(),
+                vec![identity],
+            )));
+        }
+        if opts.all {
+            let acc = a.data().iter().fold(identity, |acc, &x| {
+                if is_sum {
+                    acc.saturating_add(x)
+                } else {
+                    acc.saturating_mul(x)
+                }
+            });
+            return Ok(Value::Int(IntArray::from_column_major_saturating(
+                a.kind(),
+                Dims::scalar(),
+                vec![acc],
+            )));
+        }
+        let dim = opts.dim.unwrap_or_else(|| first_non_singleton(&dims));
+        let mut shape: Vec<usize> = dims.as_slice().to_vec();
+        let nd = shape.len().max(dim).max(2);
+        shape.resize(nd, 1);
+        let d = dim - 1;
+        let stride: usize = shape[..d].iter().product::<usize>();
+        let len = shape[d];
+        let outer: usize = shape[d + 1..].iter().product::<usize>();
+        let mut out_dims = shape.clone();
+        out_dims[d] = 1;
+        let mut out = Vec::with_capacity(stride * outer);
+        for o in 0..outer {
+            for s in 0..stride {
+                let mut acc = identity;
+                for k in 0..len {
+                    let x = a.data()[o * stride * len + k * stride + s];
+                    acc = if is_sum {
+                        acc.saturating_add(x)
+                    } else {
+                        acc.saturating_mul(x)
+                    };
+                }
+                out.push(acc);
+            }
+        }
+        return Ok(Value::Int(IntArray::from_column_major_saturating(
+            a.kind(),
+            Dims::new(out_dims),
+            out,
+        )));
+    }
     if matches!(value, Value::Complex(_)) {
         return reduction_complex(name, args, value);
     }
@@ -2960,6 +3170,22 @@ fn mean(args: &[Value]) -> Result<Value, AdytumError> {
     )))
 }
 
+fn preserve_int_value(source: &Value, value: Value) -> Value {
+    if let Value::Int(a) = source {
+        if let Value::Double(d) = &value {
+            return Value::Int(IntArray::from_column_major_saturating(
+                a.kind(),
+                d.dims().clone(),
+                d.data()
+                    .iter()
+                    .map(|&x| if x.is_nan() { 0 } else { x.round() as i64 })
+                    .collect(),
+            ));
+        }
+    }
+    value
+}
+
 fn minmax(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
     let value = first_arg(args)?;
     if matches!(value, Value::Complex(_)) {
@@ -2993,8 +3219,12 @@ fn minmax(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
                     idx.push(1.0);
                 }
                 let out_dims = if data.len() >= dbb.len() { dims } else { db };
-                return Ok((
+                let first_val = preserve_int_value(
+                    value,
                     Value::Double(NumericArray::from_column_major(out_dims.clone(), out)),
+                );
+                return Ok((
+                    first_val,
                     Value::Double(NumericArray::from_column_major(out_dims, idx)),
                 ));
             }
@@ -3033,11 +3263,15 @@ fn minmax(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
             idxs[oi] = bi;
         }
     }
-    Ok((
+    let first_val = preserve_int_value(
+        value,
         Value::Double(NumericArray::from_column_major(
             Dims::new(out_dims.clone()),
             vals,
         )),
+    );
+    Ok((
+        first_val,
         Value::Double(NumericArray::from_column_major(Dims::new(out_dims), idxs)),
     ))
 }
@@ -3207,6 +3441,36 @@ fn cast_float(value: &Value, name: &str) -> Value {
                 .unwrap_or((Dims::scalar(), vec![f64::NAN]));
             return Value::Double(NumericArray::from_column_major(dims, vals));
         }
+    }
+    if let Value::String(a) = value {
+        let data: Vec<f64> = a
+            .data()
+            .iter()
+            .map(|s| {
+                if s.is_empty() || s == crate::strings::MISSING_STRING {
+                    return f64::NAN;
+                }
+                let t = s.trim();
+                if t.eq_ignore_ascii_case("inf") || t.eq_ignore_ascii_case("+inf") {
+                    return f64::INFINITY;
+                }
+                if t.eq_ignore_ascii_case("-inf") {
+                    return f64::NEG_INFINITY;
+                }
+                if t.eq_ignore_ascii_case("nan") {
+                    return f64::NAN;
+                }
+                t.parse::<f64>().unwrap_or(f64::NAN)
+            })
+            .collect();
+        return if name == "single" {
+            Value::Single(SingleArray::from_column_major(
+                a.dims().clone(),
+                data.iter().map(|&x| x as f32).collect(),
+            ))
+        } else {
+            Value::Double(NumericArray::from_column_major(a.dims().clone(), data))
+        };
     }
     let Some((dims, data)) = complex_parts(value) else {
         return value.clone();
@@ -3641,143 +3905,253 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
                 out.push(ch);
                 continue;
             }
-            let mut spec = String::new();
-            let mut dot_seen = false;
+            // Flags.
+            let mut flags = String::new();
             while let Some(&c) = chars.peek() {
-                if c.is_ascii_digit() || c == '.' || c == '-' || c == '+' || c == ' ' || c == '#' {
-                    if c == '.' {
-                        dot_seen = true;
-                    }
-                    spec.push(c);
+                if matches!(c, '-' | '+' | ' ' | '0' | '#') {
+                    flags.push(c);
                     chars.next();
-                } else if c == '*' {
-                    chars.next();
-                    let Some(v) = items.get(index).cloned() else {
-                        exhausted = true;
-                        break;
-                    };
-                    index += 1;
-                    let n = printf_numeric(&v).round() as i64;
-                    if dot_seen {
-                        spec.push_str(&format!("{}", n.max(0)));
-                    } else if n < 0 {
-                        spec.push('-');
-                        spec.push_str(&format!("{}", -n));
-                    } else {
-                        spec.push_str(&format!("{n}"));
-                    }
                 } else {
                     break;
                 }
             }
-            if exhausted {
-                break;
-            }
-            let Some(conv) = chars.next() else { break };
-            match conv {
-                '%' => out.push('%'),
-                'd' | 'i' | 'u' => {
+            let mut left_align = flags.contains('-');
+            // Width.
+            let mut width: usize = 0;
+            if let Some(&c) = chars.peek() {
+                if c == '*' {
+                    chars.next();
                     let Some(v) = items.get(index).cloned() else {
                         exhausted = true;
                         break;
                     };
                     index += 1;
                     let n = printf_numeric(&v).round() as i64;
-                    let width: usize = spec.trim_start_matches('-').parse().unwrap_or(0);
-                    if spec.starts_with('-') {
-                        out.push_str(&format!("{n:<width$}"));
+                    if n < 0 {
+                        left_align = true;
+                        width = (-n) as usize;
                     } else {
-                        out.push_str(&format!("{n:>width$}"));
+                        width = n as usize;
+                    }
+                } else {
+                    let mut w = String::new();
+                    while let Some(&c2) = chars.peek() {
+                        if c2.is_ascii_digit() {
+                            w.push(c2);
+                            chars.next();
+                        } else {
+                            break;
+                        }
+                    }
+                    width = w.parse().unwrap_or(0);
+                }
+            }
+            // Precision.
+            let mut precision: Option<usize> = None;
+            if let Some(&c) = chars.peek() {
+                if c == '.' {
+                    chars.next();
+                    if let Some(&c2) = chars.peek() {
+                        if c2 == '*' {
+                            chars.next();
+                            let Some(v) = items.get(index).cloned() else {
+                                exhausted = true;
+                                break;
+                            };
+                            index += 1;
+                            let n = printf_numeric(&v).round() as i64;
+                            precision = Some(if n < 0 { 0 } else { n as usize });
+                        } else {
+                            let mut p = String::new();
+                            while let Some(&c3) = chars.peek() {
+                                if c3.is_ascii_digit() {
+                                    p.push(c3);
+                                    chars.next();
+                                } else {
+                                    break;
+                                }
+                            }
+                            precision = Some(p.parse().unwrap_or(0));
+                        }
+                    } else {
+                        precision = Some(0);
+                    }
+                }
+            }
+            let Some(conv) = chars.next() else {
+                break;
+            };
+            if conv == '%' {
+                out.push('%');
+                continue;
+            }
+            if !matches!(
+                conv,
+                'd' | 'i' | 'u' | 'x' | 'X' | 'o' | 'f' | 'F' | 'g' | 'G' | 'e' | 'E' | 's' | 'c'
+            ) {
+                out.push('%');
+                out.push(conv);
+                continue;
+            }
+            let Some(v) = items.get(index).cloned() else {
+                exhausted = true;
+                break;
+            };
+            index += 1;
+            let zero_pad = flags.contains('0') && !left_align;
+            let plus = flags.contains('+');
+            let space = flags.contains(' ');
+            let alt = flags.contains('#');
+            let body: String = match conv {
+                'd' | 'i' | 'u' => {
+                    let n = printf_numeric(&v).round() as i64;
+                    let neg = n < 0;
+                    let mag: u64 = if n == i64::MIN {
+                        (i64::MAX as u64) + 1
+                    } else {
+                        n.unsigned_abs()
+                    };
+                    let mut digits = mag.to_string();
+                    if let Some(p) = precision {
+                        if digits.len() < p {
+                            digits = format!("{}{}", "0".repeat(p - digits.len()), digits);
+                        }
+                    }
+                    let sign = if neg {
+                        "-"
+                    } else if plus {
+                        "+"
+                    } else if space {
+                        " "
+                    } else {
+                        ""
+                    };
+                    let pad = width.saturating_sub(sign.len() + digits.len());
+                    if left_align {
+                        format!("{sign}{digits}{}", " ".repeat(pad))
+                    } else if zero_pad && precision.is_none() {
+                        format!("{sign}{}{digits}", "0".repeat(pad))
+                    } else {
+                        format!("{}{sign}{digits}", " ".repeat(pad))
                     }
                 }
                 'x' | 'X' | 'o' => {
-                    let Some(v) = items.get(index).cloned() else {
-                        exhausted = true;
-                        break;
-                    };
-                    index += 1;
                     let n = printf_numeric(&v).round() as i64;
-                    let body = match conv {
+                    let mut digits = match conv {
                         'x' => format!("{:x}", n as u64),
                         'X' => format!("{:X}", n as u64),
                         _ => format!("{:o}", n as u64),
                     };
-                    let width: usize = spec.trim_start_matches('-').parse().unwrap_or(0);
-                    let pad = width.saturating_sub(body.chars().count());
-                    if spec.starts_with('-') {
-                        out.push_str(&body);
-                        out.extend(std::iter::repeat_n(' ', pad));
-                    } else if spec.trim_start_matches('-').starts_with('0') {
-                        out.extend(std::iter::repeat_n('0', pad));
-                        out.push_str(&body);
+                    if let Some(p) = precision {
+                        if digits.len() < p {
+                            digits = format!("{}{}", "0".repeat(p - digits.len()), digits);
+                        }
+                    }
+                    let prefix = if alt && n != 0 {
+                        match conv {
+                            'x' => "0x",
+                            'X' => "0X",
+                            _ => "0",
+                        }
+                        .to_string()
                     } else {
-                        out.extend(std::iter::repeat_n(' ', pad));
-                        out.push_str(&body);
+                        String::new()
+                    };
+                    let pad = width.saturating_sub(prefix.len() + digits.len());
+                    if left_align {
+                        format!("{prefix}{digits}{}", " ".repeat(pad))
+                    } else if zero_pad {
+                        format!("{prefix}{}{digits}", "0".repeat(pad))
+                    } else {
+                        format!("{}{prefix}{digits}", " ".repeat(pad))
                     }
                 }
                 'f' | 'F' | 'g' | 'G' | 'e' | 'E' => {
-                    let Some(v) = items.get(index).cloned() else {
-                        exhausted = true;
-                        break;
-                    };
-                    index += 1;
                     let x = printf_numeric(&v);
-                    let (prec, width) = parse_precision_width(&spec);
-                    let zero_pad =
-                        spec.starts_with('0') || spec.trim_start_matches('-').starts_with('0');
-                    let body = match conv {
-                        'e' | 'E' => c_style_exponent(x, prec),
-                        'g' | 'G' => format_significant(x, prec.max(1)),
-                        _ => format!("{x:.prec$}"),
-                    };
-                    let body = if conv == 'E' || conv == 'G' {
-                        body.to_uppercase()
-                    } else {
-                        body
-                    };
-                    let pad = width.saturating_sub(body.chars().count());
-                    if spec.starts_with('-') {
-                        out.push_str(&body);
-                        out.extend(std::iter::repeat_n(' ', pad));
-                    } else if zero_pad {
-                        let (sign, rest) = match body.chars().next() {
-                            Some(c @ ('-' | '+')) => (c.to_string(), body[1..].to_string()),
-                            _ => (String::new(), body.clone()),
+                    let prec = precision.unwrap_or(6);
+                    let (sign, mut mag_body) = if x.is_nan() {
+                        (String::new(), "NaN".to_string())
+                    } else if x.is_infinite() {
+                        let sg = if x < 0.0 {
+                            "-"
+                        } else if plus {
+                            "+"
+                        } else if space {
+                            " "
+                        } else {
+                            ""
                         };
-                        out.push_str(&sign);
-                        out.extend(std::iter::repeat_n('0', pad));
-                        out.push_str(&rest);
+                        (sg.to_string(), "Inf".to_string())
                     } else {
-                        out.extend(std::iter::repeat_n(' ', pad));
-                        out.push_str(&body);
+                        let sg = if x < 0.0 {
+                            "-"
+                        } else if plus {
+                            "+"
+                        } else if space {
+                            " "
+                        } else {
+                            ""
+                        };
+                        let mag = x.abs();
+                        let body = match conv {
+                            'e' | 'E' => c_style_exponent(mag, prec),
+                            'g' | 'G' => format_significant(mag, prec.max(1)),
+                            _ => format!("{mag:.prec$}"),
+                        };
+                        (sg.to_string(), body)
+                    };
+                    if conv == 'E' || conv == 'G' {
+                        mag_body = mag_body.to_uppercase();
+                    }
+                    if alt
+                        && !mag_body.contains('.')
+                        && !mag_body.contains('e')
+                        && !mag_body.contains('E')
+                        && mag_body != "NaN"
+                        && mag_body != "INF"
+                    {
+                        mag_body.push('.');
+                    }
+                    let pad = width.saturating_sub(sign.len() + mag_body.chars().count());
+                    if left_align {
+                        format!("{sign}{mag_body}{}", " ".repeat(pad))
+                    } else if zero_pad {
+                        format!("{sign}{}{mag_body}", "0".repeat(pad))
+                    } else {
+                        format!("{}{sign}{mag_body}", " ".repeat(pad))
                     }
                 }
                 's' => {
-                    let Some(v) = items.get(index).cloned() else {
-                        exhausted = true;
-                        break;
-                    };
-                    index += 1;
                     let text = match &v {
                         Value::Char(a) => a.as_string(),
                         Value::String(a) if a.numel() == 1 => {
                             a.data().first().cloned().unwrap_or_default()
                         }
+                        Value::Double(_) | Value::Single(_) | Value::Int(_) | Value::Logical(_) => {
+                            let code = printf_numeric(&v);
+                            if !code.is_finite() {
+                                display::format_value(&v, display::Format::Short)
+                            } else {
+                                char::from_u32((code as i64).clamp(0, 0x10FFFF) as u32)
+                                    .unwrap_or('\0')
+                                    .to_string()
+                            }
+                        }
                         other => display::format_value(other, display::Format::Short),
                     };
-                    let width: usize = spec.trim_start_matches('-').parse().unwrap_or(0);
-                    if spec.starts_with('-') {
-                        out.push_str(&format!("{text:<width$}"));
+                    let text = if let Some(p) = precision {
+                        text.chars().take(p).collect::<String>()
                     } else {
-                        out.push_str(&format!("{text:>width$}"));
+                        text
+                    };
+                    let pad = width.saturating_sub(text.chars().count());
+                    if left_align {
+                        format!("{text}{}", " ".repeat(pad))
+                    } else {
+                        format!("{}{text}", " ".repeat(pad))
                     }
                 }
                 'c' => {
-                    let Some(v) = items.get(index).cloned() else {
-                        exhausted = true;
-                        break;
-                    };
-                    index += 1;
                     let code = match &v {
                         Value::Char(a) => a.data().first().copied().unwrap_or(0) as u32,
                         Value::String(a) => a
@@ -3789,15 +4163,19 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
                         Value::Complex(c) => c.data().first().map(|z| z.re as u32).unwrap_or(0),
                         other => other.as_f64().unwrap_or(0.0) as u32,
                     };
-                    if let Some(c) = char::from_u32(code) {
-                        out.push(c);
+                    let text = char::from_u32(code)
+                        .map(|c| c.to_string())
+                        .unwrap_or_default();
+                    let pad = width.saturating_sub(text.chars().count());
+                    if left_align {
+                        format!("{text}{}", " ".repeat(pad))
+                    } else {
+                        format!("{}{text}", " ".repeat(pad))
                     }
                 }
-                other => {
-                    out.push('%');
-                    out.push(other);
-                }
-            }
+                _ => String::new(),
+            };
+            out.push_str(&body);
         }
         if exhausted || index >= items.len() || index == start_items {
             break;
@@ -3818,12 +4196,55 @@ fn c_style_exponent(x: f64, prec: usize) -> String {
     }
 }
 
-fn parse_precision_width(spec: &str) -> (usize, usize) {
-    let clean = spec.trim_start_matches('-');
-    match clean.split_once('.') {
-        Some((w, p)) => (p.parse().unwrap_or(6), w.parse().unwrap_or(0)),
-        None => (6, clean.parse().unwrap_or(0)),
+/// MATLAB `isequal` numeric equivalence: numeric, logical and char arrays
+/// compare equal when sizes and numeric contents match regardless of class.
+fn numeric_compare_parts(v: &Value) -> Option<(Dims, Vec<(f64, f64)>)> {
+    match v {
+        Value::Double(a) => Some((
+            a.dims().clone(),
+            a.data().iter().map(|&x| (x, 0.0)).collect(),
+        )),
+        Value::Complex(a) => Some((
+            a.dims().clone(),
+            a.data().iter().map(|z| (z.re, z.im)).collect(),
+        )),
+        Value::Single(a) => Some((
+            a.dims().clone(),
+            a.data().iter().map(|&x| (x as f64, 0.0)).collect(),
+        )),
+        Value::Int(a) => Some((
+            a.dims().clone(),
+            a.data().iter().map(|&x| (x as f64, 0.0)).collect(),
+        )),
+        Value::Logical(a) => Some((
+            a.dims().clone(),
+            a.data()
+                .iter()
+                .map(|&b| (if b { 1.0 } else { 0.0 }, 0.0))
+                .collect(),
+        )),
+        Value::Char(a) => Some((
+            a.dims().clone(),
+            a.data().iter().map(|&u| (u as f64, 0.0)).collect(),
+        )),
+        _ => None,
     }
+}
+
+fn isequal_pair(a: &Value, b: &Value) -> bool {
+    if a == b {
+        return true;
+    }
+    if let (Some((da, va)), Some((db, vb))) = (numeric_compare_parts(a), numeric_compare_parts(b)) {
+        if da.as_slice() != db.as_slice() || va.len() != vb.len() {
+            return false;
+        }
+        return va
+            .iter()
+            .zip(vb.iter())
+            .all(|((ar, ai), (br, bi))| ar == br && ai == bi);
+    }
+    false
 }
 
 /// Lightweight promotion check used by tests: returns the class name a binary

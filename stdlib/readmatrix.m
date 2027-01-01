@@ -39,6 +39,40 @@ end
 fname = char(filename);
 if numel(fname) >= 5 && strcmpi(fname(end-4:end), '.xlsx')
     M = xlsxread(fname);
+    if iscell(M)
+        MC = M;
+        [nr, nc] = size(MC);
+        % Drop a text header row.
+        start = 1;
+        if nr > 1
+            alltext = true;
+            for c = 1:nc
+                if ~(ischar(MC{1, c}) || isstring(MC{1, c}))
+                    alltext = false;
+                    break;
+                end
+            end
+            if alltext
+                start = 2;
+            end
+        end
+        nrows = nr - start + 1;
+        if nrows < 0
+            nrows = 0;
+        end
+        M = NaN(nrows, nc);
+        for r = 1:nrows
+            for c = 1:nc
+                v = MC{r + start - 1, c};
+                if isnumeric(v) || islogical(v)
+                    M(r, c) = double(v);
+                end
+            end
+        end
+        if nrows == 0
+            M = [];
+        end
+    end
     if ~isempty(M)
         % Automatic header-row and text-column detection: writetable writes
         % the variable-name row and non-numeric columns as empty/NaN cells.

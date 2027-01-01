@@ -7,7 +7,15 @@ c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, ...
 y = zeros(size(x));
 for k = 1:numel(x)
     v = x(k);
-    if v <= 0 && v == floor(v)
+    if isnan(v)
+        y(k) = NaN;
+    elseif isinf(v)
+        if v > 0
+            y(k) = Inf;
+        else
+            y(k) = NaN;
+        end
+    elseif v <= 0 && v == floor(v)
         y(k) = Inf;
     elseif v < 0.5
         y(k) = pi / (sin(pi * v) * gamma(1 - v));

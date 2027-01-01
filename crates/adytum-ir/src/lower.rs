@@ -1400,11 +1400,8 @@ fn lower_expr(
                         code.push(Insn::IndexRead {
                             brace: true,
                             count: args.len(),
+                            expand: args.iter().any(|a| matches!(a.kind, ExprKind::Colon)),
                         });
-                        if args.iter().any(|a| matches!(a.kind, ExprKind::Colon)) {
-                            // `c{:}` / `C{:, j}` produces a cs-list.
-                            code.push(Insn::CellExpand);
-                        }
                     } else {
                         code.push(Insn::CallOrIndex {
                             nargs: args.len(),
@@ -1472,10 +1469,8 @@ fn lower_expr(
                     code.push(Insn::IndexRead {
                         brace: *brace,
                         count: args.len(),
+                        expand: *brace && args.iter().any(|a| matches!(a.kind, ExprKind::Colon)),
                     });
-                    if *brace && args.iter().any(|a| matches!(a.kind, ExprKind::Colon)) {
-                        code.push(Insn::CellExpand);
-                    }
                 }
             }
         }

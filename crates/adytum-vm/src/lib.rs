@@ -781,6 +781,10 @@ struct Vm<'a> {
     tic_time: Option<f64>,
     /// CLI `-- args...` forwarded to a primary function file.
     run_args: Vec<Value>,
+    /// Depth of the call whose first parameter should be captured (accessor).
+    capture_depth: Option<usize>,
+    /// Captured first parameter of the most recent accessor call.
+    captured_receiver: Option<Value>,
 }
 
 /// Open-file state for `fopen`/`fclose`/`fgetl`/`fprintf`.
@@ -837,6 +841,8 @@ impl<'a> Vm<'a> {
             steps: 0,
             tic_time: None,
             run_args: Vec::new(),
+            capture_depth: None,
+            captured_receiver: None,
         }
     }
 
@@ -1091,6 +1097,13 @@ impl<'a> Vm<'a> {
         }
         let result = (|| -> Result<Vec<Value>, AdytumError> {
             self.run_frame(func, &mut frame)?;
+            if self.capture_depth == Some(self.depth) {
+                if let Some(param) = func.params.first() {
+                    if let Some(v) = frame.locals.get(param) {
+                        self.captured_receiver = Some(v.clone());
+                    }
+                }
+            }
             let mut outputs = Vec::new();
             for name in func.outputs.iter().take(nout) {
                 if let Some(value) = frame.locals.get(name) {
@@ -1210,13 +1223,15 @@ impl<'a> Vm<'a> {
         false
     }
 
-    /// Calls `get.Name(obj)` for a Dependent property; `None` if not dependent
-    /// or no getter is defined.
-    fn dependent_get(&mut self, target: &Value, name: &str) -> Result<Option<Value>, AdytumError> {
+    /// Calls `get.Name(obj)` when an accessor is defined (Dependent or
+    /// ordinary property); `None` when no getter exists or accessors are
+    /// bypassed inside the defining class (avoids recursion).
+    fn accessor_get(&mut self, target: &Value, name: &str) -> Result<Option<Value>, AdytumError> {
         let Value::ClassObject(obj) = target else {
             return Ok(None);
         };
-        if !self.is_dependent_property(&obj.class, name) {
+        let dependent = self.is_dependent_property(&obj.class, name);
+        if !dependent && self.in_class(&obj.class) {
             return Ok(None);
         }
         let method = format!("get.{name}");
@@ -1232,9 +1247,9 @@ impl<'a> Vm<'a> {
         ))
     }
 
-    /// Calls `set.Name(obj, value)` for a Dependent property; returns the
-    /// updated object.
-    fn dependent_set(
+    /// Calls `set.Name(obj, value)` when an accessor is defined; returns the
+    /// updated object (from the method output or the mutated receiver).
+    fn accessor_set(
         &mut self,
         target: &Value,
         name: &str,
@@ -1243,20 +1258,35 @@ impl<'a> Vm<'a> {
         let Value::ClassObject(obj) = target else {
             return Ok(None);
         };
-        if !self.is_dependent_property(&obj.class, name) {
+        let dependent = self.is_dependent_property(&obj.class, name);
+        if !dependent && self.in_class(&obj.class) {
             return Ok(None);
         }
         let method = format!("set.{name}");
         let Some(resolved) = self.resolve_method(&obj.class, &method) else {
             return Ok(None);
         };
-        let values = self.call_named(&resolved, vec![target.clone(), value], 1)?;
-        Ok(Some(
-            values
-                .into_iter()
-                .next()
-                .unwrap_or_else(Value::empty_double),
-        ))
+        let Some(func) = self.find_function(&resolved) else {
+            return Ok(None);
+        };
+        let saved_depth = self.capture_depth;
+        let saved_recv = self.captured_receiver.take();
+        self.capture_depth = Some(self.depth + 1);
+        let res = self.call_user(&func, vec![target.clone(), value], 1, Vec::new());
+        let captured = self.captured_receiver.take();
+        self.capture_depth = saved_depth;
+        self.captured_receiver = saved_recv;
+        let outputs = res?;
+        let out_first = outputs.into_iter().next();
+        let updated = match out_first {
+            Some(v @ Value::ClassObject(_)) => v,
+            _ => match captured {
+                Some(v @ Value::ClassObject(_)) => v,
+                Some(v) => v,
+                None => out_first.unwrap_or_else(Value::empty_double),
+            },
+        };
+        Ok(Some(updated))
     }
 
     /// Enforces `Access = private/protected` and `Constant` on property reads
@@ -2359,6 +2389,13 @@ impl<'a> Vm<'a> {
         }
         let result = (|| -> Result<Vec<Value>, AdytumError> {
             self.run_frame(func, &mut frame)?;
+            if self.capture_depth == Some(self.depth) {
+                if let Some(param) = func.params.first() {
+                    if let Some(v) = frame.locals.get(param) {
+                        self.captured_receiver = Some(v.clone());
+                    }
+                }
+            }
             let mut outputs = Vec::new();
             for name in func.outputs.iter().take(nout) {
                 if name == "varargout" {
@@ -2936,7 +2973,11 @@ impl<'a> Vm<'a> {
                     index_read(&target, &args, *brace).unwrap_or_else(|_| Value::empty_double());
                 stack.push(value);
             }
-            Insn::IndexRead { brace, count } => {
+            Insn::IndexRead {
+                brace,
+                count,
+                expand,
+            } => {
                 let args = self.resolve_index_args(pop_slots(stack, frame, *count)?)?;
                 let target = pop(stack)?;
                 frame.end_stack.pop();
@@ -2957,7 +2998,24 @@ impl<'a> Vm<'a> {
                     }
                 }
                 let value = index_read(&target, &args, *brace)?;
-                stack.push(value);
+                if *expand {
+                    // Table brace indexing with `:` keeps the column value
+                    // (including cell columns) as a single result.
+                    if matches!(&target, Value::Table(_)) {
+                        stack.push(value);
+                    } else if let Value::Cell(cell) = value {
+                        let start = stack.len();
+                        let len = cell.numel();
+                        for element in cell.data() {
+                            stack.push(element.clone());
+                        }
+                        frame.expansions.push(Expansion { start, len });
+                    } else {
+                        stack.push(value);
+                    }
+                } else {
+                    stack.push(value);
+                }
             }
             Insn::IndexWrite { brace, count } => {
                 let value = pop(stack)?;
@@ -3005,7 +3063,7 @@ impl<'a> Vm<'a> {
                         }
                     }
                 }
-                if let Some(value) = self.dependent_get(&target, name)? {
+                if let Some(value) = self.accessor_get(&target, name)? {
                     stack.push(value);
                 } else {
                     stack.push(field_read(&target, name)?);
@@ -3014,7 +3072,7 @@ impl<'a> Vm<'a> {
             Insn::FieldReadAll(name) => {
                 let target = pop(stack)?;
                 self.check_property_access(&target, name, false)?;
-                if let Some(value) = self.dependent_get(&target, name)? {
+                if let Some(value) = self.accessor_get(&target, name)? {
                     stack.push(value);
                 } else {
                     match &target {
@@ -3044,7 +3102,7 @@ impl<'a> Vm<'a> {
                 if let Value::ClassObject(obj) = &target {
                     self.validate_property_value(&obj.class, name, &value)?;
                 }
-                if let Some(updated) = self.dependent_set(&target, name, value.clone())? {
+                if let Some(updated) = self.accessor_set(&target, name, value.clone())? {
                     stack.push(updated);
                 } else {
                     stack.push(field_write(target, name, value)?);
@@ -3054,14 +3112,24 @@ impl<'a> Vm<'a> {
                 let name_val = pop(stack)?;
                 let target = pop(stack)?;
                 let name = char_of(&name_val)?;
-                stack.push(field_read(&target, &name)?);
+                self.check_property_access(&target, &name, false)?;
+                if let Some(value) = self.accessor_get(&target, &name)? {
+                    stack.push(value);
+                } else {
+                    stack.push(field_read(&target, &name)?);
+                }
             }
             Insn::DynFieldWrite => {
                 let value = pop(stack)?;
                 let name_val = pop(stack)?;
                 let target = pop(stack)?;
                 let name = char_of(&name_val)?;
-                stack.push(field_write(target, &name, value)?);
+                self.check_property_access(&target, &name, true)?;
+                if let Some(updated) = self.accessor_set(&target, &name, value.clone())? {
+                    stack.push(updated);
+                } else {
+                    stack.push(field_write(target, &name, value)?);
+                }
             }
             Insn::Call { name, nargs, nout } => {
                 let args = pop_slots(stack, frame, *nargs)?;
@@ -3721,15 +3789,19 @@ impl<'a> Vm<'a> {
             "assert" => {
                 let cond = args.first().and_then(Value::as_bool).unwrap_or(false);
                 if !cond {
+                    if args.len() >= 3 {
+                        // assert(cond, msgID, msgFmt, A1, ...)
+                        let id = char_value_text(&args[1]);
+                        let fmt = char_value_text(&args[2]);
+                        let message = if args.len() > 3 {
+                            adytum_builtins::format_printf(&fmt, &args[3..])?
+                        } else {
+                            fmt
+                        };
+                        return Err(rt_error(&id, message));
+                    }
                     let message = match args.get(1) {
-                        Some(v) => {
-                            let fmt = char_value_text(v);
-                            if args.len() > 2 {
-                                adytum_builtins::format_printf(&fmt, &args[2..])?
-                            } else {
-                                fmt
-                            }
-                        }
+                        Some(v) => char_value_text(v),
                         None => "assertion failed".to_string(),
                     };
                     return Err(rt_error("Adytum:AssertionFailed", message));
@@ -4173,19 +4245,17 @@ impl<'a> Vm<'a> {
                     .unwrap_or_else(|| "r".into());
                 let append = mode.contains('a');
                 let write = mode.contains('w') || append || mode.contains('+');
-                let file = std::fs::OpenOptions::new()
+                let file = match std::fs::OpenOptions::new()
                     .read(!write || mode.contains('r'))
                     .write(write)
                     .append(append)
                     .create(write)
                     .truncate(mode.contains('w') && !append)
                     .open(&path)
-                    .map_err(|e| {
-                        rt_error(
-                            "Adytum:FileOpen",
-                            format!("fopen: cannot open '{path}': {e}"),
-                        )
-                    })?;
+                {
+                    Ok(f) => f,
+                    Err(_) => return Ok(Some(vec![Value::scalar(-1.0)])),
+                };
                 let id = self.next_file_id;
                 self.next_file_id += 1;
                 let handle = if write {
@@ -4381,12 +4451,17 @@ impl<'a> Vm<'a> {
                     .get(idx)
                     .map(char_value_text)
                     .unwrap_or_else(|| "uint8".to_string());
-                let width = precision_width(&precision).ok_or_else(|| {
-                    rt_error(
-                        "Adytum:InvalidArgument",
-                        format!("fread: unrecognized precision '{precision}'"),
-                    )
-                })?;
+                let star_char = precision.eq_ignore_ascii_case("*char");
+                let width = if star_char {
+                    1
+                } else {
+                    precision_width(&precision).ok_or_else(|| {
+                        rt_error(
+                            "Adytum:InvalidArgument",
+                            format!("fread: unrecognized precision '{precision}'"),
+                        )
+                    })?
+                };
                 let mut buf = Vec::new();
                 if count == usize::MAX {
                     let _ = std::io::Read::read_to_end(reader, &mut buf);
@@ -4394,6 +4469,14 @@ impl<'a> Vm<'a> {
                     let target = count.saturating_mul(width);
                     let mut limited = std::io::Read::take(reader, target as u64);
                     let _ = std::io::Read::read_to_end(&mut limited, &mut buf);
+                }
+                if star_char {
+                    let units: Vec<u16> = buf.iter().map(|&b| b as u16).collect();
+                    let n = units.len();
+                    return single(Value::Char(CharArray::from_column_major(
+                        Dims::matrix(n, 1),
+                        units,
+                    )));
                 }
                 let data = decode_precision(&precision, &buf);
                 let n = data.len();
@@ -4447,8 +4530,6 @@ impl<'a> Vm<'a> {
                                 if cap > 0 {
                                     max_items = Some(cap);
                                 }
-                            } else if rows != usize::MAX {
-                                max_items = Some(rows);
                             }
                         }
                         other => {
@@ -5251,11 +5332,16 @@ impl<'a> Vm<'a> {
                     return Ok(Some(Vec::new()));
                 };
                 if name == "superclass" {
-                    let parent = self
+                    let (parent, is_handle) = self
                         .classes
                         .get(&class_name)
-                        .and_then(|c| c.superclass.clone())
-                        .unwrap_or_default();
+                        .map(|c| (c.superclass.clone(), c.handle))
+                        .unwrap_or((None, false));
+                    let parent = match parent {
+                        Some(p) => p,
+                        None if is_handle => "handle".to_string(),
+                        None => String::new(),
+                    };
                     return Ok(Some(vec![Value::Char(CharArray::row(&parent))]));
                 }
                 let mut names: Vec<String> = Vec::new();
@@ -5470,7 +5556,23 @@ impl<'a> Vm<'a> {
                 }
                 let value = args[0].clone();
                 let text = match &value {
-                    Value::Char(a) => a.as_string(),
+                    Value::Char(a) => {
+                        let dims = a.dims();
+                        let rows = dims.rows();
+                        let cols = dims.cols();
+                        if rows <= 1 {
+                            a.as_string()
+                        } else {
+                            let units = a.data();
+                            let mut lines = Vec::with_capacity(rows);
+                            for r in 0..rows {
+                                let row: Vec<u16> =
+                                    (0..cols).map(|c| units[r + c * rows]).collect();
+                                lines.push(String::from_utf16_lossy(&row));
+                            }
+                            lines.join("\n")
+                        }
+                    }
                     Value::String(a) if a.numel() == 1 => {
                         a.data().first().cloned().unwrap_or_default()
                     }
@@ -5522,8 +5624,14 @@ impl<'a> Vm<'a> {
                                     found = true;
                                     break;
                                 }
-                                current =
-                                    self.classes.get(&cname).and_then(|c| c.superclass.clone());
+                                let info = self.classes.get(&cname);
+                                if other == "handle"
+                                    && (obj.handle || info.map(|c| c.handle).unwrap_or(false))
+                                {
+                                    found = true;
+                                    break;
+                                }
+                                current = info.and_then(|c| c.superclass.clone());
                             }
                             found
                         }
@@ -5933,9 +6041,13 @@ impl<'a> Vm<'a> {
             "evalc" => {
                 // evalc: evaluate code and capture output as string
                 let code = args.first().map(char_value_text).unwrap_or_default();
-                // Save current output length, evaluate, then extract the new output
+                // Save current output length, evaluate with the streaming sink
+                // detached, then extract the new output.
                 let saved_len = self.output.len();
-                self.eval_inline(&code, frame)?;
+                let saved_sink = self.sink.take();
+                let result = self.eval_inline(&code, frame);
+                self.sink = saved_sink;
+                result?;
                 let captured = self.output[saved_len..].to_string();
                 self.output.truncate(saved_len);
                 Ok(Some(vec![Value::Char(CharArray::row(&captured))]))
@@ -7943,6 +8055,19 @@ fn string_concat(elements: &[Value], horizontal: bool) -> Result<Value, AdytumEr
     }
     let mut parts = Vec::with_capacity(elements.len());
     for e in elements {
+        if let Value::Double(arr) = e {
+            if arr
+                .data()
+                .iter()
+                .all(|x| x.to_bits() == adytum_builtins::strings::MISSING_NAN_BITS)
+                && arr.numel() > 0
+            {
+                for _ in 0..arr.numel() {
+                    parts.push(adytum_builtins::strings::MISSING_STRING.to_string());
+                }
+                continue;
+            }
+        }
         match value_strings(e) {
             Some((_, strs)) if strs.len() == 1 => parts.push(strs[0].clone()),
             Some((d, strs)) if horizontal && d.rows() == 1 => parts.extend(strs),

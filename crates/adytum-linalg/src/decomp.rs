@@ -947,6 +947,53 @@ pub fn det(a: &Value) -> Result<Value, AdytumError> {
     if n == 0 {
         return Ok(Value::scalar(1.0));
     }
+    let mut real_input = true;
+    let mut non_finite = false;
+    for r in 0..n {
+        for c in 0..n {
+            let z = m.get(r, c);
+            if z.im != 0.0 {
+                real_input = false;
+            }
+            if !z.re.is_finite() || !z.im.is_finite() {
+                non_finite = true;
+            }
+        }
+    }
+    if non_finite && n <= 8 {
+        // Determinant of a matrix with NaN/Inf entries via cofactor expansion,
+        // matching MATLAB's IEEE arithmetic instead of LU pivot divisions.
+        fn det_expand(m: &Mat, row: usize, cols: &[usize]) -> Complex {
+            if cols.is_empty() {
+                return Complex::new(1.0, 0.0);
+            }
+            if cols.len() == 1 {
+                return m.get(row, cols[0]);
+            }
+            let mut acc = Complex::new(0.0, 0.0);
+            for (i, &c) in cols.iter().enumerate() {
+                let mut sub = cols.to_vec();
+                sub.remove(i);
+                let term = m.get(row, c) * det_expand(m, row + 1, &sub);
+                if i % 2 == 0 {
+                    acc = acc + term;
+                } else {
+                    acc = acc - term;
+                }
+            }
+            acc
+        }
+        let cols: Vec<usize> = (0..n).collect();
+        let d = det_expand(&m, 0, &cols);
+        if real_input {
+            return Ok(Value::scalar(d.re));
+        }
+        return Ok(if d.im == 0.0 {
+            Value::scalar(d.re)
+        } else {
+            Value::complex_scalar(d)
+        });
+    }
     let lu = lu_factor(&m);
     let mut d = Complex::new(1.0, 0.0);
     for i in 0..n {
@@ -954,6 +1001,9 @@ pub fn det(a: &Value) -> Result<Value, AdytumError> {
     }
     if lu.swaps_odd {
         d = -d;
+    }
+    if real_input {
+        return Ok(Value::scalar(d.re));
     }
     // Tiny imaginary noise on a real determinant becomes real.
     if d.im.abs() <= 1e-14 * d.re.abs().max(1.0) {

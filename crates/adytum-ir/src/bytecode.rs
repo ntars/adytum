@@ -123,6 +123,8 @@ pub enum Insn {
         brace: bool,
         /// Number of index arguments.
         count: usize,
+        /// Expand a cell result into a cs-list (brace indexing with `:`).
+        expand: bool,
     },
     /// Like `IndexRead`, but an out-of-range or empty target yields an empty
     /// value. Used only in lvalue chains so `s(2).a = 1` can auto-create a

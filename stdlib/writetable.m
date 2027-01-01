@@ -34,21 +34,29 @@ function writetable(T, filename, varargin)
     fname = char(filename);
     if numel(fname) >= 5 && strcmpi(fname(end-4:end), '.xlsx')
         rows = m + double(write_var_names);
-        X = NaN(rows, n);
+        C = cell(rows, n);
+        if write_var_names
+            for c = 1:n
+                C{1, c} = names{c};
+            end
+        end
         for c = 1:n
             col = T.(names{c});
             for r = 1:m
                 if iscell(col)
                     val = col{r};
+                elseif isstring(col)
+                    val = char(col(r));
                 else
                     val = col(r);
                 end
-                if isnumeric(val) || islogical(val)
-                    X(r + double(write_var_names), c) = double(val);
+                if isstring(val)
+                    val = char(val);
                 end
+                C{r + double(write_var_names), c} = val;
             end
         end
-        xlsxwrite(fname, X);
+        xlsxwrite(fname, C);
         return;
     end
     fid = fopen(filename, 'w');

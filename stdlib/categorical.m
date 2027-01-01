@@ -50,15 +50,27 @@ if (iscell(x) || isstring(x)) && isvector(vals) && numel(vals) > 1
 end
 for k = 1:numel(vals)
     if isstring(vals{k})
-        vals{k} = char(vals{k});
+        vv = char(vals{k});
+        if numel(vv) == 1 && double(vv) == 0
+            vals{k} = '<undefined>';
+        else
+            vals{k} = vv;
+        end
     elseif isnumeric(vals{k})
-        vals{k} = num2str(vals{k});
+        if isnan(vals{k})
+            vals{k} = '<undefined>';
+        else
+            vals{k} = num2str(vals{k});
+        end
     end
 end
 if isempty(valueset)
     cats = {};
     for k = 1:numel(vals)
         v = vals{k};
+        if ischar(v) && strcmp(v, '<undefined>')
+            continue;
+        end
         found = 0;
         for j = 1:numel(cats)
             if strcmp(v, cats{j})

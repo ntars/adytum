@@ -195,23 +195,43 @@ impl Writer {
             }
             Value::ClassObject(_) => {}
             Value::Table(t) => {
-                // Tables are written as a 1x1 struct with one field per column.
-                let max_len = t
-                    .names
-                    .iter()
-                    .map(|n| n.len() + 1)
-                    .max()
-                    .unwrap_or(1)
-                    .max(1);
+                // Tables have no MAT v5 class; store a marker struct
+                // {__adytum_class__ = 'table', __adytum_dims__, __adytum_data__}
+                // so Adytum round-trips them (external tools see a struct).
+                let field_names = ["__adytum_class__", "__adytum_dims__", "__adytum_data__"];
+                let max_len = field_names.iter().map(|n| n.len() + 1).max().unwrap_or(1);
                 self.element_u32(MI_INT32, &[max_len as u32]);
-                let mut names = vec![0u8; max_len * t.names.len()];
-                for (i, name) in t.names.iter().enumerate() {
-                    names[i * max_len..i * max_len + name.len()].copy_from_slice(name.as_bytes());
+                let mut names = vec![0u8; max_len * field_names.len()];
+                for (i, n) in field_names.iter().enumerate() {
+                    names[i * max_len..i * max_len + n.len()].copy_from_slice(n.as_bytes());
                 }
                 self.element(MI_INT8, &names);
-                for (name, column) in t.names.iter().zip(t.columns.iter()) {
-                    self.matrix(name, column);
+                self.matrix("", &Value::Char(CharArray::row("table")));
+                self.matrix(
+                    "",
+                    &Value::Double(NumericArray::from_column_major(
+                        Dims::matrix(1, 2),
+                        vec![t.nrows as f64, t.names.len() as f64],
+                    )),
+                );
+                let mut items: Vec<Value> = Vec::new();
+                let name_vals: Vec<Value> = t
+                    .names
+                    .iter()
+                    .map(|n| Value::Char(CharArray::row(n)))
+                    .collect();
+                items.push(Value::Cell(CellArray::from_column_major(
+                    Dims::matrix(name_vals.len(), 1),
+                    name_vals,
+                )));
+                for column in &t.columns {
+                    items.push(column.clone());
                 }
+                let n = items.len();
+                self.matrix(
+                    "",
+                    &Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), items)),
+                );
             }
             Value::Sparse(sp) => {
                 // mxSPARSE payload: ir (miINT32), jc (miINT32), pr (miDOUBLE),
@@ -695,6 +715,45 @@ impl<'a> Reader<'a> {
                                 Dims::new(dims_vec),
                                 rows,
                             )));
+                        }
+                        if class_name.as_string() == "table" {
+                            let dims_slot = st.slot_of("__adytum_dims__").unwrap();
+                            let ncols = match &st.data()[dims_slot] {
+                                Value::Double(a) => {
+                                    a.data().get(1).copied().unwrap_or(0.0) as usize
+                                }
+                                _ => 0,
+                            };
+                            let data_slot = st.slot_of("__adytum_data__").unwrap();
+                            if let Value::Cell(c) = &st.data()[data_slot] {
+                                let items = c.data();
+                                if !items.is_empty() {
+                                    let names: Vec<String> = match &items[0] {
+                                        Value::Cell(nc) => nc
+                                            .data()
+                                            .iter()
+                                            .map(|v| match v {
+                                                Value::Char(ch) => ch.as_string(),
+                                                Value::String(sa) => {
+                                                    sa.data().first().cloned().unwrap_or_default()
+                                                }
+                                                _ => String::new(),
+                                            })
+                                            .collect(),
+                                        _ => Vec::new(),
+                                    };
+                                    let columns: Vec<Value> = items[1..].to_vec();
+                                    if names.len() == columns.len()
+                                        && (ncols == 0 || names.len() == ncols)
+                                    {
+                                        if let Ok(table) =
+                                            adytum_core::TableValue::from_columns(names, columns)
+                                        {
+                                            return Ok(Value::Table(table));
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

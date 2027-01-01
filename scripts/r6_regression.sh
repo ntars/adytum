@@ -96,7 +96,7 @@ check_has S19b "got=3.5" "$out"
 out=$(ev "j=jsondecode('[true,false]'); fprintf('%s %d\n',class(j),numel(j));")
 check S20 "logical 2" "$out"
 out=$(ev "fprintf('%.4f\n',kurtosis([1 2 3 4]));")
-check S21 "-1.3600" "$out"
+check S21 "1.6400" "$out"
 out=$(ev "p=legendre(2,0.5); fprintf('%dx%d %.4f\n',size(p,1),size(p,2),p(1));")
 check S22 "1x3 -0.1250" "$out"
 out=$(ev "a=mat2str([1/3 2],4); b=mat2str(int8([1 2]),'class'); fprintf('%s|%s\n',a,b);")
@@ -185,7 +185,7 @@ check E15 "OK 2x3" "$out"
 out=$(ev "A=uint8(reshape(mod(1:64*64,256),64,64)); imwrite(A,'$tmp/e16a.jpg','Quality',10); imwrite(A,'$tmp/e16b.jpg','Quality',95); a=strcmp(fileread('$tmp/e16a.jpg'),fileread('$tmp/e16b.jpg')); ok=0; try; imwrite(uint8(magic(4)),'$tmp/e16c.jpg','Quality',999); catch; ok=1; end; fprintf('%d %d\n',a,ok);")
 check E16 "0 1" "$out"
 out=$(ev "fprintf('%.4f\n',kurtosis([1 2 3 4],0));")
-check E17 "-1.2000" "$out"
+check E17 "1.8000" "$out"
 out=$(ev "p=legendre(2,0.5,'norm'); fprintf('OK %dx%d\n',size(p,1),size(p,2));")
 check E18 "OK 1x3" "$out"
 out=$(ev "A=[1 2;3 4]; [L,U,p]=lu(A,'vector'); fprintf('%d %dx%d\n',numel(p),size(p,1),size(p,2));")

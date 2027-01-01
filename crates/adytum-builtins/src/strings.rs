@@ -489,6 +489,33 @@ fn char_ctor(args: &[Value]) -> R {
     }
     match &v {
         Value::Char(_) => one(v),
+        Value::Struct(a) if adytum_core::is_calendar_duration_struct(a) => {
+            let num = |name: &str| -> f64 {
+                a.slot_of(name)
+                    .and_then(|i| a.data().get(i))
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0)
+            };
+            let months = num("Months");
+            let days = num("Days");
+            let ms = num("Milliseconds");
+            let mut parts: Vec<String> = Vec::new();
+            if months != 0.0 {
+                parts.push(format!("{}mo", months as i64));
+            }
+            if days != 0.0 || (months == 0.0 && ms == 0.0) {
+                parts.push(format!("{}d", days as i64));
+            }
+            if ms != 0.0 {
+                let secs = ms / 1000.0;
+                if secs.fract() == 0.0 {
+                    parts.push(format!("{}s", secs as i64));
+                } else {
+                    parts.push(format!("{secs}s"));
+                }
+            }
+            one(Value::Char(CharArray::row(&parts.join(" "))))
+        }
         Value::Struct(a) if adytum_core::is_duration_struct(a) => {
             let elems = duration_string_elements(a);
             if elems.len() <= 1 {

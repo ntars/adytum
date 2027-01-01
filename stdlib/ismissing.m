@@ -10,6 +10,10 @@ if istable(x)
     tf = table(cols{:}, 'VariableNames', names);
     return;
 end
+if isstruct(x) && isfield(x, 'NaT')
+    tf = logical(x.NaT);
+    return;
+end
 if ischar(x)
     tf = false(size(x));
     if isempty(x)

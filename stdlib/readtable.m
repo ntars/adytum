@@ -45,6 +45,77 @@ function T = readtable(filename, varargin)
             T = table();
             return;
         end
+        if iscell(M)
+            [nr, nc] = size(M);
+            use_hdr = use_header && nr > 1;
+            if use_hdr
+                for c = 1:nc
+                    if ~(ischar(M{1, c}) || isstring(M{1, c}))
+                        use_hdr = false;
+                        break;
+                    end
+                end
+            end
+            names = cell(1, nc);
+            if use_hdr
+                for c = 1:nc
+                    names{c} = char(M{1, c});
+                end
+                data_start = 2;
+            else
+                for c = 1:nc
+                    names{c} = sprintf('Var%d', c);
+                end
+                data_start = 1;
+            end
+            nrows = nr - data_start + 1;
+            if nrows < 0
+                nrows = 0;
+            end
+            cols = cell(1, nc);
+            for c = 1:nc
+                allnum = nrows > 0;
+                for r = 1:nrows
+                    v = M{data_start + r - 1, c};
+                    if ~(isnumeric(v) || islogical(v))
+                        allnum = false;
+                        break;
+                    end
+                end
+                if allnum
+                    vcol = zeros(nrows, 1);
+                    for r = 1:nrows
+                        vcol(r) = double(M{data_start + r - 1, c});
+                    end
+                    cols{c} = vcol;
+                else
+                    ccol = cell(nrows, 1);
+                    for r = 1:nrows
+                        v = M{data_start + r - 1, c};
+                        if ischar(v)
+                            ccol{r} = v;
+                        elseif isstring(v)
+                            ccol{r} = char(v);
+                        elseif isnumeric(v) || islogical(v)
+                            if isnan(double(v))
+                                ccol{r} = '';
+                            else
+                                ccol{r} = num2str(v);
+                            end
+                        else
+                            ccol{r} = '';
+                        end
+                    end
+                    if strcmp(text_type, 'string')
+                        cols{c} = string(ccol);
+                    else
+                        cols{c} = ccol;
+                    end
+                end
+            end
+            T = table(cols{:}, 'VariableNames', names);
+            return;
+        end
         if size(M, 1) > 1 && all(isnan(M(1, :)))
             M = M(2:end, :);
         end

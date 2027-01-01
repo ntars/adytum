@@ -573,6 +573,48 @@ pub fn sort(args: &[Value]) -> R {
     if let Some(Value::Complex(a)) = args.first() {
         return sort_complex_values(a, args);
     }
+    if let Some(Value::Char(a)) = args.first() {
+        let dims = a.dims().clone();
+        let data: Vec<f64> = a.data().iter().map(|&u| u as f64).collect();
+        let (dim_opt, descend) = sort_options(args);
+        let dim = dim_opt.unwrap_or_else(|| {
+            dims.as_slice()
+                .iter()
+                .position(|&d| d != 1)
+                .map(|i| i + 1)
+                .unwrap_or(1)
+        });
+        let mut shape: Vec<usize> = dims.as_slice().to_vec();
+        let nd = shape.len().max(dim).max(2);
+        shape.resize(nd, 1);
+        let d = dim - 1;
+        let len = shape[d];
+        if len <= 1 {
+            return Ok(Value::Char(CharArray::from_column_major(
+                dims,
+                a.data().to_vec(),
+            )));
+        }
+        let stride: usize = shape[..d].iter().product::<usize>();
+        let outer: usize = shape[d + 1..].iter().product::<usize>();
+        let mut out = vec![0u16; data.len()];
+        for o in 0..outer {
+            for s in 0..stride {
+                let mut slice: Vec<f64> = Vec::with_capacity(len);
+                for k in 0..len {
+                    slice.push(data[o * stride * len + k * stride + s]);
+                }
+                slice.sort_by(|a, b| sort_cmp(*a, *b, descend));
+                for k in 0..len {
+                    out[o * stride * len + k * stride + s] = slice[k] as u16;
+                }
+            }
+        }
+        return Ok(Value::Char(CharArray::from_column_major(
+            Dims::new(shape),
+            out,
+        )));
+    }
     let (dims, data) = real_data(first(args)?)?;
     let (dim_opt, descend) = sort_options(args);
     let dim = dim_opt.unwrap_or_else(|| {
@@ -802,6 +844,104 @@ fn datetime_unique_outputs(st: &adytum_core::StructArray, stable: bool) -> (Valu
     let ic_val = Value::Double(NumericArray::from_column_major(Dims::matrix(n, 1), ic));
     (c_val, ia_val, ic_val)
 }
+fn unique_rows_flag(args: &[Value]) -> bool {
+    args.iter().skip(1).any(|v| match v {
+        Value::Char(a) => a.as_string().eq_ignore_ascii_case("rows"),
+        Value::String(a) => a
+            .data()
+            .first()
+            .is_some_and(|s| s.eq_ignore_ascii_case("rows")),
+        _ => false,
+    })
+}
+
+fn unique_values(data: &[f64], stable: bool) -> Vec<f64> {
+    if stable {
+        let mut seen: Vec<f64> = Vec::new();
+        for &v in data {
+            if !seen.iter().any(|&u| same_number(u, v)) {
+                seen.push(v);
+            }
+        }
+        seen
+    } else {
+        let mut sorted = data.to_vec();
+        // NaN sorts last (MATLAB/Octave), and duplicate NaNs collapse.
+        sorted.sort_by(|a, b| match (a.is_nan(), b.is_nan()) {
+            (true, true) => std::cmp::Ordering::Equal,
+            (true, false) => std::cmp::Ordering::Greater,
+            (false, true) => std::cmp::Ordering::Less,
+            _ => a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal),
+        });
+        sorted.dedup();
+        sorted
+    }
+}
+
+fn unique_rows_core(
+    dims: &Dims,
+    data: &[f64],
+    stable: bool,
+) -> (Vec<f64>, Vec<f64>, Vec<f64>, Dims) {
+    let rows = dims.rows();
+    let cols = dims.cols();
+    let mut order: Vec<usize> = (0..rows).collect();
+    if !stable {
+        order.sort_by(|&a, &b| {
+            for c in 0..cols {
+                let x = data[a + c * rows];
+                let y = data[b + c * rows];
+                let o = match (x.is_nan(), y.is_nan()) {
+                    (true, true) => std::cmp::Ordering::Equal,
+                    (true, false) => std::cmp::Ordering::Greater,
+                    (false, true) => std::cmp::Ordering::Less,
+                    _ => x.partial_cmp(&y).unwrap_or(std::cmp::Ordering::Equal),
+                };
+                if o != std::cmp::Ordering::Equal {
+                    return o;
+                }
+            }
+            std::cmp::Ordering::Equal
+        });
+    }
+    let mut uniq_rows: Vec<usize> = Vec::new();
+    let mut ic = vec![0.0f64; rows];
+    for &r in &order {
+        let mut found: Option<usize> = None;
+        for (k, &u) in uniq_rows.iter().enumerate() {
+            let mut same = true;
+            for c in 0..cols {
+                let x = data[r + c * rows];
+                let y = data[u + c * rows];
+                if !(same_number(x, y)) {
+                    same = false;
+                    break;
+                }
+            }
+            if same {
+                found = Some(k);
+                break;
+            }
+        }
+        match found {
+            Some(k) => ic[r] = (k + 1) as f64,
+            None => {
+                uniq_rows.push(r);
+                ic[r] = uniq_rows.len() as f64;
+            }
+        }
+    }
+    let k = uniq_rows.len();
+    let mut out = Vec::with_capacity(k * cols);
+    for c in 0..cols {
+        for &r in &uniq_rows {
+            out.push(data[r + c * rows]);
+        }
+    }
+    let ia: Vec<f64> = uniq_rows.iter().map(|&r| (r + 1) as f64).collect();
+    (out, ia, ic, Dims::matrix(k, cols))
+}
+
 /// Builtin `unique`: sorted unique elements (supports datetime arrays).
 pub fn unique(args: &[Value]) -> R {
     if let Some(Value::Complex(a)) = args.first() {
@@ -814,35 +954,31 @@ pub fn unique(args: &[Value]) -> R {
             return Ok(c);
         }
     }
+    if unique_rows_flag(args) {
+        let (dims, data) = real_data(first(args)?)?;
+        let (out, _, _, out_dims) = unique_rows_core(&dims, &data, unique_stable_flag(args));
+        return Ok(Value::Double(NumericArray::from_column_major(
+            out_dims, out,
+        )));
+    }
+    if let Some(Value::Char(a)) = args.first() {
+        let dims = a.dims().clone();
+        let data: Vec<f64> = a.data().iter().map(|&u| u as f64).collect();
+        let sorted = unique_values(&data, unique_stable_flag(args));
+        let n = sorted.len();
+        let out_dims = if is_row_vector(&dims) {
+            Dims::matrix(1, n)
+        } else {
+            Dims::matrix(n, 1)
+        };
+        return Ok(Value::Char(CharArray::from_column_major(
+            out_dims,
+            sorted.iter().map(|&x| x as u16).collect(),
+        )));
+    }
     let (dims, data) = real_data(first(args)?)?;
-    let stable = args.iter().skip(1).any(|v| match v {
-        Value::Char(a) => a.as_string().eq_ignore_ascii_case("stable"),
-        Value::String(a) => a
-            .data()
-            .first()
-            .is_some_and(|s| s.eq_ignore_ascii_case("stable")),
-        _ => false,
-    });
-    let sorted = if stable {
-        let mut seen: Vec<f64> = Vec::new();
-        for &v in &data {
-            if !seen.iter().any(|&u| same_number(u, v)) {
-                seen.push(v);
-            }
-        }
-        seen
-    } else {
-        let mut sorted = data;
-        // NaN sorts last (MATLAB/Octave), and duplicate NaNs collapse.
-        sorted.sort_by(|a, b| match (a.is_nan(), b.is_nan()) {
-            (true, true) => std::cmp::Ordering::Equal,
-            (true, false) => std::cmp::Ordering::Greater,
-            (false, true) => std::cmp::Ordering::Less,
-            _ => a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal),
-        });
-        sorted.dedup();
-        sorted
-    };
+    let stable = unique_stable_flag(args);
+    let sorted = unique_values(&data, stable);
     if is_row_vector(&dims) {
         Ok(row(sorted))
     } else {
@@ -871,15 +1007,29 @@ pub fn unique_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
             return Ok(vec![c, ia, ic]);
         }
     }
-    let (dims, data) = real_data(first(args)?)?;
-    let stable = args.iter().skip(1).any(|v| match v {
-        Value::Char(a) => a.as_string().eq_ignore_ascii_case("stable"),
-        Value::String(a) => a
-            .data()
-            .first()
-            .is_some_and(|s| s.eq_ignore_ascii_case("stable")),
-        _ => false,
-    });
+    let stable = unique_stable_flag(args);
+    if unique_rows_flag(args) {
+        let (dims, data) = real_data(first(args)?)?;
+        let (out, ia, ic, out_dims) = unique_rows_core(&dims, &data, stable);
+        let k = out_dims.rows();
+        return Ok(vec![
+            Value::Double(NumericArray::from_column_major(out_dims, out)),
+            Value::Double(NumericArray::from_column_major(Dims::matrix(k, 1), ia)),
+            Value::Double(NumericArray::from_column_major(
+                Dims::matrix(dims.rows(), 1),
+                ic,
+            )),
+        ]);
+    }
+    let is_char = matches!(args.first(), Some(Value::Char(_)));
+    let (dims, data) = if let Some(Value::Char(a)) = args.first() {
+        (
+            a.dims().clone(),
+            a.data().iter().map(|&u| u as f64).collect(),
+        )
+    } else {
+        real_data(first(args)?)?
+    };
     let mut pairs: Vec<(f64, usize)> = data
         .iter()
         .copied()
@@ -891,11 +1041,7 @@ pub fn unique_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
     }
     let mut uniq: Vec<(f64, usize)> = Vec::new();
     for &(v, i) in &pairs {
-        let is_new = match uniq.last() {
-            None => true,
-            Some(&(u, _)) => !same_number(u, v),
-        };
-        if is_new {
+        if !uniq.iter().any(|&(u, _)| same_number(u, v)) {
             uniq.push((v, i));
         }
     }
@@ -911,19 +1057,31 @@ pub fn unique_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
         }
     }
     let n = c_vals.len();
-    let c_val = if is_row_vector(&dims) {
+    let row_in = is_row_vector(&dims);
+    let c_val = if is_char {
+        let cdims = if row_in {
+            Dims::matrix(1, n)
+        } else {
+            Dims::matrix(n, 1)
+        };
+        Value::Char(CharArray::from_column_major(
+            cdims,
+            c_vals.iter().map(|&x| x as u16).collect(),
+        ))
+    } else if row_in {
         Value::Double(NumericArray::from_column_major(Dims::matrix(1, n), c_vals))
     } else {
         Value::Double(NumericArray::from_column_major(Dims::matrix(n, 1), c_vals))
     };
-    let ia_val = Value::Double(NumericArray::from_column_major(
-        Dims::matrix(1, ia.len()),
-        ia,
-    ));
-    let ic_val = Value::Double(NumericArray::from_column_major(
-        Dims::matrix(ic.len(), 1),
-        ic,
-    ));
+    let out_shape = |len: usize| {
+        if row_in {
+            Dims::matrix(1, len)
+        } else {
+            Dims::matrix(len, 1)
+        }
+    };
+    let ia_val = Value::Double(NumericArray::from_column_major(out_shape(ia.len()), ia));
+    let ic_val = Value::Double(NumericArray::from_column_major(out_shape(ic.len()), ic));
     Ok(vec![c_val, ia_val, ic_val])
 }
 
@@ -1011,10 +1169,46 @@ pub fn ismember(args: &[Value]) -> R {
     Ok(Value::Logical(LogicalArray::from_column_major(dims, flags)))
 }
 
+fn text_set_result(items: Vec<String>, want_cell: bool) -> Value {
+    let n = items.len();
+    let dims = Dims::matrix(n, 1);
+    if want_cell {
+        Value::Cell(CellArray::from_column_major(
+            dims,
+            items
+                .into_iter()
+                .map(|t| Value::Char(CharArray::row(&t)))
+                .collect(),
+        ))
+    } else {
+        Value::String(adytum_core::StringArray::from_column_major(dims, items))
+    }
+}
+
+fn set_text_pair(args: &[Value]) -> Option<(Vec<String>, Vec<String>, bool)> {
+    let a = args.first()?;
+    let b = args.get(1)?;
+    let a_text = matches!(a, Value::Cell(_) | Value::String(_));
+    let b_text = matches!(b, Value::Cell(_) | Value::String(_));
+    if !a_text && !b_text {
+        return None;
+    }
+    let (_, va) = text_set_items(a)?;
+    let (_, vb) = text_set_items(b)?;
+    let want_cell = matches!(a, Value::Cell(_)) || matches!(b, Value::Cell(_));
+    Some((va, vb, want_cell))
+}
+
 /// Builtin `setdiff`.
 pub fn setdiff(args: &[Value]) -> R {
     let a = first(args)?;
     let b = second(args)?;
+    if let Some((va, vb, want_cell)) = set_text_pair(args) {
+        let mut out: Vec<String> = va.into_iter().filter(|x| !vb.contains(x)).collect();
+        out.sort();
+        out.dedup();
+        return Ok(text_set_result(out, want_cell));
+    }
     let (da, _) = element_set(a)?;
     let (db, _) = element_set(b)?;
     let mut out: Vec<f64> = da.iter().filter(|&x| !db.contains(x)).copied().collect();
@@ -1027,6 +1221,12 @@ pub fn setdiff(args: &[Value]) -> R {
 pub fn union(args: &[Value]) -> R {
     let a = first(args)?;
     let b = second(args)?;
+    if let Some((va, vb, want_cell)) = set_text_pair(args) {
+        let mut out: Vec<String> = va.into_iter().chain(vb).collect();
+        out.sort();
+        out.dedup();
+        return Ok(text_set_result(out, want_cell));
+    }
     let (da, _) = element_set(a)?;
     let (db, _) = element_set(b)?;
     let mut out: Vec<f64> = da.iter().chain(db.iter()).copied().collect();
@@ -1039,6 +1239,12 @@ pub fn union(args: &[Value]) -> R {
 pub fn intersect(args: &[Value]) -> R {
     let a = first(args)?;
     let b = second(args)?;
+    if let Some((va, vb, want_cell)) = set_text_pair(args) {
+        let mut out: Vec<String> = va.into_iter().filter(|x| vb.contains(x)).collect();
+        out.sort();
+        out.dedup();
+        return Ok(text_set_result(out, want_cell));
+    }
     let (da, _) = element_set(a)?;
     let (db, _) = element_set(b)?;
     let mut out: Vec<f64> = da.iter().filter(|x| db.contains(x)).copied().collect();
@@ -1290,8 +1496,52 @@ pub fn power(args: &[Value]) -> R {
 // Shape manipulation
 // ---------------------------------------------------------------------------
 
+fn cat_typed(
+    out_shape: Vec<usize>,
+    out: Vec<f64>,
+    all_logical: bool,
+    any_char: bool,
+    int_kind: Option<adytum_core::IntKind>,
+    any_single: bool,
+) -> Value {
+    let dims = Dims::new(out_shape);
+    if all_logical {
+        Value::Logical(LogicalArray::from_column_major(
+            dims,
+            out.iter().map(|&x| x != 0.0).collect(),
+        ))
+    } else if any_char {
+        Value::Char(CharArray::from_column_major(
+            dims,
+            out.iter()
+                .map(|&x| x.max(0.0).min(65535.0) as u16)
+                .collect(),
+        ))
+    } else if let Some(kind) = int_kind {
+        Value::Int(adytum_core::IntArray::from_column_major_saturating(
+            kind,
+            dims,
+            out.iter().map(|&x| x.round() as i64).collect(),
+        ))
+    } else if any_single {
+        Value::Single(adytum_core::SingleArray::from_column_major(
+            dims,
+            out.iter().map(|&x| x as f32).collect(),
+        ))
+    } else {
+        Value::Double(NumericArray::from_column_major(dims, out))
+    }
+}
+
 fn cat_along(dim: usize, args: &[Value]) -> R {
     let dim = dim.max(1);
+    let all_logical = !args.is_empty() && args.iter().all(|v| matches!(v, Value::Logical(_)));
+    let any_char = args.iter().any(|v| matches!(v, Value::Char(_)));
+    let int_kind = args.iter().find_map(|v| match v {
+        Value::Int(a) => Some(a.kind()),
+        _ => None,
+    });
+    let any_single = args.iter().any(|v| matches!(v, Value::Single(_)));
     let arrays: Vec<(Dims, Vec<f64>)> = args.iter().map(real_data).collect::<Result<_, _>>()?;
     if arrays.is_empty() {
         return Ok(Value::empty_double());
@@ -1350,10 +1600,14 @@ fn cat_along(dim: usize, args: &[Value]) -> R {
     }
     if !any_nonempty {
         let total: usize = out_shape.iter().product();
-        return Ok(Value::Double(NumericArray::from_column_major(
-            Dims::new(out_shape),
+        return Ok(cat_typed(
+            out_shape,
             vec![0.0; total],
-        )));
+            all_logical,
+            any_char,
+            int_kind,
+            any_single,
+        ));
     }
     let total: usize = out_shape.iter().product();
     let mut out = vec![0.0; total];
@@ -1381,10 +1635,14 @@ fn cat_along(dim: usize, args: &[Value]) -> R {
         }
         offset += dim_len;
     }
-    Ok(Value::Double(NumericArray::from_column_major(
-        Dims::new(out_shape),
+    Ok(cat_typed(
+        out_shape,
         out,
-    )))
+        all_logical,
+        any_char,
+        int_kind,
+        any_single,
+    ))
 }
 
 /// Builtin `cat`.
@@ -1403,58 +1661,69 @@ pub fn vertcat_fn(args: &[Value]) -> R {
     cat_along(1, args)
 }
 
-/// Builtin `flipud`.
-pub fn flipud(args: &[Value]) -> R {
-    if let Value::Char(a) = first(args)? {
-        let dims = a.dims().clone();
-        let rows = dims.rows();
-        let cols = dims.cols();
-        let data = a.data();
-        let mut out = vec![0u16; data.len()];
-        for c in 0..cols {
-            for r in 0..rows {
-                out[r + c * rows] = data[(rows - 1 - r) + c * rows];
-            }
-        }
-        return Ok(Value::Char(CharArray::from_column_major(dims, out)));
+fn reorder_value(value: &Value, out_dims: Dims, src: &[usize]) -> R {
+    match value {
+        Value::Double(a) => Ok(Value::Double(NumericArray::from_column_major(
+            out_dims,
+            src.iter().map(|&i| a.data()[i]).collect(),
+        ))),
+        Value::Single(a) => Ok(Value::Single(adytum_core::SingleArray::from_column_major(
+            out_dims,
+            src.iter().map(|&i| a.data()[i]).collect(),
+        ))),
+        Value::Int(a) => Ok(Value::Int(
+            adytum_core::IntArray::from_column_major_saturating(
+                a.kind(),
+                out_dims,
+                src.iter().map(|&i| a.data()[i]).collect(),
+            ),
+        )),
+        Value::Logical(a) => Ok(Value::Logical(LogicalArray::from_column_major(
+            out_dims,
+            src.iter().map(|&i| a.data()[i]).collect(),
+        ))),
+        Value::Char(a) => Ok(Value::Char(CharArray::from_column_major(
+            out_dims,
+            src.iter().map(|&i| a.data()[i]).collect(),
+        ))),
+        Value::Complex(a) => Ok(Value::Complex(ComplexArray::from_column_major(
+            out_dims,
+            src.iter().map(|&i| a.data()[i]).collect(),
+        ))),
+        Value::Cell(c) => Ok(Value::Cell(CellArray::from_column_major(
+            out_dims,
+            src.iter().map(|&i| c.data()[i].clone()).collect(),
+        ))),
+        other => Err(rt_error(
+            "Adytum:InvalidArgument",
+            format!("flip/circshift: unsupported {} input", other.class_name()),
+        )),
     }
-    let (dims, data) = real_data(first(args)?)?;
+}
+
+fn flip_axis(value: &Value, axis: usize) -> R {
+    let dims = value.dims();
     let rows = dims.rows();
     let cols = dims.cols();
-    let mut out = vec![0.0; data.len()];
+    let mut src = Vec::with_capacity(rows * cols);
     for c in 0..cols {
         for r in 0..rows {
-            out[r + c * rows] = data[rows - 1 - r + c * rows];
+            let sr = if axis == 1 { rows - 1 - r } else { r };
+            let sc = if axis == 2 { cols - 1 - c } else { c };
+            src.push(sr + sc * rows);
         }
     }
-    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+    reorder_value(value, dims, &src)
+}
+
+/// Builtin `flipud`.
+pub fn flipud(args: &[Value]) -> R {
+    flip_axis(first(args)?, 1)
 }
 
 /// Builtin `fliplr`.
 pub fn fliplr(args: &[Value]) -> R {
-    if let Value::Char(a) = first(args)? {
-        let dims = a.dims().clone();
-        let rows = dims.rows();
-        let cols = dims.cols();
-        let data = a.data();
-        let mut out = vec![0u16; data.len()];
-        for c in 0..cols {
-            for r in 0..rows {
-                out[r + c * rows] = data[r + (cols - 1 - c) * rows];
-            }
-        }
-        return Ok(Value::Char(CharArray::from_column_major(dims, out)));
-    }
-    let (dims, data) = real_data(first(args)?)?;
-    let rows = dims.rows();
-    let cols = dims.cols();
-    let mut out = vec![0.0; data.len()];
-    for c in 0..cols {
-        for r in 0..rows {
-            out[r + c * rows] = data[r + (cols - 1 - c) * rows];
-        }
-    }
-    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+    flip_axis(first(args)?, 2)
 }
 
 /// Builtin `flip`.
@@ -1521,37 +1790,36 @@ fn transpose_double(value: &Value) -> R {
 
 /// Builtin `circshift`.
 pub fn circshift(args: &[Value]) -> R {
-    let (dims, data) = real_data(first(args)?)?;
-    let shift = second(args)?.as_f64().unwrap_or(0.0) as i64;
+    let value = first(args)?;
+    let dims = value.dims();
     let rows = dims.rows();
     let cols = dims.cols();
-    let mut out = vec![0.0; data.len()];
+    let shift = second(args)?.as_f64().unwrap_or(0.0) as i64;
+    let mut src = Vec::with_capacity(rows * cols);
     if rows == 1 {
-        // Row vector: shift along columns.
         let n = cols as i64;
         if n == 0 {
-            return Ok(Value::Double(NumericArray::from_column_major(dims, out)));
+            return reorder_value(value, dims, &[]);
         }
         let s = ((shift % n) + n) % n;
         for c in 0..cols {
-            let src = ((c as i64 - s).rem_euclid(n)) as usize;
-            out[c] = data[src];
+            let sc = ((c as i64 - s).rem_euclid(n)) as usize;
+            src.push(sc);
         }
     } else {
-        // Matrix/column vector: shift rows of every column.
         let n = rows as i64;
         if n == 0 {
-            return Ok(Value::Double(NumericArray::from_column_major(dims, out)));
+            return reorder_value(value, dims, &[]);
         }
         let s = ((shift % n) + n) % n;
         for c in 0..cols {
             for r in 0..rows {
-                let src = ((r as i64 - s).rem_euclid(n)) as usize;
-                out[r + c * rows] = data[src + c * rows];
+                let sr = ((r as i64 - s).rem_euclid(n)) as usize;
+                src.push(sr + c * rows);
             }
         }
     }
-    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+    reorder_value(value, dims, &src)
 }
 
 /// Builtin `permute`.
@@ -2650,6 +2918,7 @@ pub fn mat2str(args: &[Value]) -> R {
         Value::Int(a) => a.kind().class_name().to_string(),
         Value::Single(_) => "single".to_string(),
         Value::Logical(_) => "logical".to_string(),
+        Value::Char(_) => "char".to_string(),
         _ => "double".to_string(),
     };
     let mut precision: Option<usize> = None;
@@ -2674,13 +2943,13 @@ pub fn mat2str(args: &[Value]) -> R {
             _ => {}
         }
     }
-    let (dims, data) = real_data(value)?;
-    let rows = dims.rows();
-    let cols = dims.cols();
-    if rows == 0 || cols == 0 {
-        return Ok(Value::Char(CharArray::row("[]")));
-    }
-    let cell = |x: f64| -> String {
+    let num_text = |x: f64| -> String {
+        if x.is_nan() {
+            return "NaN".to_string();
+        }
+        if x.is_infinite() {
+            return if x > 0.0 { "Inf" } else { "-Inf" }.to_string();
+        }
         if let Some(p) = precision {
             return crate::format_significant(x, p.max(1));
         }
@@ -2690,14 +2959,137 @@ pub fn mat2str(args: &[Value]) -> R {
             format!("{x}")
         }
     };
-    let body = if rows == 1 {
-        let text = data.iter().map(|&x| cell(x)).collect::<Vec<_>>().join(" ");
+    let quote = |text: &str| format!("'{}'", text.replace('\'', "''"));
+    if let Value::Char(a) = value {
+        let dims = a.dims();
+        let rows = dims.rows();
+        let cols = dims.cols();
+        let body = if rows <= 1 {
+            quote(&a.as_string())
+        } else {
+            let units = a.data();
+            let mut parts = Vec::with_capacity(rows);
+            for r in 0..rows {
+                let row: Vec<u16> = (0..cols).map(|c| units[r + c * rows]).collect();
+                parts.push(quote(&String::from_utf16_lossy(&row)));
+            }
+            format!("[{}]", parts.join(";"))
+        };
+        return Ok(Value::Char(CharArray::row(&body)));
+    }
+    if let Value::Logical(a) = value {
+        let dims = a.dims();
+        let rows = dims.rows();
+        let cols = dims.cols();
+        if rows == 0 || cols == 0 {
+            return Ok(Value::Char(CharArray::row("[]")));
+        }
+        let cell = |b: bool| -> String {
+            if b {
+                "true".to_string()
+            } else {
+                "false".to_string()
+            }
+        };
+        let body = if rows == 1 && cols == 1 {
+            cell(a.data()[0])
+        } else if rows == 1 {
+            let text = a
+                .data()
+                .iter()
+                .map(|&b| cell(b))
+                .collect::<Vec<_>>()
+                .join(" ");
+            format!("[{text}]")
+        } else {
+            let mut lines = Vec::new();
+            for r in 0..rows {
+                let line = (0..cols)
+                    .map(|c| cell(a.data()[r + c * rows]))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                lines.push(line);
+            }
+            format!("[{}]", lines.join(";"))
+        };
+        let out = if with_class {
+            format!("logical({body})")
+        } else {
+            body
+        };
+        return Ok(Value::Char(CharArray::row(&out)));
+    }
+    if let Value::Complex(a) = value {
+        let dims = a.dims();
+        let rows = dims.rows();
+        let cols = dims.cols();
+        if rows == 0 || cols == 0 {
+            return Ok(Value::Char(CharArray::row("[]")));
+        }
+        let fmt = |z: Complex| -> String {
+            if z.im == 0.0 {
+                return num_text(z.re);
+            }
+            let im_abs = num_text(z.im.abs());
+            if z.re == 0.0 {
+                if z.im < 0.0 {
+                    format!("-{im_abs}i")
+                } else {
+                    format!("{im_abs}i")
+                }
+            } else {
+                let sign = if z.im < 0.0 { "-" } else { "+" };
+                format!("{}{}{}i", num_text(z.re), sign, im_abs)
+            }
+        };
+        let body = if rows == 1 && cols == 1 {
+            fmt(a.data()[0])
+        } else if rows == 1 {
+            let text = a
+                .data()
+                .iter()
+                .map(|&z| fmt(z))
+                .collect::<Vec<_>>()
+                .join(" ");
+            format!("[{text}]")
+        } else {
+            let mut lines = Vec::new();
+            for r in 0..rows {
+                let line = (0..cols)
+                    .map(|c| fmt(a.data()[r + c * rows]))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                lines.push(line);
+            }
+            format!("[{}]", lines.join(";"))
+        };
+        let out = if with_class {
+            format!("double({body})")
+        } else {
+            body
+        };
+        return Ok(Value::Char(CharArray::row(&out)));
+    }
+    let (dims, data) = real_data(value)?;
+    let rows = dims.rows();
+    let cols = dims.cols();
+    if rows == 0 || cols == 0 {
+        return Ok(Value::Char(CharArray::row("[]")));
+    }
+    let body = if rows == 1 && cols == 1 {
+        num_text(data[0])
+    } else if rows == 1 {
+        let text = data
+            .iter()
+            .map(|&x| num_text(x))
+            .collect::<Vec<_>>()
+            .join(" ");
         format!("[{text}]")
     } else {
         let mut lines = Vec::new();
         for r in 0..rows {
             let line = (0..cols)
-                .map(|c| cell(data[r + c * rows]))
+                .map(|c| num_text(data[r + c * rows]))
                 .collect::<Vec<_>>()
                 .join(" ");
             lines.push(line);
@@ -3075,6 +3467,71 @@ pub fn cell2mat(args: &[Value]) -> R {
     }
     let rows = cell.dims().rows();
     let cols = cell.dims().cols();
+    if cell.data().iter().all(|v| matches!(v, Value::Char(_))) {
+        let mut blocks: Vec<(Dims, Vec<u16>)> = Vec::with_capacity(cell.numel());
+        for v in cell.data() {
+            if let Value::Char(a) = v {
+                blocks.push((a.dims().clone(), a.data().to_vec()));
+            }
+        }
+        let mut row_heights = vec![0usize; rows];
+        let mut col_widths = vec![0usize; cols];
+        for r in 0..rows {
+            let h0 = blocks[r].0.rows();
+            row_heights[r] = h0;
+            for c in 0..cols {
+                let h = blocks[r + c * rows].0.rows();
+                if h != h0 {
+                    return Err(rt_error(
+                        "Adytum:DimensionsMismatch",
+                        format!(
+                            "cell2mat: row {} blocks have {h} rows (expected {h0})",
+                            r + 1
+                        ),
+                    ));
+                }
+            }
+        }
+        for c in 0..cols {
+            let w0 = blocks[c * rows].0.cols();
+            col_widths[c] = w0;
+            for r in 0..rows {
+                let w = blocks[r + c * rows].0.cols();
+                if w != w0 {
+                    return Err(rt_error(
+                        "Adytum:DimensionsMismatch",
+                        format!(
+                            "cell2mat: column {} blocks have {w} columns (expected {w0})",
+                            c + 1
+                        ),
+                    ));
+                }
+            }
+        }
+        let total_rows: usize = row_heights.iter().sum();
+        let total_cols: usize = col_widths.iter().sum();
+        let mut out = vec![0u16; total_rows * total_cols];
+        let mut row_off = 0usize;
+        for r in 0..rows {
+            let mut col_off = 0usize;
+            for c in 0..cols {
+                let (dims, data) = &blocks[r + c * rows];
+                let h = dims.rows();
+                let w = dims.cols();
+                for cc in 0..w {
+                    for rr in 0..h {
+                        out[(row_off + rr) + (col_off + cc) * total_rows] = data[rr + cc * h];
+                    }
+                }
+                col_off += w;
+            }
+            row_off += row_heights[r];
+        }
+        return Ok(Value::Char(CharArray::from_column_major(
+            Dims::matrix(total_rows, total_cols),
+            out,
+        )));
+    }
     // Each element must be a numeric matrix; blocks in a row band share height
     // and blocks in a column band share width.
     let mut blocks: Vec<(Dims, Vec<f64>)> = Vec::with_capacity(cell.numel());
@@ -3195,6 +3652,17 @@ pub fn struct_fn(args: &[Value]) -> R {
         let s = StructArray::from_column_major(Dims::scalar(), Vec::new(), Vec::new());
         return Ok(Value::Struct(s));
     }
+    if args.len() == 1 {
+        if let Value::Double(a) = &args[0] {
+            if a.numel() == 0 {
+                return Ok(Value::Struct(StructArray::from_column_major(
+                    Dims::empty(),
+                    Vec::new(),
+                    Vec::new(),
+                )));
+            }
+        }
+    }
     if args.len() % 2 != 0 {
         return Err(rt_error(
             "Adytum:InvalidArgument",
@@ -3284,12 +3752,42 @@ pub fn fieldnames(args: &[Value]) -> R {
 
 /// Builtin `isfield`.
 pub fn isfield(args: &[Value]) -> R {
-    let name = as_text(second(args)?, "isfield")?;
-    let has = match first(args)? {
-        Value::Struct(s) => s.slot_of(&name).is_some(),
-        _ => false,
+    let target = first(args)?;
+    let has = |name: &str| -> bool {
+        match target {
+            Value::Struct(s) => s.slot_of(name).is_some(),
+            Value::Table(t) => t.names.iter().any(|n| n == name),
+            _ => false,
+        }
     };
-    Ok(Value::logical_scalar(has))
+    match second(args)? {
+        Value::Cell(c) => {
+            let flags: Vec<bool> = c
+                .data()
+                .iter()
+                .map(|v| match v {
+                    Value::Char(a) => has(&a.as_string()),
+                    Value::String(a) => has(a.data().first().map(String::as_str).unwrap_or("")),
+                    _ => false,
+                })
+                .collect();
+            Ok(Value::Logical(LogicalArray::from_column_major(
+                c.dims().clone(),
+                flags,
+            )))
+        }
+        Value::String(a) if a.numel() != 1 => {
+            let flags: Vec<bool> = a.data().iter().map(|s| has(s)).collect();
+            Ok(Value::Logical(LogicalArray::from_column_major(
+                a.dims().clone(),
+                flags,
+            )))
+        }
+        other => {
+            let name = as_text(other, "isfield")?;
+            Ok(Value::logical_scalar(has(&name)))
+        }
+    }
 }
 
 fn struct_of(args: &[Value], name: &str) -> Result<StructArray, AdytumError> {
@@ -3422,10 +3920,12 @@ pub fn cell2struct(args: &[Value]) -> R {
 pub fn struct2cell(args: &[Value]) -> R {
     let s = struct_of(args, "struct2cell")?;
     let data: Vec<Value> = s.data().to_vec();
-    Ok(Value::Cell(CellArray::from_column_major(
-        Dims::matrix(s.numel(), s.nfields()),
-        data,
-    )))
+    let dims = if s.numel() == 1 {
+        Dims::matrix(s.nfields(), 1)
+    } else {
+        Dims::new(vec![s.nfields(), s.dims().rows(), s.dims().cols()])
+    };
+    Ok(Value::Cell(CellArray::from_column_major(dims, data)))
 }
 
 // ---------------------------------------------------------------------------
@@ -3789,6 +4289,9 @@ fn bcast_index(idx: usize, res: &Dims, src: &Dims) -> usize {
 /// Builtin `median` for real vectors/matrices.
 pub fn median(args: &[Value]) -> R {
     let opts = crate::parse_reduce_opts(args, 1)?;
+    if first(args)?.numel() == 0 && opts.dim.is_none() && !opts.all {
+        return Ok(Value::scalar(f64::NAN));
+    }
     if let Value::Complex(a) = first(args)? {
         let dims = a.dims().clone();
         let data = a.data().to_vec();
@@ -3907,6 +4410,9 @@ fn parse_var_args(args: &[Value]) -> Result<(crate::ReduceOpts, f64), AdytumErro
 /// Builtin `std` / `var` (normalized by N-1).
 pub fn var_std(name: &str, args: &[Value]) -> R {
     let (opts, weight) = parse_var_args(args)?;
+    if first(args)?.numel() == 0 && opts.dim.is_none() && !opts.all {
+        return Ok(Value::scalar(f64::NAN));
+    }
     if let Value::Complex(a) = first(args)? {
         let dims = a.dims().clone();
         let data = a.data().to_vec();
@@ -4089,7 +4595,11 @@ pub fn logic_fn(name: &str, args: &[Value]) -> R {
             for i in 0..n {
                 let x = va[bcast_index(i, &res, &da)];
                 let y = vb[bcast_index(i, &res, &db)];
-                out.push(if name == "and" { x && y } else { x || y });
+                out.push(match name {
+                    "and" => x && y,
+                    "xor" => x != y,
+                    _ => x || y,
+                });
             }
             Ok(Value::Logical(LogicalArray::from_column_major(res, out)))
         }
@@ -6592,7 +7102,16 @@ pub fn delete_fn(args: &[Value]) -> R {
                 .map_err(|e| rt_error("Adytum:FileWrite", format!("delete: {path}: {e}")))?;
             Ok(Value::empty_double())
         }
-        Value::ClassObject(_) | Value::Handle(_) => Ok(Value::empty_double()),
+        Value::ClassObject(obj) => {
+            // Deleting a listener/object handle unregisters its listeners.
+            let mut updated = obj.clone();
+            updated.set(
+                "__listeners__",
+                Value::Cell(CellArray::from_column_major(Dims::matrix(0, 0), Vec::new())),
+            );
+            Ok(Value::empty_double())
+        }
+        Value::Handle(_) => Ok(Value::empty_double()),
         _ => {
             crate::graphics::delete_handle(v)?;
             Ok(Value::empty_double())
