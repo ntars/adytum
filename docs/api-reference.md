@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (843)
+## Standard library functions (847)
 
 ### MException
 
@@ -2123,6 +2123,12 @@ BWAREAOPTFILT  Keep connected components whose area lies in range.
 `function BW2 = bwareaopen(BW, P)`
 
 BWAREAOPEN  Remove connected components smaller than P pixels.
+
+### bwboundaries
+
+`function [B, L, N, A] = bwboundaries(BW, conn, option)`
+
+BWBOUNDARIES  Trace object and hole boundaries of a binary image.
 
 ### bwconncomp
 
@@ -3544,6 +3550,18 @@ HOME  Move cursor to top of command window (headless no-op).
 
 HOUGH  Hough transform for line detection in a binary image.
 
+### houghlines
+
+`function lines = houghlines(BW, theta, rho, peaks, varargin)`
+
+HOUGHLINES  Extract line segments from a binary image using Hough peaks.
+
+### houghpeaks
+
+`function peaks = houghpeaks(H, numpeaks, varargin)`
+
+HOUGHPEAKS  Identify peak bins in a Hough transform accumulator.
+
 ### hour
 
 `function h = hour(d)`
@@ -4603,6 +4621,12 @@ MKPP  Piecewise polynomial structure with breaks and per-piece coefficients.
 `function m = moment(x, k, dim)`
 
 MOMENT  Central moment of order k (default k = 2).
+
+### montage
+
+`function [h, M] = montage(varargin)`
+
+MONTAGE  Display multiple images as a rectangular tiled montage.
 
 ### month
 
