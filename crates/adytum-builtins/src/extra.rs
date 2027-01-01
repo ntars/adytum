@@ -1188,12 +1188,14 @@ pub fn isprime(args: &[Value]) -> R {
     Ok(Value::Logical(LogicalArray::from_column_major(dims, out)))
 }
 
-/// Builtin `gcd`.
+/// Builtin `gcd` (elementwise with scalar expansion).
 pub fn gcd(args: &[Value]) -> R {
     let a = first(args)?;
     let b = second(args)?;
-    let (dims, da) = real_data(a)?;
-    let (_, db) = real_data(b)?;
+    let (da, va) = real_data(a)?;
+    let (db, vb) = real_data(b)?;
+    let res = broadcast_shape(&da, &db)?;
+    let n = res.numel();
     let g = |x: f64, y: f64| -> f64 {
         let (mut a, mut b) = (x.abs(), y.abs());
         while b > 0.0 {
@@ -1201,16 +1203,23 @@ pub fn gcd(args: &[Value]) -> R {
         }
         a
     };
-    let out = da.iter().zip(db.iter()).map(|(&x, &y)| g(x, y)).collect();
-    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let x = va[bcast_index(i, &res, &da)];
+        let y = vb[bcast_index(i, &res, &db)];
+        out.push(g(x, y));
+    }
+    Ok(Value::Double(NumericArray::from_column_major(res, out)))
 }
 
-/// Builtin `lcm`.
+/// Builtin `lcm` (elementwise with scalar expansion).
 pub fn lcm(args: &[Value]) -> R {
     let a = first(args)?;
     let b = second(args)?;
-    let (dims, da) = real_data(a)?;
-    let (_, db) = real_data(b)?;
+    let (da, va) = real_data(a)?;
+    let (db, vb) = real_data(b)?;
+    let res = broadcast_shape(&da, &db)?;
+    let n = res.numel();
     let g = |x: f64, y: f64| -> f64 {
         let (mut a, mut b) = (x.abs(), y.abs());
         while b > 0.0 {
@@ -1218,15 +1227,14 @@ pub fn lcm(args: &[Value]) -> R {
         }
         a
     };
-    let out = da
-        .iter()
-        .zip(db.iter())
-        .map(|(&x, &y)| {
-            let d = g(x, y);
-            if d == 0.0 { 0.0 } else { x.abs() / d * y.abs() }
-        })
-        .collect();
-    Ok(Value::Double(NumericArray::from_column_major(dims, out)))
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let x = va[bcast_index(i, &res, &da)];
+        let y = vb[bcast_index(i, &res, &db)];
+        let d = g(x, y);
+        out.push(if d == 0.0 { 0.0 } else { x.abs() / d * y.abs() });
+    }
+    Ok(Value::Double(NumericArray::from_column_major(res, out)))
 }
 
 /// Extra unary real math: `asin acos atan sinh cosh tanh hypot` (hypot is
