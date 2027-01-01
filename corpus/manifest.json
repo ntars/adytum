@@ -8135,7 +8135,7 @@
       "suite": "toolbox2",
       "topic": "matlab_r4_s1_wave",
       "expect": "ok",
-      "sha256": "1241613147a0e44b510fe791089849b1818e007fccf01f8fc5c55080ec89c555",
+      "sha256": "3562564ac266aa8085ae96c58da6b7093919254b5271fd81be3d003d7fd438bd",
       "license": "MIT",
       "origin": "self-authored"
     },

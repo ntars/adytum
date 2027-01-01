@@ -9,7 +9,7 @@ S1 = sum(ones(0, 3), 1); S2 = sum(ones(0, 3), 2); Mm = mean(ones(0, 3), 1);
 ok4 = size(S1, 1) == 1 && size(S1, 2) == 3 && size(S2, 1) == 0 && size(S2, 2) == 1 && size(Mm, 1) == 1 && size(Mm, 2) == 3 && isnan(Mm(1));
 P2 = prod(ones(3, 0), 2);
 ok5 = size(P2, 1) == 3 && size(P2, 2) == 1;
-ok6 = mod(5, 0) == 5 && rem(5, 0) == 5 && mod(-5, 0) == -5;
+ok6 = mod(5, 0) == 5 && isnan(rem(5, 0)) && mod(-5, 0) == -5;
 bx = bitshift(uint8(255), 1);
 ok7 = strcmp(class(bx), 'uint8') && bx == 254;
 by = bitshift(int8(100), 1);
