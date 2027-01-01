@@ -8498,6 +8498,15 @@
       "sha256": "82913bb903111ba3038a26a9c0722b6def07114ba81c30efd4691ab1d5cf9a88",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_interp_chi2gof_fitdist_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_interp_chi2gof_fitdist_batch",
+      "expect": "ok",
+      "sha256": "0ea33cdc12a8f1ed0a6c6a08bfc58bbdc20bd85c85060959b3fbb052eca9dc22",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (847)
+## Standard library functions (851)
 
 ### MException
 
@@ -2333,6 +2333,12 @@ CHEBYSHEVU  Chebyshev polynomial of the second kind U_n(x).
 `function p = chi2cdf(x, v)`
 
 CHI2CDF  Chi-square cumulative distribution function.
+
+### chi2gof
+
+`function [h, p, st] = chi2gof(x, varargin)`
+
+CHI2GOF  Chi-square goodness-of-fit test.
 
 ### chi2inv
 
@@ -3094,6 +3100,12 @@ FINV  Inverse F CDF via Newton iteration.
 
 FIR1  FIR low-pass filter of order n (Hamming window, Wn in (0, 1)).
 
+### fitdist
+
+`function d = fitdist(x, name, varargin)`
+
+FITDIST  Fit a probability distribution descriptor to sample data.
+
 ### fitgeotrans
 
 `function tform = fitgeotrans(moving, fixed, kind)`
@@ -3423,6 +3435,10 @@ GRAYTHRESH  Otsu threshold of an intensity image, normalised to [0, 1].
 `function zi = griddata(x, y, z, xi, yi, method)`
 
 GRIDDATA  Interpolate scattered data (nearest implemented; linear requires Delaunay).
+
+### griddedInterpolant
+
+`function obj = griddedInterpolant(varargin)`
 
 ### groupcounts
 
@@ -5721,6 +5737,10 @@ SAVEFIG  Save a figure to a file (delegates to saveas).
 `function y = sawtooth(t)`
 
 SAWTOOTH  Sawtooth wave with period 2*pi, range [-1, 1) and y(0) = 0.
+
+### scatteredInterpolant
+
+`function obj = scatteredInterpolant(varargin)`
 
 ### sec
 
