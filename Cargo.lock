@@ -29,6 +29,7 @@ dependencies = [
  "adytum-core",
  "adytum-ffi",
  "adytum-linalg",
+ "adytum-mat",
  "flate2",
  "regex",
  "serde_json",

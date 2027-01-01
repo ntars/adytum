@@ -135,10 +135,15 @@ fn broadcast_shape_rules() {
 #[test]
 fn string_and_sparse_roundtrip_invariants() {
     let cases = [
-        // string scalar indexing returns one character per position
-        (r#"s = "abcdef"; t = s([2 4]); n = numel(t);"#, "n", 2.0),
-        // string assignment keeps length
-        (r#"s = "abc"; s(2) = "X"; n = strlength(s);"#, "n", 3.0),
+        // string arrays index element-wise (a scalar string is 1x1)
+        (
+            r#"v = ["ab", "cd", "ef"]; t = v([2 3]); n = numel(t);"#,
+            "n",
+            2.0,
+        ),
+        // string element assignment keeps the array length (a string scalar
+        // is 1x1, so only index 1 is valid)
+        (r#"s = "abc"; s(1) = "xyz"; n = strlength(s);"#, "n", 3.0),
         // sparse <-> dense roundtrip preserves nnz and values
         (
             r#"A = [0 1 0; 2 0 3]; S = sparse(A); B = full(S); n = sum(sum(abs(A - B))) + nnz(S);"#,

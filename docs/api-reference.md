@@ -2534,7 +2534,7 @@ COTH  Hyperbolic reciprocal function.
 
 `function n = count(str, pat)`
 
-COUNT  Number of occurrences of pat inside str (char, string or cellstr).
+COUNT  Number of non-overlapping occurrences of pat inside str.
 
 ### countcats
 
@@ -2636,7 +2636,7 @@ DATENUM  Serial date number (days since 0000-01-01, MATLAB convention).
 
 `function d = dateshift(t, where, unit)`
 
-DATESHIFT  Shift a datetime to the start or end of a time unit.
+DATESHIFT  Shift a datetime to the start, end, next or previous of a time unit.
 
 ### datestr
 
@@ -2658,9 +2658,9 @@ DATEVEC  [year month day hour minute second] for a datetime struct, string or da
 
 ### day
 
-`function d = day(dt)`
+`function y = day(d)`
 
-DAY  Day-of-month component of a datetime struct or date string.
+DAY  Day component of a datetime struct or date string.
 
 ### days
 
@@ -3000,13 +3000,13 @@ EXPRND  Exponential random numbers with mean mu.
 
 `function out = extractAfter(str, pat)`
 
-EXTRACTAFTER  Substring after the first occurrence of pat.
+EXTRACTAFTER  Substring after the first occurrence of pat or a position.
 
 ### extractBefore
 
 `function out = extractBefore(str, pat)`
 
-EXTRACTBEFORE  Substring before the first occurrence of pat.
+EXTRACTBEFORE  Substring before the first occurrence of pat or a position.
 
 ### fcdf
 
@@ -3048,7 +3048,7 @@ FILEPARTS  Split a path into folder, file name and extension.
 
 `function s = fileread(file)`
 
-FILEREAD  Read the whole file into a char row vector.
+FILEREAD  Read the whole file into a char row vector (UTF-8 decoded).
 
 ### filewrite
 
@@ -4578,7 +4578,7 @@ MAT2GRAY  Normalize matrix to [0,1] (optionally with explicit limits).
 
 ### matches
 
-`function [tf, loc] = matches(str, pat)`
+`function [tf, loc] = matches(str, pat, varargin)`
 
 MATCHES  Determine whether a string matches any of a set of patterns.
 
@@ -4680,7 +4680,7 @@ MONTAGE  Display multiple images as a rectangular tiled montage.
 
 ### month
 
-`function m = month(d)`
+`function y = month(d)`
 
 MONTH  Month component of a datetime struct or date string.
 
@@ -4712,7 +4712,7 @@ MOVMAD  Moving median absolute deviation.
 
 `function y = movmax(x, k)`
 
-MOVMAX  Centered moving maximum.
+MOVMAX  Centered moving max.
 
 ### movmedian
 
@@ -4724,7 +4724,7 @@ MOVMEDIAN  Centered moving median.
 
 `function y = movmin(x, k)`
 
-MOVMIN  Centered moving minimum.
+MOVMIN  Centered moving min.
 
 ### movprod
 
@@ -4872,9 +4872,9 @@ NICHOLS  Nichols chart (open-loop phase vs magnitude).
 
 ### normalize
 
-`function y = normalize(x)`
+`function y = normalize(x, varargin)`
 
-NORMALIZE  Center and scale data to zero mean and unit standard deviation
+NORMALIZE  Center and scale data (default zscore).
 
 ### normcdf
 
@@ -6174,9 +6174,9 @@ STRETCHLIM  Contrast limits for imadjust (percentile clipping).
 
 ### strip
 
-`function out = strip(str)`
+`function out = strip(str, side)`
 
-STRIP  Remove leading and trailing whitespace (same as strtrim).
+STRIP  Remove leading and/or trailing whitespace (default both).
 
 ### struct2table
 
@@ -6686,7 +6686,7 @@ WRCOEF  Reconstruct a single approximation or detail branch.
 
 `function writecell(C, filename)`
 
-WRITECELL  Write a cell array to a CSV text file (pairs with readcell).
+WRITECELL  Write a cell array to a CSV text file or .xlsx workbook.
 
 ### writelines
 

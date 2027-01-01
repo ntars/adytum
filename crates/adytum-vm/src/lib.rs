@@ -1340,43 +1340,53 @@ impl<'a> Vm<'a> {
         let Value::ClassObject(obj) = target else {
             return Ok(());
         };
-        let Some(info) = self.classes.get(&obj.class) else {
+        if !self.classes.contains_key(&obj.class) {
             return Ok(());
-        };
-        let private_restricted = if writing {
-            info.private_properties.iter().any(|p| p == name)
-                || info.set_private_properties.iter().any(|p| p == name)
-        } else {
-            info.private_properties.iter().any(|p| p == name)
-                || info.get_private_properties.iter().any(|p| p == name)
-        };
-        if private_restricted && !self.in_class(&obj.class) {
-            return Err(rt_error(
-                "Adytum:AccessViolation",
-                format!("'{name}' has private access in class '{}'", obj.class),
-            ));
         }
-        let protected_restricted = if writing {
-            info.protected_properties.iter().any(|p| p == name)
-                || info.set_protected_properties.iter().any(|p| p == name)
-        } else {
-            info.protected_properties.iter().any(|p| p == name)
-                || info.get_protected_properties.iter().any(|p| p == name)
-        };
-        if protected_restricted && !self.in_class_or_subclass(&obj.class) {
-            return Err(rt_error(
-                "Adytum:AccessViolation",
-                format!("'{name}' has protected access in class '{}'", obj.class),
-            ));
-        }
-        if writing
-            && info.constant_properties.iter().any(|p| p == name)
-            && !self.in_class(&obj.class)
-        {
-            return Err(rt_error(
-                "Adytum:AccessViolation",
-                format!("'{name}' is a Constant property of class '{}'", obj.class),
-            ));
+        // Walk the class chain so Access restrictions declared on a
+        // superclass still apply to instances of a subclass.
+        let mut cur = obj.class.clone();
+        for _ in 0..32 {
+            let Some(info) = self.classes.get(&cur) else {
+                break;
+            };
+            let private_restricted = if writing {
+                info.private_properties.iter().any(|p| p == name)
+                    || info.set_private_properties.iter().any(|p| p == name)
+            } else {
+                info.private_properties.iter().any(|p| p == name)
+                    || info.get_private_properties.iter().any(|p| p == name)
+            };
+            if private_restricted && !self.in_class(&cur) {
+                return Err(rt_error(
+                    "Adytum:AccessViolation",
+                    format!("'{name}' has private access in class '{cur}'"),
+                ));
+            }
+            let protected_restricted = if writing {
+                info.protected_properties.iter().any(|p| p == name)
+                    || info.set_protected_properties.iter().any(|p| p == name)
+            } else {
+                info.protected_properties.iter().any(|p| p == name)
+                    || info.get_protected_properties.iter().any(|p| p == name)
+            };
+            if protected_restricted && !self.in_class_or_subclass(&cur) {
+                return Err(rt_error(
+                    "Adytum:AccessViolation",
+                    format!("'{name}' has protected access in class '{cur}'"),
+                ));
+            }
+            if writing && info.constant_properties.iter().any(|p| p == name) && !self.in_class(&cur)
+            {
+                return Err(rt_error(
+                    "Adytum:AccessViolation",
+                    format!("'{name}' is a Constant property of class '{cur}'"),
+                ));
+            }
+            match info.superclass.clone() {
+                Some(parent) => cur = parent,
+                None => break,
+            }
         }
         Ok(())
     }
@@ -4277,7 +4287,7 @@ impl<'a> Vm<'a> {
                     outputs.push(if uniforms_false(&args) {
                         Value::Cell(CellArray::from_column_major(cell.dims().clone(), data))
                     } else {
-                        uniform_output(data, cell.dims().clone())
+                        uniform_output(data, cell.dims().clone())?
                     });
                 }
                 Ok(Some(outputs))
@@ -4310,7 +4320,7 @@ impl<'a> Vm<'a> {
                     outputs.push(if uniforms_false(&args) {
                         Value::Cell(CellArray::from_column_major(dims.clone(), out))
                     } else {
-                        uniform_output(out, dims.clone())
+                        uniform_output(out, dims.clone())?
                     });
                 }
                 Ok(Some(outputs))
@@ -5599,10 +5609,27 @@ impl<'a> Vm<'a> {
                         Some(other) => vec![other],
                         None => Vec::new(),
                     };
+                    // Assign each listener a unique id so `delete(l)` can
+                    // remove just that one listener.
+                    let next_id = listeners
+                        .iter()
+                        .filter_map(|l| match l {
+                            Value::Struct(st) => st
+                                .slot_of("Id")
+                                .and_then(|i| st.data().get(i))
+                                .and_then(Value::as_f64),
+                            _ => None,
+                        })
+                        .fold(0.0f64, f64::max)
+                        + 1.0;
                     let entry = Value::Struct(adytum_core::StructArray::from_column_major(
                         Dims::scalar(),
-                        vec!["EventName".into(), "Callback".into()],
-                        vec![Value::Char(CharArray::row(&event_name)), callback],
+                        vec!["EventName".into(), "Callback".into(), "Id".into()],
+                        vec![
+                            Value::Char(CharArray::row(&event_name)),
+                            callback,
+                            Value::scalar(next_id),
+                        ],
                     ));
                     listeners.push(entry);
                     let n = listeners.len();
@@ -5610,6 +5637,23 @@ impl<'a> Vm<'a> {
                         "__listeners__",
                         Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), listeners)),
                     );
+                    // The returned listener handle carries its id and source.
+                    let handle = Value::Struct(adytum_core::StructArray::from_column_major(
+                        Dims::scalar(),
+                        vec![
+                            "Type".into(),
+                            "Id".into(),
+                            "EventName".into(),
+                            "Source".into(),
+                        ],
+                        vec![
+                            Value::Char(CharArray::row("listener")),
+                            Value::scalar(next_id),
+                            Value::Char(CharArray::row(&event_name)),
+                            obj.clone(),
+                        ],
+                    ));
+                    return Ok(Some(vec![handle]));
                 }
                 Ok(Some(vec![updated]))
             }
@@ -6961,16 +7005,16 @@ fn uniforms_false(args: &[Value]) -> bool {
     false
 }
 
-fn uniform_output(values: Vec<Value>, dims: Dims) -> Value {
+fn uniform_output(values: Vec<Value>, dims: Dims) -> Result<Value, AdytumError> {
     if values.is_empty() {
-        return Value::Cell(CellArray::from_column_major(dims, values));
+        return Ok(Value::Cell(CellArray::from_column_major(dims, values)));
     }
     if values
         .iter()
         .all(|v| matches!(v, Value::Logical(_)) && v.dims().is_scalar())
     {
         let flags: Vec<bool> = values.iter().filter_map(Value::as_bool).collect();
-        return Value::Logical(LogicalArray::from_column_major(dims, flags));
+        return Ok(Value::Logical(LogicalArray::from_column_major(dims, flags)));
     }
     if values
         .iter()
@@ -6983,12 +7027,12 @@ fn uniform_output(values: Vec<Value>, dims: Dims) -> Value {
                 _ => None,
             })
             .collect();
-        return Value::Char(CharArray::from_column_major(dims, units));
+        return Ok(Value::Char(CharArray::from_column_major(dims, units)));
     }
     if values.iter().all(|v| v.dims().is_scalar()) {
         let nums: Vec<f64> = values.iter().filter_map(Value::as_f64).collect();
         if nums.len() == values.len() {
-            return Value::Double(NumericArray::from_column_major(dims, nums));
+            return Ok(Value::Double(NumericArray::from_column_major(dims, nums)));
         }
     }
     if let Some(Value::Struct(first)) = values.first() {
@@ -7004,10 +7048,17 @@ fn uniform_output(values: Vec<Value>, dims: Dims) -> Value {
                     data.extend(st.data().iter().cloned());
                 }
             }
-            return Value::Struct(StructArray::from_column_major(dims, fields, data));
+            return Ok(Value::Struct(StructArray::from_column_major(
+                dims, fields, data,
+            )));
         }
     }
-    Value::Cell(CellArray::from_column_major(dims, values))
+    // MATLAB errors when UniformOutput is true (the default) but the outputs
+    // are non-scalar or cannot be concatenated.
+    Err(rt_error(
+        "Adytum:UniformOutput",
+        "Non-scalar in Uniform output, at index 1, output 1. Set 'UniformOutput' to false.",
+    ))
 }
 
 /// Runtime class check used by `arguments` blocks.
@@ -9623,36 +9674,6 @@ fn index_read(target: &Value, args: &[Value], brace: bool) -> Result<Value, Adyt
             return Ok(Value::Table(table));
         }
     }
-    // A string scalar indexes like its characters: s(2) is the 1x1 string "b".
-    if let Value::String(a) = target {
-        if a.numel() == 1 && !brace && args.len() == 1 {
-            let units: Vec<u16> = a.data()[0].encode_utf16().collect();
-            let n = units.len();
-            let plan = parse_index_arg(&args[0], n, true)?;
-            let positions: Vec<usize> = match plan {
-                IdxArg::All => (1..=n).collect(),
-                IdxArg::Positions(p) => p,
-            };
-            let mut out = Vec::with_capacity(positions.len());
-            for pos in &positions {
-                check_bound(*pos, n)?;
-                out.push(String::from_utf16_lossy(&[units[pos - 1]]));
-            }
-            let dims = if positions.len() == 1 {
-                Dims::scalar()
-            } else {
-                let d = args[0].dims();
-                if d.rows() == 1 {
-                    Dims::matrix(1, positions.len())
-                } else {
-                    Dims::matrix(positions.len(), 1)
-                }
-            };
-            return Ok(Value::String(adytum_core::StringArray::from_column_major(
-                dims, out,
-            )));
-        }
-    }
     if brace && !matches!(target, Value::Cell(_)) {
         return Err(rt_error(
             "Adytum:CellIndex",
@@ -9951,15 +9972,8 @@ fn class_index_write(
                 let maxp = p.iter().copied().max().unwrap_or(0);
                 let target_n = old_n.max(maxp);
                 if target_n != old_n || old_n == 0 {
-                    let nd = if old_n == 0 {
-                        if old_cols == 1 && old_rows > 1 {
-                            Dims::matrix(target_n, 1)
-                        } else if old_rows > 1 {
-                            Dims::matrix(target_n, 1)
-                        } else {
-                            Dims::matrix(1, target_n)
-                        }
-                    } else if old_cols == 1 && old_rows > 1 {
+                    let column_like = old_rows > 1;
+                    let nd = if column_like {
                         Dims::matrix(target_n, 1)
                     } else {
                         Dims::matrix(1, target_n)
@@ -10293,6 +10307,22 @@ fn index_write(
                 Value::Char(a) => a.numel() == 0,
                 _ => false,
             };
+            if brace && !rhs_empty {
+                // T{rows, cols} = value assigns into the selected columns.
+                for &c in &cols {
+                    if c < 1 || c > col_count {
+                        continue;
+                    }
+                    let col = t.columns[c - 1].clone();
+                    let row_index = Value::Double(NumericArray::from_column_major(
+                        Dims::matrix(1, rows.len()),
+                        rows.iter().map(|&r| r as f64).collect(),
+                    ));
+                    let is_cell = matches!(col, Value::Cell(_));
+                    t.columns[c - 1] = index_write(col, &[row_index], value.clone(), is_cell)?;
+                }
+                return Ok(Value::Table(t));
+            }
             if rhs_empty {
                 let all_cols = cols.len() == col_count;
                 let all_rows = rows.len() == row_count;
@@ -10378,31 +10408,6 @@ fn index_write(
                 t.columns[c - 1] = updated;
             }
             return Ok(Value::Table(t));
-        }
-    }
-    // A string scalar assigns like its characters: s(2) = "x".
-    if let Value::String(a) = &target {
-        if a.numel() == 1 && !brace && args.len() == 1 {
-            let text = a.data()[0].clone();
-            let units: Vec<u16> = text.encode_utf16().collect();
-            let chars = Value::Char(CharArray::from_column_major(
-                Dims::matrix(1, units.len()),
-                units,
-            ));
-            let rhs = match &value {
-                Value::String(v) if v.numel() == 1 => {
-                    let u: Vec<u16> = v.data()[0].encode_utf16().collect();
-                    Value::Char(CharArray::from_column_major(Dims::matrix(1, u.len()), u))
-                }
-                Value::Char(_) => value.clone(),
-                other => other.clone(),
-            };
-            let updated = index_write(chars, args, rhs, false)?;
-            if let Value::Char(c) = updated {
-                return Ok(Value::String(adytum_core::StringArray::scalar(
-                    c.as_string(),
-                )));
-            }
         }
     }
     if brace {
@@ -10534,6 +10539,59 @@ fn index_write(
         return Err(rt_error(
             "Adytum:InvalidArgument",
             "cannot assign complex values into an integer array",
+        ));
+    }
+    // String arrays assign element-wise: s(1) = "xyz".
+    if let Value::String(a) = &target {
+        let dims = a.dims().clone();
+        let n = dims.numel();
+        let mut data = a.data().to_vec();
+        let rhs: Vec<String> = match &value {
+            Value::String(sv) => sv.data().to_vec(),
+            Value::Char(c) => vec![c.as_string()],
+            other => {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    format!(
+                        "conversion to string from {} is not possible",
+                        other.class_name()
+                    ),
+                ));
+            }
+        };
+        if args.len() == 1 {
+            let plan = parse_index_arg(&args[0], n, true)?;
+            let positions: Vec<usize> = match plan {
+                IdxArg::All => (1..=n).collect(),
+                IdxArg::Positions(p) => p,
+            };
+            if rhs.len() == 1 {
+                for &q in &positions {
+                    check_bound(q, n)?;
+                    data[q - 1] = rhs[0].clone();
+                }
+            } else if rhs.len() == positions.len() {
+                for (k, &q) in positions.iter().enumerate() {
+                    check_bound(q, n)?;
+                    data[q - 1] = rhs[k].clone();
+                }
+            } else {
+                return Err(rt_error(
+                    "Adytum:AssignmentSize",
+                    format!(
+                        "unable to assign {} elements into {} elements",
+                        rhs.len(),
+                        positions.len()
+                    ),
+                ));
+            }
+            return Ok(Value::String(adytum_core::StringArray::from_column_major(
+                dims, data,
+            )));
+        }
+        return Err(rt_error(
+            "Adytum:Unsupported",
+            "string indexed assignment supports one subscript",
         ));
     }
     let Some((dims, mut data, _is_complex)) = to_f64_data(&target) else {
@@ -12564,14 +12622,18 @@ mod tests {
             Value::Char(a) => assert_eq!(a.as_string(), "cd"),
             other => panic!("unexpected {other:?}"),
         }
-        let second = eval_capture(r#"s = "abc"; x = s(2);"#, "t", "x").unwrap();
-        match &second {
-            Value::String(a) => assert_eq!(a.data(), &["b".to_string()]),
+        // A string scalar is 1x1, so s(1) is the whole string and s(2) is
+        // out of bounds (MATLAB string-array semantics).
+        let first = eval_capture(r#"s = "abc"; x = s(1);"#, "t", "x").unwrap();
+        match &first {
+            Value::String(a) => assert_eq!(a.data(), &["abc".to_string()]),
             other => panic!("unexpected {other:?}"),
         }
-        let written = eval_capture(r#"s = "abc"; s(2) = "X";"#, "t", "s").unwrap();
+        assert!(eval_capture(r#"s = "abc"; x = s(2);"#, "t", "x").is_err());
+        assert!(eval_capture(r#"s = "abc"; s(2) = "X";"#, "t", "s").is_err());
+        let written = eval_capture(r#"s = "abc"; s(1) = "xyz";"#, "t", "s").unwrap();
         match &written {
-            Value::String(a) => assert_eq!(a.data(), &["aXc".to_string()]),
+            Value::String(a) => assert_eq!(a.data(), &["xyz".to_string()]),
             other => panic!("unexpected {other:?}"),
         }
     }

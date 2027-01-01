@@ -4425,7 +4425,6 @@ pub fn diff(args: &[Value]) -> R {
             if len <= 1 {
                 shape[d] = 0;
                 data.clear();
-                len = 0;
                 break;
             }
             let new_len = len - 1;
@@ -4454,7 +4453,6 @@ pub fn diff(args: &[Value]) -> R {
         if len <= 1 {
             shape[d] = 0;
             data.clear();
-            len = 0;
             break;
         }
         let new_len = len - 1;
@@ -7446,6 +7444,53 @@ pub fn delete_fn(args: &[Value]) -> R {
             updated.set(
                 "__listeners__",
                 Value::Cell(CellArray::from_column_major(Dims::matrix(0, 0), Vec::new())),
+            );
+            Ok(Value::empty_double())
+        }
+        Value::Struct(st)
+            if st
+                .slot_of("Type")
+                .and_then(|i| st.data().get(i))
+                .map(|v| match v {
+                    Value::Char(c) => c.as_string() == "listener",
+                    _ => false,
+                })
+                .unwrap_or(false) =>
+        {
+            // `delete(listener)` removes only that listener from its source.
+            let id = st
+                .slot_of("Id")
+                .and_then(|i| st.data().get(i))
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            let Some(Value::ClassObject(src)) =
+                st.slot_of("Source").and_then(|i| st.data().get(i)).cloned()
+            else {
+                return Ok(Value::empty_double());
+            };
+            let mut updated = src.clone();
+            let remaining: Vec<Value> = match src.get("__listeners__") {
+                Some(Value::Cell(c)) => c
+                    .data()
+                    .iter()
+                    .filter(|l| match l {
+                        Value::Struct(ls) => ls
+                            .slot_of("Id")
+                            .and_then(|i| ls.data().get(i))
+                            .and_then(Value::as_f64)
+                            .map(|x| x != id)
+                            .unwrap_or(true),
+                        _ => true,
+                    })
+                    .cloned()
+                    .collect(),
+                Some(other) => vec![other],
+                None => Vec::new(),
+            };
+            let n = remaining.len();
+            updated.set(
+                "__listeners__",
+                Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), remaining)),
             );
             Ok(Value::empty_double())
         }

@@ -2,10 +2,5 @@
   "schema": "adytum.plot/v1",
   "case": "corpus/plot/24_imagesc_colorbar.m",
   "sha256": "20e9107f2ab49ad9382b4472191c14714b3eaf9a589ba94294a2cbdb5c63b471",
-  "bytes": 10681,
-  "value": true,
-  "source": {
-    "kind": "analytic",
-    "note": "deterministic SVG rendering of jet heatmap + colorbar"
-  }
+  "bytes": 10681
 }

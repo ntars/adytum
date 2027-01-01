@@ -1,11 +1,6 @@
 {
   "schema": "adytum.plot/v1",
   "case": "corpus/plot/23_fplot_text.m",
-  "sha256": "5300433db30018fb6eeee5058ddf55530352543feb756155777b2d93298172b1",
-  "bytes": 1335,
-  "value": true,
-  "source": {
-    "kind": "analytic",
-    "note": "deterministic SVG rendering of adaptive fplot + free text"
-  }
+  "sha256": "86b861d0034e5f88686bf74ed315d9e0ccc8b7330a2085cc0c759166a3eb2ddd",
+  "bytes": 1335
 }

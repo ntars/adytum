@@ -590,18 +590,11 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
             crate::strings::dispatch(name, args).unwrap()
         }
         "zeros" | "ones" => {
-            let (shape_args, _class) = parse_class_arg(args);
-            if shape_args.len() > 2 {
-                return Err(rt_error(
-                    "Adytum:InvalidCall",
-                    format!("{} takes at most 2 size arguments", name),
-                ));
-            }
+            let (shape_args, class) = parse_class_arg(args);
             let dims = dims_from_shape(shape_args, 0)?;
-            let class = _class.as_deref();
             single(typed_array(
                 dims,
-                class,
+                class.as_deref(),
                 if name == "zeros" { 0.0 } else { 1.0 },
                 false,
             ))
@@ -762,8 +755,14 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         | "sign" | "real" | "imag" | "conj" | "angle" | "sin" | "cos" | "tan" => {
             if args.len() > 1 {
                 return Err(rt_error(
-                    "Adytum:InvalidCall",
-                    format!("{name} takes exactly one input argument"),
+                    "Adytum:TooManyInputs",
+                    format!("function '{name}' called with too many inputs"),
+                ));
+            }
+            if nout > 1 {
+                return Err(rt_error(
+                    "Adytum:TooManyOutputs",
+                    format!("function '{name}' called with too many outputs"),
                 ));
             }
             single(elementwise_math(name, first_arg(args)?)?)
@@ -1416,7 +1415,14 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                     .is_some_and(|t| t.eq_ignore_ascii_case("lower")),
                 _ => false,
             });
-            single(adytum_linalg::chol_with(first_arg(args)?, lower)?)
+            if nout >= 2 {
+                Ok(BuiltinResult {
+                    values: adytum_linalg::chol_with_p(first_arg(args)?, lower)?,
+                    text: String::new(),
+                })
+            } else {
+                single(adytum_linalg::chol_with(first_arg(args)?, lower)?)
+            }
         }
         "lu" => {
             let vector = args.iter().skip(1).any(|opt| match opt {
@@ -1674,12 +1680,6 @@ fn typed_array(dims: Dims, class: Option<&str>, fill: f64, diag: bool) -> Value 
         }
         _ => Value::Double(NumericArray::from_column_major(dims, data)),
     }
-}
-
-fn fill_array(args: &[Value], value: f64) -> Result<Value, AdytumError> {
-    let (shape_args, class) = parse_class_arg(args);
-    let dims = dims_from_shape(shape_args, 0)?;
-    Ok(typed_array(dims, class.as_deref(), value, false))
 }
 
 fn eye_array(args: &[Value]) -> Result<Value, AdytumError> {
@@ -4027,6 +4027,7 @@ fn unescape_printf_format(fmt: &str) -> String {
     out
 }
 
+/// Formats a `printf`/`sprintf` format string with MATLAB C-style escapes.
 pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
     // MATLAB processes C-style escapes in the format string.
     let fmt = unescape_printf_format(fmt);

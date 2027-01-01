@@ -10,6 +10,7 @@ authors.workspace = true
 
 [dependencies]
 adytum-core.workspace = true
+adytum-mat.workspace = true
 adytum-linalg.workspace = true
 regex = { version = "1", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
 serde_json.workspace = true

@@ -1466,11 +1466,20 @@ fn lower_expr(
                             temps,
                         );
                     }
-                    code.push(Insn::IndexRead {
-                        brace: *brace,
-                        count: args.len(),
-                        expand: *brace && args.iter().any(|a| matches!(a.kind, ExprKind::Colon)),
-                    });
+                    if *brace {
+                        code.push(Insn::IndexRead {
+                            brace: true,
+                            count: args.len(),
+                            expand: args.iter().any(|a| matches!(a.kind, ExprKind::Colon)),
+                        });
+                    } else {
+                        // `c{1}(5)` / `f()(x)`: the result may be a function
+                        // handle, so let the runtime decide call vs index.
+                        code.push(Insn::CallOrIndex {
+                            nargs: args.len(),
+                            nout: 1,
+                        });
+                    }
                 }
             }
         }

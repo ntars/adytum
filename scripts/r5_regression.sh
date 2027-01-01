@@ -55,8 +55,8 @@ out=$(ev "fprintf('[%s]\n',deblank('  hi  '));")
 check S15 "[  hi]" "$out"
 out=$(ev "c=strtrim(sprintf(' a \t\n')); fprintf('[%s] n=%d\n',c,numel(c));")
 check S16 "[a] n=1" "$out"
-out=$(ev "c=compose('%.2f',[1.234 5.678]); fprintf('%s|%s|%s|%d ',class(c),c{1},c{2},numel(c)); d=compose('%d-%d',3,4); fprintf('%s|%s\n',class(d),d);")
-check S17 "cell|1.23|5.68|2 char|3-4" "$out"
+out=$(ev "c=compose('%.2f',[1.234 5.678]); fprintf('%s|%s|%s|%d ',class(c),c(1),c(2),numel(c)); d=compose('%d-%d',3,4); fprintf('%s|%s\n',class(d),d);")
+check S17 "string|1.23|5.68|2 string|3-4" "$out"
 out=$(ev "r=extractBetween('a[b]c[d]','[',']'); fprintf('%s|%s|%s|%d\n',class(r),r{1},r{2},numel(r));")
 check S18 "cell|b|d|2" "$out"
 out=$(ev "s=split(\"a,b,c\",','); fprintf('%d cls=%s v=%s\n',numel(s),class(s),s(2));")

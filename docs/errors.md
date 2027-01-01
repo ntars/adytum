@@ -107,6 +107,7 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:UnknownTableVariable` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:UnrecognizedEvent` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:SystemError` | 系统命令执行失败 | 检查命令与 shell 可用性 |
+| `Adytum:UniformOutput` | cellfun/arrayfun 默认 UniformOutput=true 时输出不是标量或无法拼接 | 改用 'UniformOutput', false 返回 cell，或让函数返回标量 |
 | `Adytum:Unsupported` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:X` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:Xlsx` | 运行时错误 | 读取错误消息中的 detail |

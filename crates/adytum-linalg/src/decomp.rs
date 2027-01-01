@@ -931,7 +931,9 @@ pub fn inv(a: &Value) -> Result<Value, AdytumError> {
     }
     let lu = lu_factor(&m);
     let id = Mat::identity(m.rows);
-    Ok(from_mat(lu_solve_mat(&lu, &id)?))
+    // MATLAB warns "Matrix is singular to working precision" and returns
+    // Inf/NaN entries instead of raising an error.
+    Ok(from_mat(lu_solve_mat_relaxed(&lu, &id)?))
 }
 
 /// Linear-algebra builtin `det`.
@@ -1281,6 +1283,46 @@ pub fn qr_with(
 /// Linear-algebra builtin `chol` (upper triangular by default).
 pub fn chol(a: &Value) -> Result<Value, AdytumError> {
     chol_with(a, false)
+}
+
+/// Cholesky factorization with lower/upper selection, returning `(R, p)`
+/// where `p` is 0 for a positive definite matrix and otherwise the 1-based
+/// index of the leading minor that fails (MATLAB `[R,p] = chol(A)`).
+pub fn chol_with_p(a: &Value, lower: bool) -> Result<Vec<Value>, AdytumError> {
+    let m = to_mat(a)?;
+    if !m.is_square() {
+        return Err(nan_error("chol", "matrix must be square"));
+    }
+    let n = m.rows;
+    let mut l = Mat::zeros(n, n);
+    for i in 0..n {
+        for j in 0..=i {
+            let mut sum = m.get(i, j);
+            for k in 0..j {
+                sum = sum - l.get(i, k) * l.get(j, k).conj();
+            }
+            if i == j {
+                if sum.re <= 0.0 || !sum.is_finite() {
+                    // Failure at leading minor of order i+1: return the
+                    // factor of the preceding leading submatrix and p.
+                    let mut sub = Mat::zeros(i, i);
+                    for r in 0..i {
+                        for c in 0..i {
+                            sub.set(r, c, m.get(r, c));
+                        }
+                    }
+                    let lsub = chol_lower(&sub).unwrap_or_else(|_| Mat::zeros(i, i));
+                    let r = if lower { lsub } else { lsub.ctranspose() };
+                    return Ok(vec![from_mat(r), Value::scalar((i + 1) as f64)]);
+                }
+                l.set(i, j, Complex::new(sum.re.sqrt(), 0.0));
+            } else {
+                l.set(i, j, sum / l.get(j, j));
+            }
+        }
+    }
+    let r = if lower { l } else { l.ctranspose() };
+    Ok(vec![from_mat(r), Value::scalar(0.0)])
 }
 
 /// Cholesky factorization with lower/upper selection.

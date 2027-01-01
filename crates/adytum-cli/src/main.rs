@@ -1529,10 +1529,15 @@ fn pkg_command(args: &[String]) -> u8 {
                 return 2;
             };
             let dst = prefix.join(name.as_str());
+            let mut pkgs = read_index();
+            let installed = pkgs.contains_key(name.as_str()) || dst.exists();
+            if !installed {
+                eprintln!("adytum pkg remove: package '{name}' is not installed");
+                return 1;
+            }
             if dst.exists() {
                 let _ = std::fs::remove_dir_all(&dst);
             }
-            let mut pkgs = read_index();
             pkgs.remove(name.as_str());
             let doc = serde_json::json!({"schema": "adytum.packages/v1", "packages": pkgs});
             let _ = std::fs::write(

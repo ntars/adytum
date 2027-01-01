@@ -16,8 +16,8 @@ mod decomp;
 mod ops;
 
 pub use decomp::{
-    charpoly, chol, chol_with, det, eig, eig_generalized, hess, inv, kron, lu, lu_with, null_space,
-    orth, pinv, qr, qr_with, rank, schur, schur_with, sqrtm, svd, svd_with,
+    charpoly, chol, chol_with, chol_with_p, det, eig, eig_generalized, hess, inv, kron, lu,
+    lu_with, null_space, orth, pinv, qr, qr_with, rank, schur, schur_with, sqrtm, svd, svd_with,
 };
 pub use ops::{cond, matrix_power, mldivide, mrdivide, norm, solve, trace};
 

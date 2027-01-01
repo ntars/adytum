@@ -2,10 +2,5 @@
   "schema": "adytum.plot/v1",
   "case": "corpus/plot/26_heatmap.m",
   "sha256": "1378db4a56d085b365b5995e42f65549572ef497371a6acee7615719968cb3a6",
-  "bytes": 1370,
-  "value": true,
-  "source": {
-    "kind": "analytic",
-    "note": "deterministic SVG rendering of heatmap(x,y,Z)"
-  }
+  "bytes": 1370
 }

@@ -1,11 +1,6 @@
 {
   "schema": "adytum.plot/v1",
   "case": "corpus/plot/28_rectangle_annotation.m",
-  "sha256": "128b69fed7736004224c11fc98402e39c3c48121b58aca9a3ba18126f1201792",
-  "bytes": 1076,
-  "value": true,
-  "source": {
-    "kind": "analytic",
-    "note": "deterministic SVG rendering of rectangle + annotation textbox"
-  }
+  "sha256": "08a9465ffcb25a843c8ac26b83f69c85d18d6ffd61a334d1918904824c6599c9",
+  "bytes": 1076
 }

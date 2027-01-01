@@ -9,6 +9,9 @@ use crate::dims::Dims;
 use crate::sparse::SparseArray;
 use crate::tables::TableValue;
 
+/// Shared property buffer for one object-array element.
+type PropertyBuffer = std::sync::Arc<std::sync::Mutex<Vec<(String, Value)>>>;
+
 /// A `classdef` instance: class name and ordered property values. Instances
 /// can be scalar (the common case) or N-D object arrays (one property buffer
 /// per element).
@@ -18,7 +21,7 @@ pub struct ClassObject {
     /// Property buffers, one per array element (column-major). Handle classes
     /// share each element buffer between copies; value classes copy an
     /// element buffer on first write (copy-on-write).
-    fields: Vec<std::sync::Arc<std::sync::Mutex<Vec<(String, Value)>>>>,
+    fields: Vec<PropertyBuffer>,
     /// Array dimensions (1x1 for scalar instances).
     dims: Dims,
     /// True for handle classes.

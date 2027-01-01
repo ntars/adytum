@@ -756,9 +756,10 @@ fn split_fn(args: &[Value]) -> R {
         text.split(&delim).map(str::to_string).collect()
     };
     if matches!(v, Value::String(_)) {
+        // MATLAB returns a 1-by-N row string array for a scalar input.
         let n = pieces.len();
         one(Value::String(StringArray::from_column_major(
-            Dims::matrix(n, 1),
+            Dims::matrix(1, n),
             pieces,
         )))
     } else {
