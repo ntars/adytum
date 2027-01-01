@@ -194,6 +194,7 @@ pub fn builtin_names() -> &'static [&'static str] {
         "sheetnames",
         "figure",
         "gcf",
+        "findobj",
         "clf",
         "plot",
         "hold",
@@ -1014,6 +1015,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "sheetnames" => single(xlsx::sheetnames_builtin(args)?),
         "figure" => single(graphics::figure(args)?),
         "gcf" => single(graphics::gcf(args)?),
+        "findobj" => single(graphics::findobj(args)?),
         "clf" => single(graphics::clf(args)?),
         "plot" => single(graphics::plot(args)?),
         "hold" => single(graphics::hold(args)?),
@@ -1267,22 +1269,58 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "diff" => single(extra::diff(args)?),
         "median" => single(extra::median(args)?),
         "std" | "var" => single(extra::var_std(name, args)?),
-        "inv" => single(adytum_linalg::inv(first_arg(args)?)?),
+        "inv" => single(adytum_linalg::inv(&dense_linalg_arg(first_arg(args)?)?)?),
         "det" => {
-            let v = first_arg(args)?;
-            let dense = match v {
-                Value::Sparse(_) => extra::full(std::slice::from_ref(v))?,
-                _ => v.clone(),
-            };
+            let dense = dense_linalg_arg(first_arg(args)?)?;
             single(adytum_linalg::det(&dense)?)
         }
-        "rank" => single(adytum_linalg::rank(first_arg(args)?)?),
-        "trace" => single(adytum_linalg::trace(first_arg(args)?)?),
-        "norm" => single(adytum_linalg::norm(args)?),
-        "cond" => single(adytum_linalg::cond(args)?),
-        "pinv" => single(adytum_linalg::pinv(first_arg(args)?)?),
-        "null" => single(adytum_linalg::null_space(first_arg(args)?)?),
-        "orth" => single(adytum_linalg::orth(first_arg(args)?)?),
+        "rank" => single(adytum_linalg::rank(&dense_linalg_arg(first_arg(args)?)?)?),
+        "trace" => single(adytum_linalg::trace(&dense_linalg_arg(first_arg(args)?)?)?),
+        "norm" => {
+            let first = first_arg(args)?;
+            if let Value::Sparse(sp) = first {
+                let p_opt = args.get(1);
+                let want_fro = match p_opt {
+                    None => true,
+                    Some(Value::Char(a)) => a.as_string().eq_ignore_ascii_case("fro"),
+                    Some(Value::String(a)) => a
+                        .data()
+                        .first()
+                        .is_some_and(|t| t.eq_ignore_ascii_case("fro")),
+                    _ => false,
+                };
+                if want_fro {
+                    let sum_sq: f64 = if sp.is_complex() {
+                        sp.values()
+                            .iter()
+                            .zip(sp.imag().iter())
+                            .map(|(re, im)| re * re + im * im)
+                            .sum()
+                    } else {
+                        sp.values().iter().map(|v| v * v).sum()
+                    };
+                    single(Value::scalar(sum_sq.sqrt()))
+                } else {
+                    let mut a = args.to_vec();
+                    a[0] = dense_linalg_arg(first)?;
+                    single(adytum_linalg::norm(&a)?)
+                }
+            } else {
+                single(adytum_linalg::norm(args)?)
+            }
+        }
+        "cond" => {
+            let mut a = args.to_vec();
+            if !a.is_empty() {
+                a[0] = dense_linalg_arg(&a[0])?;
+            }
+            single(adytum_linalg::cond(&a)?)
+        }
+        "pinv" => single(adytum_linalg::pinv(&dense_linalg_arg(first_arg(args)?)?)?),
+        "null" => single(adytum_linalg::null_space(&dense_linalg_arg(first_arg(
+            args,
+        )?)?)?),
+        "orth" => single(adytum_linalg::orth(&dense_linalg_arg(first_arg(args)?)?)?),
         "kron" => single(adytum_linalg::kron(
             first_arg(args)?,
             args.get(1)
@@ -1432,6 +1470,13 @@ fn int_extrema_value(args: &[Value], is_max: bool) -> Value {
         Dims::scalar(),
         vec![v],
     ))
+}
+
+fn dense_linalg_arg(value: &Value) -> Result<Value, AdytumError> {
+    match value {
+        Value::Sparse(_) => extra::full(std::slice::from_ref(value)),
+        _ => Ok(value.clone()),
+    }
 }
 
 fn first_arg(args: &[Value]) -> Result<&Value, AdytumError> {

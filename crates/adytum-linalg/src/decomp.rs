@@ -1973,9 +1973,42 @@ pub fn kron(a: &Value, b: &Value) -> Result<Value, AdytumError> {
     Ok(from_mat(out))
 }
 
-/// LU solve that reports singular matrices (relaxed name kept for ops).
+/// LU solve that tolerates singular matrices (MATLAB `\` warning + Inf/NaN).
+fn lu_solve_vec_relaxed(lu: &Lu, b: &[Complex]) -> Vec<Complex> {
+    let n = lu.lu.rows;
+    let mut y: Vec<Complex> = (0..n).map(|i| b[lu.perm[i]]).collect();
+    for i in 0..n {
+        for k in 0..i {
+            y[i] = y[i] - lu.lu.get(i, k) * y[k];
+        }
+    }
+    for i in (0..n).rev() {
+        let mut acc = y[i];
+        for k in (i + 1)..n {
+            acc = acc - lu.lu.get(i, k) * y[k];
+        }
+        let pivot = lu.lu.get(i, i);
+        if pivot.abs() == 0.0 {
+            y[i] = Complex::new(acc.re / 0.0, acc.im / 0.0);
+        } else {
+            y[i] = acc / pivot;
+        }
+    }
+    y
+}
+
+/// LU solve that tolerates singular matrices (MATLAB `\` warning + Inf/NaN).
 pub(crate) fn lu_solve_mat_relaxed(lu: &Lu, b: &Mat) -> Result<Mat, AdytumError> {
-    lu_solve_mat(lu, b)
+    let n = lu.lu.rows;
+    let mut out = Mat::zeros(n, b.cols);
+    for c in 0..b.cols {
+        let rhs: Vec<Complex> = (0..n).map(|r| b.get(r, c)).collect();
+        let sol = lu_solve_vec_relaxed(lu, &rhs);
+        for r in 0..n {
+            out.set(r, c, sol[r]);
+        }
+    }
+    Ok(out)
 }
 
 /// QR least-squares solve for tall systems (`m >= n`).

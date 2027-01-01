@@ -642,6 +642,7 @@ struct Axes {
     axis_equal: bool,
     axis_square: bool,
     axis_tight: bool,
+    box_on: bool,
 }
 
 impl Axes {
@@ -1541,6 +1542,28 @@ pub fn set_fn(args: &[Value]) -> R {
                     "title" => ax.title = text_of(&val),
                     "xlabel" => ax.xlabel = text_of(&val),
                     "ylabel" => ax.ylabel = text_of(&val),
+                    "xgrid" | "ygrid" => {
+                        let on = match &val {
+                            Value::Char(a) => a.as_string().eq_ignore_ascii_case("on"),
+                            Value::String(a) => a
+                                .data()
+                                .first()
+                                .is_some_and(|t| t.eq_ignore_ascii_case("on")),
+                            other => other.as_bool().unwrap_or(false),
+                        };
+                        ax.grid = on;
+                    }
+                    "box" => {
+                        let on = match &val {
+                            Value::Char(a) => a.as_string().eq_ignore_ascii_case("on"),
+                            Value::String(a) => a
+                                .data()
+                                .first()
+                                .is_some_and(|t| t.eq_ignore_ascii_case("on")),
+                            other => other.as_bool().unwrap_or(false),
+                        };
+                        ax.box_on = on;
+                    }
                     "position" => {}
                     "children" => {
                         return Err(rt_error(
@@ -1623,16 +1646,164 @@ pub fn set_fn(args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
-/// Builtin `get(obj, 'Prop')`: reads properties from the current axes/figure.
+fn row_vec_value(data: &[f64]) -> Value {
+    Value::Double(adytum_core::NumericArray::from_column_major(
+        adytum_core::Dims::matrix(1, data.len()),
+        data.to_vec(),
+    ))
+}
+
+fn struct_slot_value(v: &Value, name: &str) -> Option<Value> {
+    let Value::Struct(st) = v else {
+        return None;
+    };
+    let slot = st.slot_of(name)?;
+    st.data().get(slot).cloned()
+}
+
+fn get_all_props(handle: &Value, ty: &str, fig: &Figure) -> R {
+    let ax = fig
+        .axes
+        .get(fig.current.min(fig.axes.len().saturating_sub(1)));
+    match ty {
+        "line" => {
+            let id = handle_id(handle).unwrap_or(0.0) as usize;
+            let idx = if id == 0 {
+                ax.map(|a| a.lines.len().saturating_sub(1)).unwrap_or(0)
+            } else {
+                id - 1
+            };
+            let line = ax
+                .and_then(|a| a.lines.get(idx))
+                .ok_or_else(|| rt_error("Adytum:InvalidProperty", "get: invalid line handle"))?;
+            let style = match line.style {
+                LineStyle::Solid => "-",
+                LineStyle::Dashed => "--",
+                LineStyle::Dotted => ":",
+                LineStyle::DashDot => "-.",
+            };
+            let marker = match line.marker {
+                Marker::None => "none",
+                Marker::Circle => "o",
+                Marker::Square => "s",
+                Marker::Diamond => "d",
+                Marker::Plus => "+",
+            };
+            Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+                adytum_core::Dims::scalar(),
+                vec![
+                    "Type".into(),
+                    "Color".into(),
+                    "LineWidth".into(),
+                    "LineStyle".into(),
+                    "Marker".into(),
+                    "MarkerSize".into(),
+                    "XData".into(),
+                    "YData".into(),
+                ],
+                vec![
+                    Value::Char(adytum_core::CharArray::row("line")),
+                    rgb_value(line.color_rgb),
+                    Value::scalar(line.width),
+                    Value::Char(adytum_core::CharArray::row(style)),
+                    Value::Char(adytum_core::CharArray::row(marker)),
+                    Value::scalar(line.marker_size),
+                    row_vec_value(&line.xs),
+                    row_vec_value(&line.ys),
+                ],
+            )))
+        }
+        "axes" => {
+            let Some(ax) = ax else {
+                return Ok(Value::empty_double());
+            };
+            let tb = tight_bounds(ax);
+            let xlim = ax.xlim.map(|(a, b)| (a, b)).unwrap_or((tb[0], tb[1]));
+            let ylim = ax.ylim.map(|(a, b)| (a, b)).unwrap_or((tb[2], tb[3]));
+            Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+                adytum_core::Dims::scalar(),
+                vec![
+                    "Type".into(),
+                    "Title".into(),
+                    "XLabel".into(),
+                    "YLabel".into(),
+                    "XLim".into(),
+                    "YLim".into(),
+                    "XGrid".into(),
+                    "YGrid".into(),
+                    "Box".into(),
+                    "Position".into(),
+                    "FontSize".into(),
+                ],
+                vec![
+                    Value::Char(adytum_core::CharArray::row("axes")),
+                    text_handle_value(&ax.title),
+                    text_handle_value(&ax.xlabel),
+                    text_handle_value(&ax.ylabel),
+                    lim_value(Some(xlim)),
+                    lim_value(Some(ylim)),
+                    Value::Char(adytum_core::CharArray::row(if ax.grid {
+                        "on"
+                    } else {
+                        "off"
+                    })),
+                    Value::Char(adytum_core::CharArray::row(if ax.grid {
+                        "on"
+                    } else {
+                        "off"
+                    })),
+                    Value::Char(adytum_core::CharArray::row(if ax.box_on {
+                        "on"
+                    } else {
+                        "off"
+                    })),
+                    Value::Double(adytum_core::NumericArray::from_column_major(
+                        adytum_core::Dims::matrix(1, 4),
+                        vec![0.13, 0.11, 0.775, 0.815],
+                    )),
+                    Value::scalar(ax.font_size.unwrap_or(10.0)),
+                ],
+            )))
+        }
+        "figure" => Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+            adytum_core::Dims::scalar(),
+            vec!["Type".into(), "Name".into(), "Color".into()],
+            vec![
+                Value::Char(adytum_core::CharArray::row("figure")),
+                Value::Char(adytum_core::CharArray::row(&fig.name)),
+                rgb_value(fig.color),
+            ],
+        ))),
+        "histogram" => {
+            let counts = struct_slot_value(handle, "Counts").unwrap_or_else(|| row_vec_value(&[]));
+            Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+                adytum_core::Dims::scalar(),
+                vec!["Type".into(), "Counts".into()],
+                vec![
+                    Value::Char(adytum_core::CharArray::row("histogram")),
+                    counts,
+                ],
+            )))
+        }
+        _ => Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+            adytum_core::Dims::scalar(),
+            vec!["Type".into()],
+            vec![Value::Char(adytum_core::CharArray::row(ty))],
+        ))),
+    }
+}
+
+/// Builtin `get(obj, 'Prop')` or `get(obj)` (all properties): reads properties
+/// from the current axes/figure/line/histogram handle.
 pub fn get_fn(args: &[Value]) -> R {
-    if args.len() < 2 {
+    if args.is_empty() {
         return Err(rt_error(
             "Adytum:InvalidCall",
-            "get: expected (object, 'Property')",
+            "get: expected an object handle",
         ));
     }
     let ty = object_type(&args[0]);
-    let prop = text_of(&args[1]).to_ascii_lowercase();
+    let prop_opt = args.get(1).map(|v| text_of(v).to_ascii_lowercase());
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
     if ty == "axes" {
@@ -1640,6 +1811,9 @@ pub fn get_fn(args: &[Value]) -> R {
     }
     let Some(fig) = current_figure_mut(&mut st) else {
         return Ok(Value::empty_double());
+    };
+    let Some(prop) = prop_opt else {
+        return get_all_props(&args[0], &ty, fig);
     };
     match ty.as_str() {
         "figure" => match prop.as_str() {
@@ -1697,8 +1871,23 @@ pub fn get_fn(args: &[Value]) -> R {
                     vec![0.13, 0.11, 0.775, 0.815],
                 ))),
                 "title" => Ok(text_handle_value(&ax.title)),
-                "xlabel" => Ok(Value::Char(adytum_core::CharArray::row(&ax.xlabel))),
-                "ylabel" => Ok(Value::Char(adytum_core::CharArray::row(&ax.ylabel))),
+                "xlabel" => Ok(text_handle_value(&ax.xlabel)),
+                "ylabel" => Ok(text_handle_value(&ax.ylabel)),
+                "xgrid" => Ok(Value::Char(adytum_core::CharArray::row(if ax.grid {
+                    "on"
+                } else {
+                    "off"
+                }))),
+                "ygrid" => Ok(Value::Char(adytum_core::CharArray::row(if ax.grid {
+                    "on"
+                } else {
+                    "off"
+                }))),
+                "box" => Ok(Value::Char(adytum_core::CharArray::row(if ax.box_on {
+                    "on"
+                } else {
+                    "off"
+                }))),
                 "children" => Ok(children_value(ax)),
                 "type" => Ok(Value::Char(adytum_core::CharArray::row("axes"))),
                 other => Err(rt_error(
@@ -1744,6 +1933,8 @@ pub fn get_fn(args: &[Value]) -> R {
                     Ok(Value::Char(adytum_core::CharArray::row(text)))
                 }
                 "markersize" => Ok(Value::scalar(line.marker_size)),
+                "xdata" => Ok(row_vec_value(&line.xs)),
+                "ydata" => Ok(row_vec_value(&line.ys)),
                 "type" => Ok(Value::Char(adytum_core::CharArray::row("line"))),
                 other => Err(rt_error(
                     "Adytum:InvalidProperty",
@@ -1751,11 +1942,89 @@ pub fn get_fn(args: &[Value]) -> R {
                 )),
             }
         }
+        "histogram" => match prop.as_str() {
+            "counts" => {
+                Ok(struct_slot_value(&args[0], "Counts").unwrap_or_else(|| row_vec_value(&[])))
+            }
+            "type" => Ok(Value::Char(adytum_core::CharArray::row("histogram"))),
+            other => Err(rt_error(
+                "Adytum:InvalidProperty",
+                format!("get: unknown histogram property '{other}'"),
+            )),
+        },
         other => Err(rt_error(
             "Adytum:InvalidProperty",
             format!("get: unsupported object type '{other}'"),
         )),
     }
+}
+
+/// Builtin `findobj`: finds graphics objects matching property filters.
+pub fn findobj(args: &[Value]) -> R {
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let mut fig_id = st.current;
+    let mut start = 0usize;
+    if let Some(first_arg) = args.first() {
+        if let Some(id) = first_arg.as_f64() {
+            if id >= 1.0 && id.fract() == 0.0 {
+                fig_id = id as usize;
+                start = 1;
+            }
+        } else if is_axes_handle(first_arg) {
+            select_axes_from_handle(&mut st, first_arg);
+            fig_id = st.current;
+            start = 1;
+        } else if matches!(first_arg, Value::Struct(_)) {
+            start = 1;
+        }
+    }
+    let mut want_type: Option<String> = None;
+    let mut i = start;
+    while i + 1 < args.len() {
+        let key = text_of(&args[i]).to_ascii_lowercase();
+        if key == "type" {
+            want_type = Some(text_of(&args[i + 1]).to_ascii_lowercase());
+        }
+        i += 2;
+    }
+    let Some((_, fig)) = st.figures.iter().find(|(id, _)| *id == fig_id) else {
+        return Ok(Value::empty_double());
+    };
+    let mut data = Vec::new();
+    let mut n = 0usize;
+    for ax in &fig.axes {
+        let mut push = |kind: &str, id: usize| {
+            data.push(Value::Char(adytum_core::CharArray::row(kind)));
+            data.push(Value::scalar(id as f64));
+            n += 1;
+        };
+        if want_type.is_none() || want_type.as_deref() == Some("line") {
+            for idx in 0..ax.lines.len() {
+                push("line", idx + 1);
+            }
+        }
+        if want_type.is_none() || want_type.as_deref() == Some("scatter") {
+            for idx in 0..ax.points.len() {
+                push("scatter", idx + 1);
+            }
+        }
+        if want_type.is_none() || want_type.as_deref() == Some("bar") {
+            for idx in 0..ax.bars.len() {
+                push("bar", idx + 1);
+            }
+        }
+        if want_type.is_none() || want_type.as_deref() == Some("text") {
+            for idx in 0..ax.texts.len() {
+                push("text", idx + 1);
+            }
+        }
+    }
+    Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+        adytum_core::Dims::matrix(n, 1),
+        vec!["Type".to_string(), "Id".to_string()],
+        data,
+    )))
 }
 
 /// Builtin `gco`: returns the current axes object (same as `gca`).
@@ -1792,7 +2061,11 @@ pub fn tiledlayout(args: &[Value]) -> R {
     ensure_figure(&mut st);
     if let Some(fig) = current_figure_mut(&mut st) {
         if fig.layout != Some((m, n)) {
+            let mut old = std::mem::take(&mut fig.axes);
             fig.axes = vec![Axes::default(); m * n];
+            if !old.is_empty() {
+                fig.axes[0] = old.remove(0);
+            }
             fig.layout = Some((m, n));
         }
         fig.next_idx = 0;
@@ -2440,7 +2713,120 @@ pub fn surf3(args: &[Value]) -> R {
 
 /// Builtin `histogram(y)`: histogram bars (alias of `hist`).
 pub fn histogram(args: &[Value]) -> R {
-    hist(args)
+    let data = real_vec(first(args)?)?;
+    let nbins_arg = args
+        .get(1)
+        .and_then(Value::as_f64)
+        .map(|x| x.max(1.0) as usize);
+    let finite: Vec<f64> = data.iter().copied().filter(|x| x.is_finite()).collect();
+    if finite.is_empty() {
+        return Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+            adytum_core::Dims::scalar(),
+            vec!["Type".into(), "Counts".into()],
+            vec![
+                Value::Char(adytum_core::CharArray::row("histogram")),
+                row_vec_value(&[]),
+            ],
+        )));
+    }
+    let (centers, counts): (Vec<f64>, Vec<f64>) = if let Some(nbins) = nbins_arg {
+        let mut mn = f64::INFINITY;
+        let mut mx = f64::NEG_INFINITY;
+        for &x in &finite {
+            mn = mn.min(x);
+            mx = mx.max(x);
+        }
+        if mn == mx {
+            mn -= 0.5;
+            mx += 0.5;
+        }
+        let width = (mx - mn) / nbins as f64;
+        let mut counts = vec![0.0f64; nbins];
+        for &x in &finite {
+            let mut idx = ((x - mn) / width).floor() as isize;
+            if idx < 0 {
+                idx = 0;
+            }
+            if idx >= nbins as isize {
+                idx = nbins as isize - 1;
+            }
+            counts[idx as usize] += 1.0;
+        }
+        let centers: Vec<f64> = (0..nbins).map(|i| mn + (i as f64 + 0.5) * width).collect();
+        (centers, counts)
+    } else {
+        let mut mn = f64::INFINITY;
+        let mut mx = f64::NEG_INFINITY;
+        for &x in &finite {
+            mn = mn.min(x);
+            mx = mx.max(x);
+        }
+        let all_int = finite.iter().all(|x| (x - x.round()).abs() < 1e-12);
+        if all_int && (mx - mn) <= 100.0 {
+            let lo = mn.round() as i64;
+            let hi = mx.round() as i64;
+            let n = (hi - lo + 1).max(1) as usize;
+            let centers: Vec<f64> = (0..n).map(|i| lo as f64 + i as f64).collect();
+            let mut counts = vec![0.0f64; n];
+            for &x in &finite {
+                let idx = (x.round() as i64 - lo).clamp(0, n as i64 - 1) as usize;
+                counts[idx] += 1.0;
+            }
+            (centers, counts)
+        } else {
+            let nbins = 10usize;
+            if mn == mx {
+                mn -= 0.5;
+                mx += 0.5;
+            }
+            let width = (mx - mn) / nbins as f64;
+            let mut counts = vec![0.0f64; nbins];
+            for &x in &finite {
+                let mut idx = ((x - mn) / width).floor() as isize;
+                if idx < 0 {
+                    idx = 0;
+                }
+                if idx >= nbins as isize {
+                    idx = nbins as isize - 1;
+                }
+                counts[idx as usize] += 1.0;
+            }
+            let centers: Vec<f64> = (0..nbins).map(|i| mn + (i as f64 + 0.5) * width).collect();
+            (centers, counts)
+        }
+    };
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let hold = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+    let mut id = 1.0;
+    if let Some(fig) = current_figure_mut(&mut st) {
+        let axes = fig.cur_mut();
+        if !hold {
+            axes.clear_series();
+        }
+        let color = (axes.lines.len() + axes.points.len() + axes.bars.len()) % PALETTE.len();
+        axes.bars.push(Bars {
+            xs: centers.clone(),
+            heights: counts.clone(),
+            color,
+        });
+        id = axes.bars.len() as f64;
+    }
+    Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+        adytum_core::Dims::scalar(),
+        vec![
+            "Type".into(),
+            "Id".into(),
+            "Counts".into(),
+            "Centers".into(),
+        ],
+        vec![
+            Value::Char(adytum_core::CharArray::row("histogram")),
+            Value::scalar(id),
+            row_vec_value(&counts),
+            row_vec_value(&centers),
+        ],
+    )))
 }
 
 /// Builtin `histogram2(Z)`: 2D histogram (wireframe via `surf`).
@@ -2871,8 +3257,19 @@ pub fn caxis(args: &[Value]) -> R {
     Ok(Value::empty_double())
 }
 
-/// Builtin `box(on|off)`: accepted for compatibility (axes box always drawn).
-pub fn box_fn(_args: &[Value]) -> R {
+/// Builtin `box(on|off)`: toggles or sets the axes box outline.
+pub fn box_fn(args: &[Value]) -> R {
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let enable = match args.first().map(text_of).as_deref() {
+        Some("on") => Some(true),
+        Some("off") => Some(false),
+        _ => None,
+    };
+    if let Some(fig) = current_figure_mut(&mut st) {
+        let axes = fig.cur_mut();
+        axes.box_on = enable.unwrap_or(!axes.box_on);
+    }
     Ok(Value::empty_double())
 }
 
@@ -2969,9 +3366,9 @@ pub fn xlabel(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
     if let Some(fig) = current_figure_mut(&mut st) {
-        fig.cur_mut().xlabel = text;
+        fig.cur_mut().xlabel = text.clone();
     }
-    Ok(Value::empty_double())
+    Ok(text_handle_value(&text))
 }
 
 /// Builtin `ylabel`: sets the y-axis label.
@@ -2980,9 +3377,9 @@ pub fn ylabel(args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
     if let Some(fig) = current_figure_mut(&mut st) {
-        fig.cur_mut().ylabel = text;
+        fig.cur_mut().ylabel = text.clone();
     }
-    Ok(Value::empty_double())
+    Ok(text_handle_value(&text))
 }
 
 /// Builtin `legend`: sets legend labels for the current axes.

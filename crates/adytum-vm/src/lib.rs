@@ -237,14 +237,16 @@ pub fn run_streaming_args(
         });
     }
     let unit = lower(&parsed.program, unit_name);
-    if unit.kind == FileKind::Script && try_jit_script(&unit.main) {
+    if unit.kind == FileKind::Script && cli_args.is_empty() && try_jit_script(&unit.main) {
         return Ok(RunResult {
             value: None,
             output: String::new(),
         });
     }
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(res) = try_run_script_statements_jit(&parsed.program, unit_name, source, sink) {
+    if let Some(res) =
+        try_run_script_statements_jit(&parsed.program, unit_name, source, cli_args, sink)
+    {
         return res;
     }
     let mut vm = Vm::new(unit);
@@ -304,6 +306,7 @@ fn try_run_script_statements_jit(
     program: &adytum_syntax::Program,
     unit_name: &str,
     source: &str,
+    cli_args: &[String],
     sink: &mut dyn FnMut(&str),
 ) -> Option<Result<RunResult, AdytumError>> {
     if !jit_enabled() {
@@ -354,6 +357,17 @@ fn try_run_script_statements_jit(
     let mut vm = Vm::new(unit);
     vm.source_text = source.to_string();
     let mut locals: std::collections::HashMap<String, Value> = std::collections::HashMap::new();
+    if !cli_args.is_empty() {
+        let vals: Vec<Value> = cli_args
+            .iter()
+            .map(|a| Value::Char(CharArray::row(a)))
+            .collect();
+        let n = vals.len();
+        locals.insert(
+            "varargin".into(),
+            Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), vals)),
+        );
+    }
     let mut total_output = String::new();
     for (i, func) in slices.iter().enumerate() {
         let _ = i;
@@ -362,6 +376,9 @@ fn try_run_script_statements_jit(
             frame.name = "<script>".into();
             frame.locals = std::mem::take(&mut locals);
             let res = vm.run_frame(func, &mut frame);
+            for (k, v) in std::mem::take(&mut vm.caller_writes) {
+                frame.locals.insert(k, v);
+            }
             let mut stmt_out = std::mem::take(&mut frame.output);
             stmt_out.push_str(&vm.output);
             vm.output.clear();
@@ -785,6 +802,11 @@ struct Vm<'a> {
     capture_depth: Option<usize>,
     /// Captured first parameter of the most recent accessor call.
     captured_receiver: Option<Value>,
+    /// Writes made by evalin/assignin('caller') destined for a script frame.
+    caller_writes: HashMap<String, Value>,
+    /// Names stored while evaluating `evalin('caller', ...)` in base.
+    track_base_writes: bool,
+    eval_writes: std::collections::HashSet<String>,
 }
 
 /// Open-file state for `fopen`/`fclose`/`fgetl`/`fprintf`.
@@ -843,6 +865,9 @@ impl<'a> Vm<'a> {
             run_args: Vec::new(),
             capture_depth: None,
             captured_receiver: None,
+            caller_writes: HashMap::new(),
+            track_base_writes: false,
+            eval_writes: std::collections::HashSet::new(),
         }
     }
 
@@ -865,6 +890,16 @@ impl<'a> Vm<'a> {
                 frame
                     .locals
                     .insert("mfilename".into(), Value::Char(CharArray::row(&mf)));
+                if !self.run_args.is_empty() {
+                    let n = self.run_args.len();
+                    frame.locals.insert(
+                        "varargin".into(),
+                        Value::Cell(CellArray::from_column_major(
+                            Dims::matrix(1, n),
+                            self.run_args.clone(),
+                        )),
+                    );
+                }
                 let _ = self.run_frame(&main, &mut frame)?;
                 frame.output
             }
@@ -893,7 +928,10 @@ impl<'a> Vm<'a> {
 
     /// Declared nargin/nargout for a named function (user, builtin or VM builtin).
     fn function_arity(&self, name: &str, want_out: bool) -> Option<f64> {
-        if let Some(func) = self.find_function(name) {
+        let func = self
+            .find_function(name)
+            .or_else(|| self.loaded_files.get(name).cloned());
+        if let Some(func) = func {
             if want_out {
                 if func.outputs.iter().any(|o| o == "varargout") {
                     return Some(-1.0);
@@ -2660,6 +2698,13 @@ impl<'a> Vm<'a> {
             if pc >= code.len() {
                 break;
             }
+            if !self.caller_writes.is_empty()
+                && (frame.name == "<script>" || frame.name == "<base>")
+            {
+                for (k, v) in std::mem::take(&mut self.caller_writes) {
+                    frame.locals.insert(k, v);
+                }
+            }
             if let Some(limit) = self.step_limit {
                 if self.steps >= limit {
                     restore(self, prev_func_name, prev_spans, prev_pc);
@@ -3662,11 +3707,31 @@ impl<'a> Vm<'a> {
                     self.suppress_display = true;
                     let outcome = match ws.as_str() {
                         "caller" => {
-                            let ans_before = frame.locals.get("ans").cloned();
-                            self.eval_inline(&code, frame)
-                                .map(|()| eval_result_value(&code, frame, ans_before.as_ref()))
+                            let top = frame.name.starts_with('<');
+                            if top || self.call_stack.len() >= 2 {
+                                let ans_before = frame.locals.get("ans").cloned();
+                                self.eval_inline(&code, frame)
+                                    .map(|()| eval_result_value(&code, frame, ans_before.as_ref()))
+                            } else {
+                                self.eval_in_caller_base(&code)
+                            }
                         }
-                        "base" => self.eval_in_base_ws(&code),
+                        "base" => {
+                            if frame.name.starts_with('<') {
+                                let ans_before = frame.locals.get("ans").cloned();
+                                let res = self
+                                    .eval_inline(&code, frame)
+                                    .map(|()| eval_result_value(&code, frame, ans_before.as_ref()));
+                                for (k, v) in frame.locals.iter() {
+                                    if k != "nargin" && k != "nargout" && k != "mfilename" {
+                                        self.base_workspace.insert(k.clone(), v.clone());
+                                    }
+                                }
+                                res
+                            } else {
+                                self.eval_in_base_ws(&code)
+                            }
+                        }
                         other => Err(rt_error(
                             "Adytum:InvalidWorkspace",
                             format!("evalin: unknown workspace '{other}'"),
@@ -3684,8 +3749,18 @@ impl<'a> Vm<'a> {
                         .cloned()
                         .ok_or_else(|| rt_error("Adytum:InvalidCall", "assignin needs a value"))?;
                     match ws.as_str() {
-                        "caller" => frame.store(&var, value, self),
+                        "caller" => {
+                            if frame.name.starts_with('<') || self.call_stack.len() >= 2 {
+                                frame.store(&var, value, self);
+                            } else {
+                                self.base_workspace.insert(var.clone(), value.clone());
+                                self.caller_writes.insert(var, value);
+                            }
+                        }
                         "base" => {
+                            if frame.name.starts_with('<') {
+                                frame.store(&var, value.clone(), self);
+                            }
                             self.base_workspace.insert(var, value);
                         }
                         other => {
@@ -4780,13 +4855,31 @@ impl<'a> Vm<'a> {
                         Some(if want_out { 1.0 } else { params.len() as f64 })
                     }
                     Value::Handle(adytum_core::FunctionHandle::Named(fname)) => {
-                        self.function_arity(fname, want_out)
+                        let mut c = self.function_arity(fname, want_out);
+                        if c.is_none() {
+                            let _ = self.load_external_function(fname);
+                            c = self.function_arity(fname, want_out);
+                        }
+                        c
                     }
-                    Value::Char(a) => self.function_arity(&a.as_string(), want_out),
-                    Value::String(a) => self.function_arity(
-                        a.data().first().map(String::as_str).unwrap_or(""),
-                        want_out,
-                    ),
+                    Value::Char(a) => {
+                        let fname = a.as_string();
+                        let mut c = self.function_arity(&fname, want_out);
+                        if c.is_none() {
+                            let _ = self.load_external_function(&fname);
+                            c = self.function_arity(&fname, want_out);
+                        }
+                        c
+                    }
+                    Value::String(a) => {
+                        let fname = a.data().first().cloned().unwrap_or_default();
+                        let mut c = self.function_arity(&fname, want_out);
+                        if c.is_none() {
+                            let _ = self.load_external_function(&fname);
+                            c = self.function_arity(&fname, want_out);
+                        }
+                        c
+                    }
                     _ => None,
                 };
                 match count {
@@ -5635,7 +5728,16 @@ impl<'a> Vm<'a> {
                             }
                             found
                         }
-                        other_value => other_value.class_name() == other,
+                        other_value => {
+                            if other == "handle"
+                                && (adytum_builtins::graphics::is_graphics_value(other_value)
+                                    || adytum_builtins::graphics::is_figure_handle(other_value))
+                            {
+                                true
+                            } else {
+                                other_value.class_name() == other
+                            }
+                        }
                     },
                 };
                 Ok(Some(vec![Value::logical_scalar(matches)]))
@@ -6157,6 +6259,43 @@ impl<'a> Vm<'a> {
         Ok(value)
     }
 
+    /// Evaluates code for `evalin('caller', ...)` when the caller is a script
+    /// (base workspace); changed variables are queued for the script frame.
+    fn eval_in_caller_base(&mut self, source: &str) -> Result<Value, AdytumError> {
+        let parsed = adytum_syntax::parse(source);
+        if let Some(first) = parsed.diagnostics.first() {
+            return Err(AdytumError::Syntax {
+                offset: first.offset,
+                message: format!("{}: {}", first.code, first.message),
+            });
+        }
+        let mut unit = lower(&parsed.program, "eval");
+        let offset = self.unit.functions.len();
+        adytum_ir::shift_anonymous(&mut unit, offset);
+        self.unit.functions.extend(unit.functions);
+        let mut frame = Frame::new(&unit.main);
+        frame.name = "<base>".into();
+        frame.locals = self.base_workspace.clone();
+        let ans_before = frame.locals.get("ans").cloned();
+        self.track_base_writes = true;
+        self.eval_writes.clear();
+        let result = self.run_frame(&unit.main, &mut frame);
+        self.track_base_writes = false;
+        let written: Vec<String> = self.eval_writes.drain().collect();
+        let value = eval_result_value(source, &frame, ans_before.as_ref());
+        for k in written {
+            if k == "nargin" || k == "nargout" || k == "mfilename" {
+                continue;
+            }
+            if let Some(v) = frame.locals.get(&k) {
+                self.caller_writes.insert(k.clone(), v.clone());
+                self.base_workspace.insert(k, v.clone());
+            }
+        }
+        result?;
+        Ok(value)
+    }
+
     fn call_handle(
         &mut self,
         handle: adytum_core::FunctionHandle,
@@ -6177,6 +6316,43 @@ impl<'a> Vm<'a> {
                 let mut frame = Frame::new(&func);
                 frame.name = func.name.clone();
                 frame.locals = shared.lock().unwrap().clone();
+                let args_len = args.len();
+                let has_varargin = func.params.last().map(|p| p == "varargin").unwrap_or(false);
+                let fixed = if has_varargin {
+                    func.params.len().saturating_sub(1)
+                } else {
+                    func.params.len()
+                };
+                if args_len < func.min_args {
+                    return Err(rt_error(
+                        "Adytum:NotEnoughInputs",
+                        format!(
+                            "not enough input arguments for '{}' (need {}, got {})",
+                            func.name, func.min_args, args_len
+                        ),
+                    ));
+                }
+                let mut extra = args;
+                let split_at = fixed.min(extra.len());
+                let rest = extra.split_off(split_at);
+                for (param, value) in func.params[..split_at].iter().zip(extra) {
+                    if param != "~" {
+                        frame.locals.insert(param.clone(), value);
+                    }
+                }
+                if has_varargin {
+                    let k = rest.len();
+                    frame.locals.insert(
+                        "varargin".into(),
+                        Value::Cell(CellArray::from_column_major(Dims::matrix(1, k), rest)),
+                    );
+                }
+                frame
+                    .locals
+                    .insert("nargin".into(), Value::scalar(args_len as f64));
+                frame
+                    .locals
+                    .insert("nargout".into(), Value::scalar(nout as f64));
                 let effective_nout = if nout == 0 { 1 } else { nout };
                 let result = (|| -> Result<Vec<Value>, AdytumError> {
                     self.run_frame(&func, &mut frame)?;
@@ -6192,6 +6368,15 @@ impl<'a> Vm<'a> {
                     Ok(outputs)
                 })();
                 self.emit(&frame.output);
+                for p in &func.params {
+                    frame.locals.remove(p);
+                }
+                for o in &func.outputs {
+                    frame.locals.remove(o);
+                }
+                for k in ["nargin", "nargout", "mfilename"] {
+                    frame.locals.remove(k);
+                }
                 *shared.lock().unwrap() = std::mem::take(&mut frame.locals);
                 result
             }
@@ -6405,6 +6590,12 @@ impl Frame {
             vm.persistents
                 .insert((self.name.clone(), name.to_string()), value);
             return;
+        }
+        if self.name == "<script>" || self.name == "<base>" {
+            vm.base_workspace.insert(name.to_string(), value.clone());
+            if vm.track_base_writes {
+                vm.eval_writes.insert(name.to_string());
+            }
         }
         self.locals.insert(name.to_string(), value);
     }
