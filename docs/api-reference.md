@@ -1696,7 +1696,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (859)
+## Standard library functions (863)
 
 ### MException
 
@@ -2109,6 +2109,12 @@ BOHMAN  Bohman window.
 `function [lo, hi] = bounds(x, dim)`
 
 BOUNDS  Minimum and maximum along the first non-singleton dimension.
+
+### bubblechart
+
+`function h = bubblechart(x, y, sz, c)`
+
+BUBBLECHART  Bubble chart (headless scatter with size/color data).
 
 ### butter
 
@@ -6100,6 +6106,12 @@ SSIM  Structural similarity index (global approximation).
 
 STACK  Stack multiple table variables into one data variable.
 
+### stackedplot
+
+`function h = stackedplot(varargin)`
+
+STACKEDPLOT  Stacked line plots with a shared x-axis (headless).
+
 ### standardize
 
 `function z = standardize(x)`
@@ -6201,6 +6213,12 @@ SVDS  Largest k singular values (full SVD, truncated).
 `function model = svmtrain(X, Y, lambda)`
 
 SVMTRAIN  Linear SVM trained by subgradient descent on the hinge loss.
+
+### swarmchart
+
+`function h = swarmchart(varargin)`
+
+SWARMCHART  Swarm scatter chart with deterministic jitter (headless).
 
 ### sylvester
 
@@ -6729,6 +6747,12 @@ XLSREAD  Numeric data from an .xlsx workbook (first sheet).
 `function xlswrite(filename, A, sheet)`
 
 XLSWRITE  Write a numeric matrix to a single-sheet .xlsx file.
+
+### xregion
+
+`function h = xregion(x1, x2, varargin)`
+
+XREGION  Shade a vertical region between two x bounds (headless).
 
 ### xticks
 

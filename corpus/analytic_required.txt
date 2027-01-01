@@ -257,3 +257,4 @@ toolbox2/matlab_r7_s_arrays_tables_io
 toolbox2/matlab_r7_s_stats_strings
 toolbox2/matlab_control_plot_tune_batch
 toolbox2/matlab_random_glm_kalman_bessel_batch
+toolbox2/matlab_plot_bubble_swarm_stacked_region_batch

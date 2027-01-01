@@ -12,7 +12,7 @@ Status tags: `match` â€” agrees with the self-developed golden corpus; `diff` â€
 
 | Level | Count | Note |
 |---|---|---|
-| Fully aligned | 1371 | implemented names with Track T golden coverage |
+| Fully aligned | 1375 | implemented names with Track T golden coverage |
 | Partial | 0 | no open P-class gaps (see api-gap.md) |
 | Not supported (N) | 33 | out of scope; declared below (compat#unsupported) |
 
@@ -729,3 +729,14 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   polynomial (DC gain 1, `Wo` frequency scaling) with low-pass, high-pass,
   band-pass and band-stop transformations; numerator coefficients are padded
   to the denominator length.
+
+## Plotting helpers batch (2027-01-01)
+
+- `bubblechart`, `swarmchart`, `stackedplot` and `xregion` are headless
+  stdlib helpers built on the existing graphics model.  Each returns a struct
+  handle carrying its data fields (`XData`/`YData`/`SizeData`/`CData`,
+  `Offsets`/`OriginalX`/`Width`, `Labels`/`NumAxes`/`Axes`, or
+  `Value`/`YLimits`/`FaceColor`/`FaceAlpha`).  `swarmchart` uses a
+  deterministic tie-spreading rule (only points sharing both x and y are
+  offset symmetrically), and `xregion` preserves existing plotted content
+  across the patch insertion.

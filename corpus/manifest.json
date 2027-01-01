@@ -8561,6 +8561,15 @@
       "sha256": "52a367de2196689a2b529611e5383089dca14cc54438e8cb8b81a8124b514b81",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_plot_bubble_swarm_stacked_region_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_plot_bubble_swarm_stacked_region_batch",
+      "expect": "ok",
+      "sha256": "a25ae9f82167e9962e8f84757d67cb99c5564540a6caa71b58c6c31e09107d8e",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
