@@ -68,6 +68,11 @@ impl<'a> Lexer<'a> {
     }
 
     fn run(&mut self) {
+        // A UTF-8 BOM at the very start of a `.m` file is skipped silently
+        // (MATLAB accepts BOM-prefixed source).
+        if self.bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
+            self.pos = 3;
+        }
         // A POSIX shebang on the first line (`#!/usr/bin/env adytum`) lets
         // executable `.m` scripts be run directly; treat it as a comment.
         if self.bytes.starts_with(b"#!") {

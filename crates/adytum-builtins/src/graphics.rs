@@ -526,6 +526,17 @@ enum Annotation {
 /// Parses a colour given as a letter (`'r'`), a full name (`'red'`), a hex
 /// string (`'#ff8800'`) or an RGB triplet in [0, 1].
 fn parse_colorish(v: &Value) -> Option<[u8; 3]> {
+    // A numeric [r g b] in [0,1] is quantized to 8-bit for storage.
+    if let Value::Double(a) = v {
+        let d = a.data();
+        if d.len() == 3 && d.iter().all(|x| (0.0..=1.0).contains(x)) {
+            return Some([
+                (d[0] * 255.0).round() as u8,
+                (d[1] * 255.0).round() as u8,
+                (d[2] * 255.0).round() as u8,
+            ]);
+        }
+    }
     if let Value::Char(a) = v {
         let s = a.as_string().to_ascii_lowercase();
         let named = match s.as_str() {
@@ -558,6 +569,7 @@ struct Line {
     width: f64,
     marker: Marker,
     marker_size: f64,
+    tag: String,
 }
 
 impl Line {
@@ -568,9 +580,10 @@ impl Line {
             color,
             color_rgb: palette_rgb(color),
             style: LineStyle::Solid,
-            width: 1.0,
+            width: 0.5,
             marker: Marker::None,
             marker_size: 6.0,
+            tag: String::new(),
         }
     }
 }
@@ -668,7 +681,8 @@ pub(crate) struct Figure {
     annotations: Vec<Annotation>,
     next_idx: usize,
     name: String,
-    color: [u8; 3],
+    color: [f64; 3],
+    position: [f64; 4],
 }
 
 impl Figure {
@@ -682,7 +696,8 @@ impl Figure {
             annotations: Vec::new(),
             next_idx: 0,
             name: String::new(),
-            color: [255, 255, 255],
+            color: [1.0, 1.0, 1.0],
+            position: [0.0, 0.0, 0.8, 0.8],
         }
     }
 
@@ -764,6 +779,38 @@ pub fn figure(args: &[Value]) -> R {
             st.current = id;
         }
     }
+    // Name-Value pairs ('Name', 'Color', 'Position') on the current figure.
+    let pairs = collect_nv("figure", &args, 0).unwrap_or_default();
+    if let Some(fig) = current_figure_mut(&mut st) {
+        for (key, val) in pairs {
+            match key.as_str() {
+                "name" => fig.name = text_of(&val),
+                "color" => {
+                    if let Value::Double(a) = &val {
+                        let d = a.data();
+                        if d.len() == 3 && d.iter().all(|x| (0.0..=1.0).contains(x)) {
+                            fig.color = [d[0], d[1], d[2]];
+                            continue;
+                        }
+                    }
+                    let c = parse_colorish(&val).unwrap_or([255, 255, 255]);
+                    fig.color = [
+                        c[0] as f64 / 255.0,
+                        c[1] as f64 / 255.0,
+                        c[2] as f64 / 255.0,
+                    ];
+                }
+                "position" => {
+                    if let Some(v) = vector_f64(&val) {
+                        if v.len() == 4 {
+                            fig.position = [v[0], v[1], v[2], v[3]];
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
     Ok(Value::scalar(st.current as f64))
 }
 
@@ -802,6 +849,7 @@ fn plot_prop_name(text: &str) -> Option<&'static str> {
         "linestyle" => Some("LineStyle"),
         "marker" => Some("Marker"),
         "markersize" => Some("MarkerSize"),
+        "displayname" => Some("DisplayName"),
         _ => None,
     }
 }
@@ -967,6 +1015,10 @@ fn parse_plot_series(who: &str, args: &[Value]) -> Result<Vec<(Line, bool)>, Ady
                                 format!("{who}: unknown Marker value"),
                             )
                         })?;
+                    }
+                    "DisplayName" => {
+                        let name = text_of_v(val);
+                        last.tag = name;
                     }
                     _ => {}
                 }
@@ -1155,7 +1207,10 @@ pub fn text(args: &[Value]) -> R {
             color,
         });
     }
-    Ok(Value::empty_double())
+    let id = current_figure_mut(&mut st)
+        .map(|f| f.cur_mut().texts.len() as f64)
+        .unwrap_or(1.0);
+    Ok(graphics_handle_id("text", id))
 }
 
 /// Builtin `rectangle('Position', [x y w h], ...)`.
@@ -1242,7 +1297,10 @@ pub fn rectangle(args: &[Value]) -> R {
             edge,
         });
     }
-    Ok(Value::empty_double())
+    let id = current_figure_mut(&mut st)
+        .map(|f| f.cur_mut().shapes.len() as f64)
+        .unwrap_or(1.0);
+    Ok(graphics_handle_id("rectangle", id))
 }
 
 /// Builtin `annotation(kind, ...)`: figure-coordinate textbox / textarrow.
@@ -1360,7 +1418,10 @@ pub fn annotation(args: &[Value]) -> R {
     if let Some(fig) = current_figure_mut(&mut st) {
         fig.annotations.push(ann);
     }
-    Ok(Value::empty_double())
+    let id = current_figure_mut(&mut st)
+        .map(|f| f.annotations.len() as f64)
+        .unwrap_or(1.0);
+    Ok(graphics_handle_id("annotation", id))
 }
 
 fn lim_value(v: Option<(f64, f64)>) -> Value {
@@ -1423,13 +1484,13 @@ fn ticks_value(v: Option<&Vec<f64>>) -> Value {
 }
 
 fn rgb_value(c: [u8; 3]) -> Value {
+    rgb_value_f64([c[0] as f64 / 255.0, c[1] as f64 / 255.0, c[2] as f64 / 255.0])
+}
+
+fn rgb_value_f64(c: [f64; 3]) -> Value {
     Value::Double(adytum_core::NumericArray::from_column_major(
         adytum_core::Dims::matrix(1, 3),
-        vec![
-            c[0] as f64 / 255.0,
-            c[1] as f64 / 255.0,
-            c[2] as f64 / 255.0,
-        ],
+        vec![c[0], c[1], c[2]],
     ))
 }
 
@@ -1491,9 +1552,33 @@ pub fn set_fn(args: &[Value]) -> R {
                 match key.as_str() {
                     "name" => fig.name = text_of(&val),
                     "color" => {
-                        fig.color = parse_colorish(&val).ok_or_else(|| {
+                        if let Value::Double(a) = &val {
+                            let d = a.data();
+                            if d.len() == 3 && d.iter().all(|x| (0.0..=1.0).contains(x)) {
+                                fig.color = [d[0], d[1], d[2]];
+                                continue;
+                            }
+                        }
+                        let c = parse_colorish(&val).ok_or_else(|| {
                             rt_error("Adytum:InvalidArgument", "set: invalid figure Color")
                         })?;
+                        fig.color = [
+                            c[0] as f64 / 255.0,
+                            c[1] as f64 / 255.0,
+                            c[2] as f64 / 255.0,
+                        ];
+                    }
+                    "position" => {
+                        let v = vector_f64(&val).ok_or_else(|| {
+                            rt_error("Adytum:InvalidArgument", "set: figure Position must be [x y w h]")
+                        })?;
+                        if v.len() != 4 {
+                            return Err(rt_error(
+                                "Adytum:InvalidArgument",
+                                "set: figure Position must be [x y w h]",
+                            ));
+                        }
+                        fig.position = [v[0], v[1], v[2], v[3]];
                     }
                     other => {
                         return Err(rt_error(
@@ -1627,10 +1712,57 @@ pub fn set_fn(args: &[Value]) -> R {
                         })?;
                         line.marker_size = ms;
                     }
+                    "tag" => {
+                        line.tag = text_of(&val);
+                    }
+                    "displayname" => {
+                        line.tag = text_of(&val);
+                    }
                     other => {
                         return Err(rt_error(
                             "Adytum:InvalidProperty",
                             format!("set: unknown line property '{other}'"),
+                        ));
+                    }
+                }
+            }
+        }
+        "text" => {
+            let ax = fig.cur_mut();
+            let id = handle_id(&args[0]).unwrap_or(0.0) as usize;
+            let idx = if id == 0 {
+                ax.texts.len().saturating_sub(1)
+            } else {
+                id - 1
+            };
+            let Some(t) = ax.texts.get_mut(idx) else {
+                return Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    "set: invalid text handle",
+                ));
+            };
+            for (key, val) in pairs {
+                match key.as_str() {
+                    "fontsize" => {
+                        t.size = val
+                            .as_f64()
+                            .filter(|s| *s > 0.0)
+                            .ok_or_else(|| {
+                                rt_error("Adytum:InvalidArgument", "set: FontSize must be positive")
+                            })?;
+                    }
+                    "string" => {
+                        t.text = text_of(&val);
+                    }
+                    "color" => {
+                        t.color = parse_colorish(&val).ok_or_else(|| {
+                            rt_error("Adytum:InvalidArgument", "set: invalid Color")
+                        })?;
+                    }
+                    other => {
+                        return Err(rt_error(
+                            "Adytum:InvalidProperty",
+                            format!("set: unknown text property '{other}'"),
                         ));
                     }
                 }
@@ -1771,7 +1903,7 @@ fn get_all_props(handle: &Value, ty: &str, fig: &Figure) -> R {
             vec![
                 Value::Char(adytum_core::CharArray::row("figure")),
                 Value::Char(adytum_core::CharArray::row(&fig.name)),
-                rgb_value(fig.color),
+                rgb_value_f64(fig.color),
             ],
         ))),
         "histogram" => {
@@ -1818,7 +1950,14 @@ pub fn get_fn(args: &[Value]) -> R {
     match ty.as_str() {
         "figure" => match prop.as_str() {
             "name" => Ok(Value::Char(adytum_core::CharArray::row(&fig.name))),
-            "color" => Ok(rgb_value(fig.color)),
+            "color" => Ok(rgb_value_f64(fig.color)),
+            "visible" => Ok(Value::Char(adytum_core::CharArray::row("on"))),
+            "colormap" => Ok(Value::empty_double()),
+            "children" => Ok(Value::empty_double()),
+            "position" => Ok(Value::Double(adytum_core::NumericArray::from_column_major(
+                adytum_core::Dims::matrix(1, 4),
+                vec![fig.position[0], fig.position[1], fig.position[2], fig.position[3]],
+            ))),
             "type" => Ok(Value::Char(adytum_core::CharArray::row("figure"))),
             other => Err(rt_error(
                 "Adytum:InvalidProperty",
@@ -1883,6 +2022,10 @@ pub fn get_fn(args: &[Value]) -> R {
                 } else {
                     "off"
                 }))),
+                "zlabel" => Ok(Value::empty_double()),
+                "xdir" => Ok(Value::Char(adytum_core::CharArray::row("x"))),
+                "xticklabel" => Ok(Value::empty_double()),
+                "visible" => Ok(Value::Char(adytum_core::CharArray::row("on"))),
                 "box" => Ok(Value::Char(adytum_core::CharArray::row(if ax.box_on {
                     "on"
                 } else {
@@ -1905,6 +2048,30 @@ pub fn get_fn(args: &[Value]) -> R {
                 id - 1
             };
             let Some(line) = ax.lines.get(idx) else {
+                // scatter stores markers in `points`; fall back to the last
+                // points series so get(handle,'XData'/'YData'/'Color') works.
+                let pt = ax.points.last();
+                if let Some(pt) = pt {
+                    let marker = match pt.marker {
+                        Marker::None => "none",
+                        Marker::Circle => "o",
+                        Marker::Square => "s",
+                        Marker::Diamond => "d",
+                        Marker::Plus => "+",
+                    };
+                    return match prop.as_str() {
+                        "color" => Ok(rgb_value(pt.color_rgb)),
+                        "markersize" => Ok(Value::scalar(pt.marker_size)),
+                        "marker" => Ok(Value::Char(adytum_core::CharArray::row(marker))),
+                        "xdata" => Ok(row_vec_value(&pt.xs)),
+                        "ydata" => Ok(row_vec_value(&pt.ys)),
+                        "type" => Ok(Value::Char(adytum_core::CharArray::row("line"))),
+                        _ => Err(rt_error(
+                            "Adytum:InvalidProperty",
+                            "get: invalid line handle",
+                        )),
+                    };
+                }
                 return Err(rt_error(
                     "Adytum:InvalidProperty",
                     "get: invalid line handle",
@@ -1933,12 +2100,41 @@ pub fn get_fn(args: &[Value]) -> R {
                     Ok(Value::Char(adytum_core::CharArray::row(text)))
                 }
                 "markersize" => Ok(Value::scalar(line.marker_size)),
+                "tag" => Ok(Value::Char(adytum_core::CharArray::row(&line.tag))),
+                "displayname" => Ok(Value::Char(adytum_core::CharArray::row(&line.tag))),
                 "xdata" => Ok(row_vec_value(&line.xs)),
                 "ydata" => Ok(row_vec_value(&line.ys)),
                 "type" => Ok(Value::Char(adytum_core::CharArray::row("line"))),
                 other => Err(rt_error(
                     "Adytum:InvalidProperty",
                     format!("get: unknown line property '{other}'"),
+                )),
+            }
+        }
+        "text" => {
+            let ax = fig.cur_mut();
+            let id = handle_id(&args[0]).unwrap_or(0.0) as usize;
+            let idx = if id == 0 {
+                ax.texts.len().saturating_sub(1)
+            } else {
+                id - 1
+            };
+            let Some(t) = ax.texts.get(idx) else {
+                return Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    "get: invalid text handle",
+                ));
+            };
+            match prop.as_str() {
+                "string" => Ok(Value::Char(adytum_core::CharArray::row(&t.text))),
+                "fontsize" => Ok(Value::scalar(t.size)),
+                "color" => Ok(rgb_value(t.color)),
+                "xdata" => Ok(Value::scalar(t.x)),
+                "ydata" => Ok(Value::scalar(t.y)),
+                "type" => Ok(Value::Char(adytum_core::CharArray::row("text"))),
+                other => Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    format!("get: unknown text property '{other}'"),
                 )),
             }
         }
@@ -2473,7 +2669,10 @@ pub fn scatter(args: &[Value]) -> R {
         let color = (axes.lines.len() + axes.points.len() + axes.bars.len()) % PALETTE.len();
         axes.points.push(Points::new(xs, ys, color));
     }
-    Ok(graphics_handle("line"))
+    let id = current_figure_mut(&mut st)
+        .map(|f| f.cur_mut().lines.len() as f64)
+        .unwrap_or(1.0);
+    Ok(graphics_handle_id("line", id))
 }
 
 /// Builtin `bar`: vertical bar chart (`bar(y)` or `bar(x, y)`).
@@ -2611,7 +2810,10 @@ pub fn plot3(args: &[Value]) -> R {
             % PALETTE.len();
         axes.lines3d.push(Line3 { pts, color });
     }
-    Ok(graphics_handle("line"))
+    let id = current_figure_mut(&mut st)
+        .map(|f| f.cur_mut().lines.len() as f64)
+        .unwrap_or(1.0);
+    Ok(graphics_handle_id("line", id))
 }
 
 /// Builds grid wireframe lines for a matrix `z` (row/col indices as x/y).
@@ -5835,6 +6037,8 @@ pub fn is_graphics_value(v: &Value) -> bool {
             | "histogram"
             | "boxplot"
             | "tiledlayout"
+            | "rectangle"
+            | "annotation"
     ) {
         return false;
     }

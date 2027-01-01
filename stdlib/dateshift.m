@@ -1,7 +1,8 @@
 function d = dateshift(t, where, unit)
-% DATESHIFT  Shift a datetime to the start or end of a time unit.
-%   dateshift(t, 'start'|'end', 'year'|'quarter'|'month'|'week'|'day'|'hour'|'minute'|'second')
+% DATESHIFT  Shift a datetime to the start, end, next or previous of a time unit.
+%   dateshift(t, 'start'|'end'|'next'|'previous', 'year'|'quarter'|'month'|'week'|'day'|'hour'|'minute'|'second')
 if ischar(t) || isstring(t), t = datetime(char(t)); end
+if nargin < 3, unit = 'day'; end
 w = lower(char(where)); u = lower(char(unit));
 if strcmp(w, 'start')
     if strcmp(u, 'year')
@@ -83,8 +84,6 @@ elseif strcmp(w, 'next') || strcmp(w, 'previous')
     else
         error('Adytum:InvalidArgument', 'dateshift: unknown unit');
     end
-else
-    error('Adytum:InvalidArgument', 'dateshift: unknown shift');
 end
 d = t;
 end

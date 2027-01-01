@@ -954,6 +954,8 @@ impl<'a> Vm<'a> {
                 match name {
                     "size" => 1.0,
                     "zeros" | "ones" | "rand" | "randn" | "randi" => -1.0,
+                    "plus" | "minus" | "times" | "mtimes" | "mrdivide" | "rdivide" | "power"
+                    | "mpower" | "ldivide" => 2.0,
                     _ => 1.0,
                 }
             };
