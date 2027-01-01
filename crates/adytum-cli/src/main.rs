@@ -279,10 +279,10 @@ fn parse_command(args: &[String], check: bool) -> u8 {
         if result.ast_ok() {
             println!("ok: {file}");
         } else {
-            print_diagnostics(file, &result);
+            print_diagnostics(file, &result, &source);
         }
     } else {
-        print_diagnostics(file, &result);
+        print_diagnostics(file, &result, &source);
     }
     if result.ast_ok() { 0 } else { 1 }
 }
@@ -518,6 +518,18 @@ fn doc_command(args: &[String]) -> u8 {
         "dbstack",
         "isprop",
     ];
+    let known = plotting.contains(&lower.as_str())
+        || linalg.contains(&lower.as_str())
+        || tables.contains(&lower.as_str())
+        || dates.contains(&lower.as_str())
+        || errors.contains(&lower.as_str())
+        || matches!(lower.as_str(), "install" | "pkg" | "version")
+        || adytum_builtins::is_builtin(&lower)
+        || stdlib_topic_exists(&lower);
+    if !known {
+        eprintln!("adytum doc: '{topic}' not found in the manual (see docs/manual)");
+        return 1;
+    }
     let chapter = if plotting.contains(&lower.as_str()) {
         "03-plotting.md"
     } else if linalg.contains(&lower.as_str()) {
@@ -562,6 +574,41 @@ fn doc_command(args: &[String]) -> u8 {
         None => println!("(manual chapter not found; see docs/manual in the source tree)"),
     }
     0
+}
+
+fn stdlib_topic_exists(topic: &str) -> bool {
+    let mut cands: Vec<std::path::PathBuf> = Vec::new();
+    if let Ok(cwd) = std::env::current_dir() {
+        cands.push(cwd.join("stdlib"));
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            cands.push(dir.join("../share/adytum/stdlib"));
+            cands.push(dir.join("stdlib"));
+        }
+    }
+    cands.push(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("stdlib"),
+    );
+    let parts: Vec<&str> = topic.split('.').collect();
+    for base in cands {
+        let mut p = base;
+        if parts.len() > 1 {
+            for pkg in &parts[..parts.len() - 1] {
+                p.push(format!("+{pkg}"));
+            }
+            p.push(format!("{}.m", parts[parts.len() - 1]));
+        } else {
+            p.push(format!("{topic}.m"));
+        }
+        if p.is_file() {
+            return true;
+        }
+    }
+    false
 }
 
 fn line_col(source: &str, offset: usize) -> (usize, usize) {
@@ -1597,7 +1644,8 @@ fn lint_command(args: &[String]) -> u8 {
     let parsed = adytum_syntax::parse(&src);
     let mut problems = 0usize;
     for d in &parsed.diagnostics {
-        println!("{file}:{}: warning: {}: {}", d.offset, d.code, d.message);
+        let (line, col) = line_col(&src, d.offset);
+        println!("{file}:{line}:{col}: warning: {}: {}", d.code, d.message);
         problems += 1;
     }
     let mut assigned: Vec<(usize, String)> = Vec::new();
@@ -1919,9 +1967,10 @@ fn parse_report_json(file: &str, result: &adytum_syntax::ParseResult) -> String 
     report.to_string()
 }
 
-fn print_diagnostics(file: &str, result: &adytum_syntax::ParseResult) {
+fn print_diagnostics(file: &str, result: &adytum_syntax::ParseResult, source: &str) {
     for d in &result.diagnostics {
-        println!("{file}:{}: {}: {}", d.offset, d.code, d.message);
+        let (line, col) = line_col(source, d.offset);
+        println!("{file}:{line}:{col}: {}: {}", d.code, d.message);
     }
 }
 

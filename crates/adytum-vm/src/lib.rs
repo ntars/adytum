@@ -3568,9 +3568,23 @@ impl<'a> Vm<'a> {
             "eval" | "evalin" | "assignin" => match name {
                 "eval" => {
                     let code = char_arg(&args, 0, "eval")?;
-                    let ans_before = frame.locals.get("ans").cloned();
-                    self.eval_inline(&code, frame)?;
-                    let value = eval_result_value(&code, frame, ans_before.as_ref());
+                    let saved_ans = frame.locals.remove("ans");
+                    let prev_suppress = self.suppress_display;
+                    self.suppress_display = true;
+                    let outcome = self.eval_inline(&code, frame);
+                    self.suppress_display = prev_suppress;
+                    if outcome.is_err() {
+                        if let Some(v) = saved_ans.clone() {
+                            frame.locals.insert("ans".into(), v);
+                        }
+                        outcome?;
+                    }
+                    let value = eval_result_value(&code, frame, None);
+                    if let Some(v) = saved_ans {
+                        frame.locals.insert("ans".into(), v);
+                    } else {
+                        frame.locals.remove("ans");
+                    }
                     return Ok(Some(vec![value]));
                 }
                 "evalin" => {
