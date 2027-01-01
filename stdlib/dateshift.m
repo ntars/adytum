@@ -4,6 +4,11 @@ function d = dateshift(t, where, unit)
 if ischar(t) || isstring(t), t = datetime(char(t)); end
 if nargin < 3, unit = 'day'; end
 w = lower(char(where)); u = lower(char(unit));
+if strcmp(w, 'calendar')
+    % 'calendar' is a no-op: the date is already on a calendar boundary.
+    d = t;
+    return;
+end
 if strcmp(w, 'start')
     if strcmp(u, 'year')
         t.Month = 1; t.Day = 1; t.Hour = 0; t.Minute = 0; t.Second = 0;
@@ -23,6 +28,7 @@ if strcmp(w, 'start')
     elseif strcmp(u, 'minute')
         t.Second = 0;
     elseif strcmp(u, 'second')
+    elseif strcmp(u, 'calendar')
     else
         error('Adytum:InvalidArgument', 'dateshift: unknown unit');
     end
@@ -46,6 +52,7 @@ elseif strcmp(w, 'end')
     elseif strcmp(u, 'minute')
         t.Second = 59;
     elseif strcmp(u, 'second')
+    elseif strcmp(u, 'calendar')
     else
         error('Adytum:InvalidArgument', 'dateshift: unknown unit');
     end

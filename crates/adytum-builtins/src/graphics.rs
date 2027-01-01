@@ -1484,7 +1484,11 @@ fn ticks_value(v: Option<&Vec<f64>>) -> Value {
 }
 
 fn rgb_value(c: [u8; 3]) -> Value {
-    rgb_value_f64([c[0] as f64 / 255.0, c[1] as f64 / 255.0, c[2] as f64 / 255.0])
+    rgb_value_f64([
+        c[0] as f64 / 255.0,
+        c[1] as f64 / 255.0,
+        c[2] as f64 / 255.0,
+    ])
 }
 
 fn rgb_value_f64(c: [f64; 3]) -> Value {
@@ -1570,7 +1574,10 @@ pub fn set_fn(args: &[Value]) -> R {
                     }
                     "position" => {
                         let v = vector_f64(&val).ok_or_else(|| {
-                            rt_error("Adytum:InvalidArgument", "set: figure Position must be [x y w h]")
+                            rt_error(
+                                "Adytum:InvalidArgument",
+                                "set: figure Position must be [x y w h]",
+                            )
                         })?;
                         if v.len() != 4 {
                             return Err(rt_error(
@@ -1744,12 +1751,9 @@ pub fn set_fn(args: &[Value]) -> R {
             for (key, val) in pairs {
                 match key.as_str() {
                     "fontsize" => {
-                        t.size = val
-                            .as_f64()
-                            .filter(|s| *s > 0.0)
-                            .ok_or_else(|| {
-                                rt_error("Adytum:InvalidArgument", "set: FontSize must be positive")
-                            })?;
+                        t.size = val.as_f64().filter(|s| *s > 0.0).ok_or_else(|| {
+                            rt_error("Adytum:InvalidArgument", "set: FontSize must be positive")
+                        })?;
                     }
                     "string" => {
                         t.text = text_of(&val);
@@ -1956,7 +1960,12 @@ pub fn get_fn(args: &[Value]) -> R {
             "children" => Ok(Value::empty_double()),
             "position" => Ok(Value::Double(adytum_core::NumericArray::from_column_major(
                 adytum_core::Dims::matrix(1, 4),
-                vec![fig.position[0], fig.position[1], fig.position[2], fig.position[3]],
+                vec![
+                    fig.position[0],
+                    fig.position[1],
+                    fig.position[2],
+                    fig.position[3],
+                ],
             ))),
             "type" => Ok(Value::Char(adytum_core::CharArray::row("figure"))),
             other => Err(rt_error(

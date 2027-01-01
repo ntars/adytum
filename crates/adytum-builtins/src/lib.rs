@@ -589,8 +589,23 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         name if crate::strings::dispatch(name, args).is_some() => {
             crate::strings::dispatch(name, args).unwrap()
         }
-        "zeros" => single(fill_array(args, 0.0)?),
-        "ones" => single(fill_array(args, 1.0)?),
+        "zeros" | "ones" => {
+            let (shape_args, _class) = parse_class_arg(args);
+            if shape_args.len() > 2 {
+                return Err(rt_error(
+                    "Adytum:InvalidCall",
+                    format!("{} takes at most 2 size arguments", name),
+                ));
+            }
+            let dims = dims_from_shape(shape_args, 0)?;
+            let class = _class.as_deref();
+            single(typed_array(
+                dims,
+                class,
+                if name == "zeros" { 0.0 } else { 1.0 },
+                false,
+            ))
+        }
         "eye" => single(eye_array(args)?),
         "linspace" => single(linspace(args)?),
         "diag" => single(diag(args)?),
@@ -745,6 +760,12 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "isnan" | "isinf" | "isfinite" => single(elementwise_predicate(name, first_arg(args)?)),
         "abs" | "sqrt" | "exp" | "log" | "log2" | "log10" | "floor" | "ceil" | "round" | "fix"
         | "sign" | "real" | "imag" | "conj" | "angle" | "sin" | "cos" | "tan" => {
+            if args.len() > 1 {
+                return Err(rt_error(
+                    "Adytum:InvalidCall",
+                    format!("{name} takes exactly one input argument"),
+                ));
+            }
             single(elementwise_math(name, first_arg(args)?)?)
         }
         "complex" => {

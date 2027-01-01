@@ -93,6 +93,9 @@ impl<'a> Lexer<'a> {
                 b'.' => self.lex_dot(),
                 b'0'..=b'9' => self.lex_number_at(self.pos),
                 b'a'..=b'z' | b'A'..=b'Z' | b'_' => self.lex_ident(),
+                _ if b >= 0x80 && is_unicode_ident_start(self.bytes, self.pos) => {
+                    self.lex_unicode_ident();
+                }
                 b'\'' | b'"' => self.lex_string_or_transpose(b),
                 b'(' => self.single(TokenKind::LParen, 1),
                 b')' => self.single(TokenKind::RParen, 1),
@@ -317,8 +320,36 @@ impl<'a> Lexer<'a> {
     fn lex_ident(&mut self) {
         let start = self.pos;
         self.pos += 1;
-        while self.pos < self.len() && is_ident_continue(self.bytes[self.pos]) {
-            self.pos += 1;
+        while self.pos < self.len() {
+            let b = self.bytes[self.pos];
+            if is_ident_continue(b) {
+                self.pos += 1;
+            } else if b >= 0x80 && is_unicode_ident_start(self.bytes, self.pos) {
+                let ch = self.source[self.pos..].chars().next().unwrap();
+                self.pos += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+        let word = &self.source[start..self.pos];
+        let kind = match Keyword::from_word(word) {
+            Some(keyword) => TokenKind::Keyword(keyword),
+            None => TokenKind::Ident(word.to_string()),
+        };
+        self.push(kind, start, self.pos);
+    }
+
+    fn lex_unicode_ident(&mut self) {
+        let start = self.pos;
+        let ch = self.source[self.pos..].chars().next().unwrap();
+        self.pos += ch.len_utf8();
+        while self.pos < self.len() {
+            let c = self.source[self.pos..].chars().next().unwrap();
+            if c.is_alphanumeric() || c == '_' {
+                self.pos += c.len_utf8();
+            } else {
+                break;
+            }
         }
         let word = &self.source[start..self.pos];
         let kind = match Keyword::from_word(word) {
@@ -449,6 +480,13 @@ impl<'a> Lexer<'a> {
 
 fn is_ident_start(b: u8) -> bool {
     b.is_ascii_alphabetic() || b == b'_'
+}
+
+fn is_unicode_ident_start(bytes: &[u8], pos: usize) -> bool {
+    let ch = std::str::from_utf8(&bytes[pos..])
+        .ok()
+        .and_then(|s| s.chars().next());
+    matches!(ch, Some(c) if c.is_alphabetic())
 }
 
 fn is_ident_continue(b: u8) -> bool {
