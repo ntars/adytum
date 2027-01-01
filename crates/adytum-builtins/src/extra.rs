@@ -5662,14 +5662,20 @@ pub fn strtok_fn(args: &[Value]) -> Result<(Value, Value), AdytumError> {
 
 /// Builtin `strjust`: `strjust(str [, 'left'|'right'|'center'])`.
 pub fn strjust(args: &[Value]) -> R {
-    let mode = match args.get(1) {
-        Some(v) => as_text(v, "strjust")?.to_lowercase(),
-        None => "right".to_string(),
+    let mode = if args.len() >= 3 {
+        as_text(args.get(2).unwrap(), "strjust")?.to_lowercase()
+    } else {
+        "right".to_string()
     };
     if let Value::Char(a) = first(args)? {
         let dims = a.dims().clone();
         let rows = dims.rows();
-        let cols = dims.cols();
+        let mut cols = dims.cols().max(1);
+        if args.len() >= 2 {
+            if let Some(w) = args.get(1).and_then(Value::as_f64) {
+                cols = cols.max(w.max(1.0) as usize);
+            }
+        }
         let mut out = vec![32u16; rows * cols];
         for r in 0..rows {
             let row_units: Vec<u16> = (0..cols).map(|c| a.data()[r + c * rows]).collect();
@@ -5688,23 +5694,35 @@ pub fn strjust(args: &[Value]) -> R {
                 } else {
                     32
                 };
-                out[r + c * rows] = u;
+                out[r + c * cols] = u;
             }
         }
-        return Ok(Value::Char(CharArray::from_column_major(dims, out)));
+        return Ok(Value::Char(CharArray::from_column_major(
+            Dims::matrix(rows, cols),
+            out,
+        )));
     }
     let text = as_text(first(args)?, "strjust")?;
     let trimmed = text.trim_matches(|c: char| c == ' ' || c == '\t');
-    let width = text.chars().count();
-    let trimmed_len = trimmed.chars().count();
-    let pad = width.saturating_sub(trimmed_len);
+    let width = if args.len() >= 2 {
+        args.get(1)
+            .and_then(Value::as_f64)
+            .map(|w| w.max(1.0) as usize)
+            .unwrap_or_else(|| text.chars().count().max(1))
+    } else {
+        text.chars().count().max(1)
+    };
+    let trimmed_chars: Vec<char> = trimmed.chars().collect();
+    let trimmed_len = trimmed_chars.len().min(width);
+    let trimmed_str: String = trimmed_chars[..trimmed_len].iter().collect();
+    let pad = width - trimmed_len;
     let out = match mode.as_str() {
-        "left" => format!("{trimmed}{}", " ".repeat(pad)),
+        "left" => format!("{trimmed_str}{}", " ".repeat(pad)),
         "center" => {
             let left = pad / 2;
-            format!("{}{trimmed}{}", " ".repeat(left), " ".repeat(pad - left))
+            format!("{}{}{}", " ".repeat(left), trimmed_str, " ".repeat(pad - left))
         }
-        _ => format!("{}{trimmed}", " ".repeat(pad)),
+        _ => format!("{}{}", " ".repeat(pad), trimmed_str),
     };
     Ok(Value::Char(CharArray::row(&out)))
 }
