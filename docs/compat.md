@@ -527,7 +527,8 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   lookup, plus `keys`, `values`, `isKey`, `lookup`, `remove`, `numEntries`.
   Keys may be char/string or numeric (text-like keys compare by text).
 - `timetable` minimal: struct with `Time` and `Data`; helpers `ttsort`,
-  `retime` (nearest-neighbour resampling) and `synchronize` (common times).
+  `retime` (nearest-neighbour resampling) and `synchronize` (union of times,
+  NaN/'' fill; named columns kept, duplicate names suffixed `_2`).
 - `readcell` (`xlsxread` → `num2cell`) and `sheetnames` (reads
   `xl/workbook.xml`, falling back to worksheet part names).
 - `inputParser` (handle class): `addRequired` / `addOptional` /
@@ -579,3 +580,57 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   N list) and raises `Adytum:Unsupported`.
 - `getframe(gcf)`: struct with `cdata` (uint8 h x w x 3 RGB from the PNG
   renderer, top-down rows) and empty `colormap` (truecolor).
+
+
+## R6 blind-test alignment (2026-12-31)
+
+- Concatenation class precedence follows MATLAB: if any operand is `char`
+  the result is `char` (`[1 'a']` -> `[1 97]` of class char); numeric+logical
+  promotes to double. (The R6 probe expected double for `[1 'a']`; MATLAB
+  semantics win and the difference is recorded in `docs/acceptance.md`.)
+- `synchronize(A,B)` joins on the **union** of times (sorted) filling missing
+  numeric values with `NaN` and text with `''`; columns from A and B are kept
+  by name with a `_2` suffix on collision. (The R6 probe expected the
+  intersection; MATLAB semantics win, recorded in `docs/acceptance.md`.)
+- `fscanf` fills the output matrix column-major (`[1 2;3 4]` input -> `[1 3;2 4]`),
+  matching MATLAB; `fwrite` writes the requested integer/float class;
+  `fscanf`/`sscanf` support all conversions and explicit `size`.
+- `rowfun`/`varfun` output tables with MATLAB default names
+  (`Fun_<vars>`, `sum_<var>`) and `OutputVariableNames`; `varfun` passes the
+  column value (not a 1x1 table) and supports `GroupingVariables`.
+- `categorical`: 2-D shapes are preserved, numeric input creates categories
+  from unique values, row-cell input is columnized, missing values compare
+  unequal and `ismissing`/`missing` handle categorical, string, table and
+  datetime; `string(missing)` is `<missing>`, `strlength(missing)==0`.
+- `timetable` requires equal variable lengths, defaults the data variable to
+  `Var1`, and `ttsort` reorders every field; `table2cell`/`table2struct`
+  unwrap cell columns; `sortrows` supports string columns and timetables.
+- Regex: lookahead/lookbehind, backreferences and multi-output
+  `regexp`/`regexpi`/`regexprep` (`start`/`end`/`tokenExtents`/`names`/`split`).
+- Graphics: `delete`/`clf`/`hold on` update `Children`; `title` returns a
+  text handle; `subplot`/`nexttile`/`tiledlayout` return handles; `ishandle`
+  is false for deleted handles; `imwrite` validates `Quality` 0-100 and scales
+  JPEG quantization tables; `imrotate` preserves the input class.
+- Math: `gcd`/`lcm` broadcast arrays; `gammaln(Inf)=Inf`, `gamma` at negative
+  integers is `Inf`; `gammaincinv(p,a)` argument order; `gammainc(...,'upper')`;
+  `kurtosis` biased by default (`flag=0` unbiased); `quantile` handles `dim`
+  and NaN omission; `trimmean` rounds the trim count; `smoothdata` supports
+  method/window; `spline` returns a pp struct with two outputs; `xcorr` accepts
+  one input; `legendre` returns `(n+1)`-vector for scalar `x` and supports
+  `'sch'`/`'norm'`; `schur(...,'complex')`; `lu(...,'vector')` returns column
+  permutation indices; `dec2bin`/`dec2hex` widths and vectors; `mat2str`
+  precision and `'class'`; `num2str` preserves matrix shape; `strrep`/`strfind`
+  support cell/string arrays; `upper`/`lower` keep char matrix shape.
+- Tables: `readtable` handles `.xlsx`; `smoothdata`/`fillmissing`/`rmmissing`
+  accept tables; `addcats`/`mergecats` support `Before`/`After` and 2-arg
+  merge; `groupcounts` returns table counts; `Map` supports `KeyType`/`ValueType`;
+  `datetime` parses ISO `T`/`Z` and converts `TimeZone`; `weekday` supports
+  `'short'` and two outputs; `hour`/`minute`/`second` accept durations.
+- Display/IO: `format` honors `%x/%X/%o`, `*` width/precision, skips empty
+  numeric args and flattens string arrays; `eval` suppresses inner display and
+  restores `ans`; `mfilename` reports the current function file; errors from
+  local functions report the main file `file:line:col`; `error(struct)`
+  unpacks identifier/message; `jsondecode` maps boolean arrays to logical
+  columns; `dlmwrite` accepts name-value `'delimiter'`; `input()` parses
+  numeric input; `cat` validates dimensions; `strfind`/`strrep` handle string
+  arrays.

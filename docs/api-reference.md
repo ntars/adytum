@@ -1760,9 +1760,9 @@ ADAPTHISTEQ  Contrast-limited adaptive histogram equalization (global fallback).
 
 ### addcats
 
-`function c = addcats(c, newcats)`
+`function c = addcats(c, newcats, varargin)`
 
-ADDCATS  Append new categories to a categorical array.
+ADDCATS  Append or insert new categories into a categorical array.
 
 ### addtodate
 
@@ -2482,7 +2482,7 @@ COTH  Hyperbolic reciprocal function.
 
 `function n = count(str, pat)`
 
-COUNT  Number of occurrences of pat inside str.
+COUNT  Number of occurrences of pat inside str (char, string or cellstr).
 
 ### countcats
 
@@ -2748,9 +2748,9 @@ DLMREAD  Read a delimited numeric text file into a matrix.
 
 ### dlmwrite
 
-`function dlmwrite(filename, M, delim, r0, c0)`
+`function dlmwrite(filename, M, varargin)`
 
-DLMWRITE  Write a numeric matrix with a delimiter.
+DLMWRITE  Write a numeric matrix with a delimiter and optional offsets.
 
 ### dlqr
 
@@ -3012,9 +3012,9 @@ FILL3  Filled 3-D polygon (2-D projection via patch + 3-D outline).
 
 ### fillmissing
 
-`function y = fillmissing(x)`
+`function y = fillmissing(x, method, varargin)`
 
-FILLMISSING  Fill NaN entries by linear interpolation (nearest at ends).
+FILLMISSING  Fill missing entries (linear interpolation; tables supported).
 
 ### filloutliers
 
@@ -3252,15 +3252,15 @@ GAMMA  Gamma function (Lanczos approximation, reflection for x < 0.5).
 
 ### gammainc
 
-`function p = gammainc(x, a)`
+`function p = gammainc(x, a, type)`
 
-GAMMAINC  Regularized lower incomplete gamma P(a, x).
+GAMMAINC  Regularized incomplete gamma P(a, x) or Q(a, x) for 'upper'.
 
 ### gammaincinv
 
-`function x = gammaincinv(a, p, tol)`
+`function x = gammaincinv(y, a, tol)`
 
-GAMMAINCINV  Inverse regularized lower incomplete gamma function.
+GAMMAINCINV  Inverse regularized lower incomplete gamma: gammainc(x,a) = y.
 
 ### gammaln
 
@@ -3530,7 +3530,7 @@ HOUGH  Hough transform for line detection in a binary image.
 
 `function h = hour(d)`
 
-HOUR  Hour component of a datetime struct or date string.
+HOUR  Hour component of a datetime, duration or date string.
 
 ### hours
 
@@ -4116,7 +4116,7 @@ ISMEMBERTOOL  True where an element of a is within tol of some element of b.
 
 `function tf = ismissing(x)`
 
-ISMISSING  True where elements are NaN (numeric arrays).
+ISMISSING  True where elements are missing (NaN, categorical undefined,
 
 ### isnat
 
@@ -4270,9 +4270,9 @@ KSDENSITY  Kernel smoothing density estimate (Gaussian kernel).
 
 ### kurtosis
 
-`function y = kurtosis(x)`
+`function y = kurtosis(x, flag)`
 
-KURTOSIS  Sample excess kurtosis (fourth standardized moment - 3).
+KURTOSIS  Sample excess kurtosis.
 
 ### lab2rgb
 
@@ -4312,9 +4312,9 @@ LAPLACIAN  Graph Laplacian matrix D - A.
 
 ### legendre
 
-`function p = legendre(n, x)`
+`function p = legendre(n, x, normtype)`
 
-LEGENDRE  Legendre polynomial P_n(x).
+LEGENDRE  Associated Legendre functions P_n^m(x), m = 0..n.
 
 ### linkage
 
@@ -4524,7 +4524,7 @@ MEDFILT3  3-D median filter.
 
 `function c = mergecats(c, oldnames, newname)`
 
-MERGECATS  Merge several categories into a single new category.
+MERGECATS  Merge several categories into a single category.
 
 ### mergevars
 
@@ -4560,7 +4560,7 @@ MINRES  Solve symmetric A*x = b (dense direct fallback; residual diagnostics).
 
 `function m = minute(d)`
 
-MINUTE  Minute component of a datetime struct or date string.
+MINUTE  Minute component of a datetime, duration or date string.
 
 ### minutes
 
@@ -4572,7 +4572,7 @@ MINUTES  Duration of x minutes; a duration input yields the minutes.
 
 `function v = missing(varargin)`
 
-MISSING  Missing value placeholder (numeric NaN in this runtime).
+MISSING  Missing value placeholder.
 
 ### mkpp
 
@@ -5298,9 +5298,9 @@ QUADV  Vectorized adaptive numerical integration (delegates to integral).
 
 ### quantile
 
-`function y = quantile(x, p)`
+`function y = quantile(x, p, dim)`
 
-QUANTILE  Quantiles along the first non-singleton dimension (columns for matrices).
+QUANTILE  Quantiles along a dimension (MATLAB default plotting-position).
 
 ### quantiz
 
@@ -5592,9 +5592,9 @@ RGB2YUV  Convert RGB values to YUV color space (BT.601 full range).
 
 ### rmmissing
 
-`function y = rmmissing(x)`
+`function y = rmmissing(x, varargin)`
 
-RMMISSING  Remove NaN elements from a vector.
+RMMISSING  Remove missing entries (vectors or table rows).
 
 ### rmoutliers
 
@@ -5622,9 +5622,9 @@ ROSE  Polar histogram of angles.
 
 ### rowfun
 
-`function out = rowfun(fn, T)`
+`function out = rowfun(fn, T, varargin)`
 
-ROWFUN  Apply fn to each row of a table, returning a column vector.
+ROWFUN  Apply fn to each row of a table.
 
 ### rowfun2
 
@@ -5678,7 +5678,7 @@ SECH  Hyperbolic reciprocal function.
 
 `function s = second(d)`
 
-SECOND  Second component of a datetime struct or date string.
+SECOND  Second component of a datetime, duration or date string.
 
 ### seconds
 
@@ -5796,9 +5796,9 @@ SMOOTH  Moving-average smoothing (span points, default 5).
 
 ### smoothdata
 
-`function y = smoothdata(x)`
+`function y = smoothdata(x, method, window)`
 
-SMOOTHDATA  Simple 3-point moving-average smoothing.
+SMOOTHDATA  Smooth noisy data (moving window methods).
 
 ### snr
 
@@ -5862,9 +5862,9 @@ SPH2CART  Convert spherical to Cartesian coordinates.
 
 ### spline
 
-`function yi = spline(x, y, xi)`
+`function out = spline(x, y, xi)`
 
-SPLINE  Natural cubic spline interpolation of (x, y) at points xi.
+SPLINE  Cubic spline interpolation or piecewise polynomial (pp) form.
 
 ### splitapply
 
@@ -6080,7 +6080,7 @@ SYMMLQ  Solve linear system A*x = b (dense direct fallback).
 
 `function J = synchronize(A, B)`
 
-SYNCHRONIZE  Join two timetables on their common times (sorted).
+SYNCHRONIZE  Join two timetables onto the union of their times (sorted).
 
 ### table2cell
 
@@ -6188,7 +6188,7 @@ TIMEOFDAY  Duration since midnight of a datetime struct.
 
 `function T = timetable(t, varargin)`
 
-TIMETABLE  Minimal timetable struct: a time column plus data variable(s).
+TIMETABLE  Timetable struct: a time column plus data variable(s).
 
 ### tinv
 
@@ -6228,9 +6228,9 @@ TRIANG  Triangular window.
 
 ### trimmean
 
-`function y = trimmean(x, p)`
+`function y = trimmean(x, p, flag)`
 
-TRIMMEAN  Mean after discarding the top and bottom p percent.
+TRIMMEAN  Mean after discarding p percent of values (p/2 from each end).
 
 ### tripuls
 
@@ -6462,7 +6462,7 @@ WEEK  Week number of year for a date.
 
 ### weekday
 
-`function w = weekday(d)`
+`function [w, name] = weekday(d, form)`
 
 WEEKDAY  Day of week for a datetime: 1 = Sunday ... 7 = Saturday.
 
@@ -6560,7 +6560,7 @@ WRITETABLE  Write a table to a delimited text or .xlsx file.
 
 `function r = xcorr(x, y)`
 
-XCORR  Cross-correlation of two real vectors via convolution.
+XCORR  Cross-correlation (or autocorrelation with one input) via convolution.
 
 ### xcorr2
 
