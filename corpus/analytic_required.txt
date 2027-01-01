@@ -247,3 +247,4 @@ toolbox2/matlab_r6_p_wave
 toolbox2/matlab_r6_s_lang_math
 toolbox2/matlab_r6_s_strings_io
 toolbox2/matlab_r6_s_tables
+toolbox2/matlab_control_analysis_batch

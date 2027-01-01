@@ -13,6 +13,12 @@ elseif strcmp(sys.Type, 'ss')
     else
         g = sys.C(1, :) * (-sys.A \ sys.B(:, 1)) + sys.D(1, 1);
     end
+elseif strcmp(sys.Type, 'pid')
+    if sys.Ki > 0
+        g = Inf;
+    else
+        g = sys.Kp;
+    end
 elseif strcmp(sys.Type, 'zpk')
     num = prod(-sys.Z);
     den = prod(-sys.P);

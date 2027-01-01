@@ -8471,6 +8471,15 @@
       "sha256": "5358329e697e3c6ee4ca832aac407f3d9c31bcef4fcc84ee56fc5f2bd32e0ed8",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/toolbox2/matlab_control_analysis_batch.m",
+      "suite": "toolbox2",
+      "topic": "matlab_control_analysis_batch",
+      "expect": "ok",
+      "sha256": "b91b86cd3fe2e29a77112c22a7dbd9645d429123aa2db3620679212781634830",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }

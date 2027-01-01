@@ -1692,7 +1692,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (836)
+## Standard library functions (840)
 
 ### MException
 
@@ -1788,6 +1788,12 @@ AFFINE2D  2-D affine geometric transform descriptor (3x3 matrix).
 
 AIRY  Airy functions Ai, Ai', Bi, Bi' (power series / large-x asymptotic).
 
+### allmargin
+
+`function S = allmargin(sys)`
+
+ALLMARGIN  All stability margins and crossover frequencies of a SISO system.
+
 ### anova1
 
 `function [p, tbl, stats] = anova1(y, group)`
@@ -1805,6 +1811,12 @@ ANOVA2  Two-way ANOVA without replication: p = [p_rows, p_cols].
 `function A = appcoef(c, l, wname, N)`
 
 APPCOEF  Extract approximation coefficients from a 1-D Haar decomposition.
+
+### append
+
+`function sys = append(varargin)`
+
+APPEND  Block-diagonal state-space combination of LTI system descriptors.
 
 ### asec
 
@@ -2387,6 +2399,12 @@ CONFUSIONMAT  Confusion matrix between known and predicted labels.
 `function [bins, binsizes] = conncomp(G)`
 
 CONNCOMP  Connected components of a graph descriptor.
+
+### connect
+
+`function sysc = connect(sys, K, inputs, outputs)`
+
+CONNECT  Interconnect a state-space model using a connection matrix.
 
 ### conv
 
@@ -5043,6 +5061,12 @@ PENALTY  Sum of squared constraint violations max(0, A*x - b)^2.
 `function P = periodogram(x)`
 
 PERIODOGRAM  Power spectral density estimate via the FFT.
+
+### pid
+
+`function C = pid(Kp, Ki, Kd, Tf, varargin)`
+
+PID  Create a PID controller descriptor (parallel form).
 
 ### pivot
 
