@@ -669,6 +669,8 @@ const VM_BUILTIN_NAMES: &[&str] = &[
     "getenv",
     "global",
     "gt",
+    "h5read",
+    "h5write",
     "import",
     "input",
     "inputname",
@@ -6202,6 +6204,30 @@ impl<'a> Vm<'a> {
                     ));
                     return Ok(Some(vec![st]));
                 }
+                Ok(Some(Vec::new()))
+            }
+            "h5read" => {
+                if args.len() < 2 {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        "h5read expects (filename, dataset)",
+                    ));
+                }
+                let path = std::path::PathBuf::from(char_value_text(&args[0]));
+                let dataset = char_value_text(&args[1]);
+                let value = adytum_mat73::read_h5_dataset(&path, &dataset)?;
+                Ok(Some(vec![value]))
+            }
+            "h5write" => {
+                if args.len() < 3 {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        "h5write expects (filename, dataset, data)",
+                    ));
+                }
+                let path = std::path::PathBuf::from(char_value_text(&args[0]));
+                let dataset = char_value_text(&args[1]);
+                adytum_mat73::write_h5_dataset(&path, &dataset, &args[2])?;
                 Ok(Some(Vec::new()))
             }
             "who" => {

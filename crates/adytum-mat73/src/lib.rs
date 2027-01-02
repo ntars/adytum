@@ -11,10 +11,284 @@
 use std::path::Path;
 
 use adytum_core::{
-    AdytumError, CellArray, CharArray, Complex, ComplexArray, Dims, NumericArray, StructArray,
-    Value, rt_error,
+    AdytumError, CellArray, CharArray, Complex, ComplexArray, Dims, IntArray, IntKind,
+    LogicalArray, NumericArray, StructArray, Value, rt_error,
 };
+use hdf5_pure::{AttrValue, Datatype, File};
 use serde_json::{Map, Value as Json, json};
+
+const MAX_H5_ELEMENTS: usize = 8_000_000;
+
+fn h5_err(msg: impl Into<String>) -> AdytumError {
+    rt_error("Adytum:InvalidFileId", msg)
+}
+
+fn h5_dataset_name(dataset: &str) -> Result<String, AdytumError> {
+    let trimmed = dataset.trim_matches('/');
+    if trimmed.is_empty()
+        || trimmed
+            .split('/')
+            .any(|c| c.is_empty() || c == "." || c == "..")
+    {
+        return Err(h5_err(format!("invalid HDF5 dataset path '{dataset}'")));
+    }
+    Ok(trimmed.to_string())
+}
+
+fn h5_shape(rows: usize, cols: usize) -> Result<Dims, AdytumError> {
+    if rows.saturating_mul(cols) > MAX_H5_ELEMENTS {
+        return Err(h5_err("HDF5 dataset exceeds 8e6 elements"));
+    }
+    Ok(Dims::matrix(rows, cols))
+}
+
+fn row_major_to_column_major<T: Clone>(data: &[T], rows: usize, cols: usize) -> Vec<T> {
+    let mut out = Vec::with_capacity(data.len());
+    for c in 0..cols {
+        for r in 0..rows {
+            let idx = r * cols + c;
+            if idx < data.len() {
+                out.push(data[idx].clone());
+            }
+        }
+    }
+    out
+}
+
+fn column_major_to_row_major<T: Clone>(data: &[T], rows: usize, cols: usize) -> Vec<T> {
+    let mut out = vec![data.first().cloned().unwrap(); rows * cols];
+    for c in 0..cols {
+        for r in 0..rows {
+            let idx = r + c * rows;
+            if idx < data.len() {
+                out[r * cols + c] = data[idx].clone();
+            }
+        }
+    }
+    out
+}
+
+/// Reads a single numeric/logical/char dataset from an HDF5 file.
+///
+/// Dataset paths may be given with or without a leading `/`. The returned
+/// `Value` is in Adytum's column-major order.
+pub fn read_h5_dataset(path: &Path, dataset: &str) -> Result<Value, AdytumError> {
+    let name = h5_dataset_name(dataset)?;
+    let file = File::open(path)
+        .map_err(|e| h5_err(format!("cannot open HDF5 file {}: {e}", path.display())))?;
+    let ds = file.dataset(&name).map_err(|e| {
+        rt_error(
+            "Adytum:UndefinedVariable",
+            format!("cannot read dataset '{dataset}': {e}"),
+        )
+    })?;
+    let shape = ds
+        .shape()
+        .map_err(|e| h5_err(format!("cannot read shape of '{dataset}': {e}")))?;
+    let rows = shape.first().copied().unwrap_or(1) as usize;
+    let cols = shape
+        .iter()
+        .skip(1)
+        .fold(1usize, |acc, &d| acc.saturating_mul(d as usize));
+    let dims = h5_shape(rows, cols)?;
+    let dt = ds
+        .datatype()
+        .map_err(|e| h5_err(format!("cannot read datatype of '{dataset}': {e}")))?;
+    let attrs = ds.attrs().unwrap_or_default();
+    let matlab_class = attrs.get("MATLAB_class").and_then(|a| a.as_str());
+
+    if matches!(dt, Datatype::String { .. } | Datatype::VariableLength(_))
+        || matlab_class == Some("char")
+    {
+        let strings = ds
+            .read_string()
+            .map_err(|e| h5_err(format!("cannot read string dataset '{dataset}': {e}")))?;
+        let width = strings.iter().map(|s| s.chars().count()).max().unwrap_or(0);
+        if rows <= 1 || cols <= 1 {
+            let units: Vec<u16> = strings.iter().flat_map(|s| s.encode_utf16()).collect();
+            if units.is_empty() {
+                return Ok(Value::Char(CharArray::row("")));
+            }
+            let dims = h5_shape(1, units.len())?;
+            return Ok(Value::Char(CharArray::from_column_major(dims, units)));
+        }
+        let mut units = vec![0u16; rows * width];
+        for (i, s) in strings.iter().take(rows).enumerate() {
+            for (j, ch) in s.encode_utf16().enumerate().take(width) {
+                units[i + j * rows] = ch;
+            }
+        }
+        let dims = h5_shape(rows, width)?;
+        return Ok(Value::Char(CharArray::from_column_major(dims, units)));
+    }
+
+    if matlab_class == Some("logical") || matches!(dt, Datatype::Enumeration { .. }) {
+        let raw = ds
+            .read_raw()
+            .map_err(|e| h5_err(format!("cannot read logical dataset '{dataset}': {e}")))?;
+        let size = match &dt {
+            Datatype::Enumeration { size, .. } => (*size as usize).max(1),
+            _ => 1,
+        };
+        if size == 1 {
+            let data: Vec<bool> = raw.iter().take(dims.numel()).map(|&b| b != 0).collect();
+            if data.len() != dims.numel() {
+                return Err(h5_err(format!(
+                    "logical dataset '{dataset}' has a truncated payload"
+                )));
+            }
+            return Ok(Value::Logical(LogicalArray::from_column_major(dims, data)));
+        }
+        let data: Vec<i64> = raw
+            .chunks(size)
+            .take(dims.numel())
+            .map(|chunk| {
+                chunk
+                    .iter()
+                    .rev()
+                    .fold(0i64, |acc, &b| (acc << 8) | b as i64)
+            })
+            .collect();
+        let data: Vec<bool> = data.into_iter().map(|x| x != 0).collect();
+        if data.len() != dims.numel() {
+            return Err(h5_err(format!(
+                "logical dataset '{dataset}' has a truncated payload"
+            )));
+        }
+        return Ok(Value::Logical(LogicalArray::from_column_major(dims, data)));
+    }
+
+    match dt {
+        Datatype::FloatingPoint(_) => {
+            let data = ds
+                .read_f64()
+                .map_err(|e| h5_err(format!("cannot read '{dataset}' as double: {e}")))?;
+            let col = row_major_to_column_major(&data, rows, cols);
+            if col.len() != dims.numel() {
+                return Err(h5_err(format!(
+                    "dataset '{dataset}' has a truncated payload"
+                )));
+            }
+            Ok(Value::Double(NumericArray::from_column_major(dims, col)))
+        }
+        Datatype::FixedPoint(_) | Datatype::BitField(_) => {
+            let data = ds
+                .read_i64()
+                .map_err(|e| h5_err(format!("cannot read '{dataset}' as integer: {e}")))?;
+            let col = row_major_to_column_major(&data, rows, cols);
+            if col.len() != dims.numel() {
+                return Err(h5_err(format!(
+                    "dataset '{dataset}' has a truncated payload"
+                )));
+            }
+            Ok(Value::Int(IntArray::from_column_major_saturating(
+                IntKind::I64,
+                dims,
+                col,
+            )))
+        }
+        _ => Err(h5_err(format!(
+            "unsupported HDF5 datatype for dataset '{dataset}'"
+        ))),
+    }
+}
+
+/// Writes or overwrites one dataset in an HDF5 file, preserving other datasets.
+pub fn write_h5_dataset(path: &Path, dataset: &str, value: &Value) -> Result<(), AdytumError> {
+    let name = h5_dataset_name(dataset)?;
+    let file = if path.exists() {
+        File::open_rw(path).map_err(|e| {
+            h5_err(format!(
+                "cannot open HDF5 file {} for writing: {e}",
+                path.display()
+            ))
+        })?
+    } else {
+        File::create(path)
+            .map_err(|e| h5_err(format!("cannot create HDF5 file {}: {e}", path.display())))?
+    };
+    let dims = match value {
+        Value::Double(a) => a.dims().clone(),
+        Value::Single(a) => a.dims().clone(),
+        Value::Int(a) => a.dims().clone(),
+        Value::Logical(a) => a.dims().clone(),
+        Value::Char(a) => a.dims().clone(),
+        Value::String(a) => a.dims().clone(),
+        _ => {
+            return Err(h5_err(format!(
+                "h5write cannot store {} values",
+                value.class_name()
+            )));
+        }
+    };
+    let rows = dims.rows();
+    let cols = dims.cols();
+    let _ = h5_shape(rows, cols)?;
+    if file.dataset(&name).is_ok() {
+        file.root()
+            .delete(&name)
+            .map_err(|e| h5_err(format!("cannot overwrite dataset '{dataset}': {e}")))?;
+    }
+    let mut strings: Vec<String> = Vec::new();
+    file.root()
+        .create_dataset(&name, |b| match value {
+            Value::Double(a) => {
+                let rm = column_major_to_row_major(a.data(), rows, cols);
+                b.with_f64_data(&rm).with_shape(&[rows as u64, cols as u64]);
+            }
+            Value::Single(a) => {
+                let rm: Vec<f64> = column_major_to_row_major(a.data(), rows, cols)
+                    .into_iter()
+                    .map(|x| x as f64)
+                    .collect();
+                b.with_f64_data(&rm).with_shape(&[rows as u64, cols as u64]);
+            }
+            Value::Int(a) => {
+                let rm = column_major_to_row_major(a.data(), rows, cols);
+                b.with_i64_data(&rm).with_shape(&[rows as u64, cols as u64]);
+            }
+            Value::Logical(a) => {
+                let rm: Vec<u8> = column_major_to_row_major(a.data(), rows, cols)
+                    .into_iter()
+                    .map(u8::from)
+                    .collect();
+                b.with_u8_data(&rm)
+                    .with_shape(&[rows as u64, cols as u64])
+                    .set_attr("MATLAB_class", AttrValue::String("logical".into()));
+            }
+            Value::Char(a) => {
+                let text = a.as_string();
+                if rows == 1 || cols == 1 {
+                    strings = vec![text];
+                    b.with_vlen_strings(&strings.iter().map(String::as_str).collect::<Vec<_>>())
+                        .with_shape(&[1]);
+                } else {
+                    let units = a.data();
+                    strings = (0..rows)
+                        .map(|r| {
+                            String::from_utf16_lossy(
+                                &(0..cols)
+                                    .filter_map(|c| units.get(r + c * rows).copied())
+                                    .collect::<Vec<_>>(),
+                            )
+                        })
+                        .collect();
+                    b.with_vlen_strings(&strings.iter().map(String::as_str).collect::<Vec<_>>())
+                        .with_shape(&[rows as u64]);
+                }
+                b.set_attr("MATLAB_class", AttrValue::String("char".into()));
+            }
+            Value::String(a) => {
+                strings = a.data().to_vec();
+                b.with_vlen_strings(&strings.iter().map(String::as_str).collect::<Vec<_>>())
+                    .with_shape(&[strings.len() as u64]);
+            }
+            _ => {}
+        })
+        .map_err(|e| h5_err(format!("cannot create dataset '{dataset}': {e}")))?;
+    file.commit()
+        .map_err(|e| h5_err(format!("cannot commit HDF5 file {}: {e}", path.display())))
+}
 
 fn err(msg: impl Into<String>) -> AdytumError {
     rt_error("Adytum:Mat73", msg)
@@ -380,6 +654,63 @@ mod tests {
         assert!(
             back.iter().any(|(n, v)| n == "A" && *v == vars[0].1),
             "vars: {back:?}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn h5_dataset_roundtrip_and_overwrite() {
+        use adytum_core::{IntKind, LogicalArray};
+        let dir = std::env::temp_dir().join(format!("adytum_h5_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("data.h5");
+        let a = Value::Double(NumericArray::from_column_major(
+            Dims::matrix(2, 3),
+            vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
+        ));
+        let b = Value::Int(IntArray::from_column_major_saturating(
+            IntKind::I64,
+            Dims::matrix(2, 1),
+            vec![7, 8],
+        ));
+        let c = Value::Logical(LogicalArray::from_column_major(
+            Dims::matrix(1, 3),
+            vec![true, false, true],
+        ));
+        let d = Value::Char(CharArray::row("hello"));
+        write_h5_dataset(&path, "/x", &a).unwrap();
+        write_h5_dataset(&path, "y", &b).unwrap();
+        write_h5_dataset(&path, "flag", &c).unwrap();
+        write_h5_dataset(&path, "txt", &d).unwrap();
+        assert_eq!(read_h5_dataset(&path, "/x").unwrap(), a);
+        assert_eq!(read_h5_dataset(&path, "y").unwrap(), b);
+        assert_eq!(read_h5_dataset(&path, "flag").unwrap(), c);
+        assert_eq!(
+            read_h5_dataset(&path, "/txt").unwrap(),
+            Value::Char(CharArray::row("hello"))
+        );
+
+        let a2 = Value::Double(NumericArray::from_column_major(
+            Dims::matrix(1, 2),
+            vec![9.0, 8.0],
+        ));
+        write_h5_dataset(&path, "/x", &a2).unwrap();
+        assert_eq!(read_h5_dataset(&path, "x").unwrap(), a2);
+        assert_eq!(read_h5_dataset(&path, "y").unwrap(), b);
+        assert_eq!(read_h5_dataset(&path, "flag").unwrap(), c);
+        assert_eq!(
+            read_h5_dataset(&path, "nope")
+                .unwrap_err()
+                .to_exception()
+                .identifier,
+            "Adytum:UndefinedVariable"
+        );
+        assert_eq!(
+            read_h5_dataset(&dir.join("missing.h5"), "x")
+                .unwrap_err()
+                .to_exception()
+                .identifier,
+            "Adytum:InvalidFileId"
         );
         let _ = std::fs::remove_dir_all(&dir);
     }

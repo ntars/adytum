@@ -254,6 +254,15 @@ out=$(ev "t=withtol(3.14,0.01); fprintf('%g %g %d\\n',t.Value,t.Tol,exist('witht
 check T10_WITHTOL "3.14 0.01 2" "$out"
 out=$(ev "m=matfile('$tmp/t10.mat'); matfile_write(m,'x',42); matfile_write(m,'y',7); n=matfile_read(m,'x'); k=matfile_read(m,'y'); fprintf('%s %d %d\\n',m.Properties.Source,n,k);")
 check T10_MATFILE "$tmp/t10.mat 42 7" "$out"
+# Toolbox round 11: ellip (Cauer) and h5read/h5write
+out=$(ev "[b,a]=ellip(4,1,20,0.4); fprintf('%.4f %.4f %d %d %d\\n',b(1),a(2),numel(b),numel(a),a(1));")
+check T11_ELLIP_LP "0.1753 -1.3127 5 5 1" "$out"
+out=$(ev "[bh,ah]=ellip(4,1,20,0.6,'high'); [bp,ap]=ellip(3,1,30,[0.3,0.6],'bandpass'); [bs,as]=ellip(3,1,30,[0.3,0.6],'bandstop'); fprintf('%d %d %d %d %d %d %d\\n',numel(bh),numel(ah),numel(bp),numel(ap),numel(bs),numel(as),max(abs(roots(ah)))<1 && max(abs(roots(ap)))<1 && max(abs(roots(as)))<1);")
+check T11_ELLIP_TYPES "5 5 7 7 7 7 1" "$out"
+out=$(ev "f='$tmp/t11.h5'; h5write(f,'/x',[1 2 3;4 5 6]); h5write(f,'y',int32([7;8])); h5write(f,'flag',[true false true]); h5write(f,'txt','hello'); h5write(f,'/x',[9 8]); d=h5read(f,'x'); fprintf('%g %g %d %d %d %s\\n',d(1),d(2),h5read(f,'y')(2),islogical(h5read(f,'flag')),numel(h5read(f,'txt')),h5read(f,'txt'));")
+check T11_H5_RT "9 8 8 1 5 hello" "$out"
+out=$(ev "f='$tmp/t11.h5'; ids={}; try, h5read(f,'/missing'); catch e, ids{1}=e.identifier; end; try, h5read('$tmp/no_such.h5','x'); catch e, ids{2}=e.identifier; end; fprintf('%s %s\\n',ids{1},ids{2});")
+check T11_H5_ERR "Adytum:UndefinedVariable Adytum:InvalidFileId" "$out"
 
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

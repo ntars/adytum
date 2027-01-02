@@ -1704,7 +1704,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (864)
+## Standard library functions (868)
 
 ### MException
 
@@ -2877,6 +2877,12 @@ EDGE  Sobel gradient-magnitude edge map (threshold 0.15).
 `function d = eigs(A, k, sigma)`
 
 EIGS  Select k eigenvalues by magnitude (full eig fallback).
+
+### ellip
+
+`function [b, a] = ellip(n, Rp, Rs, Wp, varargin)`
+
+ELLIP  Elliptic (Cauer) digital filter design (lowpass/highpass/bandpass/bandstop).
 
 ### ellipj
 
@@ -4589,6 +4595,24 @@ MAT2GRAY  Normalize matrix to [0,1] (optionally with explicit limits).
 `function [tf, loc] = matches(str, pat, varargin)`
 
 MATCHES  Determine whether a string matches any of a set of patterns.
+
+### matfile
+
+`function m = matfile(filename)`
+
+MATFILE  Create a struct wrapper for a MAT file.
+
+### matfile_read
+
+`function value = matfile_read(m, name)`
+
+MATFILE_READ  Read variable NAME from the MAT file referenced by M.
+
+### matfile_write
+
+`function matfile_write(m, name, value)`
+
+MATFILE_WRITE  Store variable VALUE under NAME in the MAT file of M.
 
 ### mean2
 

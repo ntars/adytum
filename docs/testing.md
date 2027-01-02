@@ -87,7 +87,7 @@ per crate (checked by `python3 scripts/test_counts.py`):
 | `adytum-linalg` | 30 |
 | `adytum-lsp` | 2 |
 | `adytum-mat` | 8 |
-| `adytum-mat73` | 7 |
+| `adytum-mat73` | 8 |
 | `adytum-mlx` | 3 |
 | `adytum-syntax` | 36 |
 | `adytum-vm` | 123 |
