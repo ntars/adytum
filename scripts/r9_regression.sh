@@ -174,5 +174,25 @@ check E35 "n=2 args=a,b" "$out"
 out=$("$bin_abs" run "$tmp/args.m" 2>&1)
 check E35e "n=0 args=" "$out"
 
+# E18 save -append merges variables into an existing MAT file
+out=$(ev "A=1; save('$tmp/x.mat','A'); B=2; save('$tmp/x.mat','B','-append'); clear A B; load('$tmp/x.mat'); fprintf('%d %d\n',A,B);")
+check E18 "1 2" "$out"
+# E19 save stores function handles in v7 MAT files
+out=$(ev "f=@(x)x; save('$tmp/x.mat','f'); clear f; load('$tmp/x.mat'); fprintf('%s %d\n',func2str(f),f(7));")
+check E19 "@(x)x 7" "$out"
+# E20 save -v7.3 supports sparse arrays
+out=$(ev "sp=sparse(1:5); save('$tmp/x.mat','sp','-v7.3'); clear sp; load('$tmp/x.mat'); fprintf('%s %s\n',mat2str(size(sp)),mat2str(sp));")
+check E20 "[1 5] [1 2 3 4 5]" "$out"
+# E21 fread src=>dest precision conversion
+out=$(ev "fid=fopen('$tmp/i16.bin','w'); fwrite(fid,uint8([1 0 0]),'uint8'); fclose(fid); fid=fopen('$tmp/i16.bin','r'); x=fread(fid,3,'uint8=>uint8'); fclose(fid); fprintf('%s %s\n',class(x),mat2str(x'));")
+check E21 "uint8 [1 0 0]" "$out"
+# E22 imwrite 2-D grayscale 8-bit BMP
+out=$(ev "imwrite(uint8(magic(4)),'$tmp/i3.bmp'); info=imfinfo('$tmp/i3.bmp'); fprintf('%s %s\n',info.Format,info.ColorType);")
+check E22 "bmp grayscale" "$out"
+# D03 save -ascii uses eight-significant-digit scientific notation
+out=$(ev "A=[1 2;3 4]; save('$tmp/vascii.txt','A','-ascii'); fprintf('%s\n',strtrim(fileread('$tmp/vascii.txt')));")
+check D03 "1.0000000e+00 2.0000000e+00
+3.0000000e+00 4.0000000e+00" "$out"
+
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

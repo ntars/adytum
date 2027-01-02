@@ -7226,10 +7226,10 @@ fn imread_bmp(bytes: &[u8]) -> R {
     let height_i = bmp_u32(bytes, 22).unwrap_or(0) as i32;
     let bpp = bmp_u16(bytes, 28).unwrap_or(0);
     let comp = bmp_u32(bytes, 30).unwrap_or(0);
-    if bpp != 24 && bpp != 32 {
+    if bpp != 8 && bpp != 24 && bpp != 32 {
         return Err(rt_error(
             "Adytum:ImageFormat",
-            "bmp: only 24/32-bit BMP is supported",
+            "bmp: only 8/24/32-bit BMP is supported",
         ));
     }
     if comp != 0 {
@@ -7248,6 +7248,44 @@ fn imread_bmp(bytes: &[u8]) -> R {
     let stride = (width * bytes_pp).div_ceil(4) * 4;
     if pixel_off + stride * height > bytes.len() {
         return Err(rt_error("Adytum:ImageFormat", "bmp: truncated pixel data"));
+    }
+    if bpp == 8 {
+        // 8-bit paletted BMP. A grayscale identity palette is returned as a
+        // 2-D grayscale image, matching MATLAB's imread of grayscale BMPs.
+        let palette_len = pixel_off.saturating_sub(54) / 4;
+        let mut gray = true;
+        let mut palette = vec![[0u8; 3]; 256];
+        for i in 0..256 {
+            let entry = if i < palette_len {
+                let off = 54 + i * 4;
+                [bytes[off + 2], bytes[off + 1], bytes[off]]
+            } else {
+                [i as u8; 3]
+            };
+            palette[i] = entry;
+            if entry != [i as u8; 3] {
+                gray = false;
+            }
+        }
+        let mut data = vec![0.0f64; width * height];
+        for r in 0..height {
+            let src_row = if top_down { r } else { height - 1 - r };
+            let base = pixel_off + src_row * stride;
+            for c in 0..width {
+                let idx = bytes[base + c] as usize;
+                let rgb = palette[idx];
+                data[r + c * height] = if gray {
+                    rgb[0] as f64
+                } else {
+                    (0.299 * rgb[0] as f64 + 0.587 * rgb[1] as f64 + 0.114 * rgb[2] as f64).round()
+                };
+            }
+        }
+        return Ok(image_uint_value(
+            Dims::matrix(height, width),
+            data,
+            adytum_core::IntKind::U8,
+        ));
     }
     let mut data = vec![0.0f64; width * height * 3];
     for r in 0..height {
@@ -7279,39 +7317,55 @@ fn imwrite_bmp(path: &str, dims: &Dims, data: &[f64]) -> Result<(), AdytumError>
     } else {
         1
     };
-    if channels != 3 {
+    if channels != 1 && channels != 3 {
         return Err(rt_error(
             "Adytum:ImageFormat",
-            "imwrite: BMP requires 3-channel RGB",
+            "imwrite: BMP requires 1-channel grayscale or 3-channel RGB",
         ));
     }
-    let stride = (cols * 3).div_ceil(4) * 4;
+    let bytes_pp = channels;
+    let stride = (cols * bytes_pp).div_ceil(4) * 4;
     let pixel_size = stride * rows;
-    let file_size = 54 + pixel_size;
+    let palette_size = if channels == 1 { 256 * 4 } else { 0 };
+    let pixel_off = 54 + palette_size;
+    let file_size = pixel_off + pixel_size;
     let mut out = vec![0u8; file_size];
     out[0] = b'B';
     out[1] = b'M';
     out[2..6].copy_from_slice(&(file_size as u32).to_le_bytes());
-    out[10..14].copy_from_slice(&54u32.to_le_bytes());
+    out[10..14].copy_from_slice(&(pixel_off as u32).to_le_bytes());
     out[14..18].copy_from_slice(&40u32.to_le_bytes());
     out[18..22].copy_from_slice(&(cols as i32).to_le_bytes());
     out[22..26].copy_from_slice(&(rows as i32).to_le_bytes());
     out[26..28].copy_from_slice(&1u16.to_le_bytes());
-    out[28..30].copy_from_slice(&24u16.to_le_bytes());
+    out[28..30].copy_from_slice(&((bytes_pp * 8) as u16).to_le_bytes());
     out[30..34].copy_from_slice(&0u32.to_le_bytes());
     out[34..38].copy_from_slice(&(pixel_size as u32).to_le_bytes());
+    if channels == 1 {
+        out[46..50].copy_from_slice(&256u32.to_le_bytes());
+        for i in 0..=255u8 {
+            let off = 54 + i as usize * 4;
+            out[off] = i;
+            out[off + 1] = i;
+            out[off + 2] = i;
+        }
+    }
     for r in 0..rows {
         let dst_row = rows - 1 - r;
-        let base = 54 + dst_row * stride;
+        let base = pixel_off + dst_row * stride;
         for c in 0..cols {
             let idx = r + c * rows;
-            let red = data[idx].round().clamp(0.0, 255.0) as u8;
-            let green = data[idx + rows * cols].round().clamp(0.0, 255.0) as u8;
-            let blue = data[idx + 2 * rows * cols].round().clamp(0.0, 255.0) as u8;
-            let p = base + c * 3;
-            out[p] = blue;
-            out[p + 1] = green;
-            out[p + 2] = red;
+            let p = base + c * bytes_pp;
+            if channels == 1 {
+                out[p] = data[idx].round().clamp(0.0, 255.0) as u8;
+            } else {
+                let red = data[idx].round().clamp(0.0, 255.0) as u8;
+                let green = data[idx + rows * cols].round().clamp(0.0, 255.0) as u8;
+                let blue = data[idx + 2 * rows * cols].round().clamp(0.0, 255.0) as u8;
+                out[p] = blue;
+                out[p + 1] = green;
+                out[p + 2] = red;
+            }
         }
     }
     std::fs::write(path, out).map_err(|e| {

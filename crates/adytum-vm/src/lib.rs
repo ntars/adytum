@@ -4674,17 +4674,14 @@ impl<'a> Vm<'a> {
                     .get(idx)
                     .map(char_value_text)
                     .unwrap_or_else(|| "uint8".to_string());
-                let star_char = precision.eq_ignore_ascii_case("*char");
-                let width = if star_char {
-                    1
-                } else {
-                    precision_width(&precision).ok_or_else(|| {
+                let (source, dest, star_char) =
+                    parse_fread_precision(&precision).ok_or_else(|| {
                         rt_error(
                             "Adytum:InvalidArgument",
                             format!("fread: unrecognized precision '{precision}'"),
                         )
-                    })?
-                };
+                    })?;
+                let width = precision_width(&source).unwrap_or(1);
                 let mut buf = Vec::new();
                 if count == usize::MAX {
                     let _ = std::io::Read::read_to_end(reader, &mut buf);
@@ -4701,12 +4698,27 @@ impl<'a> Vm<'a> {
                         units,
                     )));
                 }
-                let data = decode_precision(&precision, &buf);
+                let data = decode_precision(&source, &buf);
                 let n = data.len();
-                single(Value::Double(NumericArray::from_column_major(
-                    Dims::matrix(n, 1),
-                    data,
-                )))
+                let dims = Dims::matrix(n, 1);
+                single(match dest {
+                    FreadDest::Double => Value::Double(NumericArray::from_column_major(dims, data)),
+                    FreadDest::Single => Value::Single(SingleArray::from_column_major(
+                        dims,
+                        data.into_iter().map(|x| x as f32).collect(),
+                    )),
+                    FreadDest::Char => Value::Char(CharArray::from_column_major(
+                        dims,
+                        data.into_iter()
+                            .map(|x| x.round().clamp(0.0, 65535.0) as u16)
+                            .collect(),
+                    )),
+                    FreadDest::Int(kind) => Value::Int(IntArray::from_column_major_saturating(
+                        kind,
+                        dims,
+                        data.into_iter().map(|x| x.round() as i64).collect(),
+                    )),
+                })
             }
             "fscanf" => {
                 let id = args
@@ -4855,7 +4867,13 @@ impl<'a> Vm<'a> {
                     .get(2)
                     .map(char_value_text)
                     .unwrap_or_else(|| "uint8".to_string());
-                if precision_width(&precision).is_none() {
+                let source = precision
+                    .split_once("=>")
+                    .map(|(s, _)| s.trim())
+                    .unwrap_or(precision.trim())
+                    .trim_start_matches('*')
+                    .to_string();
+                if precision_width(&source).is_none() {
                     return Err(rt_error(
                         "Adytum:InvalidArgument",
                         format!("fwrite: unrecognized precision '{precision}'"),
@@ -4863,7 +4881,7 @@ impl<'a> Vm<'a> {
                 }
                 let bytes: Vec<u8> = data
                     .iter()
-                    .flat_map(|&x| encode_precision(&precision, x))
+                    .flat_map(|&x| encode_precision(&source, x))
                     .collect();
                 let _ = writer.write_all(&bytes);
                 single(Value::scalar(data.len() as f64))
@@ -5931,6 +5949,7 @@ impl<'a> Vm<'a> {
                 let mut names: Vec<String> = Vec::new();
                 let mut v73 = false;
                 let mut ascii = false;
+                let mut append = false;
                 let mut v7 = false;
                 let mut uncompressed = false;
                 let mut file: Option<String> = None;
@@ -5939,6 +5958,7 @@ impl<'a> Vm<'a> {
                     match text.as_str() {
                         "-v7.3" => v73 = true,
                         "-ascii" => ascii = true,
+                        "-append" => append = true,
                         "-v7" => v7 = true,
                         "-v6" | "-v5" => uncompressed = true,
                         "-mat" => {}
@@ -5974,13 +5994,12 @@ impl<'a> Vm<'a> {
                         vars.push((name, value));
                     }
                 }
-                // Class instances and function handles have no MAT v5/v6
-                // representation: fail clearly instead of writing a stub.
-                // The check is recursive (objects inside structs/cells too).
+                // Class instances have no MAT v5/v6 representation: fail
+                // clearly instead of writing a stub. The check is recursive
+                // (objects inside structs/cells too).
                 fn find_unstorable(value: &Value) -> Option<&'static str> {
                     match value {
                         Value::ClassObject(_) => Some("object"),
-                        Value::Handle(_) => Some("function_handle"),
                         Value::Cell(c) => c.data().iter().find_map(find_unstorable),
                         Value::Struct(st) => st.data().iter().find_map(find_unstorable),
                         Value::Table(t) => t.columns.iter().find_map(find_unstorable),
@@ -5998,9 +6017,23 @@ impl<'a> Vm<'a> {
                         ));
                     }
                 }
+                if append && !ascii && path.exists() {
+                    // `-append`: keep existing variables, replacing any with
+                    // the same name and adding the newly requested ones.
+                    let mut existing: Vec<(String, Value)> = if is_hdf5_file(&path) {
+                        v73 = true;
+                        adytum_mat73::read_mat73(&path)?
+                    } else {
+                        adytum_mat::read_mat(&path).unwrap_or_default()
+                    };
+                    let new_names: Vec<&str> = vars.iter().map(|(n, _)| n.as_str()).collect();
+                    existing.retain(|(n, _)| !new_names.contains(&n.as_str()));
+                    existing.extend(vars);
+                    vars = existing;
+                }
                 if ascii {
-                    // `-ascii`: tab-separated text of the first numeric value
-                    // (MATLAB writes each variable as a text block).
+                    // `-ascii`: space-separated scientific notation with
+                    // eight significant digits (MATLAB's %.7e style).
                     let mut text = String::new();
                     for (_, value) in &vars {
                         match value {
@@ -6008,7 +6041,7 @@ impl<'a> Vm<'a> {
                                 let dims = a.dims();
                                 for r in 0..dims.rows() {
                                     let line: Vec<String> = (0..dims.cols())
-                                        .map(|c| format!("{:>12.4e}", a.get(r, c).unwrap_or(0.0)))
+                                        .map(|c| ascii_f64(a.get(r, c).unwrap_or(0.0)))
                                         .collect();
                                     text.push_str(&line.join(" "));
                                     text.push('\n');
@@ -6025,12 +6058,26 @@ impl<'a> Vm<'a> {
                             }
                         }
                     }
-                    std::fs::write(&path, text).map_err(|e| {
-                        rt_error(
-                            "Adytum:MatIo",
-                            format!("cannot write {}: {e}", path.display()),
-                        )
-                    })?;
+                    if append && path.exists() {
+                        use std::io::Write;
+                        let mut f = std::fs::OpenOptions::new()
+                            .append(true)
+                            .open(&path)
+                            .map_err(|e| {
+                                rt_error(
+                                    "Adytum:MatIo",
+                                    format!("cannot write {}: {e}", path.display()),
+                                )
+                            })?;
+                        let _ = f.write_all(text.as_bytes());
+                    } else {
+                        std::fs::write(&path, text).map_err(|e| {
+                            rt_error(
+                                "Adytum:MatIo",
+                                format!("cannot write {}: {e}", path.display()),
+                            )
+                        })?;
+                    }
                 } else if v73 {
                     adytum_mat73::write_mat73(&path, &vars)?;
                 } else if v7 || default_compressed {
@@ -6604,7 +6651,7 @@ impl<'a> Vm<'a> {
                 ..
             } => {
                 let effective_nout = if nout == 0 { 1 } else { nout };
-                if effective_nout > 1 {
+                if effective_nout > 1 || scope == "__mat__" {
                     if let Some(body_text) = anon_body_text(&text) {
                         let outs: Vec<String> = (1..=effective_nout)
                             .map(|i| format!("__adytum_o{i}"))
@@ -6993,6 +7040,62 @@ fn scalar_number(value: &Value) -> Option<f64> {
     }
 }
 
+/// Destination class of `fread` after `src=>dest` conversion.
+#[derive(Debug, Clone, Copy)]
+enum FreadDest {
+    Double,
+    Single,
+    Char,
+    Int(adytum_core::IntKind),
+}
+
+fn fread_dest(name: &str) -> Option<FreadDest> {
+    use adytum_core::IntKind;
+    match name.to_ascii_lowercase().as_str() {
+        "double" | "float64" => Some(FreadDest::Double),
+        "single" | "float32" => Some(FreadDest::Single),
+        "char" => Some(FreadDest::Char),
+        "uint8" | "uchar" => Some(FreadDest::Int(IntKind::U8)),
+        "int8" | "schar" => Some(FreadDest::Int(IntKind::I8)),
+        "uint16" | "ushort" => Some(FreadDest::Int(IntKind::U16)),
+        "int16" | "short" => Some(FreadDest::Int(IntKind::I16)),
+        "uint32" | "uint" => Some(FreadDest::Int(IntKind::U32)),
+        "int32" | "int" => Some(FreadDest::Int(IntKind::I32)),
+        "uint64" | "ulong" => Some(FreadDest::Int(IntKind::U64)),
+        "int64" | "long" => Some(FreadDest::Int(IntKind::I64)),
+        _ => None,
+    }
+}
+
+/// Parses `fread` precision strings: plain (`'int16'`), native (`'*uint8'`,
+/// `'*char'`) and source=>destination (`'uint8=>uint8'`, `'int16=>single'`).
+fn parse_fread_precision(precision: &str) -> Option<(String, FreadDest, bool)> {
+    let (raw_src, raw_dest) = match precision.split_once("=>") {
+        Some((s, d)) => (s.trim(), Some(d.trim())),
+        None => (precision.trim(), None),
+    };
+    let is_char = raw_src.eq_ignore_ascii_case("*char")
+        || raw_dest.is_some_and(|d| d.eq_ignore_ascii_case("*char"));
+    let star = raw_src.starts_with('*') || raw_dest.is_some_and(|d| d.starts_with('*'));
+    let source = if is_char {
+        "uint8".to_string()
+    } else {
+        raw_src.trim_start_matches('*').to_string()
+    };
+    precision_width(&source)?;
+    let dest_name = match raw_dest {
+        Some(d) => d.trim_start_matches('*'),
+        None if star => &source,
+        None => "double",
+    };
+    let dest = if is_char {
+        FreadDest::Char
+    } else {
+        fread_dest(dest_name)?
+    };
+    Some((source, dest, is_char))
+}
+
 /// Byte width of a binary IO precision string (native endian).
 fn precision_width(name: &str) -> Option<usize> {
     match name {
@@ -7111,6 +7214,22 @@ fn char_arg(args: &[Value], index: usize, name: &str) -> Result<String, AdytumEr
             "Adytum:InvalidArgument",
             format!("{name}: argument {index} must be a char value"),
         )),
+    }
+}
+
+/// Formats a number for `save -ascii`: eight significant digits and a
+/// signed, at least two-digit exponent (`1.0000000e+00`), like MATLAB.
+fn ascii_f64(x: f64) -> String {
+    if !x.is_finite() {
+        return format!("{x:.7e}");
+    }
+    let s = format!("{x:.7e}");
+    match s.split_once('e') {
+        Some((mantissa, exp)) => {
+            let value: i32 = exp.parse().unwrap_or(0);
+            format!("{mantissa}e{value:+03}")
+        }
+        None => s,
     }
 }
 

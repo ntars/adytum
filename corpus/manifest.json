@@ -4211,7 +4211,7 @@
       "suite": "io",
       "topic": "mat_unsupported_handle",
       "expect": "ok",
-      "sha256": "af2bac0ee3f45abb5a7e99a43d6ffa626b1096faa948e2e375811bc3fa25f44a",
+      "sha256": "fd5881157a4215fa804314a791d2a726b5580927f0c6fdbef3e58e8d645cbd7d",
       "license": "MIT",
       "origin": "self-authored"
     },

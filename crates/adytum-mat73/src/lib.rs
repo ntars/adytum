@@ -166,6 +166,32 @@ pub fn value_to_json(value: &Value) -> Result<Json, AdytumError> {
             }
             Ok(Json::Object(map))
         }
+        Value::Sparse(sp) => {
+            // MAT v7.3 HDF5 stores sparse arrays as their dense matrix
+            // payload (MATLAB uses a dedicated compound dataset; Adytum's
+            // pure-Rust HDF5 layer exposes the dense numeric representation).
+            let (rows, cols, re, im) = sp.to_dense();
+            if rows.saturating_mul(cols) > 8_000_000 {
+                return Err(err(
+                    "MAT73 writer cannot densify a sparse array larger than 8e6 elements",
+                ));
+            }
+            let dims = Dims::matrix(rows, cols);
+            if sp.is_complex() {
+                Ok(matrix_json(
+                    &dims,
+                    re.into_iter()
+                        .zip(im)
+                        .map(|(r, i)| json!({"real": r, "imag": i}))
+                        .collect(),
+                ))
+            } else {
+                Ok(matrix_json(
+                    &dims,
+                    re.into_iter().map(|v| json!(v)).collect(),
+                ))
+            }
+        }
         other => Err(err(format!(
             "MAT73 cannot store {} values",
             other.class_name()

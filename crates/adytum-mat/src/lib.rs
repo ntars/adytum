@@ -49,6 +49,7 @@ const MX_INT32: u8 = 12;
 const MX_UINT32: u8 = 13;
 const MX_INT64: u8 = 14;
 const MX_UINT64: u8 = 15;
+const MX_FUNCTION: u8 = 16;
 
 const FLAG_COMPLEX: u32 = 0x0800;
 const FLAG_LOGICAL: u32 = 0x0200;
@@ -311,8 +312,24 @@ impl Writer {
                     }
                 }
             }
-            Value::Handle(_) | Value::Colon => {}
+            Value::Handle(h) => {
+                // mxFUNCTION_HANDLE payload: UTF-8 text of the handle
+                // (`@(x)x`, `@sin`, ...), matching MATLAB's string form.
+                self.element(MI_UTF8, function_handle_text(h).as_bytes());
+            }
+            Value::Colon => {}
         }
+    }
+}
+
+fn function_handle_text(h: &adytum_core::FunctionHandle) -> String {
+    use adytum_core::FunctionHandle;
+    match h {
+        FunctionHandle::Named(name) | FunctionHandle::Nested { name, .. } => {
+            format!("@{name}")
+        }
+        FunctionHandle::BoundMethod { class, method, .. } => format!("@{class}.{method}"),
+        FunctionHandle::Anon { text, .. } => text.clone(),
     }
 }
 
@@ -342,7 +359,8 @@ fn class_of(value: &Value) -> (u8, u32) {
         Value::String(_) => (MX_STRUCT, 0),
         Value::Cell(_) => (MX_CELL, 0),
         Value::Struct(_) => (MX_STRUCT, 0),
-        Value::Handle(_) | Value::Colon => (MX_DOUBLE, 0),
+        Value::Handle(_) => (MX_FUNCTION, 0),
+        Value::Colon => (MX_DOUBLE, 0),
     }
 }
 
@@ -788,6 +806,34 @@ impl<'a> Reader<'a> {
                 }
                 let sparse = adytum_core::SparseArray::from_triplets(rows, cols, &triplets)?;
                 Ok(Value::Sparse(sparse))
+            }
+            MX_FUNCTION => {
+                let (_, bytes) = self.element()?;
+                let text = String::from_utf8_lossy(bytes).trim().to_string();
+                if text.starts_with("@(") {
+                    let params: Vec<String> = text
+                        .strip_prefix("@(")
+                        .and_then(|rest| rest.split_once(')'))
+                        .map(|(p, _)| {
+                            p.split(',')
+                                .map(|s| s.trim().to_string())
+                                .filter(|s| !s.is_empty())
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    Ok(Value::Handle(adytum_core::FunctionHandle::Anon {
+                        name: "anonymous".to_string(),
+                        params,
+                        captured: Vec::new(),
+                        shared: None,
+                        scope: "__mat__".to_string(),
+                        body: 0,
+                        text,
+                    }))
+                } else {
+                    let name = text.trim_start_matches('@').to_string();
+                    Ok(Value::Handle(adytum_core::FunctionHandle::Named(name)))
+                }
             }
             other => Err(unsupported(format!("MAT class id {other}"))),
         }
