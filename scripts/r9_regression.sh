@@ -117,6 +117,9 @@ check S21 "1 0 1 1" "$out"
 # E01 table string row-name indexing
 out=$(ev "T=table([10;20],'RowNames',{'r1','r2'},'VariableNames',{'A'}); fprintf('%d %d %s %d\n',T('r2','A'),T{'r2','A'},mat2str(size(T('r2',:))),T('r2',:).A);")
 check E01 "20 20 [1 1] 20" "$out"
+# E02 table VariableNames with spaces
+out=$(ev "T=table([1;2],[3;4],'VariableNames',{'My Col','2nd'}); fprintf('%s %d\n',strjoin(T.Properties.VariableNames,'|'),T.('My Col')(2));")
+check E02 "My Col|2nd 2" "$out"
 # E03 cellstr(categorical)
 out=$(ev "c=categorical({'a','b'}); x=cellstr(c); fprintf('%s %d %s\n',class(x),numel(x),strjoin(x,','));")
 check E03 "cell 2 a,b" "$out"
