@@ -114,5 +114,24 @@ check S20 "[0 1 0 0 0 0] | 00-Jan-0000 00:00:00" "$out"
 out=$(ev "f=figure('Visible','off'); plot(1:2); print('$tmp/vpr','-dpng'); print('$tmp/vprj','-djpeg'); print('$tmp/vprt','-dtiff'); fprintf('%d %d %d %d\n',exist('$tmp/vpr.png','file')>0,exist('$tmp/vpr','file')>0,exist('$tmp/vprj.jpg','file')>0,exist('$tmp/vprt.tif','file')>0); close(f);")
 check S21 "1 0 1 1" "$out"
 
+# E01 table string row-name indexing
+out=$(ev "T=table([10;20],'RowNames',{'r1','r2'},'VariableNames',{'A'}); fprintf('%d %d %s %d\n',T('r2','A'),T{'r2','A'},mat2str(size(T('r2',:))),T('r2',:).A);")
+check E01 "20 20 [1 1] 20" "$out"
+# E03 cellstr(categorical)
+out=$(ev "c=categorical({'a','b'}); x=cellstr(c); fprintf('%s %d %s\n',class(x),numel(x),strjoin(x,','));")
+check E03 "cell 2 a,b" "$out"
+# E04 strcmp(string array, scalar string) broadcast
+out=$(ev "fprintf('%s %s\n',mat2str(strcmp([\"a\" \"b\"],\"a\")),mat2str(strcmp(\"a\",[\"a\" \"b\"])));")
+check E04 "[true false] [true false]" "$out"
+# E05 strjoin rejects non-character cell elements
+out=$(ev "c={1,'a',2.5}; ok=0; try; strjoin(c,','); catch e; ok=1; end; fprintf('%d %s\n',ok,strjoin({'a','b'},','));")
+check E05 "1 a,b" "$out"
+# E06 strip(str,side) and strip(str,chars,side)
+out=$(ev "fprintf('[%s] [%s] [%s] [%s]\n',strip('xxabxx','x','both'),strip('xxabxx','x','left'),strip('  ab  ','right'),strip('xxabxx','x'));")
+check E06 "[ab] [abxx] [  ab] [ab]" "$out"
+# E17 rmfield/setfield on struct arrays
+out=$(ev "s=struct('a',{1,2},'b',{3,4}); t=rmfield(s,'b'); u=setfield(s,{2},'a',9); fprintf('%s %s %d %d %d\n',class(t),mat2str(size(t)),t(2).a,u(1).a,u(2).a);")
+check E17 "struct [1 2] 2 1 9" "$out"
+
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

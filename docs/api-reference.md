@@ -6182,9 +6182,9 @@ STRETCHLIM  Contrast limits for imadjust (percentile clipping).
 
 ### strip
 
-`function out = strip(str, side)`
+`function out = strip(str, chars, side)`
 
-STRIP  Remove leading and/or trailing whitespace (default both).
+STRIP  Remove leading and/or trailing whitespace or characters.
 
 ### struct2table
 

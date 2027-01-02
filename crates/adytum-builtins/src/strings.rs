@@ -1063,6 +1063,31 @@ fn cellstr_fn(args: &[Value]) -> R {
                 data,
             )))
         }
+        Value::Struct(st) if adytum_core::is_categorical_struct(st) => {
+            if let Some(slot) = st.slot_of("Values") {
+                if let Some(Value::Cell(cell)) = st.data().get(slot) {
+                    let data: Vec<Value> = cell
+                        .data()
+                        .iter()
+                        .map(|e| match e {
+                            Value::Char(ch) => Value::Char(CharArray::row(&ch.as_string())),
+                            Value::String(sa) => Value::Char(CharArray::row(
+                                &sa.data().first().cloned().unwrap_or_default(),
+                            )),
+                            other => other.clone(),
+                        })
+                        .collect();
+                    return one(Value::Cell(CellArray::from_column_major(
+                        cell.dims().clone(),
+                        data,
+                    )));
+                }
+            }
+            Err(rt_error(
+                "Adytum:InvalidArgument",
+                "cellstr: malformed categorical array",
+            ))
+        }
         other => Err(rt_error(
             "Adytum:InvalidArgument",
             format!(

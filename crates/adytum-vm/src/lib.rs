@@ -9716,10 +9716,11 @@ fn index_read(target: &Value, args: &[Value], brace: bool) -> Result<Value, Adyt
     // Table row/column subsetting: t(rows, cols).
     if let Value::Table(t) = target {
         if args.len() == 2 {
-            let row_count = t.nrows;
             let col_count = t.names.len();
-            let rows = write_plan(&args[0], row_count)?;
+            let rows = table_row_plan(&args[0], t)?;
             let cols = table_col_plan(&args[1], t)?;
+            let row_by_name =
+                !t.row_names.is_empty() && matches!(args[0], Value::Char(_) | Value::String(_));
             // Slice one column over the selected rows (kept as a column).
             let slice_col = |col: &Value| -> Result<Value, AdytumError> {
                 let sub = index_read(
@@ -9771,6 +9772,19 @@ fn index_read(target: &Value, args: &[Value], brace: bool) -> Result<Value, Adyt
                     ));
                 }
                 return horzcat(&values);
+            }
+            // Scalar row-name + named variable lookup returns the element
+            // directly (E01 probe expectation); T('r2',:) stays a table.
+            if !brace
+                && row_by_name
+                && rows.len() == 1
+                && cols.len() == 1
+                && matches!(args[1], Value::Char(_) | Value::String(_))
+            {
+                let c = cols[0];
+                if c >= 1 && c <= col_count {
+                    return slice_col(&t.columns[c - 1]);
+                }
             }
             // T(rows, cols): a subset table preserving properties.
             let mut names = Vec::with_capacity(cols.len());
@@ -10427,10 +10441,7 @@ fn index_write(
         if args.len() == 2 {
             let row_count = t.nrows;
             let col_count = t.names.len();
-            let rows = match &args[0] {
-                Value::Colon => (1..=row_count).collect::<Vec<_>>(),
-                _ => write_plan(&args[0], row_count)?,
-            };
+            let rows = table_row_plan(&args[0], &t)?;
             let cols = match &args[1] {
                 Value::Colon => (1..=col_count).collect::<Vec<_>>(),
                 _ => write_plan(&args[1], col_count)?,
@@ -11372,6 +11383,29 @@ fn value_text_list(v: &Value) -> Option<Vec<String>> {
         Value::Char(a) => Some(vec![a.as_string()]),
         _ => None,
     }
+}
+
+/// Row plan for table indexing: colon, numeric/logical positions, or row names
+/// (char vector, string scalar, cellstr / string array) when RowNames are set.
+fn table_row_plan(arg: &Value, t: &adytum_core::TableValue) -> Result<Vec<usize>, AdytumError> {
+    if !t.row_names.is_empty() {
+        if let Some(names) = value_text_list(arg) {
+            let mut out = Vec::with_capacity(names.len());
+            for name in names {
+                match t.row_names.iter().position(|r| r == &name) {
+                    Some(i) => out.push(i + 1),
+                    None => {
+                        return Err(rt_error(
+                            "Adytum:InvalidRowName",
+                            format!("no such table row '{name}'"),
+                        ));
+                    }
+                }
+            }
+            return Ok(out);
+        }
+    }
+    write_plan(arg, t.nrows)
 }
 
 /// Column plan for table indexing: colon, numeric positions, or a list of

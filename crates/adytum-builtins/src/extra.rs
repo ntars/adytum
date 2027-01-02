@@ -2305,13 +2305,18 @@ pub fn strcmp_fn(args: &[Value], ignore_case: bool) -> R {
         return Ok(Value::logical_scalar(eq));
     }
     let (dims, n) = if arr_a && arr_b {
-        if va.len() != vb.len() {
+        if va.len() == vb.len() {
+            (da, va.len())
+        } else if va.len() == 1 && !db.is_scalar() {
+            (db, vb.len())
+        } else if vb.len() == 1 && !da.is_scalar() {
+            (da, va.len())
+        } else {
             return Err(rt_error(
                 "Adytum:DimensionMismatch",
                 "strcmp: array sizes do not match",
             ));
         }
-        (da, va.len())
     } else if arr_a {
         (da, va.len())
     } else {
@@ -2716,8 +2721,8 @@ pub fn strjoin(args: &[Value]) -> R {
             let parts: Vec<String> = cell
                 .data()
                 .iter()
-                .map(|v| text_arg(v, "strjoin").unwrap_or_default())
-                .collect();
+                .map(|v| text_arg(v, "strjoin"))
+                .collect::<Result<Vec<_>, _>>()?;
             Ok(Value::Char(CharArray::row(&parts.join(&delim))))
         }
         Value::String(sa) => {
@@ -4031,6 +4036,16 @@ pub fn isfield(args: &[Value]) -> R {
     }
 }
 
+fn struct_any(args: &[Value], name: &str) -> Result<StructArray, AdytumError> {
+    match first(args)? {
+        Value::Struct(s) => Ok(s.clone()),
+        _ => Err(rt_error(
+            "Adytum:InvalidArgument",
+            format!("{name}: expected a struct"),
+        )),
+    }
+}
+
 fn struct_of(args: &[Value], name: &str) -> Result<StructArray, AdytumError> {
     match first(args)? {
         Value::Struct(s) if s.numel() == 1 => Ok(s.clone()),
@@ -4053,20 +4068,73 @@ pub fn getfield(args: &[Value]) -> R {
 
 /// Builtin `setfield`.
 pub fn setfield(args: &[Value]) -> R {
-    let mut s = struct_of(args, "setfield")?;
-    let name = as_text(second(args)?, "setfield")?;
-    let value = args
-        .get(2)
-        .cloned()
-        .ok_or_else(|| rt_error("Adytum:InvalidCall", "setfield needs a value"))?;
-    let slot = s.field_slot(&name, 1);
-    s.data_mut()[slot] = value;
+    let mut s = struct_any(args, "setfield")?;
+    let mut pos = 1;
+    let mut elem = 0usize;
+    while pos < args.len() {
+        if let Value::Cell(subs) = &args[pos] {
+            elem = struct_subscript(&s, subs)?;
+            pos += 1;
+        }
+        let name = args
+            .get(pos)
+            .ok_or_else(|| rt_error("Adytum:InvalidCall", "setfield needs a field name"))?;
+        let name = as_text(name, "setfield")?;
+        pos += 1;
+        let value = args
+            .get(pos)
+            .cloned()
+            .ok_or_else(|| rt_error("Adytum:InvalidCall", "setfield needs a value"))?;
+        pos += 1;
+        let slot = s.field_slot(&name, s.numel());
+        let nf = s.nfields();
+        s.data_mut()[elem * nf + slot] = value;
+    }
+    if pos == 1 {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            "setfield needs a field name",
+        ));
+    }
     Ok(Value::Struct(s))
+}
+
+/// Resolves a `setfield` index cell (`{subs...}`) into a 0-based struct element.
+fn struct_subscript(s: &StructArray, subs: &adytum_core::CellArray) -> Result<usize, AdytumError> {
+    let mut idx = 0usize;
+    if subs.numel() == 1 {
+        idx = int_of(&subs.data()[0], "setfield")?;
+    } else {
+        let dims = s.dims().as_slice();
+        let mut stride = 1usize;
+        for (k, sub) in subs.data().iter().enumerate() {
+            let size = dims.get(k).copied().unwrap_or(1);
+            let n = int_of(sub, "setfield")?;
+            if n < 1 || n > size {
+                return Err(rt_error(
+                    "Adytum:IndexOutOfBounds",
+                    format!("setfield: subscript ({n}) out of bounds for dimension {size}"),
+                ));
+            }
+            idx += (n - 1) * stride;
+            stride *= size;
+        }
+    }
+    if idx < 1 || idx > s.numel() {
+        return Err(rt_error(
+            "Adytum:IndexOutOfBounds",
+            format!(
+                "setfield: index ({idx}) out of bounds; struct has {} elements",
+                s.numel()
+            ),
+        ));
+    }
+    Ok(idx - 1)
 }
 
 /// Builtin `rmfield`.
 pub fn rmfield(args: &[Value]) -> R {
-    let s = struct_of(args, "rmfield")?;
+    let s = struct_any(args, "rmfield")?;
     let names: Vec<String> = match second(args)? {
         Value::Cell(c) => c
             .data()
