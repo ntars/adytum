@@ -3080,7 +3080,11 @@ fn table_ctor(args: &[Value]) -> Result<adytum_core::TableValue, AdytumError> {
         }
         names = cleaned;
     }
-    let mut table = TableValue::from_columns(names, vars.to_vec())?;
+    let mut table = if naming_rule == "preserve" {
+        TableValue::from_columns_preserve(names, vars.to_vec())?
+    } else {
+        TableValue::from_columns(names, vars.to_vec())?
+    };
     if let Some(rn) = row_names {
         table.set_row_names(rn)?;
     }

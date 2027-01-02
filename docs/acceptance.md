@@ -2213,3 +2213,11 @@ probe turns green and a regression test guards it.
 - S13 `cell2table(...,'RowNames',...)`：`stdlib/cell2table.m` 解析 `RowNames` 并传给 `table(..., 'RowNames', ...)`；最小复现 `numel(T.Properties.RowNames)` → `2`（`r1,r2`）。
 - 回归：`scripts/r9_regression.sh` 新增 S09/S10/S13 断言（23 断言全过）。
 - 说明：S14（`readtable(...,'ReadRowNames',true)`）与 S15（`readtable(...,'PreserveVariableNames',true)`）本批未完成（上一轮 worker 的 `readtable.m` 半成品改动已回退，保持 HEAD 版本），转下一批单独处理。
+
+### 2027-01-02 R9 盲测 64 缺陷修复（第三批：S14 / S15 + E02）
+
+- S14 `readtable(...,'ReadRowNames',true)`：`stdlib/readtable.m` 解析 `ReadRowNames` 布尔选项（经 `opt_flag` 支持 logical/numeric/字符串），在数据列类型推断前将首列拆出为行名（不计入变量），跳过表头行后按 `table` 要求去重补空并作为 `RowNames` 传入 `table(...)`；忽略首列列头名（MATLAB 用作行维度名）。最小复现 `rn.csv`（`Row,Val\nr1,10\nr2,20`）→ `r1,r2 2`，`VariableNames=Val`，`width(T)=1`；`ReadVariableNames=false` 时首列仍为行名、变量名回落 `Var1..VarN`。
+- S15 `readtable(...,'PreserveVariableNames',true)`：`stdlib/readtable.m` 解析 `PreserveVariableNames`，为真时跳过非标识符字符→`_` 及前导数字→`_` 的合法性改写，仅保留去重/空名回落，且向 `table(...)` 显式传 `'VariableNamingRule','preserve'`。最小复现 `vpres.csv`（`My Col,2nd\n1,2`）→ `My Col,2nd`；默认（不传该选项）仍得 `My_Col,_2nd`。
+- E02（同根顺手修复）：`adytum-core/src/tables.rs` 新增 `TableValue::from_columns_preserve`（仅要求名非空且唯一，原 `from_columns` 保留严格 `is_valid_varname` 校验），`adytum-builtins/src/lib.rs` 的 `table_ctor` 在 `VariableNamingRule='preserve'`（默认）走宽松校验，`'modified'` 仍走 `make_valid_varname` 清洗；`T.Properties.VariableNames` 赋值校验保持不变（既有测试 `table_props.rs` 仍断言拒绝 `'bad name'`）。探针 `T=table([1;2],'VariableNames',{'My Col'}); fprintf('%s %d\n',T.Properties.VariableNames{1},T.('My Col')(2))` → `My Col 2`。
+- 回归：`scripts/r9_regression.sh` 新增 S14/S15 两条断言（25 断言全过）。未改动任何既有黄金或既有语料用例。
+- 门禁：`cargo test --workspace`、`cargo fmt --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`python3 scripts/golden_gate.py`、`bash scripts/verify_claims.sh`、`bash scripts/doc_claims_check.sh`、`bash scripts/cleanroom_check.sh`、`bash scripts/panic_scan.sh`、`bash scripts/usability_gate.sh`、`bash scripts/independent_probes.sh`、`bash scripts/r9_regression.sh` 全绿。

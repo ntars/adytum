@@ -136,6 +136,24 @@ impl TableValue {
     /// column must have the same row count (no scalar broadcasting). Names
     /// must be unique valid variable names.
     pub fn from_columns(names: Vec<String>, columns: Vec<Value>) -> Result<Self, AdytumError> {
+        Self::from_columns_impl(names, columns, true)
+    }
+
+    /// Builds a table preserving arbitrary non-empty unique variable names
+    /// (`VariableNamingRule='preserve'`), such as names with spaces or leading
+    /// digits from a CSV header.
+    pub fn from_columns_preserve(
+        names: Vec<String>,
+        columns: Vec<Value>,
+    ) -> Result<Self, AdytumError> {
+        Self::from_columns_impl(names, columns, false)
+    }
+
+    fn from_columns_impl(
+        names: Vec<String>,
+        columns: Vec<Value>,
+        strict_names: bool,
+    ) -> Result<Self, AdytumError> {
         if names.len() != columns.len() {
             return Err(crate::rt_error(
                 "Adytum:InvalidTableArgument",
@@ -144,7 +162,7 @@ impl TableValue {
         }
         let mut seen = std::collections::HashSet::new();
         for name in &names {
-            if !is_valid_varname(name) {
+            if (strict_names && !is_valid_varname(name)) || (!strict_names && name.is_empty()) {
                 return Err(crate::rt_error(
                     "Adytum:InvalidTableVariableName",
                     format!("table: invalid variable name '{name}'"),

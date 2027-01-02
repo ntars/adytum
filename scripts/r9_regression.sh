@@ -8,6 +8,8 @@ bin="${1:-target/release/adytum}"
 [ -x "$bin" ] || bin="target/debug/adytum"
 [ -x "$bin" ] || { echo "r9_regression: no adytum binary" >&2; exit 2; }
 bin_abs="$(cd "$(dirname "$bin")" && pwd)/$(basename "$bin")"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
 fails=0
 pass=0
 check() { # check <id> <expected> <actual>
@@ -89,6 +91,12 @@ check S10 "[true;true] [2;1]" "$out"
 # S13 cell2table(...,'RowNames',...)
 out=$(ev "T=cell2table({1,'a';2,'b'},'VariableNames',{'N','S'},'RowNames',{'r1','r2'}); fprintf('%d %s\n',numel(T.Properties.RowNames),strjoin(T.Properties.RowNames,','));")
 check S13 "2 r1,r2" "$out"
+# S14 readtable(...,'ReadRowNames',true)
+out=$(ev "fid=fopen('$tmp/rn.csv','w'); fprintf(fid,'Row,Val\nr1,10\nr2,20\n'); fclose(fid); T=readtable('$tmp/rn.csv','ReadRowNames',true); fprintf('%s %d\n',strjoin(T.Properties.RowNames,','),numel(T.Properties.RowNames));")
+check S14 "r1,r2 2" "$out"
+# S15 readtable(...,'PreserveVariableNames',true)
+out=$(ev "fid=fopen('$tmp/vpres.csv','w'); fprintf(fid,'My Col,2nd\n1,2\n'); fclose(fid); T=readtable('$tmp/vpres.csv','PreserveVariableNames',true); fprintf('%s\n',strjoin(T.Properties.VariableNames,','));")
+check S15 "My Col,2nd" "$out"
 
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

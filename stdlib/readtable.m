@@ -5,11 +5,14 @@ function T = readtable(filename, varargin)
 %   are named Var1..VarN. Numeric columns become double; other columns become
 %   cell arrays of char. Empty fields in numeric columns become NaN.
 %   Name-Value: 'Delimiter', 'ReadVariableNames', 'TreatAsMissing', 'NumHeaderLines'.
+%   'TextType', 'ReadRowNames', 'PreserveVariableNames'.
     delim = '';
     use_header = true;
     num_header = 0;
     treat_missing = {''};
     text_type = 'char';
+    read_rownames = false;
+    preserve_var_names = false;
     i = 1;
     while i <= numel(varargin)
         if (ischar(varargin{i}) || isstring(varargin{i})) && i < numel(varargin)
@@ -19,7 +22,15 @@ function T = readtable(filename, varargin)
                 i = i + 2;
                 continue;
             elseif strcmp(key, 'readvariablenames')
-                use_header = varargin{i + 1};
+                use_header = opt_flag(varargin{i + 1});
+                i = i + 2;
+                continue;
+            elseif strcmp(key, 'readrownames')
+                read_rownames = opt_flag(varargin{i + 1});
+                i = i + 2;
+                continue;
+            elseif strcmp(key, 'preservevariablenames')
+                preserve_var_names = opt_flag(varargin{i + 1});
                 i = i + 2;
                 continue;
             elseif strcmp(key, 'numheaderlines')
@@ -113,7 +124,11 @@ function T = readtable(filename, varargin)
                     end
                 end
             end
-            T = table(cols{:}, 'VariableNames', names);
+            if preserve_var_names
+                T = table(cols{:}, 'VariableNames', names, 'VariableNamingRule', 'preserve');
+            else
+                T = table(cols{:}, 'VariableNames', names);
+            end
             return;
         end
         if size(M, 1) > 1 && all(isnan(M(1, :)))
@@ -126,7 +141,11 @@ function T = readtable(filename, varargin)
             cols{c} = M(:, c);
             names{c} = sprintf('Var%d', c);
         end
-        T = table(cols{:}, 'VariableNames', names);
+        if preserve_var_names
+            T = table(cols{:}, 'VariableNames', names, 'VariableNamingRule', 'preserve');
+        else
+            T = table(cols{:}, 'VariableNames', names);
+        end
         return;
     end
     if strcmp(delim, '')
@@ -274,6 +293,17 @@ function T = readtable(filename, varargin)
         end
     end
 
+    % ReadRowNames: first column supplies row names, not a table variable.
+    row_names_all = {};
+    if read_rownames && ncols > 1
+        row_names_all = cell(numel(rows), 1);
+        for r = 1:numel(rows)
+            row_names_all{r} = rows{r}{1};
+            rows{r} = rows{r}(2:end);
+        end
+        ncols = ncols - 1;
+    end
+
     % Header detection.
     header = {};
     data_start = 1;
@@ -298,34 +328,61 @@ function T = readtable(filename, varargin)
         end
     end
 
-    % Clean variable names (replace non-identifier chars with _, ensure uniqueness).
-    for c = 1:ncols
-        nm = header{c};
-        nm = strtrim(nm);
-        if isempty(nm)
-            nm = ['Var' num2str(c)];
-        end
-        cleaned = '';
-        for k = 1:numel(nm)
-            ch = nm(k);
-            if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_'
-                cleaned = [cleaned ch];
-            else
-                cleaned = [cleaned '_'];
+    % Row names: keep data rows only (skip the header row when present),
+    % ensure unique non-empty strings as required by table.
+    row_names = {};
+    if read_rownames && ~isempty(row_names_all)
+        row_names = row_names_all(data_start:end);
+        seen_rn = {};
+        for r = 1:numel(row_names)
+            nm = row_names{r};
+            if isempty(nm)
+                nm = ['Row' num2str(r)];
             end
+            base = nm;
+            k = 2;
+            while ismember(nm, seen_rn)
+                nm = [base '_' num2str(k)];
+                k = k + 1;
+            end
+            seen_rn{end + 1} = nm;
+            row_names{r} = nm;
         end
-        if ~isempty(cleaned) && cleaned(1) >= '0' && cleaned(1) <= '9'
-            cleaned = ['_' cleaned];
+    end
+
+    % Clean variable names (replace non-identifier chars with _, ensure uniqueness).
+    if ~preserve_var_names
+        for c = 1:ncols
+            nm = header{c};
+            nm = strtrim(nm);
+            if isempty(nm)
+                nm = ['Var' num2str(c)];
+            end
+            cleaned = '';
+            for k = 1:numel(nm)
+                ch = nm(k);
+                if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_'
+                    cleaned = [cleaned ch];
+                else
+                    cleaned = [cleaned '_'];
+                end
+            end
+            if ~isempty(cleaned) && cleaned(1) >= '0' && cleaned(1) <= '9'
+                cleaned = ['_' cleaned];
+            end
+            if isempty(cleaned)
+                cleaned = ['Var' num2str(c)];
+            end
+            header{c} = cleaned;
         end
-        if isempty(cleaned)
-            cleaned = ['Var' num2str(c)];
-        end
-        header{c} = cleaned;
     end
     % uniqueness
     seen = {};
     for c = 1:ncols
         base = header{c};
+        if isempty(base)
+            base = ['Var' num2str(c)];
+        end
         nm = base;
         k = 2;
         while ismember(nm, seen)
@@ -411,10 +468,21 @@ function T = readtable(filename, varargin)
         end
     end
 
-    T = table(cols{:}, 'VariableNames', header);
-    if ~isempty(header)
-        % row names not set by default
+    if preserve_var_names
+        T = table(cols{:}, 'VariableNames', header, 'RowNames', row_names, ...
+                  'VariableNamingRule', 'preserve');
+    else
+        T = table(cols{:}, 'VariableNames', header, 'RowNames', row_names);
     end
+end
+
+function b = opt_flag(v)
+if ischar(v) || isstring(v)
+    s = lower(strtrim(char(v)));
+    b = strcmp(s, 'true') || strcmp(s, '1') || strcmp(s, 'yes') || strcmp(s, 'on');
+else
+    b = logical(v);
+end
 end
 
 function d = unescape_delim(v)
