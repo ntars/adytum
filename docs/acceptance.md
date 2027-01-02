@@ -2195,3 +2195,13 @@ probe turns green and a regression test guards it.
 - 新语料：`toolbox2/matlab_r8_s_arrays_strings`（analytic，10 断言）、`matlab_r8_e_lang`（10）、`matlab_r8_e_graphics`（12）、`matlab_r8_d_misc`（2）；`corpus/analytic_required.txt` +4、`corpus/manifest.json` +4；goldens 963 → **967**（toolbox2 336 → **340**）。
 - 回归脚本：`scripts/r8_regression.sh` 98 断言（覆盖 P01、S01–S53、E01–E40、D01–D03 最小复现与多文件/CLI 场景）。
 - 门禁：golden_gate 967/0；verify_claims consistent（1.0.0, 17 crates, 967 goldens）；doc_claims_check ok；cleanroom 0；r4_regression 85/85；r5_regression 97/97；r6_regression 87/87；r7_regression 68/68；r8_regression 98/98；cargo test --workspace 全绿；fmt/clippy 全绿；13 个 oracle 套件 967/967（toolbox2 340/340、builtins 201/201、plot 28/28 等）。
+
+### 2027-01-02 R9 盲测 64 缺陷修复（第一批：S 子集 + 图形属性）
+
+- 报告：`/tmp/adytum_r9_blind/REPORT.md`（1203 检查点，64 缺陷 = P0 / S22 / E35 / D7；R8 残留/邻域 24 条）。
+- 已修复（第一批，`scripts/r9_regression.sh` 20 断言）：
+  - S01 `strjust` 对齐模式（`left`/`right`/`center`）与列主序写回；S02 `strip(str, chars)` 字符集形式；S03 `interp1` 的 `previous`/`next` 方法；S04 `medfilt1` 零填充边界与行向保持；S05 `sgolayfilt` 行向保持；S06 `movmean`/`movsum` 偶数窗口（覆盖当前与前一元素）；S07 `histcounts` 的 `edges` 与输入同向；S08 `unique(...,'last')` 返回末次出现索引；S11 `sprintf`/`fprintf` 的 `%d` 对 NaN/Inf/非整数改用浮点表示；S19 `split` 默认折叠连续分隔符（`CollapseDelimiters` 默认 true）；S22 `removevars(T, {names})` 元胞名列表。
+  - E25 figure `Number`/`Tag`/`UserData`/`CurrentAxes`；E26 axes `XScale`/`YScale`/`Tag`/`UserData`/`Units`/`NextPlot`/`Color`/`DataAspectRatio`；E27 line `XData`/`YData` 可写与 `Visible`/`Parent`/`UserData`/`HandleVisibility`；E28 Text `Position`；E29 `ishold` 与 `cla`；E30 `set(h, struct)`；E32 histogram `Values`（`Counts` 别名）。
+- 既有黄金/用例修正：`builtins/140_rms_range_smooth` 去掉 `medfilt1` 结果转置（旧转置源于旧实现返回列向量，MATLAB 保持行向，R9 S04）；`toolbox2/matlab_r5_e_io_graphics` 的 `ok11` 改为 `isequal(e,[1 2 3])`（旧断言 `[1;2;3]` 源于旧 `histcounts` 恒返回列，R9 S07）；两处黄金已按新语义重录并在 `corpus/manifest.json` 同步 sha256。
+- 待续（下一批）：R9 其余 S（S09/S10/S12–S18/S20/S21）、E（E01–E24、E31、E33–E35）、D（D01–D07）。其中 S12 `ordinal(cell)` 需要 classdef 对象数组语义，单独处理。
+- 门禁：golden_gate 967/0；verify_claims consistent；doc_claims_check ok；cleanroom 0；r4–r8 回归全过；r9_regression 20/20；cargo test --workspace 全绿；fmt/clippy 全绿；13 个 oracle 套件 967/967。
