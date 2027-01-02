@@ -33,7 +33,7 @@ cm2 = colormap();
 ok10 = isequal(size(cm2), [2 3]) && isequal(cm2, [1 0 0; 0 1 0]);
 close(f);
 [n, e, b] = histcounts([1 2 2 3], [1 2 3]);
-ok11 = isequal(n, [1 3]) && isequal(e, [1; 2; 3]) && isequal(b, [1 2 2 2]);
+ok11 = isequal(n, [1 3]) && isequal(e, [1 2 3]) && isequal(b, [1 2 2 2]);
 ok12 = abs(corr([1; 2; 3], [1; 3; 2], 'Type', 'Spearman') - 0.5) < 1e-12 && abs(corr([1; 2; 3], [1; 2; 4], 'Type', 'Spearman') - 1) < 1e-12;
 [p, S, mu] = polyfit([1 2 3], [2 4 6], 1);
 ok13 = abs(S.normr) < 1e-9 && abs(p(1) - 2) < 1e-9 && abs(mu(1) - 2) < 1e-9 && abs(mu(2) - 1) < 1e-9;

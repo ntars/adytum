@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# R9 blind-test regression assertions (partial wave: S01-S22 subset + E25-E32).
+# Usage: bash scripts/r9_regression.sh [path-to-adytum]
+set -uo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+bin="${1:-target/release/adytum}"
+[ -x "$bin" ] || bin="target/debug/adytum"
+[ -x "$bin" ] || { echo "r9_regression: no adytum binary" >&2; exit 2; }
+bin_abs="$(cd "$(dirname "$bin")" && pwd)/$(basename "$bin")"
+fails=0
+pass=0
+check() { # check <id> <expected> <actual>
+  local id="$1" exp="$2" got="$3"
+  if [ "$exp" = "$got" ]; then
+    pass=$((pass + 1))
+  else
+    echo "FAIL $id: expected [$exp] got [$got]" >&2
+    fails=$((fails + 1))
+  fi
+}
+ev() { "$bin_abs" eval "$1" 2>&1; }
+
+# S01 strjust alignment modes and column-major layout
+out=$(ev "s=strjust(['a  ';'bb '],'right'); fprintf('%s\n',mat2str(double(s)));")
+check S01r "[32 32 97;32 98 98]" "$out"
+out=$(ev "s=strjust(['a  ';'bb '],'left'); fprintf('%s\n',mat2str(double(s)));")
+check S01l "[97 32 32;98 98 32]" "$out"
+out=$(ev "s=strjust(['a  ';'bb '],'center'); fprintf('%s\n',mat2str(double(s)));")
+check S01c "[32 97 32;98 98 32]" "$out"
+# S02 strip(str, chars)
+out=$(ev "fprintf('[%s]\n',strip('xxabxx','x'));")
+check S02 "[ab]" "$out"
+# S03 interp1 previous/next
+out=$(ev "fprintf('%s %s\n',mat2str(interp1([1 2 3],[10 20 30],[1.5 2.5],'previous')),mat2str(interp1([1 2 3],[10 20 30],[1.5 2.5],'next')));")
+check S03 "[10 20] [20 30]" "$out"
+# S04 medfilt1 zero-padded boundary and row orientation
+out=$(ev "y=medfilt1([1 9 2 8 3],3); fprintf('%s %s\n',mat2str(size(y)),mat2str(y));")
+check S04 "[1 5] [1 2 8 3 3]" "$out"
+# S05 sgolayfilt row orientation
+out=$(ev "fprintf('%s\n',mat2str(size(sgolayfilt([1 2 3 4 5 6],2,5))));")
+check S05 "[1 6]" "$out"
+# S06 movmean/movsum even window
+out=$(ev "fprintf('%s | %s\n',mat2str(movmean([1 2 3 4],2)),mat2str(movsum([1 2 3 4],2)));")
+check S06 "[1 1.5 2.5 3.5] | [1 3 5 7]" "$out"
+# S07 histcounts edges orientation
+out=$(ev "[c,e]=histcounts([1 2 3],[0 2 4]); fprintf('%s %s %s\n',mat2str(size(c)),mat2str(size(e)),mat2str(e));")
+check S07 "[1 2] [1 3] [0 2 4]" "$out"
+# S08 unique 'last' indices
+out=$(ev "[u,i]=unique([1 2 1 3 2],'last'); fprintf('%s %s\n',mat2str(u),mat2str(i));")
+check S08 "[1 2 3] [3 5 4]" "$out"
+# S11 sprintf %d for NaN/Inf/non-integer
+out=$(ev "fprintf('[%s][%s]\n',sprintf('%d',NaN),sprintf('%d',Inf));")
+check S11 "[NaN][Inf]" "$out"
+# S19 split collapses consecutive delimiters by default
+out=$(ev "fprintf('%d\n',numel(split(\"a,,b\",\",\")));")
+check S19 "2" "$out"
+# S22 removevars with a cellstr of names
+out=$(ev "T=table([1;2],[3;4],'VariableNames',{'A','B'}); U=removevars(T,{'A'}); fprintf('%s %s\n',strjoin(U.Properties.VariableNames,','),mat2str(size(U)));")
+check S22 "B [2 1]" "$out"
+# E25 figure Number/Tag/UserData
+out=$(ev "f=figure('Visible','off'); set(f,'Tag','t1'); fprintf('%d %s\n',get(f,'Number'),get(f,'Tag')); close(f);")
+check E25 "1 t1" "$out"
+# E26 axes XScale/YScale/Tag/Units/NextPlot/Color/DataAspectRatio
+out=$(ev "f=figure('Visible','off'); plot(1:3); set(gca,'XScale','log'); set(gca,'Tag','ax'); fprintf('%s %s %s %s\n',get(gca,'XScale'),get(gca,'YScale'),get(gca,'Tag'),get(gca,'NextPlot')); close(f);")
+check E26 "log linear ax replace" "$out"
+# E27 line XData/YData set and Visible get
+out=$(ev "f=figure('Visible','off'); h=plot(1:2); set(h,'YData',[5 6]); set(h,'XData',[7 8]); fprintf('%s %s %s\n',mat2str(get(h,'YData')),mat2str(get(h,'XData')),get(h,'Visible')); close(f);")
+check E27 "[5 6] [7 8] on" "$out"
+# E28 Text Position set/get
+out=$(ev "f=figure('Visible','off'); h=text(1,2,'hi'); set(h,'Position',[3 4]); fprintf('%s\n',mat2str(get(h,'Position'))); close(f);")
+check E28 "[3 4]" "$out"
+# E29 ishold and cla
+out=$(ev "f=figure('Visible','off'); plot(1:3); hold on; a=ishold; cla; fprintf('%d %d\n',a,numel(get(gca,'Children'))); close(f);")
+check E29 "1 0" "$out"
+# E30 set(h, struct)
+out=$(ev "f=figure('Visible','off'); plot(1:3); set(gca,struct('YLim',[0 5])); fprintf('%s\n',mat2str(get(gca,'YLim'))); close(f);")
+check E30 "[0 5]" "$out"
+# E32 histogram Values alias of Counts
+out=$(ev "f=figure('Visible','off'); h=histogram([1 1 2]); fprintf('%s\n',mat2str(get(h,'Values'))); close(f);")
+check E32 "[2 1]" "$out"
+
+echo "r9_regression: $pass passed, $fails failed"
+[ "$fails" -eq 0 ]

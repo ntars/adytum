@@ -750,8 +750,29 @@ fn split_fn(args: &[Value]) -> R {
     let text = strings_of(&v)
         .and_then(|s| s.first().cloned())
         .ok_or_else(|| rt_error("Adytum:InvalidArgument", "split: expected string or char"))?;
+    // MATLAB collapses consecutive delimiters by default
+    // (CollapseDelimiters = true); 'CollapseDelimiters', false keeps empties.
+    let mut collapse = true;
+    let mut i = 2usize;
+    while i + 1 < args.len() {
+        let key = strings_of(&args[i])
+            .and_then(|s| s.first().cloned())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        if key == "collapsedelimiters" {
+            collapse = args[i + 1].as_bool().unwrap_or(true);
+            i += 2;
+            continue;
+        }
+        i += 1;
+    }
     let pieces: Vec<String> = if delim.is_empty() {
         text.chars().map(|c| c.to_string()).collect()
+    } else if collapse {
+        text.split(&delim)
+            .filter(|p| !p.is_empty())
+            .map(str::to_string)
+            .collect()
     } else {
         text.split(&delim).map(str::to_string).collect()
     };

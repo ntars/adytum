@@ -56,6 +56,16 @@ for k = 1:numel(xi_v)
         yi_v(k) = y(idx);
         continue;
     end
+    if strcmpi(method, 'previous')
+        idx = find(x <= v, 1, 'last');
+        yi_v(k) = y(idx);
+        continue;
+    end
+    if strcmpi(method, 'next')
+        idx = find(x >= v, 1, 'first');
+        yi_v(k) = y(idx);
+        continue;
+    end
     if n == 1
         yi_v(k) = y(1);
         continue;

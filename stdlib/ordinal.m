@@ -18,7 +18,7 @@ classdef ordinal
       if ischar(x)
         vals = {x};
       elseif iscell(x)
-        vals = x(:);
+        vals = x;
       else
         error('Adytum:InvalidArgument', 'ordinal: expected char or cellstr');
       end

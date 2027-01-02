@@ -4084,8 +4084,24 @@ impl<'a> Vm<'a> {
                         }
                     }
                     "removevars" => {
+                        // removevars(t, name) or removevars(t, {name1, name2, ...})
+                        let mut targets: Vec<String> = Vec::new();
                         for arg in args.iter().skip(1) {
-                            let target = char_value_text(arg);
+                            match arg {
+                                Value::Cell(c) => {
+                                    for e in c.data() {
+                                        targets.push(char_value_text(e));
+                                    }
+                                }
+                                Value::String(sa) => {
+                                    for e in sa.data() {
+                                        targets.push(e.clone());
+                                    }
+                                }
+                                other => targets.push(char_value_text(other)),
+                            }
+                        }
+                        for target in targets {
                             if let Some(i) = updated.column_index(&target) {
                                 updated.names.remove(i);
                                 updated.columns.remove(i);

@@ -774,6 +774,17 @@ pub fn sortrows(args: &[Value]) -> R {
     Ok(Value::Double(NumericArray::from_column_major(dims, out)))
 }
 
+fn unique_last_flag(args: &[Value]) -> bool {
+    args.iter().skip(1).any(|v| match v {
+        Value::Char(a) => a.as_string().eq_ignore_ascii_case("last"),
+        Value::String(a) => a
+            .data()
+            .first()
+            .is_some_and(|s| s.eq_ignore_ascii_case("last")),
+        _ => false,
+    })
+}
+
 fn unique_stable_flag(args: &[Value]) -> bool {
     args.iter().skip(1).any(|v| match v {
         Value::Char(a) => a.as_string().eq_ignore_ascii_case("stable"),
@@ -1046,7 +1057,22 @@ pub fn unique_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
         }
     }
     let c_vals: Vec<f64> = uniq.iter().map(|p| p.0).collect();
-    let ia: Vec<f64> = uniq.iter().map(|p| (p.1 + 1) as f64).collect();
+    let last = unique_last_flag(args);
+    let ia: Vec<f64> = uniq
+        .iter()
+        .map(|p| {
+            if last {
+                // 'last': index of the final occurrence of the value.
+                let k = data
+                    .iter()
+                    .rposition(|&v| same_number(v, p.0))
+                    .unwrap_or(p.1);
+                (k + 1) as f64
+            } else {
+                (p.1 + 1) as f64
+            }
+        })
+        .collect();
     let mut ic = vec![0.0; data.len()];
     for (j, &v) in data.iter().enumerate() {
         for (k, &(u, _)) in uniq.iter().enumerate() {
@@ -5660,10 +5686,16 @@ pub fn strtok_fn(args: &[Value]) -> Result<(Value, Value), AdytumError> {
 
 /// Builtin `strjust`: `strjust(str [, 'left'|'right'|'center'])`.
 pub fn strjust(args: &[Value]) -> R {
-    let mode = if args.len() >= 3 {
-        as_text(args.get(2).unwrap(), "strjust")?.to_lowercase()
-    } else {
-        "right".to_string()
+    // strjust(str, mode) or strjust(str, width, mode): the mode is a text
+    // argument in position 2 (with a width) or position 1.
+    let mode = match args.get(2) {
+        Some(v) => as_text(v, "strjust")?.to_lowercase(),
+        None => match args.get(1) {
+            Some(Value::Char(_)) | Some(Value::String(_)) => {
+                as_text(&args[1], "strjust")?.to_lowercase()
+            }
+            _ => "right".to_string(),
+        },
     };
     if let Value::Char(a) = first(args)? {
         let dims = a.dims().clone();
@@ -5680,13 +5712,7 @@ pub fn strjust(args: &[Value]) -> R {
             let row_units: Vec<u16> = (0..in_cols).map(|c| a.data()[r + c * rows]).collect();
             let row_text = String::from_utf16_lossy(&row_units);
             let trimmed = row_text.trim_matches(|c: char| c == ' ' || c == '\t');
-            let t_units: Vec<u16> = trimmed.encode_utf16().collect();
-            let t_units = t_units
-                .iter()
-                .copied()
-                .chain(std::iter::repeat(32u16))
-                .take(cols)
-                .collect::<Vec<u16>>();
+            let t_units: Vec<u16> = trimmed.encode_utf16().take(cols).collect();
             let pad = cols - t_units.len();
             let left = match mode.as_str() {
                 "left" => 0,
@@ -5699,7 +5725,8 @@ pub fn strjust(args: &[Value]) -> R {
                 } else {
                     32
                 };
-                out[r * cols + c] = u;
+                // CharArray is column-major: (r, c) lives at c * rows + r.
+                out[c * rows + r] = u;
             }
         }
         return Ok(Value::Char(CharArray::from_column_major(
@@ -6430,8 +6457,13 @@ fn moving(data: &[f64], k: usize, sum_only: bool) -> Vec<f64> {
     let half = k / 2;
     let mut out = Vec::with_capacity(n);
     for i in 0..n {
-        let lo = i.saturating_sub(half);
-        let hi = (i + half).min(n - 1);
+        // MATLAB: an even window k covers the current and previous k-1
+        // elements; an odd window is centered on the current element.
+        let (lo, hi) = if k % 2 == 0 {
+            ((i + 1).saturating_sub(k), i)
+        } else {
+            (i.saturating_sub(half), (i + half).min(n - 1))
+        };
         let window = &data[lo..=hi];
         let s: f64 = window.iter().sum();
         if sum_only {

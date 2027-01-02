@@ -681,6 +681,14 @@ struct Axes {
     position: Option<[f64; 4]>,
     xticklabel: Option<Value>,
     yticklabel: Option<Value>,
+    xscale: Option<String>,
+    yscale: Option<String>,
+    tag: String,
+    userdata: Option<Value>,
+    units: Option<String>,
+    nextplot: Option<String>,
+    ax_color: Option<[f64; 3]>,
+    data_aspect: Option<[f64; 3]>,
 }
 
 impl Axes {
@@ -709,6 +717,9 @@ pub(crate) struct Figure {
     color: [f64; 3],
     position: [f64; 4],
     visible: bool,
+    tag: String,
+    userdata: Option<Value>,
+    number: usize,
 }
 
 impl Figure {
@@ -725,6 +736,9 @@ impl Figure {
             color: [1.0, 1.0, 1.0],
             position: [0.0, 0.0, 0.8, 0.8],
             visible: true,
+            tag: String::new(),
+            userdata: None,
+            number: 1,
         }
     }
 
@@ -864,6 +878,9 @@ fn ensure_figure(st: &mut State) {
     if st.figures.is_empty() {
         st.figures.push((1, Figure::new()));
         st.current = 1;
+    }
+    for (id, fig) in st.figures.iter_mut() {
+        fig.number = *id;
     }
 }
 
@@ -1603,14 +1620,33 @@ fn parse_limits(who: &str, prop: &str, v: &Value) -> Result<(f64, f64), AdytumEr
 /// Builtin `set(obj, 'Prop', Val, ...)`: sets properties on the current axes
 /// or figure (`gca` struct or `gcf`/numeric figure handle).
 pub fn set_fn(args: &[Value]) -> R {
-    if args.len() < 3 {
+    if args.len() < 2 {
         return Err(rt_error(
             "Adytum:InvalidCall",
             "set: expected (object, 'Property', Value, ...)",
         ));
     }
     let ty = object_type(&args[0]);
-    let pairs = collect_nv("set", args, 1)?;
+    // `set(obj, struct)`: property/value pairs from a scalar struct.
+    let pairs: Vec<(String, Value)> = if args.len() == 2 {
+        match &args[1] {
+            Value::Struct(st) if st.numel() == 1 => st
+                .fields()
+                .iter()
+                .cloned()
+                .zip(st.data().iter().cloned())
+                .map(|(k, v)| (k.to_ascii_lowercase(), v))
+                .collect(),
+            _ => {
+                return Err(rt_error(
+                    "Adytum:InvalidCall",
+                    "set: expected (object, 'Property', Value, ...)",
+                ));
+            }
+        }
+    } else {
+        collect_nv("set", args, 1)?
+    };
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
     if let Some(id) = args[0].as_f64() {
@@ -1632,6 +1668,9 @@ pub fn set_fn(args: &[Value]) -> R {
                     "visible" => {
                         fig.visible = !text_of(&val).eq_ignore_ascii_case("off");
                     }
+                    "tag" => fig.tag = text_of(&val),
+                    "userdata" => fig.userdata = Some(val.clone()),
+                    "nextplot" => {}
                     "color" => {
                         if let Value::Double(a) = &val {
                             let d = a.data();
@@ -1760,6 +1799,30 @@ pub fn set_fn(args: &[Value]) -> R {
                         ax.visible_off = off;
                     }
                     "xdir" => {}
+                    "xscale" => ax.xscale = Some(text_of(&val).to_ascii_lowercase()),
+                    "yscale" => ax.yscale = Some(text_of(&val).to_ascii_lowercase()),
+                    "tag" => ax.tag = text_of(&val),
+                    "userdata" => ax.userdata = Some(val.clone()),
+                    "units" => ax.units = Some(text_of(&val)),
+                    "nextplot" => ax.nextplot = Some(text_of(&val)),
+                    "color" => {
+                        if let Some(c) = color_exact_of(&val) {
+                            ax.ax_color = Some(c);
+                        } else if let Some(c) = parse_colorish(&val) {
+                            ax.ax_color = Some([
+                                c[0] as f64 / 255.0,
+                                c[1] as f64 / 255.0,
+                                c[2] as f64 / 255.0,
+                            ]);
+                        }
+                    }
+                    "dataaspectratio" => {
+                        if let Some(v) = vector_f64(&val) {
+                            if v.len() == 3 {
+                                ax.data_aspect = Some([v[0], v[1], v[2]]);
+                            }
+                        }
+                    }
                     "xticklabel" => ax.xticklabel = Some(val.clone()),
                     "yticklabel" => ax.yticklabel = Some(val.clone()),
                     "zlabel" => {}
@@ -1832,6 +1895,21 @@ pub fn set_fn(args: &[Value]) -> R {
                     "displayname" => {
                         line.tag = text_of(&val);
                     }
+                    "xdata" => {
+                        if let Ok(v) = real_vec(&val) {
+                            line.xs = v;
+                        }
+                    }
+                    "ydata" => {
+                        if let Ok(v) = real_vec(&val) {
+                            line.ys = v;
+                        }
+                    }
+                    "zdata" => {}
+                    "visible" => {}
+                    "parent" => {}
+                    "userdata" => {}
+                    "handlevisibility" => {}
                     other => {
                         return Err(rt_error(
                             "Adytum:InvalidProperty",
@@ -1902,6 +1980,14 @@ pub fn set_fn(args: &[Value]) -> R {
                         t.color = parse_colorish(&val).ok_or_else(|| {
                             rt_error("Adytum:InvalidArgument", "set: invalid Color")
                         })?;
+                    }
+                    "position" => {
+                        if let Some(v) = vector_f64(&val) {
+                            if v.len() >= 2 {
+                                t.x = v[0];
+                                t.y = v[1];
+                            }
+                        }
                     }
                     other => {
                         return Err(rt_error(
@@ -2100,6 +2186,10 @@ pub fn get_fn(args: &[Value]) -> R {
             } else {
                 "off"
             }))),
+            "number" => Ok(Value::scalar(fig.number as f64)),
+            "tag" => Ok(Value::Char(adytum_core::CharArray::row(&fig.tag))),
+            "userdata" => Ok(fig.userdata.clone().unwrap_or_else(Value::empty_double)),
+            "currentaxes" => Ok(axes_handle_value(fig.number, fig.current)),
             "colormap" => Ok(fig
                 .axes
                 .get(fig.current.min(fig.axes.len().saturating_sub(1)))
@@ -2197,6 +2287,28 @@ pub fn get_fn(args: &[Value]) -> R {
                 }))),
                 "zlabel" => Ok(text_handle_role(&ax.zlabel, "ZLabel")),
                 "xdir" => Ok(Value::Char(adytum_core::CharArray::row("x"))),
+                "xscale" => Ok(Value::Char(adytum_core::CharArray::row(
+                    ax.xscale.as_deref().unwrap_or("linear"),
+                ))),
+                "yscale" => Ok(Value::Char(adytum_core::CharArray::row(
+                    ax.yscale.as_deref().unwrap_or("linear"),
+                ))),
+                "tag" => Ok(Value::Char(adytum_core::CharArray::row(&ax.tag))),
+                "userdata" => Ok(ax.userdata.clone().unwrap_or_else(Value::empty_double)),
+                "units" => Ok(Value::Char(adytum_core::CharArray::row(
+                    ax.units.as_deref().unwrap_or("normalized"),
+                ))),
+                "nextplot" => Ok(Value::Char(adytum_core::CharArray::row(
+                    ax.nextplot.as_deref().unwrap_or("replace"),
+                ))),
+                "color" => Ok(rgb_value_f64(ax.ax_color.unwrap_or([1.0, 1.0, 1.0]))),
+                "dataaspectratio" => {
+                    let d = ax.data_aspect.unwrap_or([1.0, 1.0, 1.0]);
+                    Ok(Value::Double(adytum_core::NumericArray::from_column_major(
+                        adytum_core::Dims::matrix(1, 3),
+                        vec![d[0], d[1], d[2]],
+                    )))
+                }
                 "xticklabel" => Ok(ax.xticklabel.clone().unwrap_or_else(Value::empty_double)),
                 "yticklabel" => Ok(ax.yticklabel.clone().unwrap_or_else(Value::empty_double)),
                 "visible" => Ok(Value::Char(adytum_core::CharArray::row(
@@ -2296,6 +2408,10 @@ pub fn get_fn(args: &[Value]) -> R {
                 "markersize" => Ok(Value::scalar(line.marker_size)),
                 "tag" => Ok(Value::Char(adytum_core::CharArray::row(&line.tag))),
                 "displayname" => Ok(Value::Char(adytum_core::CharArray::row(&line.tag))),
+                "visible" => Ok(Value::Char(adytum_core::CharArray::row("on"))),
+                "parent" => Ok(Value::empty_double()),
+                "userdata" => Ok(Value::empty_double()),
+                "handlevisibility" => Ok(Value::Char(adytum_core::CharArray::row("on"))),
                 "xdata" => Ok(row_vec_value(&line.xs)),
                 "ydata" => Ok(row_vec_value(&line.ys)),
                 "type" => Ok(Value::Char(adytum_core::CharArray::row("line"))),
@@ -2350,6 +2466,10 @@ pub fn get_fn(args: &[Value]) -> R {
                 "color" => Ok(rgb_value(t.color)),
                 "xdata" => Ok(Value::scalar(t.x)),
                 "ydata" => Ok(Value::scalar(t.y)),
+                "position" => Ok(Value::Double(adytum_core::NumericArray::from_column_major(
+                    adytum_core::Dims::matrix(1, 2),
+                    vec![t.x, t.y],
+                ))),
                 "type" => Ok(Value::Char(adytum_core::CharArray::row("text"))),
                 other => Err(rt_error(
                     "Adytum:InvalidProperty",
@@ -2384,7 +2504,7 @@ pub fn get_fn(args: &[Value]) -> R {
             }
         }
         "histogram" => match prop.as_str() {
-            "counts" => {
+            "counts" | "values" => {
                 Ok(struct_slot_value(&args[0], "Counts").unwrap_or_else(|| row_vec_value(&[])))
             }
             "type" => Ok(Value::Char(adytum_core::CharArray::row("histogram"))),
@@ -3825,6 +3945,24 @@ pub fn subplot(args: &[Value]) -> R {
     }
     let fig_id = st.current;
     Ok(axes_handle_value(fig_id, k - 1))
+}
+
+/// Builtin `ishold`: true when the current axes hold state is on.
+pub fn ishold(_args: &[Value]) -> R {
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    let on = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+    Ok(Value::logical_scalar(on))
+}
+
+/// Builtin `cla`: clears the current axes (children and heatmap).
+pub fn cla(_args: &[Value]) -> R {
+    let mut st = state().lock().unwrap();
+    ensure_figure(&mut st);
+    if let Some(fig) = current_figure_mut(&mut st) {
+        fig.cur_mut().clear_series();
+    }
+    Ok(Value::empty_double())
 }
 
 /// Builtin `hold`: toggles or sets line holding on the current figure.

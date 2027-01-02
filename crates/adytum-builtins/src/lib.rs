@@ -198,6 +198,8 @@ pub fn builtin_names() -> &'static [&'static str] {
         "clf",
         "plot",
         "hold",
+        "ishold",
+        "cla",
         "grid",
         "title",
         "xlabel",
@@ -1099,6 +1101,8 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "clf" => single(graphics::clf(args)?),
         "plot" => single(graphics::plot(args)?),
         "hold" => single(graphics::hold(args)?),
+        "ishold" => single(graphics::ishold(args)?),
+        "cla" => single(graphics::cla(args)?),
         "grid" => single(graphics::grid(args)?),
         "title" => single(graphics::title(args)?),
         "xlabel" => single(graphics::xlabel(args)?),
@@ -4186,35 +4190,51 @@ pub fn format_printf(fmt: &str, args: &[Value]) -> Result<String, AdytumError> {
             let alt = flags.contains('#');
             let body: String = match conv {
                 'd' | 'i' | 'u' => {
-                    let n = printf_numeric(&v).round() as i64;
-                    let neg = n < 0;
-                    let mag: u64 = if n == i64::MIN {
-                        (i64::MAX as u64) + 1
-                    } else {
-                        n.unsigned_abs()
-                    };
-                    let mut digits = mag.to_string();
-                    if let Some(p) = precision {
-                        if digits.len() < p {
-                            digits = format!("{}{}", "0".repeat(p - digits.len()), digits);
+                    // MATLAB: %d on a non-integer, NaN or Inf switches to a
+                    // floating-point representation instead of truncating.
+                    let raw = printf_numeric(&v);
+                    if !raw.is_finite() {
+                        let text = if raw.is_nan() { "NaN" } else { "Inf" };
+                        let sign = if raw < 0.0 { "-" } else { "" };
+                        let pad = width.saturating_sub(sign.len() + text.len());
+                        if left_align {
+                            format!("{sign}{text}{}", " ".repeat(pad))
+                        } else {
+                            format!("{}{sign}{text}", " ".repeat(pad))
                         }
-                    }
-                    let sign = if neg {
-                        "-"
-                    } else if plus {
-                        "+"
-                    } else if space {
-                        " "
+                    } else if raw.fract() != 0.0 {
+                        format!("{:e}", raw)
                     } else {
-                        ""
-                    };
-                    let pad = width.saturating_sub(sign.len() + digits.len());
-                    if left_align {
-                        format!("{sign}{digits}{}", " ".repeat(pad))
-                    } else if zero_pad && precision.is_none() {
-                        format!("{sign}{}{digits}", "0".repeat(pad))
-                    } else {
-                        format!("{}{sign}{digits}", " ".repeat(pad))
+                        let n = raw.round() as i64;
+                        let neg = n < 0;
+                        let mag: u64 = if n == i64::MIN {
+                            (i64::MAX as u64) + 1
+                        } else {
+                            n.unsigned_abs()
+                        };
+                        let mut digits = mag.to_string();
+                        if let Some(p) = precision {
+                            if digits.len() < p {
+                                digits = format!("{}{}", "0".repeat(p - digits.len()), digits);
+                            }
+                        }
+                        let sign = if neg {
+                            "-"
+                        } else if plus {
+                            "+"
+                        } else if space {
+                            " "
+                        } else {
+                            ""
+                        };
+                        let pad = width.saturating_sub(sign.len() + digits.len());
+                        if left_align {
+                            format!("{sign}{digits}{}", " ".repeat(pad))
+                        } else if zero_pad && precision.is_none() {
+                            format!("{sign}{}{digits}", "0".repeat(pad))
+                        } else {
+                            format!("{}{sign}{digits}", " ".repeat(pad))
+                        }
                     }
                 }
                 'x' | 'X' | 'o' => {
