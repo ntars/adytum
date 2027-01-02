@@ -3090,7 +3090,7 @@ FILTER  Direct-form IIR filter; optional initial state zi (DF2T).
 
 ### filter2
 
-`function B = filter2(h, A)`
+`function B = filter2(h, A, shape)`
 
 FILTER2  2-D correlation of A with kernel h (conv2 of A and rot180(h)).
 
@@ -3234,7 +3234,7 @@ FREQSPACE  Frequency spacing for filter design.
 
 ### freqz
 
-`function H = freqz(b, a, n)`
+`function [H, w] = freqz(b, a, n)`
 
 FREQZ  Frequency response of a digital filter on n points in [0, pi].
 
@@ -5650,9 +5650,9 @@ REORDERCATS  Reorder categories to the given order (names must exist).
 
 ### repelem
 
-`function y = repelem(v, n)`
+`function y = repelem(A, varargin)`
 
-REPELEM  Repeat each element of a vector n times.
+REPELEM  Repeat elements of an array.
 
 ### resample
 

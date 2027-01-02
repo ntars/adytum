@@ -133,5 +133,24 @@ check E06 "[ab] [abxx] [  ab] [ab]" "$out"
 out=$(ev "s=struct('a',{1,2},'b',{3,4}); t=rmfield(s,'b'); u=setfield(s,{2},'a',9); fprintf('%s %s %d %d %d\n',class(t),mat2str(size(t)),t(2).a,u(1).a,u(2).a);")
 check E17 "struct [1 2] 2 1 9" "$out"
 
+# E07 datetime array element indexing in day()
+out=$(ev "d=datetime([2020;2021],[1;2],[3;4]); fprintf('%d %d %d %d\n',day(d(1)),day(d(2)),month(d(2)),year(d(2)));")
+check E07 "3 4 2 2021" "$out"
+# E08 min/max(datetime) ignoring NaT
+out=$(ev "d=[datetime(2020,1,2) datetime('NaT') datetime(2020,1,1)]; fprintf('%d %d %d\n',day(min(d)),day(max(d)),isnat(min(d)));")
+check E08 "1 2 0" "$out"
+# E10 repelem with per-element and per-dimension repeat counts
+out=$(ev "fprintf('%s | %s\n',mat2str(repelem([1 2 3],[2 1 3])),mat2str(size(repelem([1 2;3 4],2,1))));")
+check E10 "[1 1 2 3 3 3] | [4 2]" "$out"
+# E11 unstack with numeric grouping variable
+out=$(ev "T=table({'x';'y';'x'},[1;2;3],[4;5;6],'VariableNames',{'G','V','D'}); U=unstack(T,'V','D'); fprintf('%s | %s | %s | %s | %s\n',strjoin(U.Properties.VariableNames,','),strjoin(U.G,','),mat2str(U.D_4),mat2str(U.D_5),mat2str(U.D_6));")
+check E11 "G,D_4,D_5,D_6 | x,y | [1;NaN] | [NaN;2] | [3;NaN]" "$out"
+# E12 filter2 shape argument
+out=$(ev "A=[1 2;3 4]; B=filter2([1 1;1 1],A,'same'); C=filter2([1 1;1 1],A,'full'); D=filter2([1 1;1 1],A,'valid'); fprintf('%s %s %s %s\n',mat2str(size(B)),mat2str(B(:)'),mat2str(size(C)),mat2str(D));")
+check E12 "[2 2] [10 7 6 4] [3 3] 10" "$out"
+# E13 freqz two outputs
+out=$(ev "[H,w]=freqz([1 1],[1 -0.5],4); fprintf('%s %s %g %g\n',mat2str(size(H)),mat2str(size(w)),w(1),w(4));")
+check E13 "[1 4] [1 4] 0 3.14159" "$out"
+
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]
