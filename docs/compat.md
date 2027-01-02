@@ -180,6 +180,7 @@ and checked by `adytum oracle run --suite <name>`.
 | `duration`（typed struct `{Seconds}`） | `class`/`isa`/算术/`Minutes·Hours·Days` 计算属性 | 显示为自定规则：`<60s → "N sec"`、`<3600 → "N min"`、`<86400 → "N hr"`、否则 `"N days"`（`NaN → "NaN"`）；`calendarDuration` 仅判定与 `Months/Days` 字段（日历算术见 RT-04c） | deliberate | RT-04a |
 | complex into `single` target | promoted to complex double | `single` array becomes `Value::Complex` on complex assignment; int targets raise `Adytum:InvalidArgument` | deliberate | RT-02e |
 | `svd` values/reconstruction | descending singular values | Same (one-sided Jacobi) | match | linalg/27, 28 |
+| `withtol` | Simulink tolerance comparator (external, not in MATLAB) | 容差比较属性封装：标量 struct `{Value,Tol}`，`tol` 缺省 0，负值/非数值抛 `Adytum:InvalidArgument`；仅存储 Value/Tol，不实现 Simulink 比较语义（`exist=2`） | deliberate | — |
 
 ### Documented differences (outside golden corpus)
 
