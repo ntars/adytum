@@ -5942,9 +5942,13 @@ impl<'a> Vm<'a> {
                             found
                         }
                         other_value => {
-                            if other == "handle"
-                                && (adytum_builtins::graphics::is_graphics_value(other_value)
-                                    || adytum_builtins::graphics::is_figure_handle(other_value))
+                            if adytum_builtins::graphics::handle_class_name(other_value)
+                                == Some(other)
+                                || (other == "handle"
+                                    && (adytum_builtins::graphics::is_graphics_value(other_value)
+                                        || adytum_builtins::graphics::is_figure_handle(
+                                            other_value,
+                                        )))
                             {
                                 true
                             } else {

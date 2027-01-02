@@ -139,18 +139,25 @@ pub fn format_value(value: &Value, format: Format) -> String {
             )
         }
         Value::Table(t) => format_table_value(t, format),
-        Value::ClassObject(a) => format!(
-            "{} with properties: {}",
-            a.class,
-            a.entries()
-                .iter()
-                .map(|(k, _)| k.as_str())
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
+        Value::ClassObject(a) => format_class_object(a, format),
         Value::Handle(_) => "@handle".into(),
         Value::Colon => ":".into(),
     }
+}
+
+/// `disp(p)` for a `classdef` object: class name followed by `name: value`
+/// pairs (MATLAB shows property values, not just their names).
+fn format_class_object(a: &adytum_core::ClassObject, format: Format) -> String {
+    let props = a
+        .entries()
+        .iter()
+        .map(|(k, v)| {
+            let text = table_elem_text(v, format).0.replace(['\r', '\n'], " ");
+            format!("{k}: {}", text.trim())
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    format!("{} with properties: {}", a.class, props)
 }
 
 fn format_real_matrix(data: &[f64], dims: &Dims, format: Format) -> String {

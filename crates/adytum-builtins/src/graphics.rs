@@ -788,11 +788,28 @@ struct State {
     figures: Vec<(usize, Figure)>,
     current: usize,
     deleted_handles: Vec<(String, f64)>,
+    /// Numeric figure ids created/returned by `figure`/`gcf`; used by `class()`
+    /// so that a plain numeric `1` is not mistaken for a figure handle.
+    class_figure_ids: Vec<usize>,
 }
 
 fn state() -> &'static Mutex<State> {
     static STATE: OnceLock<Mutex<State>> = OnceLock::new();
     STATE.get_or_init(|| Mutex::new(State::default()))
+}
+
+/// Clears the per-session `class()` figure-handle provenance without touching
+/// open figures (used between independent oracle cases).
+pub fn reset_class_handles() {
+    state().lock().unwrap().class_figure_ids.clear();
+}
+
+/// Records a numeric figure id as a `matlab.ui.Figure` handle for `class()`.
+fn mark_class_figure(id: usize) {
+    let mut st = state().lock().unwrap();
+    if !st.class_figure_ids.contains(&id) {
+        st.class_figure_ids.push(id);
+    }
 }
 
 fn current_figure_mut(st: &mut State) -> Option<&mut Figure> {
@@ -888,14 +905,20 @@ pub fn figure(args: &[Value]) -> R {
             }
         }
     }
-    Ok(Value::scalar(st.current as f64))
+    let current = st.current;
+    drop(st);
+    mark_class_figure(current);
+    Ok(Value::scalar(current as f64))
 }
 
 /// Builtin `gcf`: returns the current figure id.
 pub fn gcf(_args: &[Value]) -> R {
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
-    Ok(Value::scalar(st.current as f64))
+    let current = st.current;
+    drop(st);
+    mark_class_figure(current);
+    Ok(Value::scalar(current as f64))
 }
 
 /// Builtin `clf`: clears the current figure.
@@ -7208,6 +7231,66 @@ pub fn is_figure_handle(v: &Value) -> bool {
     let id = id as usize;
     let st = state().lock().unwrap();
     st.figures.iter().any(|(i, _)| *i == id)
+}
+
+/// True when `v` is a numeric figure handle returned by `figure`/`gcf`
+/// (as opposed to a plain numeric literal equal to an open figure id).
+fn is_class_figure_handle(v: &Value) -> bool {
+    if !is_figure_handle(v) {
+        return false;
+    }
+    let Value::Double(a) = v else {
+        return false;
+    };
+    if a.numel() != 1 {
+        return false;
+    }
+    let id = a.data()[0] as usize;
+    state().lock().unwrap().class_figure_ids.contains(&id)
+}
+
+/// Centralized `class()` name for graphics handles, without changing the
+/// underlying handle value (figure ids stay numeric, object handles stay
+/// structs with their `Type`/`Id` fields).
+///
+/// The three MATLAB class names reported in R9 D04 use their fully-qualified
+/// forms; the remaining short names are kept for compatibility with the R4–R8
+/// corpus and regression assertions.
+pub fn handle_class_name(v: &Value) -> Option<&'static str> {
+    if is_class_figure_handle(v) {
+        return Some("matlab.ui.Figure");
+    }
+    if !is_graphics_value(v) {
+        return None;
+    }
+    let Value::Struct(st) = v else {
+        return None;
+    };
+    let ty = st
+        .slot_of("Type")
+        .and_then(|i| st.data().get(i))
+        .and_then(|v| match v {
+            Value::Char(c) => Some(c.as_string()),
+            _ => None,
+        })?
+        .to_ascii_lowercase();
+    match ty.as_str() {
+        "figure" => Some("matlab.ui.Figure"),
+        "scatter" => Some("matlab.graphics.chart.primitive.Scatter"),
+        "tiledlayout" => Some("matlab.graphics.layout.TiledChartLayout"),
+        "line" => Some("Line"),
+        "axes" => Some("Axes"),
+        "text" => Some("Text"),
+        "patch" => Some("Patch"),
+        "surface" => Some("Surface"),
+        "bar" => Some("Bar"),
+        "colorbar" => Some("ColorBar"),
+        "image" => Some("Image"),
+        "legend" => Some("Legend"),
+        "histogram" => Some("Histogram"),
+        "boxplot" => Some("BoxPlot"),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

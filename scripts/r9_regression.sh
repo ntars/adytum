@@ -225,5 +225,27 @@ case "$out:$rc" in
   *) check D07 "ok" "$out (rc=$rc)" ;;
 esac
 
+# D01 classdef disp prints property values next to property names
+mkdir -p "$tmp/d01cls"
+cat > "$tmp/d01cls/Point.m" <<'EOF'
+classdef Point
+  properties
+    x
+    y
+  end
+  methods
+    function obj = Point(x, y)
+      if nargin >= 1, obj.x = x; end
+      if nargin >= 2, obj.y = y; end
+    end
+  end
+end
+EOF
+out=$(ev "addpath('$tmp/d01cls'); p=Point(1,2); disp(p);")
+check D01 "Point with properties: x: 1 y: 2" "$out"
+# D04 graphics handle class names with underlying numeric handle preserved
+out=$(ev "f=figure; h=scatter(1:3,4:6); t=tiledlayout(1,2); fprintf('%s %s %s %d %d %d\\n',class(f),class(h),class(t),f,ishandle(f),ishandle(t)); close(f);")
+check D04 "matlab.ui.Figure matlab.graphics.chart.primitive.Scatter matlab.graphics.layout.TiledChartLayout 1 1 1" "$out"
+
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

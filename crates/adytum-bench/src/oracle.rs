@@ -305,6 +305,10 @@ pub enum CaseRun {
 
 /// Runs a case on Adytum and compares it with its golden JSON document.
 pub fn compare_case(name: &str, source: &str, golden: &serde_json::Value) -> CaseOutcome {
+    // Each corpus case is an independent session: clear `class()` figure-handle
+    // provenance so numeric literals are not mistaken for handles leaked from
+    // an earlier case, while keeping open figures intact for legacy goldens.
+    adytum_builtins::graphics::reset_class_handles();
     let golden_error = golden.get("error").and_then(|e| {
         if e.is_null() {
             None

@@ -673,47 +673,28 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         }
         "class" => {
             let value = first_arg(args)?;
-            let name = match value {
-                Value::ClassObject(o) => o.class.clone(),
-                Value::Struct(st) if adytum_core::is_duration_struct(st) => "duration".to_string(),
-                Value::Struct(st) if adytum_core::is_calendar_duration_struct(st) => {
-                    "calendarDuration".to_string()
-                }
-                Value::Struct(st) if adytum_core::is_datetime_struct(st) => "datetime".to_string(),
-                Value::Struct(st) if adytum_core::is_categorical_struct(st) => {
-                    "categorical".to_string()
-                }
-                Value::Struct(st) if adytum_core::is_timetable_struct(st) => {
-                    "timetable".to_string()
-                }
-                Value::Struct(st) => {
-                    let kind = st
-                        .slot_of("Type")
-                        .and_then(|i| st.data().get(i))
-                        .and_then(|v| match v {
-                            Value::Char(c) => Some(c.as_string()),
-                            _ => None,
-                        })
-                        .unwrap_or_default()
-                        .to_ascii_lowercase();
-                    match kind.as_str() {
-                        "line" => "Line".to_string(),
-                        "axes" => "Axes".to_string(),
-                        "figure" => "Figure".to_string(),
-                        "text" => "Text".to_string(),
-                        "patch" => "Patch".to_string(),
-                        "surface" => "Surface".to_string(),
-                        "bar" => "Bar".to_string(),
-                        "colorbar" => "ColorBar".to_string(),
-                        "image" => "Image".to_string(),
-                        "legend" => "Legend".to_string(),
-                        "scatter" => "Scatter".to_string(),
-                        "histogram" => "Histogram".to_string(),
-                        "boxplot" => "BoxPlot".to_string(),
-                        _ => "struct".to_string(),
+            let name = if let Some(name) = graphics::handle_class_name(value) {
+                name.to_string()
+            } else {
+                match value {
+                    Value::ClassObject(o) => o.class.clone(),
+                    Value::Struct(st) if adytum_core::is_duration_struct(st) => {
+                        "duration".to_string()
                     }
+                    Value::Struct(st) if adytum_core::is_calendar_duration_struct(st) => {
+                        "calendarDuration".to_string()
+                    }
+                    Value::Struct(st) if adytum_core::is_datetime_struct(st) => {
+                        "datetime".to_string()
+                    }
+                    Value::Struct(st) if adytum_core::is_categorical_struct(st) => {
+                        "categorical".to_string()
+                    }
+                    Value::Struct(st) if adytum_core::is_timetable_struct(st) => {
+                        "timetable".to_string()
+                    }
+                    other => other.class_name().to_string(),
                 }
-                other => other.class_name().to_string(),
             };
             single(Value::Char(CharArray::row(&name)))
         }
