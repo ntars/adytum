@@ -16,8 +16,9 @@ use std::path::PathBuf;
 use adytum_builtins::display::{Format, format_value as format_display};
 use adytum_core::AdytumError;
 use adytum_core::{
-    CellArray, CharArray, Complex, ComplexArray, Dims, IntArray, LogicalArray, MException,
-    NumericArray, Promoted, SingleArray, StructArray, Value, promote_binary, rt_error,
+    CellArray, CharArray, ClassObject, Complex, ComplexArray, Dims, FunctionHandle, IntArray,
+    LogicalArray, MException, NumericArray, Promoted, SingleArray, StructArray, Value,
+    promote_binary, rt_error,
 };
 use adytum_ir::{BinOp, FileKind, FunctionCode, Insn, UnOp, Unit, lower};
 
@@ -812,6 +813,10 @@ struct Vm<'a> {
     /// Names stored while evaluating `evalin('caller', ...)` in base.
     track_base_writes: bool,
     eval_writes: std::collections::HashSet<String>,
+    /// Argument snapshots of active function calls (kept alive so explicit
+    /// `clear` inside a callee does not destroy handles still owned by a
+    /// caller's argument vec).
+    active_args: Vec<Vec<Value>>,
 }
 
 /// Open-file state for `fopen`/`fclose`/`fgetl`/`fprintf`.
@@ -821,6 +826,175 @@ struct FileHandle {
 }
 
 const MAX_DEPTH: usize = 500;
+
+/// Bound for recursive walks over class objects/structs/cells when deciding
+/// whether a handle is still reachable or which cleanup callbacks to fire.
+const MAX_HANDLE_SCAN_DEPTH: usize = 32;
+
+/// Records a cleanup-callback method for every distinct handle element
+/// reachable from `value`.
+fn collect_cleanup_handles(
+    value: &Value,
+    out: &mut Vec<ClassObject>,
+    seen: &mut Vec<ClassObject>,
+    depth: usize,
+) {
+    if depth > MAX_HANDLE_SCAN_DEPTH {
+        return;
+    }
+    match value {
+        Value::ClassObject(obj) => {
+            for i in 0..obj.numel() {
+                let elem = obj.element(i);
+                if elem.handle {
+                    if seen.iter().any(|s| s.same_handle(&elem)) {
+                        continue;
+                    }
+                    seen.push(elem.clone());
+                    if !out.iter().any(|c| c.same_handle(&elem)) {
+                        out.push(elem.clone());
+                    }
+                }
+                let entries = elem.entries();
+                for (_, v) in entries {
+                    collect_cleanup_handles(&v, out, seen, depth + 1);
+                }
+            }
+        }
+        Value::Cell(cell) => {
+            for v in cell.data() {
+                collect_cleanup_handles(v, out, seen, depth + 1);
+            }
+        }
+        Value::Struct(st) => {
+            for v in st.data() {
+                collect_cleanup_handles(v, out, seen, depth + 1);
+            }
+        }
+        Value::Table(table) => {
+            for col in &table.columns {
+                collect_cleanup_handles(col, out, seen, depth + 1);
+            }
+            if let Some(ud) = &table.user_data {
+                collect_cleanup_handles(ud, out, seen, depth + 1);
+            }
+        }
+        Value::Handle(handle) => match handle {
+            FunctionHandle::BoundMethod { receiver, .. } => {
+                collect_cleanup_handles(receiver, out, seen, depth + 1);
+            }
+            FunctionHandle::Nested { shared, .. } => {
+                let snapshot: Vec<Value> = shared.lock().unwrap().values().cloned().collect();
+                for v in &snapshot {
+                    collect_cleanup_handles(v, out, seen, depth + 1);
+                }
+            }
+            FunctionHandle::Anon {
+                captured, shared, ..
+            } => {
+                for (_, v) in captured {
+                    collect_cleanup_handles(v, out, seen, depth + 1);
+                }
+                if let Some(shared) = shared {
+                    let snapshot: Vec<Value> = shared.lock().unwrap().values().cloned().collect();
+                    for v in &snapshot {
+                        collect_cleanup_handles(v, out, seen, depth + 1);
+                    }
+                }
+            }
+            FunctionHandle::Named(_) => {}
+        },
+        _ => {}
+    }
+}
+
+/// True when `target` is reachable from `value` through class objects,
+/// containers or captured closure workspaces. Returns `true` conservatively
+/// once the depth limit is exceeded.
+fn value_references_handle(
+    value: &Value,
+    target: &ClassObject,
+    seen: &mut Vec<ClassObject>,
+    depth: usize,
+) -> bool {
+    if depth > MAX_HANDLE_SCAN_DEPTH {
+        return true;
+    }
+    match value {
+        Value::ClassObject(obj) => {
+            for i in 0..obj.numel() {
+                let elem = obj.element(i);
+                if elem.handle {
+                    if elem.same_handle(target) {
+                        return true;
+                    }
+                    if seen.iter().any(|s| s.same_handle(&elem)) {
+                        continue;
+                    }
+                    seen.push(elem.clone());
+                }
+                let entries = elem.entries();
+                for (_, v) in entries {
+                    if value_references_handle(&v, target, seen, depth + 1) {
+                        return true;
+                    }
+                }
+            }
+            false
+        }
+        Value::Cell(cell) => cell
+            .data()
+            .iter()
+            .any(|v| value_references_handle(v, target, seen, depth + 1)),
+        Value::Struct(st) => st
+            .data()
+            .iter()
+            .any(|v| value_references_handle(v, target, seen, depth + 1)),
+        Value::Table(table) => {
+            table
+                .columns
+                .iter()
+                .any(|v| value_references_handle(v, target, seen, depth + 1))
+                || table
+                    .user_data
+                    .as_ref()
+                    .is_some_and(|v| value_references_handle(v, target, seen, depth + 1))
+        }
+        Value::Handle(handle) => match handle {
+            FunctionHandle::BoundMethod { receiver, .. } => {
+                value_references_handle(receiver, target, seen, depth + 1)
+            }
+            FunctionHandle::Nested { shared, .. } => {
+                let snapshot: Vec<Value> = shared.lock().unwrap().values().cloned().collect();
+                snapshot
+                    .iter()
+                    .any(|v| value_references_handle(v, target, seen, depth + 1))
+            }
+            FunctionHandle::Anon {
+                captured, shared, ..
+            } => {
+                if captured
+                    .iter()
+                    .any(|(_, v)| value_references_handle(v, target, seen, depth + 1))
+                {
+                    return true;
+                }
+                match shared {
+                    Some(shared) => {
+                        let snapshot: Vec<Value> =
+                            shared.lock().unwrap().values().cloned().collect();
+                        snapshot
+                            .iter()
+                            .any(|v| value_references_handle(v, target, seen, depth + 1))
+                    }
+                    None => false,
+                }
+            }
+            FunctionHandle::Named(_) => false,
+        },
+        _ => false,
+    }
+}
 
 impl<'a> Vm<'a> {
     fn new(unit: Unit) -> Self {
@@ -874,6 +1048,7 @@ impl<'a> Vm<'a> {
             caller_writes: HashMap::new(),
             track_base_writes: false,
             eval_writes: std::collections::HashSet::new(),
+            active_args: Vec::new(),
         }
     }
 
@@ -1516,6 +1691,134 @@ impl<'a> Vm<'a> {
         None
     }
 
+    /// True when `target` is still reachable from a protected root, so an
+    /// automatic cleanup (from `clear` or function return) must not call its
+    /// `delete` method yet.
+    fn handle_is_reachable(&self, target: &ClassObject, retained: &[Value]) -> bool {
+        let mut seen = Vec::new();
+        for v in retained {
+            if value_references_handle(v, target, &mut seen, 0) {
+                return true;
+            }
+        }
+        for v in self.globals.values() {
+            if value_references_handle(v, target, &mut seen, 0) {
+                return true;
+            }
+        }
+        for v in self.persistents.values() {
+            if value_references_handle(v, target, &mut seen, 0) {
+                return true;
+            }
+        }
+        for v in self.base_workspace.values() {
+            if value_references_handle(v, target, &mut seen, 0) {
+                return true;
+            }
+        }
+        for v in self.caller_writes.values() {
+            if value_references_handle(v, target, &mut seen, 0) {
+                return true;
+            }
+        }
+        for args in &self.active_args {
+            for v in args {
+                if value_references_handle(v, target, &mut seen, 0) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    /// Invokes a handle class's `delete` method once. The object is marked
+    /// deleted before user code runs, making repeat and re-entrant calls
+    /// idempotent and letting callbacks safely call `delete` on aliases.
+    fn invoke_user_delete(&mut self, value: &Value) -> Result<(), AdytumError> {
+        let Value::ClassObject(obj) = value else {
+            return Ok(());
+        };
+        if !obj.handle {
+            return Ok(());
+        }
+        let Some(method) = self.resolve_method(&obj.class, "delete") else {
+            return Ok(());
+        };
+        if obj
+            .get("__deleted__")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+        {
+            return Ok(());
+        }
+        let mut marked = obj.clone();
+        marked.set("__deleted__", Value::logical_scalar(true));
+        self.call_named(&method, vec![Value::ClassObject(marked)], 0)?;
+        Ok(())
+    }
+
+    /// Runs cleanup callbacks for handles that were removed from a workspace
+    /// but are no longer reachable from any protected value.
+    fn auto_delete_handles(&mut self, removed: Vec<Value>, retained: &[Value]) {
+        let mut candidates = Vec::new();
+        let mut seen = Vec::new();
+        for value in &removed {
+            collect_cleanup_handles(value, &mut candidates, &mut seen, 0);
+        }
+        if candidates.is_empty() {
+            return;
+        }
+        for cand in candidates {
+            if !cand.handle || self.resolve_method(&cand.class, "delete").is_none() {
+                continue;
+            }
+            if cand
+                .get("__deleted__")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false)
+            {
+                continue;
+            }
+            if self.handle_is_reachable(&cand, retained) {
+                continue;
+            }
+            let value = Value::ClassObject(cand.clone());
+            if let Err(err) = self.invoke_user_delete(&value) {
+                self.report_cleanup_error(&cand.class, &err);
+            }
+        }
+    }
+
+    /// Reports a cleanup callback failure as a diagnosable warning instead of
+    /// masking the operation that triggered cleanup.
+    fn report_cleanup_error(&mut self, class: &str, err: &AdytumError) {
+        let ex = err.to_exception();
+        let id = if ex.identifier.trim().is_empty() {
+            "Adytum:CleanupError".to_string()
+        } else {
+            ex.identifier.clone()
+        };
+        let detail = if ex.message.trim().is_empty() {
+            format!("delete callback for {class} failed")
+        } else {
+            format!("delete callback for {class} failed: {}", ex.message)
+        };
+        self.last_warning = Some((detail.clone(), id.clone()));
+        let off = self
+            .warning_states
+            .get("all")
+            .map(|s| s == "off")
+            .unwrap_or(false)
+            || self
+                .warning_states
+                .get(&id)
+                .map(|s| s == "off")
+                .unwrap_or(false);
+        if !off {
+            self.emit(&format!("warning: {detail}\n"));
+        }
+    }
+
     /// Builds the `s` struct passed to `subsref`/`subsasgn`:
     /// `struct('type', '()'|'{}', 'subs', {args...})`.
     fn subs_struct(kind: &str, args: &[Value]) -> Value {
@@ -2153,6 +2456,28 @@ impl<'a> Vm<'a> {
         if let Some(func) = self.find_function(name) {
             return self.call_user(&func, args, nout, Vec::new());
         }
+        if name == "delete" {
+            let elements: Vec<Value> = match args.first() {
+                Some(Value::ClassObject(obj))
+                    if obj.handle && self.resolve_method(&obj.class, "delete").is_some() =>
+                {
+                    (0..obj.numel())
+                        .map(|i| Value::ClassObject(obj.element(i)))
+                        .collect()
+                }
+                _ => Vec::new(),
+            };
+            if !elements.is_empty() {
+                for element in elements {
+                    self.invoke_user_delete(&element)?;
+                }
+                return Ok(if nout == 0 {
+                    Vec::new()
+                } else {
+                    vec![Value::empty_double()]
+                });
+            }
+        }
         // Method invocation with function syntax: `method(obj, ...)` where the
         // first argument is a class instance (`keys(m)`, `isKey(m, k)`, ...).
         if let Some(Value::ClassObject(obj)) = args.first() {
@@ -2511,6 +2836,7 @@ impl<'a> Vm<'a> {
                 .locals
                 .insert("mfilename".into(), Value::Char(CharArray::row(&mf)));
         }
+        self.active_args.push(raw_args.clone());
         let result = (|| -> Result<Vec<Value>, AdytumError> {
             self.run_frame(func, &mut frame)?;
             if self.capture_depth == Some(self.depth) {
@@ -2544,7 +2870,22 @@ impl<'a> Vm<'a> {
             outputs.truncate(nout);
             Ok(outputs)
         })();
+        let args_snapshot = self.active_args.pop().unwrap_or_default();
         self.emit(&frame.output);
+        if !func.nested && func.name != "anonymous" {
+            let mut removed = Vec::new();
+            let keys: Vec<String> = frame.locals.keys().cloned().collect();
+            for key in keys {
+                if let Some(value) = frame.locals.remove(&key) {
+                    removed.push(value);
+                }
+            }
+            let mut retained = args_snapshot;
+            if let Ok(outputs) = &result {
+                retained.extend(outputs.iter().cloned());
+            }
+            self.auto_delete_handles(removed, &retained);
+        }
         self.depth -= 1;
         self.call_stack.pop();
         result
@@ -6261,35 +6602,73 @@ impl<'a> Vm<'a> {
                 Ok(Some(Vec::new()))
             }
             "clear" | "clearvars" => {
+                let in_base = frame.name.starts_with('<');
+                let mut removed: Vec<Value> = Vec::new();
                 if args.is_empty() {
-                    frame.locals.clear();
+                    removed.extend(frame.locals.drain().map(|(_, v)| v));
+                    if in_base {
+                        removed.extend(self.base_workspace.drain().map(|(_, v)| v));
+                    }
                 } else {
                     for arg in &args {
                         let name = char_value_text(arg);
                         match name.as_str() {
                             "all" => {
-                                frame.locals.clear();
-                                self.globals.clear();
-                                self.persistents.clear();
+                                removed.extend(frame.locals.drain().map(|(_, v)| v));
+                                if in_base {
+                                    removed.extend(self.base_workspace.drain().map(|(_, v)| v));
+                                }
+                                removed.extend(self.globals.drain().map(|(_, v)| v));
+                                removed.extend(self.persistents.drain().map(|(_, v)| v));
                                 self.loaded_files.clear();
                             }
-                            "variables" => frame.locals.clear(),
-                            "global" => self.globals.clear(),
+                            "variables" => {
+                                removed.extend(frame.locals.drain().map(|(_, v)| v));
+                                if in_base {
+                                    removed.extend(self.base_workspace.drain().map(|(_, v)| v));
+                                }
+                            }
+                            "global" => {
+                                removed.extend(self.globals.drain().map(|(_, v)| v));
+                            }
                             "functions" => {
                                 self.loaded_files.clear();
-                                self.persistents.clear();
+                                removed.extend(self.persistents.drain().map(|(_, v)| v));
                                 #[cfg(not(target_arch = "wasm32"))]
                                 self.jit_cache.clear();
                             }
-                            "persistent" => self.persistents.clear(),
+                            "persistent" => {
+                                removed.extend(self.persistents.drain().map(|(_, v)| v));
+                            }
                             _ => {
-                                frame.locals.remove(&name);
-                                self.globals.remove(&name);
-                                self.persistents.retain(|(f, _), _| f != &name);
+                                if let Some(v) = frame.locals.remove(&name) {
+                                    removed.push(v);
+                                }
+                                if in_base {
+                                    if let Some(v) = self.base_workspace.remove(&name) {
+                                        removed.push(v);
+                                    }
+                                }
+                                if let Some(v) = self.globals.remove(&name) {
+                                    removed.push(v);
+                                }
+                                let keys: Vec<(String, String)> = self
+                                    .persistents
+                                    .keys()
+                                    .filter(|(f, _)| f == &name)
+                                    .cloned()
+                                    .collect();
+                                for key in keys {
+                                    if let Some(v) = self.persistents.remove(&key) {
+                                        removed.push(v);
+                                    }
+                                }
                             }
                         }
                     }
                 }
+                let retained: Vec<Value> = frame.locals.values().cloned().collect();
+                self.auto_delete_handles(removed, &retained);
                 Ok(Some(Vec::new()))
             }
             "whos" => {
@@ -6668,6 +7047,25 @@ impl<'a> Vm<'a> {
                 method,
                 receiver,
             } => {
+                if method == "delete" {
+                    let elements: Vec<Value> = match receiver.as_ref() {
+                        Value::ClassObject(obj)
+                            if obj.handle
+                                && self.resolve_method(&obj.class, "delete").is_some() =>
+                        {
+                            (0..obj.numel())
+                                .map(|i| Value::ClassObject(obj.element(i)))
+                                .collect()
+                        }
+                        _ => Vec::new(),
+                    };
+                    if !elements.is_empty() {
+                        for element in elements {
+                            self.invoke_user_delete(&element)?;
+                        }
+                        return Ok(vec![Value::empty_double(); nout.max(1)]);
+                    }
+                }
                 let mut call_args = vec![*receiver];
                 call_args.extend(args);
                 // Walk class -> superclass chain until the method is found.

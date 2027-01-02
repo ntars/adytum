@@ -302,6 +302,14 @@ out=$(ev "g=VideoReader('$tmp/t12.gif'); a=videoReader('$tmp/t12.avi'); fg=read(
 check T12_VIDEO "2 2 2 10 0.2 1 2 20 0.1 3 255 255 255 1 1 1" "$out"
 out=$(ev "try, VideoReader('$tmp/t12.mp4'); fprintf('NOERR\\n'); catch e, fprintf('%s\\n',e.identifier); end;")
 check T12_VIDEO_ERR "Adytum:InvalidFileId" "$out"
+out=$(ev "c=onCleanup(@() fprintf('clear-ran')); clear c;")
+check T14_CLEANUP_CLEAR "clear-ran" "$out"
+out=$(ev "c=onCleanup(@() fprintf('del-ran')); delete(c); delete(c);")
+check T14_CLEANUP_DELETE "del-ran" "$out"
+out=$(ev "t=timer('TasksToExecute',2,'StartFcn',@() fprintf('s '),'TimerFcn',@() fprintf('t '),'StopFcn',@() fprintf('e ')); start(t); fprintf('%d %d\\n',t.TasksExecuted,t.Running);")
+check T14_TIMER_ORDER "s t t e 2 0" "$out"
+out=$(ev "t=timer('TimerFcn',@() error('X:e','bad')); try, start(t); catch err, fprintf('%s %d %d\\n',err.identifier,t.TasksExecuted,t.Running); end")
+check T14_TIMER_ERR "Adytum:CallbackError 0 0" "$out"
 
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

@@ -1712,7 +1712,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (874)
+## Standard library functions (876)
 
 ### MException
 
@@ -5062,6 +5062,8 @@ ODE23TB  ODE solver (delegates to adaptive ode45).
 
 ODE45  Adaptive Dormand-Prince 5(4) Runge-Kutta solver for y' = f(t, y).
 
+### onCleanup
+
 ### optimoptions
 
 `function o = optimoptions(solver, varargin)`
@@ -6407,6 +6409,8 @@ THD  Total harmonic distortion in dBc.
 `function t = timeofday(d)`
 
 TIMEOFDAY  Duration since midnight of a datetime struct.
+
+### timer
 
 ### timetable
 

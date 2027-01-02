@@ -12,9 +12,9 @@ Status tags: `match` — agrees with the self-developed golden corpus; `diff` �
 
 | Level | Count | Note |
 |---|---|---|
-| Fully aligned | 1375 | implemented names with Track T golden coverage |
+| Fully aligned | 1377 | implemented names with Track T golden coverage |
 | Partial | 0 | no open P-class gaps (see api-gap.md) |
-| Not supported (N) | 33 | out of scope; declared below (compat#unsupported) |
+| Not supported (N) | 31 | out of scope; declared below (compat#unsupported) |
 
 ## 18-row difference ledger (RT-12a)
 
@@ -94,6 +94,14 @@ Status tags: `match` — agrees with the self-developed golden corpus; `diff` �
 | `bessely` non-integer order | Fractional-order Bessel Y is not targeted in 1.x; raises `Adytum:Unsupported` (integer orders use series/asymptotic + recurrence); `x <= 0` raises `Adytum:InvalidArgument` | deliberate | RT-10b |
 
 
+
+## Callback/cleanup foundation: `onCleanup` + `timer` (2027-01-02)
+
+| Function | MATLAB signature / behavior | Adytum implementation | Supported types / limits | Intentional differences | Status | Date |
+|---|---|---|---|---|---|---|
+| `onCleanup` | `c = onCleanup(fn)`; handle object whose callback runs once when `c` is deleted, cleared, or the owning function returns | `stdlib/onCleanup.m` defines `classdef onCleanup < handle`; `delete(c)`, `clear c`, `clear all`/`clear variables` and function-return scope cleanup invoke the callback once; repeat `delete` is a no-op; `fn` may be a function handle, callable object, or nonempty char/string expression | exactly one callback argument; invalid type/arity or empty expression → `Adytum:InvalidArgument`; explicit `delete` callback failure → `Adytum:CallbackError` (wrapping original identifier/message); automatic cleanup failures are reported as warnings (`last_warning` + `warning:` output) without aborting or panicking; no background thread/service | **Headless**: cleanup is tied to VM `clear` and function-return scope cleanup; automatic cleanup only applies to handle objects whose class defines a `delete` method. Workspace overwrite of a variable does not trigger cleanup; untracked temporaries/discarded return values are not guaranteed to be cleaned. | deliberate | 2027-01-02 |
+| `timer` | `t = timer('Name',value,...)`; properties `Name`, `Period`, `StartFcn`, `StopFcn`, `TimerFcn`, `ExecutionMode`, `TasksToExecute`, `TasksExecuted`, `Running`; methods `start(t)`, `stop(t)`, `wait(t)`, `delete(t)`, `disp(t)` | `stdlib/timer.m` defines `classdef timer < handle`; `start` synchronously runs `StartFcn`, then `TimerFcn` once per task, then `StopFcn`, after which `TasksExecuted` equals the completed count and `Running` is false; `wait` starts when not running and never executed; `stop` clears `Running` so the loop terminates before the next task; `delete` is idempotent and does not run callbacks; `Period` is recorded only (no sleep) | `Name` nonempty text; `Period` positive finite real scalar (default 1); `ExecutionMode` one of `singleShot`/`fixedRate`/`fixedDelay`/`alignToNow` (default `singleShot`); `TasksToExecute` integer scalar 1..1000 (default 1); callbacks empty or function handle/callable object/nonempty char/string; invalid name/value pairs or params → `Adytum:InvalidArgument`; callback failure → `Adytum:CallbackError`, `Running` reset and `StopFcn` attempted; `start` while running/deleted → `Adytum:InvalidOperation` | **Headless, synchronous and bounded**: no threads, wall-clock scheduling, or real waits; `start`/`wait` block only while executing callbacks synchronously; `Period` and `ExecutionMode` affect no timing; `TasksToExecute` capped at 1000; `delete` never invokes `StopFcn`. | deliberate | 2027-01-02 |
+
 ## Unsupported (non-target, 1.x)
 
 Declared non-target by RT-10a (`scripts/api_gap.py`, N class). Each entry lists
@@ -109,7 +117,6 @@ the reason and the supported alternative; the runtime keeps returning
 | `sym`, `syms`, `vpa`, `latex`, `matlabFunction` | symbolic math toolbox is out of scope | numeric methods (`fzero`, `integral`, `ode45` absent) |
 | `ga`, `particleswarm`, `sim`, `open_system`, `set_param`, `get_param`, `compile`, `delay`, `transfer`, `matlabFunction` | Simulink / optimization toolbox models | `fminsearch`, `fmincon`, pure scripts |
 | `videoinput` | video acquisition not targeted in 1.x | `imread`/`imfilter` / user code |
-| `onCleanup`, `timer` | no callback/event scheduler in 1.x (N class) | explicit cleanup after use (try/catch or script structure); script loops |
 | `qz`, `gsvd` | generalized Schur/SVD decomposition not implemented in 1.x | `eig(A,B)`, `svd`, `svds` |
 | `griddata` (linear) | linear scattered interpolation needs Delaunay triangulation (not implemented in 1.x); `griddata(...,'nearest')` works | `griddata(...,'nearest')`, `interp2` on a regular grid |
 

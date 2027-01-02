@@ -35,6 +35,8 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:BenchSerialize` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:CellConstruction` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:CellIndex` | 运行时错误 | 读取错误消息中的 detail |
+| `Adytum:CallbackError` | 显式 onCleanup/timer 回调执行失败（消息保留原 identifier/message） | 检查回调函数与输入并捕获错误 |
+| `Adytum:CleanupError` | 自动清理（函数返回/clear）期间 delete 回调失败，转为 warning | 查看 warning 文本与回调实现 |
 | `Adytum:CholeskyNotPD` | 矩阵非正定 | chol 需要正定矩阵 |
 | `Adytum:ComplexOrdering` | 复数不可排序 | 对 abs 或 real 排序 |
 | `Adytum:CorpusManifest` | 运行时错误 | 读取错误消息中的 detail |
@@ -51,6 +53,7 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:IndexOutOfBounds` | 索引越界 | 检查下标范围与 end |
 | `Adytum:InternalError` | 内部 panic 被拦截 | 上报复现输入；退出码 1 |
 | `Adytum:Internal` | 内部错误 | 提交 issue 并提供复现 |
+| `Adytum:InvalidOperation` | timer 状态非法（已删除或已在运行） | 先检查 Running/删除状态再 start |
 | `Adytum:InvalidArgument` | 参数无效 | 检查参数类型/取值 |
 | `Adytum:InvalidAssignment` | 赋值无效 | 检查左值 |
 | `Adytum:InvalidCall` | 调用形式无效 | 检查参数个数与用法 |
