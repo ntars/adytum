@@ -466,7 +466,9 @@ pub fn builtin_names() -> &'static [&'static str] {
         "eig",
         "hess",
         "schur",
+        "qz",
         "svd",
+        "gsvd",
         "kron",
         "charpoly",
         "sqrtm",
@@ -1547,6 +1549,73 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
                 _ => false,
             });
             let values = adytum_linalg::schur_with(first_arg(args)?, nout.max(1), complex)?;
+            Ok(BuiltinResult {
+                values,
+                text: String::new(),
+            })
+        }
+        "qz" => {
+            if args.len() < 2 || args.len() > 3 {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    "qz: expects 2 or 3 arguments (A, B [, mode])",
+                ));
+            }
+            let mode_owned = match args.get(2) {
+                None => None,
+                Some(Value::Char(a)) => Some(a.as_string()),
+                Some(Value::String(a)) => a.data().first().cloned(),
+                Some(_) => {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        "qz: mode must be the string 'real' or 'complex'",
+                    ))
+                }
+            };
+            let values = adytum_linalg::qz_with(
+                &args[0],
+                &args[1],
+                nout.max(1),
+                mode_owned.as_deref(),
+            )?;
+            Ok(BuiltinResult {
+                values,
+                text: String::new(),
+            })
+        }
+        "gsvd" => {
+            if args.len() < 2 || args.len() > 3 {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    "gsvd: expects 2 or 3 arguments (A, B [, option])",
+                ));
+            }
+            let option_owned = match args.get(2) {
+                None => None,
+                Some(Value::Char(a)) => Some(a.as_string()),
+                Some(Value::String(a)) => a.data().first().cloned(),
+                Some(Value::Double(a)) if a.numel() == 1 && a.data()[0] == 0.0 => {
+                    Some("0".to_string())
+                }
+                Some(Value::Single(a)) if a.numel() == 1 && a.data()[0] == 0.0 => {
+                    Some("0".to_string())
+                }
+                Some(Value::Int(a)) if a.numel() == 1 && a.data()[0] == 0 => {
+                    Some("0".to_string())
+                }
+                Some(_) => {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        "gsvd: option must be 'none', 'orth' or 0",
+                    ))
+                }
+            };
+            let values = adytum_linalg::gsvd_with(
+                &args[0],
+                &args[1],
+                nout.max(1),
+                option_owned.as_deref(),
+            )?;
             Ok(BuiltinResult {
                 values,
                 text: String::new(),

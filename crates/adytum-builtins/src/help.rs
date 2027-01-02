@@ -13,7 +13,7 @@ pub const HELP_NAMES: &[&str] = &[
     "min", "max", "cumsum", "diff", "sort", "find", "any", "all", "plot", "figure", "title",
     "xlabel", "ylabel", "legend", "print", "saveas", "disp", "fprintf", "sprintf", "num2str",
     "str2num", "strsplit", "strjoin", "error", "warning", "assert", "true", "false", "eig", "fft",
-    "ifft", "inv", "det", "norm", "lu", "qr", "svd", "rank", "pinv", "roots", "poly",
+    "ifft", "inv", "det", "norm", "lu", "qr", "svd", "qz", "gsvd", "rank", "pinv", "roots", "poly",
 ];
 
 /// Returns the 4-line help text for `name`, or `None` when unknown.
@@ -308,6 +308,12 @@ fn explicit_help(name: &str) -> Option<&'static str> {
         ),
         "svd" => Some(
             "svd(A) / [U, S, V] = svd(A) — 奇异值分解\n  说明：奇异值降序；经济型 [U,S,V] 满足 A = U*S*V'。\n  示例：s = svd([1 2; 3 4]); disp(s(1) > s(2))\n  参见：eig, qr, pinv",
+        ),
+        "qz" => Some(
+            "qz(A,B) / [AA,BB,Q,Z] = qz(A,B) — 广义 Schur 分解\n  说明：A=Q*AA*Z'、B=Q*BB*Z'；默认实拟上三角，'complex' 严格上三角。\n  示例：[AA,BB,Q,Z] = qz([1 2;3 4],[2 1;1 3]); disp(norm(Q'*Q-eye(2)) < 1e-9)\n  参见：schur, eig, gsvd",
+        ),
+        "gsvd" => Some(
+            "gsvd(A,B) / [U,V,X,C,S] = gsvd(A,B) — 广义奇异值分解\n  说明：A=U*C*X'、B=V*S*X'，C'C+S'S=I；支持满秩与欠定形状。\n  示例：[U,V,X,C,S] = gsvd([1 2;3 4],eye(2)); disp(norm(U*C*X'-[1 2;3 4]) < 1e-9)\n  参见：svd, qz, eig",
         ),
         "rank" => Some(
             "rank(A) — 秩\n  说明：按 SVD 容差统计非零奇异值个数。\n  示例：disp(rank([1 2; 2 4]))\n  参见：svd, det, rref",

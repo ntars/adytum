@@ -397,6 +397,8 @@ fn doc_command(args: &[String]) -> u8 {
         "lu",
         "qr",
         "svd",
+        "qz",
+        "gsvd",
         "rank",
         "norm",
         "roots",

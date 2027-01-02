@@ -1144,6 +1144,8 @@ impl<'a> Vm<'a> {
                 match name {
                     "size" | "max" | "min" | "sort" | "unique" | "find" | "eig" | "svd" | "qr"
                     | "lu" | "histcounts" | "isnan" | "isinf" | "isfinite" | "ismember" => 2.0,
+                    "qz" => 4.0,
+                    "gsvd" => 5.0,
                     _ => 1.0,
                 }
             } else {

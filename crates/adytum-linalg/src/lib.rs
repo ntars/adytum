@@ -6,7 +6,7 @@
 //! eigen-decomposition, Hessenberg + shifted QR for general eigenvalues,
 //! and the MATLAB linear-algebra function surface (`\`, `/`, `inv`, `det`,
 //! `rank`, `trace`, `norm`, `cond`, `pinv`, `null`, `orth`, `lu`, `qr`,
-//! `chol`, `eig`, `svd`, `kron`).
+//! `chol`, `eig`, `svd`, `qz`, `gsvd`, `kron`).
 
 #![allow(clippy::needless_range_loop)]
 
@@ -16,8 +16,9 @@ mod decomp;
 mod ops;
 
 pub use decomp::{
-    charpoly, chol, chol_with, chol_with_p, det, eig, eig_generalized, hess, inv, kron, lu,
-    lu_with, null_space, orth, pinv, qr, qr_with, rank, schur, schur_with, sqrtm, svd, svd_with,
+    charpoly, chol, chol_with, chol_with_p, det, eig, eig_generalized, gsvd, gsvd_with, hess,
+    inv, kron, lu, lu_with, null_space, orth, pinv, qr, qr_with, qz, qz_with, rank, schur,
+    schur_with, sqrtm, svd, svd_with,
 };
 pub use ops::{cond, matrix_power, mldivide, mrdivide, norm, solve, trace};
 

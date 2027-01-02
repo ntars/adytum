@@ -2076,6 +2076,1037 @@ pub(crate) fn qr_solve_lstsq(a: &Mat, b: &Mat) -> Result<Mat, AdytumError> {
     lstsq_qr(a, b)
 }
 
+
+// ---------------------------------------------------------------------------
+// Generalized Schur decomposition (QZ)
+// ---------------------------------------------------------------------------
+
+/// Left Givens transformation `G = [[c, s], [-conj(s), c]]` on rows i,j.
+fn qz_left_apply(h: &mut Mat, t: &mut Mat, q: &mut Mat, i: usize, j: usize, c: f64, s: Complex) {
+    let cc = Complex::new(c, 0.0);
+    let sc = s.conj();
+    for col in 0..h.cols {
+        let hi = h.get(i, col);
+        let hj = h.get(j, col);
+        h.set(i, col, cc * hi + s * hj);
+        h.set(j, col, -sc * hi + cc * hj);
+    }
+    for col in 0..t.cols {
+        let ti = t.get(i, col);
+        let tj = t.get(j, col);
+        t.set(i, col, cc * ti + s * tj);
+        t.set(j, col, -sc * ti + cc * tj);
+    }
+    for row in 0..q.rows {
+        let qi = q.get(row, i);
+        let qj = q.get(row, j);
+        q.set(row, i, cc * qi + sc * qj);
+        q.set(row, j, -s * qi + cc * qj);
+    }
+}
+
+/// Right Givens transformation on columns i,j (H <- H*G, Z <- Z*G).
+fn qz_right_apply(h: &mut Mat, t: &mut Mat, z: &mut Mat, i: usize, j: usize, c: f64, s: Complex) {
+    let cc = Complex::new(c, 0.0);
+    let sc = s.conj();
+    for row in 0..h.rows {
+        let hi = h.get(row, i);
+        let hj = h.get(row, j);
+        h.set(row, i, cc * hi - sc * hj);
+        h.set(row, j, s * hi + cc * hj);
+    }
+    for row in 0..t.rows {
+        let ti = t.get(row, i);
+        let tj = t.get(row, j);
+        t.set(row, i, cc * ti - sc * tj);
+        t.set(row, j, s * ti + cc * tj);
+    }
+    for row in 0..z.rows {
+        let zi = z.get(row, i);
+        let zj = z.get(row, j);
+        z.set(row, i, cc * zi - sc * zj);
+        z.set(row, j, s * zi + cc * zj);
+    }
+}
+
+/// Reduce (H,T) so H is upper Hessenberg and T is upper triangular while
+/// preserving A = Q*H*Z^H, B = Q*T*Z^H.
+fn qz_reduce_ht(h: &mut Mat, t: &mut Mat, q: &mut Mat, z: &mut Mat, n: usize) {
+    if n < 3 {
+        return;
+    }
+    for j in 0..(n - 2) {
+        for i in (j + 2..n).rev() {
+            let (c, s) = givens_cs(h.get(i - 1, j), h.get(i, j));
+            qz_left_apply(h, t, q, i - 1, i, c, s);
+            h.set(i, j, Complex::default());
+
+            let a = t.get(i, i - 1);
+            let b = t.get(i, i);
+            let (c, s) = givens_cs(b, a);
+            qz_right_apply(h, t, z, i - 1, i, c, s);
+            t.set(i, i - 1, Complex::default());
+        }
+    }
+    for i in 2..n {
+        for j in 0..(i - 1) {
+            h.set(i, j, Complex::default());
+        }
+    }
+}
+
+fn qz_max_entry(m: &Mat) -> f64 {
+    m.data.iter().map(|z| z.abs()).fold(0.0, f64::max)
+}
+
+fn qz_complex_core(a: &Mat, b: &Mat) -> (Mat, Mat, Mat, Mat) {
+    let n = a.rows;
+    if n == 0 {
+        return (Mat::zeros(0, 0), Mat::zeros(0, 0), Mat::zeros(0, 0), Mat::zeros(0, 0));
+    }
+    let qr = qr_factor(b);
+    let q0 = qr.q;
+    let mut t = qr.r;
+    let mut q = q0.clone();
+    let mut h = mat_mul(&q.ctranspose(), a);
+    let mut z = Mat::identity(n);
+    qz_reduce_ht(&mut h, &mut t, &mut q, &mut z, n);
+
+    let h_scale = qz_max_entry(&h).max(qz_max_entry(a));
+    let t_scale = qz_max_entry(&t).max(qz_max_entry(b));
+    let rel_h = 1e-14;
+    let rel_t = 1e-14;
+    let maxit = 400usize.saturating_mul(n).saturating_add(200);
+    let ilo = 0usize;
+    let mut ihi = n - 1;
+    let mut it = 0usize;
+    while ihi > ilo {
+        let tol_h = rel_h
+            * (h.get(ihi - 1, ihi - 1).abs()
+                + h.get(ihi, ihi).abs()
+                + 1e-300)
+            + h_scale * f64::MIN_POSITIVE;
+        if h.get(ihi, ihi - 1).abs() <= tol_h {
+            h.set(ihi, ihi - 1, Complex::default());
+            ihi -= 1;
+            continue;
+        }
+        let tol_t = rel_t * (t_scale + 1e-300);
+        if t.get(ihi, ihi).abs() <= tol_t {
+            let bv = h.get(ihi, ihi);
+            let av = h.get(ihi, ihi - 1);
+            if av.abs() != 0.0 {
+                let (c, s) = givens_cs(bv, av);
+                qz_right_apply(&mut h, &mut t, &mut z, ihi - 1, ihi, c, s);
+                h.set(ihi, ihi - 1, Complex::default());
+            }
+            t.set(ihi, ihi - 1, Complex::default());
+            t.set(ihi, ihi, Complex::default());
+            ihi -= 1;
+            continue;
+        }
+        if it >= maxit {
+            break;
+        }
+
+        let h11 = h.get(ihi - 1, ihi - 1);
+        let h12 = h.get(ihi - 1, ihi);
+        let h21 = h.get(ihi, ihi - 1);
+        let h22 = h.get(ihi, ihi);
+        let t11 = t.get(ihi - 1, ihi - 1);
+        let t12 = t.get(ihi - 1, ihi);
+        let t22 = t.get(ihi, ihi);
+        let scale = h11
+            .abs()
+            .max(h12.abs())
+            .max(h21.abs())
+            .max(h22.abs())
+            .max(t11.abs())
+            .max(t12.abs())
+            .max(t22.abs());
+        let (h11s, h12s, h21s, h22s, t11s, t12s, t22s) = if scale > 0.0 {
+            let inv = 1.0 / scale;
+            (
+                h11.scale(inv),
+                h12.scale(inv),
+                h21.scale(inv),
+                h22.scale(inv),
+                t11.scale(inv),
+                t12.scale(inv),
+                t22.scale(inv),
+            )
+        } else {
+            (
+                Complex::default(),
+                Complex::default(),
+                Complex::default(),
+                Complex::default(),
+                Complex::default(),
+                Complex::default(),
+                Complex::default(),
+            )
+        };
+        let ref_shift = if t22s.abs() > 1e-300 {
+            h22s / t22s
+        } else {
+            Complex::default()
+        };
+        let qa = t11s * t22s;
+        let qb = -((h11s * t22s) + (t11s * h22s) - (t12s * h21s));
+        let qc = h11s * h22s - h12s * h21s;
+        let epsq = 1e-14 * qa.abs().max(qb.abs()).max(qc.abs()).max(1e-300);
+        let mut cands: Vec<Complex> = Vec::new();
+        if qa.abs() > epsq {
+            let disc = (qb * qb - (qa * qc).scale(4.0)).sqrt();
+            let den = qa.scale(2.0);
+            cands.push((-qb + disc) / den);
+            cands.push((-qb - disc) / den);
+        } else if qb.abs() > epsq {
+            cands.push(-qc / qb);
+        } else {
+            cands.push(ref_shift);
+        }
+        let mut mu = cands[0];
+        let mut best = (mu - ref_shift).abs();
+        for &cand in cands.iter().skip(1) {
+            let d = (cand - ref_shift).abs();
+            if d < best {
+                best = d;
+                mu = cand;
+            }
+        }
+
+        let x0 = h.get(ilo, ilo) - mu * t.get(ilo, ilo);
+        let x1 = h.get(ilo + 1, ilo);
+        let (c, s) = givens_cs(x0, x1);
+        qz_left_apply(&mut h, &mut t, &mut q, ilo, ilo + 1, c, s);
+        for k in ilo..ihi {
+            let a = t.get(k + 1, k);
+            let b = t.get(k + 1, k + 1);
+            let (c, s) = givens_cs(b, a);
+            qz_right_apply(&mut h, &mut t, &mut z, k, k + 1, c, s);
+            t.set(k + 1, k, Complex::default());
+            if k < ihi - 1 {
+                let a = h.get(k + 1, k);
+                let b = h.get(k + 2, k);
+                let (c, s) = givens_cs(a, b);
+                qz_left_apply(&mut h, &mut t, &mut q, k + 1, k + 2, c, s);
+                h.set(k + 2, k, Complex::default());
+            }
+        }
+        it += 1;
+    }
+    (h, t, q, z)
+}
+
+fn qz_real_core(a: &Mat, b: &Mat) -> (Mat, Mat, Mat, Mat) {
+    let n = a.rows;
+    if n == 0 {
+        return (Mat::zeros(0, 0), Mat::zeros(0, 0), Mat::zeros(0, 0), Mat::zeros(0, 0));
+    }
+    let qr = qr_factor(b);
+    let q0 = qr.q;
+    let mut t = qr.r;
+    let mut q = q0.clone();
+    let mut h = mat_mul(&q.ctranspose(), a);
+    let mut z = Mat::identity(n);
+    qz_reduce_ht(&mut h, &mut t, &mut q, &mut z, n);
+
+    let t_scale = qz_max_entry(&t).max(qz_max_entry(b));
+    let h_scale = qz_max_entry(&h).max(qz_max_entry(a));
+    let rel_h = 1e-13;
+    let rel_t = 1e-13;
+    let maxit = 800usize.saturating_mul(n).saturating_add(200);
+    let ilo = 0usize;
+    let mut ihi = n - 1;
+    let mut it = 0usize;
+    while ihi > ilo {
+        let tol_h = rel_h
+            * (h.get(ihi - 1, ihi - 1).abs()
+                + h.get(ihi, ihi).abs()
+                + 1e-300)
+            + h_scale * f64::MIN_POSITIVE;
+        if h.get(ihi, ihi - 1).abs() <= tol_h {
+            h.set(ihi, ihi - 1, Complex::default());
+            ihi -= 1;
+            continue;
+        }
+        let tol_t = rel_t * (t_scale + 1e-300);
+        if t.get(ihi, ihi).abs() <= tol_t {
+            let bv = h.get(ihi, ihi);
+            let av = h.get(ihi, ihi - 1);
+            if av.abs() != 0.0 {
+                let (c, s) = givens_cs(bv, av);
+                qz_right_apply(&mut h, &mut t, &mut z, ihi - 1, ihi, c, s);
+                h.set(ihi, ihi - 1, Complex::default());
+            }
+            t.set(ihi, ihi - 1, Complex::default());
+            t.set(ihi, ihi, Complex::default());
+            ihi -= 1;
+            continue;
+        }
+        if ihi == ilo + 1 {
+            break;
+        }
+        let isolated = if ihi == ilo + 1 {
+            true
+        } else {
+            let tol2 = rel_h
+                * (h.get(ihi - 2, ihi - 2).abs()
+                    + h.get(ihi - 1, ihi - 1).abs()
+                    + h.get(ihi, ihi).abs()
+                    + 1e-300)
+                + h_scale * f64::MIN_POSITIVE;
+            h.get(ihi - 1, ihi - 2).abs() <= tol2
+        };
+        if isolated {
+            if ihi >= 2 && ihi - 2 >= ilo {
+                h.set(ihi - 1, ihi - 2, Complex::default());
+            }
+            ihi -= 2;
+            continue;
+        }
+        if it >= maxit {
+            break;
+        }
+
+        let h11 = h.get(ihi - 1, ihi - 1).re;
+        let h12 = h.get(ihi - 1, ihi).re;
+        let h21 = h.get(ihi, ihi - 1).re;
+        let h22 = h.get(ihi, ihi).re;
+        let t11 = t.get(ihi - 1, ihi - 1).re;
+        let t12 = t.get(ihi - 1, ihi).re;
+        let t22 = t.get(ihi, ihi).re;
+        let scale = h11
+            .abs()
+            .max(h12.abs())
+            .max(h21.abs())
+            .max(h22.abs())
+            .max(t11.abs())
+            .max(t12.abs())
+            .max(t22.abs());
+        let (h11s, h12s, h21s, h22s, t11s, t12s, t22s) = if scale > 0.0 {
+            let inv = 1.0 / scale;
+            (
+                h11 * inv,
+                h12 * inv,
+                h21 * inv,
+                h22 * inv,
+                t11 * inv,
+                t12 * inv,
+                t22 * inv,
+            )
+        } else {
+            (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        };
+        let ref_shift = if t22s.abs() > 1e-300 {
+            h22s / t22s
+        } else {
+            0.0
+        };
+        let qa = t11s * t22s;
+        let qb = -(h11s * t22s + t11s * h22s - t12s * h21s);
+        let qc = h11s * h22s - h12s * h21s;
+        let epsq = 1e-14 * qa.abs().max(qb.abs()).max(qc.abs()).max(1e-300);
+        let mu = if qa.abs() > epsq {
+            let disc = qb * qb - 4.0 * qa * qc;
+            if disc >= 0.0 {
+                let sd = disc.sqrt();
+                let r1 = (-qb + sd) / (2.0 * qa);
+                let r2 = (-qb - sd) / (2.0 * qa);
+                if (r1 - ref_shift).abs() <= (r2 - ref_shift).abs() {
+                    r1
+                } else {
+                    r2
+                }
+            } else {
+                -qb / (2.0 * qa)
+            }
+        } else if qb.abs() > epsq {
+            -qc / qb
+        } else {
+            ref_shift
+        };
+
+        let x0 = h.get(ilo, ilo) - Complex::new(mu, 0.0) * t.get(ilo, ilo);
+        let x1 = h.get(ilo + 1, ilo);
+        let (c, s) = givens_cs(x0, x1);
+        qz_left_apply(&mut h, &mut t, &mut q, ilo, ilo + 1, c, s);
+        for k in ilo..ihi {
+            let a = t.get(k + 1, k);
+            let b = t.get(k + 1, k + 1);
+            let (c, s) = givens_cs(b, a);
+            qz_right_apply(&mut h, &mut t, &mut z, k, k + 1, c, s);
+            t.set(k + 1, k, Complex::default());
+            if k < ihi - 1 {
+                let a = h.get(k + 1, k);
+                let b = h.get(k + 2, k);
+                let (c, s) = givens_cs(a, b);
+                qz_left_apply(&mut h, &mut t, &mut q, k + 1, k + 2, c, s);
+                h.set(k + 2, k, Complex::default());
+            }
+        }
+        it += 1;
+    }
+    (h, t, q, z)
+}
+
+/// Generalized Schur decomposition. Returns `(S, T, Q, Z)` such that
+/// `A = Q*S*Z^H` and `B = Q*T*Z^H`. With `complex_mode == false` (only used
+/// for real inputs), S is quasi-upper-triangular with 2x2 diagonal blocks and
+/// T is upper triangular; otherwise both are strictly upper triangular.
+pub fn qz_public(
+    a: &Value,
+    b: &Value,
+    nout: usize,
+    mode: Option<&str>,
+) -> Result<Vec<Value>, AdytumError> {
+    if nout > 4 {
+        return Err(rt_error(
+            "Adytum:Unsupported",
+            "qz: at most four outputs ([AA, BB, Q, Z]) are supported",
+        ));
+    }
+    let am = to_mat(a)?;
+    let bm = to_mat(b)?;
+    if !am.is_square() || !bm.is_square() || am.rows != bm.rows {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "qz: A and B must be square matrices of the same size",
+        ));
+    }
+    let requested = match mode {
+        None => None,
+        Some(m) if m.eq_ignore_ascii_case("real") => Some(false),
+        Some(m) if m.eq_ignore_ascii_case("complex") => Some(true),
+        Some(_) => {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "qz: mode must be 'real' or 'complex'",
+            ))
+        }
+    };
+    let all_real = am
+        .data
+        .iter()
+        .chain(bm.data.iter())
+        .all(|z| z.im == 0.0);
+    let mut complex_mode = !all_real || requested == Some(true);
+    if requested.is_none() && nout <= 1 && all_real {
+        // The single-output form returns the complex generalized Schur form.
+        complex_mode = true;
+    }
+    let (s, t, q, z) = if complex_mode {
+        qz_complex_core(&am, &bm)
+    } else {
+        qz_real_core(&am, &bm)
+    };
+    let mut out = Vec::with_capacity(nout.max(1));
+    if nout <= 1 {
+        return Ok(vec![from_mat(s)]);
+    }
+    out.push(from_mat(s));
+    out.push(from_mat(t));
+    out.push(from_mat(q));
+    if nout >= 4 {
+        out.push(from_mat(z));
+    }
+    Ok(out)
+}
+
+/// Generalized Schur decomposition `qz(A,B)`.
+pub fn qz(a: &Value, b: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
+    qz_public(a, b, nout, None)
+}
+
+/// Generalized Schur decomposition with an explicit `'real'` / `'complex'` mode.
+pub fn qz_with(
+    a: &Value,
+    b: &Value,
+    nout: usize,
+    mode: Option<&str>,
+) -> Result<Vec<Value>, AdytumError> {
+    qz_public(a, b, nout, mode)
+}
+
+// ---------------------------------------------------------------------------
+// Generalized SVD (GSVD)
+// ---------------------------------------------------------------------------
+
+#[derive(Clone)]
+struct GsvdDir {
+    c: f64,
+    s: f64,
+    /// 0: c=0,s=1; 1: both positive; 2: c=1,s=0
+    kind: u8,
+    ratio: f64,
+    u: Vec<Complex>,
+    v: Vec<Complex>,
+}
+
+fn gsvd_norm(v: &[Complex]) -> f64 {
+    v.iter().map(|z| z.abs().powi(2)).sum::<f64>().sqrt()
+}
+
+fn gsvd_dot(a: &[Complex], b: &[Complex]) -> Complex {
+    let mut acc = Complex::default();
+    for i in 0..a.len().min(b.len()) {
+        acc = acc + a[i].conj() * b[i];
+    }
+    acc
+}
+
+fn gsvd_complete_columns(mut base: Mat) -> Mat {
+    let rows = base.rows;
+    let cols = base.cols;
+    if rows == 0 || cols == 0 {
+        return base;
+    }
+    let mut known_cols: Vec<(usize, Vec<Complex>)> = Vec::new();
+    for col in 0..cols {
+        let mut v: Vec<Complex> = (0..rows).map(|r| base.get(r, col)).collect();
+        let nv = gsvd_norm(&v);
+        if nv <= 1e-12 {
+            continue;
+        }
+        for (_, u) in &known_cols {
+            let d = gsvd_dot(u, &v);
+            for r in 0..rows {
+                v[r] = v[r] - u[r] * d;
+            }
+        }
+        let nv = gsvd_norm(&v);
+        if nv <= 1e-12 {
+            continue;
+        }
+        for x in &mut v {
+            *x = x.scale(1.0 / nv);
+        }
+        known_cols.push((col, v));
+    }
+    let mut fixed: Vec<Vec<Complex>> = known_cols.iter().map(|(_, v)| v.clone()).collect();
+    let mut out_cols: Vec<Option<Vec<Complex>>> = vec![None; cols];
+    for (col, v) in known_cols {
+        out_cols[col] = Some(v);
+    }
+    for col in 0..cols {
+        if out_cols[col].is_some() {
+            continue;
+        }
+        let mut chosen: Option<Vec<Complex>> = None;
+        for t in 0..rows {
+            let mut v = vec![Complex::default(); rows];
+            v[t] = Complex::new(1.0, 0.0);
+            for _ in 0..2 {
+                for u in &fixed {
+                    let d = gsvd_dot(u, &v);
+                    for r in 0..rows {
+                        v[r] = v[r] - u[r] * d;
+                    }
+                }
+            }
+            let nv = gsvd_norm(&v);
+            if nv > 1e-8 {
+                for x in &mut v {
+                    *x = x.scale(1.0 / nv);
+                }
+                chosen = Some(v);
+                break;
+            }
+        }
+        let mut v = match chosen {
+            Some(v) => v,
+            None => {
+                let mut fallback = vec![Complex::default(); rows];
+                fallback[col % rows] = Complex::new(1.0, 0.0);
+                fallback
+            }
+        };
+        for _ in 0..2 {
+            for u in &fixed {
+                let d = gsvd_dot(u, &v);
+                for r in 0..rows {
+                    v[r] = v[r] - u[r] * d;
+                }
+            }
+        }
+        let nv = gsvd_norm(&v);
+        if nv > 0.0 {
+            for x in &mut v {
+                *x = x.scale(1.0 / nv);
+            }
+        }
+        fixed.push(v.clone());
+        out_cols[col] = Some(v);
+    }
+    for col in 0..cols {
+        if let Some(v) = &out_cols[col] {
+            for r in 0..rows {
+                base.set(r, col, v[r]);
+            }
+        }
+    }
+    base
+}
+
+fn gsvd_set_col(m: &mut Mat, col: usize, v: &[Complex]) {
+    for r in 0..m.rows {
+        m.set(r, col, v.get(r).copied().unwrap_or_default());
+    }
+}
+
+fn gsvd_values(
+    c: &Mat,
+    s: &Mat,
+    off_c: usize,
+    b: usize,
+    p: usize,
+    strict: bool,
+) -> Vec<f64> {
+    let mut vals = Vec::with_capacity(p);
+    for j in 0..p {
+        let cv = if strict {
+            if j < c.rows {
+                c.get(j, j).abs()
+            } else {
+                0.0
+            }
+        } else if j >= off_c && j - off_c < c.rows {
+            c.get(j - off_c, j).abs()
+        } else {
+            0.0
+        };
+        let sv = if strict {
+            if j < s.rows {
+                s.get(j, j).abs()
+            } else {
+                0.0
+            }
+        } else if j < b && j < s.rows {
+            s.get(j, j).abs()
+        } else {
+            0.0
+        };
+        let ratio = if sv > 0.0 {
+            cv / sv
+        } else if cv > 0.0 {
+            f64::MAX
+        } else {
+            0.0
+        };
+        vals.push(ratio);
+    }
+    vals.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
+    vals
+}
+
+/// Generalized SVD of A (m x p) and B (n x p). Returns `(U,V,X,C,S)` with
+/// `A = U*C*X^H`, `B = V*S*X^H` and (when p <= m+n) `C^H*C + S^H*S = I_p`.
+pub fn gsvd_with(
+    a: &Value,
+    b: &Value,
+    nout: usize,
+    option: Option<&str>,
+) -> Result<Vec<Value>, AdytumError> {
+    if nout > 5 {
+        return Err(rt_error(
+            "Adytum:Unsupported",
+            "gsvd: at most five outputs ([U,V,X,C,S]) are supported",
+        ));
+    }
+    if let Some(opt) = option {
+        if !(opt.eq_ignore_ascii_case("none")
+            || opt.eq_ignore_ascii_case("orth")
+            || opt == "0")
+        {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "gsvd: option must be 'none', 'orth' or 0",
+            ));
+        }
+    }
+    let am = to_mat(a)?;
+    let bm = to_mat(b)?;
+    let (m, p) = (am.rows, am.cols);
+    let (n, p2) = (bm.rows, bm.cols);
+    if p != p2 {
+        return Err(rt_error(
+            "Adytum:InvalidArgument",
+            "gsvd: A and B must have the same number of columns",
+        ));
+    }
+    let total = m + n;
+
+    let (u, v, x, cmat, smat);
+
+    if p > total {
+        // Too many columns for C^H*C + S^H*S = I_p. Build the padded
+        // coordinate decomposition with U=I_m, V=I_n.
+        let off_c = p - m;
+        let mut c = Mat::zeros(m, p);
+        let mut s = Mat::zeros(n, p);
+        for j in 0..n.min(p) {
+            s.set(j, j, Complex::new(1.0, 0.0));
+        }
+        for i in 0..m {
+            if off_c + i < p {
+                c.set(i, off_c + i, Complex::new(1.0, 0.0));
+            }
+        }
+        let ufull = Mat::identity(m);
+        let vfull = Mat::identity(n);
+        let mut i_full = Mat::zeros(total, p);
+        for j in 0..n.min(p) {
+            if m + j < total {
+                i_full.set(m + j, j, Complex::new(1.0, 0.0));
+            }
+        }
+        for i in 0..m {
+            if off_c + i < p && i < total {
+                i_full.set(i, off_c + i, Complex::new(1.0, 0.0));
+            }
+        }
+        let mut g = Mat::zeros(total, p);
+        for col in 0..p {
+            for row in 0..m {
+                g.set(row, col, am.get(row, col));
+            }
+            for row in 0..n {
+                g.set(m + row, col, bm.get(row, col));
+            }
+        }
+        let xmat = mat_mul(&g.ctranspose(), &i_full);
+        u = ufull;
+        v = vfull;
+        x = xmat;
+        cmat = c;
+        smat = s;
+    } else {
+        let mut g = Mat::zeros(total, p);
+        for col in 0..p {
+            for row in 0..m {
+                g.set(row, col, am.get(row, col));
+            }
+            for row in 0..n {
+                g.set(m + row, col, bm.get(row, col));
+            }
+        }
+        let (ug, svals, _vg) = svd_economy(&g);
+        let r = if svals.is_empty() || svals[0] == 0.0 {
+            0
+        } else {
+            let tol = 1e-12 * svals[0] * (total.max(p) as f64);
+            svals.iter().filter(|&&x| x > tol).count()
+        };
+        let off_c = p.saturating_sub(m);
+        let b = n.min(p);
+        let _l = b.saturating_sub(off_c);
+
+        let mut dirs: Vec<GsvdDir> = Vec::new();
+        if r > 0 {
+            let mut h_a = Mat::zeros(r, r);
+            for i in 0..r {
+                for j in 0..r {
+                    let mut acc = Complex::default();
+                    for row in 0..m {
+                        acc = acc + ug.get(row, i).conj() * ug.get(row, j);
+                    }
+                    h_a.set(i, j, acc);
+                }
+            }
+            let (eigvals, eigvecs) = eig_hermitian(&h_a);
+            let mut order: Vec<usize> = (0..r).collect();
+            order.sort_by(|&i, &j| {
+                eigvals[i]
+                    .partial_cmp(&eigvals[j])
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+            for &eidx in &order {
+                let mut a_vec = vec![Complex::default(); m];
+                let mut b_vec = vec![Complex::default(); n];
+                for row in 0..m {
+                    let mut acc = Complex::default();
+                    for k in 0..r {
+                        acc = acc + ug.get(row, k) * eigvecs.get(k, eidx);
+                    }
+                    a_vec[row] = acc;
+                }
+                for row in 0..n {
+                    let mut acc = Complex::default();
+                    for k in 0..r {
+                        acc = acc + ug.get(m + row, k) * eigvecs.get(k, eidx);
+                    }
+                    b_vec[row] = acc;
+                }
+                let ca = gsvd_norm(&a_vec);
+                let cb = gsvd_norm(&b_vec);
+                let denom = ca.hypot(cb);
+                if denom <= 1e-14 {
+                    continue;
+                }
+                let tiny = 1e-12 * denom;
+                if ca <= tiny {
+                    let vv: Vec<Complex> = b_vec.iter().map(|z| z.scale(1.0 / cb)).collect();
+                    dirs.push(GsvdDir {
+                        c: 0.0,
+                        s: 1.0,
+                        kind: 0,
+                        ratio: 0.0,
+                        u: vec![Complex::default(); m],
+                        v: vv,
+                    });
+                } else if cb <= tiny {
+                    let uu: Vec<Complex> = a_vec.iter().map(|z| z.scale(1.0 / ca)).collect();
+                    dirs.push(GsvdDir {
+                        c: 1.0,
+                        s: 0.0,
+                        kind: 2,
+                        ratio: f64::MAX,
+                        u: uu,
+                        v: vec![Complex::default(); n],
+                    });
+                } else {
+                    let c = ca / denom;
+                    let s = cb / denom;
+                    let uu: Vec<Complex> = a_vec.iter().map(|z| z.scale(1.0 / ca)).collect();
+                    let vv: Vec<Complex> = b_vec.iter().map(|z| z.scale(1.0 / cb)).collect();
+                    dirs.push(GsvdDir {
+                        c,
+                        s,
+                        kind: 1,
+                        ratio: c / s,
+                        u: uu,
+                        v: vv,
+                    });
+                }
+            }
+        }
+
+        let mut zero_c: Vec<usize> = Vec::new();
+        let mut both: Vec<usize> = Vec::new();
+        let mut zero_s: Vec<usize> = Vec::new();
+        for (idx, d) in dirs.iter().enumerate() {
+            match d.kind {
+                0 => zero_c.push(idx),
+                1 => both.push(idx),
+                _ => zero_s.push(idx),
+            }
+        }
+        both.sort_by(|&i, &j| {
+            dirs[i]
+                .ratio
+                .partial_cmp(&dirs[j].ratio)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+
+        let strict_diag = p <= m.max(n);
+        let mut slot_dir: Vec<Option<usize>> = vec![None; p];
+        if strict_diag {
+            // A strict main-diagonal C and S is possible exactly when
+            // p <= max(m,n).  Give every direction the tightest slot
+            // deadline: both-sided directions need j < min(m,n), B-only
+            // directions j < n, A-only directions j < m.
+            let mut tasks: Vec<(usize, usize)> = Vec::new();
+            for &di in &zero_c {
+                tasks.push((n, di));
+            }
+            for &di in &both {
+                tasks.push((m.min(n), di));
+            }
+            for &di in &zero_s {
+                tasks.push((m, di));
+            }
+            tasks.sort_by_key(|&(deadline, di)| (deadline, di));
+            let mut used = vec![false; p];
+            let mut overflow: Vec<usize> = Vec::new();
+            for (deadline, di) in tasks {
+                let end = deadline.min(p);
+                let pos = (0..end).find(|&j| !used[j]);
+                if let Some(j) = pos {
+                    used[j] = true;
+                    slot_dir[j] = Some(di);
+                } else {
+                    overflow.push(di);
+                }
+            }
+            for di in overflow {
+                if let Some(j) = (0..p).find(|&j| !used[j]) {
+                    used[j] = true;
+                    slot_dir[j] = Some(di);
+                }
+            }
+        } else {
+            let mut pref_pos = 0usize;
+            let mut ov_pos = off_c;
+            let mut suff_pos = b;
+            for &di in &zero_c {
+                if pref_pos < off_c {
+                    slot_dir[pref_pos] = Some(di);
+                    pref_pos += 1;
+                } else if ov_pos < b {
+                    slot_dir[ov_pos] = Some(di);
+                    ov_pos += 1;
+                }
+            }
+            for &di in &both {
+                if ov_pos < b {
+                    slot_dir[ov_pos] = Some(di);
+                    ov_pos += 1;
+                }
+            }
+            for &di in &zero_s {
+                if suff_pos < p {
+                    slot_dir[suff_pos] = Some(di);
+                    suff_pos += 1;
+                } else if ov_pos < b {
+                    slot_dir[ov_pos] = Some(di);
+                    ov_pos += 1;
+                }
+            }
+        }
+
+        let mut cvals = vec![0.0f64; p];
+        let mut svals = vec![0.0f64; p];
+        let mut u_base = Mat::zeros(m, m);
+        let mut v_base = Mat::zeros(n, n);
+        for j in 0..p {
+            if let Some(di) = slot_dir[j] {
+                let d = &dirs[di];
+                cvals[j] = d.c;
+                svals[j] = d.s;
+                if strict_diag {
+                    if d.kind != 0 && j < m {
+                        gsvd_set_col(&mut u_base, j, &d.u);
+                    }
+                    if d.kind != 2 && j < n {
+                        gsvd_set_col(&mut v_base, j, &d.v);
+                    }
+                } else {
+                    if d.kind != 0 && j >= off_c {
+                        let rcol = j - off_c;
+                        if rcol < m {
+                            gsvd_set_col(&mut u_base, rcol, &d.u);
+                        }
+                    }
+                    if d.kind != 2 && j < n {
+                        gsvd_set_col(&mut v_base, j, &d.v);
+                    }
+                }
+            } else if strict_diag {
+                if j < m {
+                    cvals[j] = 1.0;
+                    svals[j] = 0.0;
+                } else {
+                    cvals[j] = 0.0;
+                    svals[j] = 1.0;
+                }
+            } else if j < off_c {
+                cvals[j] = 0.0;
+                svals[j] = 1.0;
+            } else if j >= b {
+                cvals[j] = 1.0;
+                svals[j] = 0.0;
+            } else {
+                // Inactive overlap slot: choose the C side.
+                cvals[j] = 1.0;
+                svals[j] = 0.0;
+            }
+        }
+        u = gsvd_complete_columns(u_base);
+        v = gsvd_complete_columns(v_base);
+
+        let mut c = Mat::zeros(m, p);
+        let mut s = Mat::zeros(n, p);
+        for j in 0..p {
+            if strict_diag {
+                if j < m {
+                    c.set(j, j, Complex::new(cvals[j], 0.0));
+                }
+                if j < n {
+                    s.set(j, j, Complex::new(svals[j], 0.0));
+                }
+            } else {
+                if j >= off_c {
+                    let r = j - off_c;
+                    if r < m {
+                        c.set(r, j, Complex::new(cvals[j], 0.0));
+                    }
+                }
+                if j < b && j < n {
+                    s.set(j, j, Complex::new(svals[j], 0.0));
+                }
+            }
+        }
+
+        let mut i_full = Mat::zeros(total, p);
+        for j in 0..p {
+            if strict_diag {
+                if j < m && cvals[j] != 0.0 {
+                    let cv = Complex::new(cvals[j], 0.0);
+                    for row in 0..m {
+                        i_full.set(row, j, u.get(row, j) * cv);
+                    }
+                }
+                if j < n && svals[j] != 0.0 {
+                    let sv = Complex::new(svals[j], 0.0);
+                    for row in 0..n {
+                        i_full.set(m + row, j, v.get(row, j) * sv);
+                    }
+                }
+            } else {
+                if j >= off_c {
+                    let r = j - off_c;
+                    if r < m && cvals[j] != 0.0 {
+                        let cv = Complex::new(cvals[j], 0.0);
+                        for row in 0..m {
+                            i_full.set(row, j, u.get(row, r) * cv);
+                        }
+                    }
+                }
+                if j < b && j < n && svals[j] != 0.0 {
+                    let sv = Complex::new(svals[j], 0.0);
+                    for row in 0..n {
+                        i_full.set(m + row, j, v.get(row, j) * sv);
+                    }
+                }
+            }
+        }
+        let xmat = mat_mul(&g.ctranspose(), &i_full);
+        x = xmat;
+        cmat = c;
+        smat = s;
+    }
+
+    let mut out = Vec::with_capacity(nout.max(1));
+    if nout <= 1 {
+        let off_c = p.saturating_sub(m);
+        let b = n.min(p);
+        let strict = p <= m.max(n);
+        let vals = gsvd_values(&cmat, &smat, off_c, b, p, strict);
+        let data: Vec<Complex> = vals.into_iter().map(|x| Complex::new(x, 0.0)).collect();
+        return Ok(vec![crate::vec_to_col(data)]);
+    }
+    out.push(from_mat(u));
+    if nout >= 2 {
+        out.push(from_mat(v));
+    }
+    if nout >= 3 {
+        out.push(from_mat(x));
+    }
+    if nout >= 4 {
+        out.push(from_mat(cmat));
+    }
+    if nout >= 5 {
+        out.push(from_mat(smat));
+    }
+    Ok(out)
+}
+
+/// Generalized SVD `gsvd(A,B)`.
+pub fn gsvd(a: &Value, b: &Value, nout: usize) -> Result<Vec<Value>, AdytumError> {
+    gsvd_with(a, b, nout, None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2515,5 +3546,333 @@ mod tests {
         let b = dmat(&[1.0, 2.0, 3.0, 4.0], 2, 2);
         let k = kron(&a, &b).unwrap();
         assert_eq!(k.dims().as_slice(), &[2, 4]);
+    }
+
+    fn lcg_next(state: &mut u64) -> f64 {
+        *state = state.wrapping_mul(1103515245).wrapping_add(12345) & 0x7fff_ffff;
+        (*state as f64) / (0x7fff_ffff as f64) * 2.0 - 1.0
+    }
+
+    fn lcg_mat(rows: usize, cols: usize, seed: u64) -> Mat {
+        let mut state = seed;
+        let mut a = Mat::zeros(rows, cols);
+        for c in 0..cols {
+            for r in 0..rows {
+                a.set(r, c, Complex::new(lcg_next(&mut state), 0.0));
+            }
+        }
+        a
+    }
+
+    fn lcg_cmat(rows: usize, cols: usize, seed: u64) -> Mat {
+        let mut state = seed;
+        let mut a = Mat::zeros(rows, cols);
+        for c in 0..cols {
+            for r in 0..rows {
+                let re = lcg_next(&mut state);
+                let im = lcg_next(&mut state);
+                a.set(r, c, Complex::new(re, im));
+            }
+        }
+        a
+    }
+
+    fn mat_diff(a: &Mat, b: &Mat) -> Mat {
+        assert_eq!((a.rows, a.cols), (b.rows, b.cols));
+        let mut out = Mat::zeros(a.rows, a.cols);
+        for i in 0..a.data.len() {
+            out.data[i] = a.data[i] - b.data[i];
+        }
+        out
+    }
+
+    fn orth_err(m: &Mat) -> f64 {
+        let p = mat_mul(&m.ctranspose(), m);
+        fro(&mat_diff(&p, &Mat::identity(m.cols)))
+    }
+
+    fn below_diag_err(m: &Mat, first_extra: usize) -> f64 {
+        let mut acc = 0.0;
+        for c in 0..m.cols {
+            for r in (c + first_extra)..m.rows {
+                acc += m.get(r, c).abs().powi(2);
+            }
+        }
+        acc.sqrt()
+    }
+
+    fn is_strictly_diag(c: &Mat) -> f64 {
+        let mut acc = 0.0;
+        for cidx in 0..c.cols {
+            for r in 0..c.rows {
+                if r != cidx {
+                    acc += c.get(r, cidx).abs().powi(2);
+                }
+            }
+        }
+        acc.sqrt()
+    }
+
+    #[test]
+    fn qz_residual_orthogonality_and_modes() {
+        for &n in &[2usize, 3, 4] {
+            for seed in [11u64, 73, 811] {
+                let a = lcg_mat(n, n, seed);
+                let b = lcg_mat(n, n, seed + 1000);
+                let av = from_mat(a.clone());
+                let bv = from_mat(b.clone());
+                for mode in ["real", "complex"] {
+                    let out = qz_with(&av, &bv, 4, Some(mode)).unwrap();
+                    assert_eq!(out.len(), 4);
+                    let s = to_mat(&out[0]).unwrap();
+                    let t = to_mat(&out[1]).unwrap();
+                    let q = to_mat(&out[2]).unwrap();
+                    let z = to_mat(&out[3]).unwrap();
+                    let r1 = fro(&mat_diff(&a, &mat_mul(&mat_mul(&q, &s), &z.ctranspose())))
+                        / fro(&a).max(1.0);
+                    let r2 = fro(&mat_diff(&b, &mat_mul(&mat_mul(&q, &t), &z.ctranspose())))
+                        / fro(&b).max(1.0);
+                    assert!(r1 < 1e-10, "n={n} seed={seed} mode={mode} r1={r1}");
+                    assert!(r2 < 1e-10, "n={n} seed={seed} mode={mode} r2={r2}");
+                    assert!(orth_err(&q) < 1e-10, "q orth n={n} seed={seed} mode={mode}");
+                    assert!(orth_err(&z) < 1e-10, "z orth n={n} seed={seed} mode={mode}");
+                    if mode == "complex" {
+                        assert!(below_diag_err(&s, 1) < 1e-10);
+                        assert!(below_diag_err(&t, 1) < 1e-10);
+                    } else {
+                        assert!(below_diag_err(&s, 2) < 1e-10);
+                        assert!(below_diag_err(&t, 1) < 1e-10);
+                        assert!(s.data.iter().all(|v| v.im == 0.0));
+                        assert!(t.data.iter().all(|v| v.im == 0.0));
+                    }
+                }
+                // Single output uses the complex generalized Schur form.
+                let single = qz(&av, &bv, 1).unwrap();
+                let sm = to_mat(&single[0]).unwrap();
+                assert_eq!((sm.rows, sm.cols), (n, n));
+                assert!(below_diag_err(&sm, 1) < 1e-10);
+            }
+        }
+    }
+
+    #[test]
+    fn qz_complex_input_and_degenerate() {
+        let a = lcg_cmat(4, 4, 91);
+        let b = lcg_cmat(4, 4, 712);
+        let out = qz(&from_mat(a.clone()), &from_mat(b.clone()), 4).unwrap();
+        let s = to_mat(&out[0]).unwrap();
+        let t = to_mat(&out[1]).unwrap();
+        let q = to_mat(&out[2]).unwrap();
+        let z = to_mat(&out[3]).unwrap();
+        assert!(
+            fro(&mat_diff(&a, &mat_mul(&mat_mul(&q, &s), &z.ctranspose())))
+                / fro(&a).max(1.0)
+                < 1e-10
+        );
+        assert!(
+            fro(&mat_diff(&b, &mat_mul(&mat_mul(&q, &t), &z.ctranspose())))
+                / fro(&b).max(1.0)
+                < 1e-10
+        );
+        assert!(orth_err(&q) < 1e-10 && orth_err(&z) < 1e-10);
+        assert!(below_diag_err(&s, 1) < 1e-10 && below_diag_err(&t, 1) < 1e-10);
+
+        // Zero and singular pencils must still return finite factors.
+        for (av, bv) in [
+            (Mat::zeros(3, 3), Mat::zeros(3, 3)),
+            (Mat::identity(3), Mat::zeros(3, 3)),
+            (Mat::zeros(3, 3), Mat::identity(3)),
+            (lcg_mat(3, 3, 5), Mat::zeros(3, 3)),
+        ] {
+            let out = qz_with(&from_mat(av.clone()), &from_mat(bv.clone()), 4, Some("real")).unwrap();
+            let s = to_mat(&out[0]).unwrap();
+            let t = to_mat(&out[1]).unwrap();
+            let q = to_mat(&out[2]).unwrap();
+            let z = to_mat(&out[3]).unwrap();
+            assert!(s.data.iter().all(|v| v.is_finite()));
+            assert!(t.data.iter().all(|v| v.is_finite()));
+            assert!(orth_err(&q) < 1e-10 && orth_err(&z) < 1e-10);
+            let r1 = fro(&mat_diff(&av, &mat_mul(&mat_mul(&q, &s), &z.ctranspose())))
+                / fro(&av).max(1.0);
+            let r2 = fro(&mat_diff(&bv, &mat_mul(&mat_mul(&q, &t), &z.ctranspose())))
+                / fro(&bv).max(1.0);
+            assert!(r1 < 1e-10 && r2 < 1e-10);
+        }
+    }
+
+    #[test]
+    fn qz_rejects_bad_shapes_modes_and_outputs() {
+        let a = dmat(&[1.0, 2.0, 3.0, 4.0], 2, 2);
+        let b = dmat(&[2.0, 1.0, 1.0, 3.0], 2, 2);
+        assert!(qz_with(&a, &b, 4, Some("bogus")).is_err());
+        assert!(qz_with(&a, &b, 5, None).is_err());
+        let rect = dmat(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 3, 2);
+        assert!(qz(&rect, &dmat(&[1.0, 0.0, 0.0, 1.0], 2, 2), 4).is_err());
+        assert!(qz(&a, &dmat(&[1.0, 2.0, 3.0], 3, 1), 4).is_err());
+    }
+
+    #[test]
+    fn gsvd_shapes_residual_identity_and_orthogonality() {
+        let shapes = [
+            (4usize, 3usize, 3usize),
+            (3, 4, 3),
+            (4, 3, 4),
+            (3, 4, 5),
+            (4, 3, 2),
+            (2, 3, 6),
+            (2, 5, 3),
+            (5, 2, 3),
+            (2, 4, 4),
+            (4, 2, 4),
+        ];
+        for (idx, &(m, n, p)) in shapes.iter().enumerate() {
+            for opt in [None, Some("none"), Some("orth"), Some("0")] {
+                let mut a = lcg_mat(m, p, 100 + idx as u64);
+                let b = lcg_mat(n, p, 500 + idx as u64);
+                if idx == 1 {
+                    // Rank-deficient case.
+                    for c in 0..p {
+                        a.set(m - 1, c, Complex::default());
+                    }
+                }
+                let av = from_mat(a.clone());
+                let bv = from_mat(b.clone());
+                let out = gsvd_with(&av, &bv, 5, opt).unwrap();
+                assert_eq!(out.len(), 5);
+                let u = to_mat(&out[0]).unwrap();
+                let v = to_mat(&out[1]).unwrap();
+                let x = to_mat(&out[2]).unwrap();
+                let c = to_mat(&out[3]).unwrap();
+                let s = to_mat(&out[4]).unwrap();
+                assert_eq!((u.rows, u.cols), (m, m));
+                assert_eq!((v.rows, v.cols), (n, n));
+                assert_eq!((x.rows, x.cols), (p, p));
+                assert_eq!((c.rows, c.cols), (m, p));
+                assert_eq!((s.rows, s.cols), (n, p));
+                let r1 = fro(&mat_diff(
+                    &a,
+                    &mat_mul(&mat_mul(&u, &c), &x.ctranspose()),
+                )) / fro(&a).max(1.0);
+                let r2 = fro(&mat_diff(
+                    &b,
+                    &mat_mul(&mat_mul(&v, &s), &x.ctranspose()),
+                )) / fro(&b).max(1.0);
+                assert!(r1 < 1e-9, "shape {m}x{n}x{p} opt {opt:?} r1={r1}");
+                assert!(r2 < 1e-9, "shape {m}x{n}x{p} opt {opt:?} r2={r2}");
+                assert!(orth_err(&u) < 1e-9, "U orth {m}x{n}x{p}");
+                assert!(orth_err(&v) < 1e-9, "V orth {m}x{n}x{p}");
+                if p <= m + n {
+                    if p <= m.max(n) {
+                        assert!(
+                            is_strictly_diag(&c) < 1e-12,
+                            "C diagonal shape {m}x{n}x{p} opt {opt:?}"
+                        );
+                        assert!(
+                            is_strictly_diag(&s) < 1e-12,
+                            "S diagonal shape {m}x{n}x{p} opt {opt:?}"
+                        );
+                    } else {
+                        // When p > max(m,n), strict main-diagonal C and S
+                        // cannot satisfy C'C + S'S = I_p; use the block
+                        // canonical form with C shifted to the right.
+                        let off_c = p - m;
+                        for i in 0..m {
+                            for j in 0..p {
+                                if j != off_c + i {
+                                    assert!(
+                                        c.get(i, j).abs() < 1e-12,
+                                        "C block shape {m}x{n}x{p}"
+                                    );
+                                }
+                            }
+                        }
+                        for i in 0..n {
+                            for j in 0..p {
+                                let expected = i.min(p);
+                                if j != expected {
+                                    assert!(
+                                        s.get(i, j).abs() < 1e-12,
+                                        "S block shape {m}x{n}x{p}"
+                                    );
+                                }
+                            }
+                        }
+                    }
+                    let cs = mat_mul(&c.ctranspose(), &c);
+                    let ss = mat_mul(&s.ctranspose(), &s);
+                    let mut sum = Mat::zeros(p, p);
+                    for i in 0..sum.data.len() {
+                        sum.data[i] = cs.data[i] + ss.data[i];
+                    }
+                    assert!(
+                        fro(&mat_diff(&sum, &Mat::identity(p))) < 1e-9,
+                        "identity shape {m}x{n}x{p} opt {opt:?}"
+                    );
+                    // X is invertible (not orthogonal in general) for full row rank stacks.
+                    let _ = x;
+                }
+            }
+        }
+        // All-zero matrices are a fully degenerate case.
+        let z2 = Mat::zeros(2, 3);
+        let z4 = Mat::zeros(4, 3);
+        let out = gsvd(&from_mat(z4.clone()), &from_mat(z2.clone()), 5).unwrap();
+        let u = to_mat(&out[0]).unwrap();
+        let v = to_mat(&out[1]).unwrap();
+        let x = to_mat(&out[2]).unwrap();
+        let c = to_mat(&out[3]).unwrap();
+        let s = to_mat(&out[4]).unwrap();
+        assert!(u.data.iter().all(|z| z.is_finite()));
+        assert!(v.data.iter().all(|z| z.is_finite()));
+        assert!(x.data.iter().all(|z| z.is_finite()));
+        assert!(orth_err(&u) < 1e-10 && orth_err(&v) < 1e-10);
+        let cs = mat_mul(&c.ctranspose(), &c);
+        let ss = mat_mul(&s.ctranspose(), &s);
+        let mut sum = Mat::zeros(3, 3);
+        for i in 0..sum.data.len() {
+            sum.data[i] = cs.data[i] + ss.data[i];
+        }
+        assert!(fro(&mat_diff(&sum, &Mat::identity(3))) < 1e-10);
+        let single = gsvd(&from_mat(z4), &from_mat(z2), 1).unwrap();
+        let vals = expect_double(&single[0]);
+        assert_eq!(vals.len(), 3);
+        assert!(vals.iter().all(|z| z.is_finite()));
+    }
+
+    #[test]
+    fn gsvd_complex_input_and_errors() {
+        let a = lcg_cmat(4, 3, 77);
+        let b = lcg_cmat(2, 3, 901);
+        let out = gsvd_with(&from_mat(a.clone()), &from_mat(b.clone()), 5, Some("orth")).unwrap();
+        let u = to_mat(&out[0]).unwrap();
+        let v = to_mat(&out[1]).unwrap();
+        let x = to_mat(&out[2]).unwrap();
+        let c = to_mat(&out[3]).unwrap();
+        let s = to_mat(&out[4]).unwrap();
+        let r1 = fro(&mat_diff(
+            &a,
+            &mat_mul(&mat_mul(&u, &c), &x.ctranspose()),
+        )) / fro(&a).max(1.0);
+        let r2 = fro(&mat_diff(
+            &b,
+            &mat_mul(&mat_mul(&v, &s), &x.ctranspose()),
+        )) / fro(&b).max(1.0);
+        assert!(r1 < 1e-9 && r2 < 1e-9);
+        assert!(orth_err(&u) < 1e-9 && orth_err(&v) < 1e-9);
+        let cs = mat_mul(&c.ctranspose(), &c);
+        let ss = mat_mul(&s.ctranspose(), &s);
+        let mut sum = Mat::zeros(3, 3);
+        for i in 0..sum.data.len() {
+            sum.data[i] = cs.data[i] + ss.data[i];
+        }
+        assert!(fro(&mat_diff(&sum, &Mat::identity(3))) < 1e-9);
+
+        let a2 = lcg_mat(2, 2, 1);
+        let b2 = lcg_mat(2, 2, 2);
+        assert!(gsvd_with(&from_mat(a2.clone()), &from_mat(b2.clone()), 6, None).is_err());
+        assert!(gsvd_with(&from_mat(a2), &from_mat(b2), 5, Some("bogus")).is_err());
+        let a3 = lcg_mat(2, 3, 3);
+        let b3 = lcg_mat(2, 2, 4);
+        assert!(gsvd(&from_mat(a3), &from_mat(b3), 5).is_err());
     }
 }
