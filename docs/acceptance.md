@@ -2203,5 +2203,13 @@ probe turns green and a regression test guards it.
   - S01 `strjust` 对齐模式（`left`/`right`/`center`）与列主序写回；S02 `strip(str, chars)` 字符集形式；S03 `interp1` 的 `previous`/`next` 方法；S04 `medfilt1` 零填充边界与行向保持；S05 `sgolayfilt` 行向保持；S06 `movmean`/`movsum` 偶数窗口（覆盖当前与前一元素）；S07 `histcounts` 的 `edges` 与输入同向；S08 `unique(...,'last')` 返回末次出现索引；S11 `sprintf`/`fprintf` 的 `%d` 对 NaN/Inf/非整数改用浮点表示；S19 `split` 默认折叠连续分隔符（`CollapseDelimiters` 默认 true）；S22 `removevars(T, {names})` 元胞名列表。
   - E25 figure `Number`/`Tag`/`UserData`/`CurrentAxes`；E26 axes `XScale`/`YScale`/`Tag`/`UserData`/`Units`/`NextPlot`/`Color`/`DataAspectRatio`；E27 line `XData`/`YData` 可写与 `Visible`/`Parent`/`UserData`/`HandleVisibility`；E28 Text `Position`；E29 `ishold` 与 `cla`；E30 `set(h, struct)`；E32 histogram `Values`（`Counts` 别名）。
 - 既有黄金/用例修正：`builtins/140_rms_range_smooth` 去掉 `medfilt1` 结果转置（旧转置源于旧实现返回列向量，MATLAB 保持行向，R9 S04）；`toolbox2/matlab_r5_e_io_graphics` 的 `ok11` 改为 `isequal(e,[1 2 3])`（旧断言 `[1;2;3]` 源于旧 `histcounts` 恒返回列，R9 S07）；两处黄金已按新语义重录并在 `corpus/manifest.json` 同步 sha256。
-- 待续（下一批）：R9 其余 S（S09/S10/S12–S18/S20/S21）、E（E01–E24、E31、E33–E35）、D（D01–D07）。其中 S12 `ordinal(cell)` 需要 classdef 对象数组语义，单独处理。
+- 待续（下一批）：R9 其余 S（S12/S14–S18/S20/S21）、E（E01–E24、E31、E33–E35）、D（D01–D07）。其中 S12 `ordinal(cell)` 需要 classdef 对象数组语义，单独处理。
 - 门禁：golden_gate 967/0；verify_claims consistent；doc_claims_check ok；cleanroom 0；r4–r8 回归全过；r9_regression 20/20；cargo test --workspace 全绿；fmt/clippy 全绿；13 个 oracle 套件 967/967。
+
+### 2027-01-02 R9 盲测 64 缺陷修复（第二批：S09 / S10 / S13）
+
+- S09 `intersect(...,'rows')`：新增 `extra::rows_flag` + `extra::intersect_outputs`（多输出 `[C, ia, ib]`，按行去重排序），`adytum-builtins/src/lib.rs` 在 `nout >= 2` 且带 `'rows'` 时走多输出分支；最小复现 `[c,ia,ib]=intersect([1 2;3 4],[3 4;5 6],'rows')` → `[3 4] 2 1`。
+- S10 `ismember(...,'rows')`：`extra::ismember_outputs` 与 `extra::ismember` 增加 `'rows'` 分支（按行比较，返回 2x1 逻辑列与索引列）；最小复现 → `[true;true] [2;1]`。
+- S13 `cell2table(...,'RowNames',...)`：`stdlib/cell2table.m` 解析 `RowNames` 并传给 `table(..., 'RowNames', ...)`；最小复现 `numel(T.Properties.RowNames)` → `2`（`r1,r2`）。
+- 回归：`scripts/r9_regression.sh` 新增 S09/S10/S13 断言（23 断言全过）。
+- 说明：S14（`readtable(...,'ReadRowNames',true)`）与 S15（`readtable(...,'PreserveVariableNames',true)`）本批未完成（上一轮 worker 的 `readtable.m` 半成品改动已回退，保持 HEAD 版本），转下一批单独处理。

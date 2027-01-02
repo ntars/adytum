@@ -3,10 +3,13 @@ function T = cell2table(C, varargin)
 %   Numeric-scalar columns become double columns; others stay cellstr/cells.
 %   T = cell2table(C, 'VariableNames', {...})
 names = {};
+rownames = {};
 k = 1;
 while k + 1 <= numel(varargin)
     if ischar(varargin{k}) && strcmpi(varargin{k}, 'VariableNames')
         names = varargin{k + 1};
+    elseif ischar(varargin{k}) && strcmpi(varargin{k}, 'RowNames')
+        rownames = varargin{k + 1};
     end
     k = k + 2;
 end
@@ -40,5 +43,9 @@ for c = 1:m
         colnames{c} = sprintf('Var%d', c);
     end
 end
-T = table(cols{:}, 'VariableNames', colnames);
+if isempty(rownames)
+    T = table(cols{:}, 'VariableNames', colnames);
+else
+    T = table(cols{:}, 'VariableNames', colnames, 'RowNames', rownames);
+end
 end

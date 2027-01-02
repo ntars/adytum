@@ -1111,6 +1111,18 @@ pub fn unique_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
     Ok(vec![c_val, ia_val, ic_val])
 }
 
+/// Whether the call carries a `'rows'` option flag (case-insensitive).
+pub fn rows_flag(args: &[Value]) -> bool {
+    args.iter().skip(1).any(|v| match v {
+        Value::Char(a) => a.as_string().eq_ignore_ascii_case("rows"),
+        Value::String(a) => a
+            .data()
+            .first()
+            .is_some_and(|s| s.eq_ignore_ascii_case("rows")),
+        _ => false,
+    })
+}
+
 /// Multi-output `ismember`: returns `[tf, loc]`.
 /// Text list from char/string/cellstr (for set operations on text).
 fn text_set_items(v: &Value) -> Option<(Dims, Vec<String>)> {
@@ -1156,6 +1168,35 @@ pub fn ismember_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
             }
         }
     }
+    if rows_flag(args) {
+        let (da_dims, da) = real_data(a)?;
+        let (db_dims, db) = real_data(b)?;
+        let ca = da_dims.cols();
+        let ra = da_dims.rows();
+        let rb = db_dims.rows();
+        let mut flags = vec![false; ra];
+        let mut loc = vec![0.0; ra];
+        for r in 0..ra {
+            for r2 in 0..rb {
+                let mut same = true;
+                for c in 0..ca {
+                    if !same_number(da[r + c * ra], db[r2 + c * rb]) {
+                        same = false;
+                        break;
+                    }
+                }
+                if same {
+                    flags[r] = true;
+                    loc[r] = (r2 + 1) as f64;
+                    break;
+                }
+            }
+        }
+        return Ok(vec![
+            Value::Logical(LogicalArray::from_column_major(Dims::matrix(ra, 1), flags)),
+            Value::Double(NumericArray::from_column_major(Dims::matrix(ra, 1), loc)),
+        ]);
+    }
     let (dims, da) = real_data(a)?;
     let (db, _) = element_set(b)?;
     let flags: Vec<bool> = da
@@ -1188,6 +1229,33 @@ pub fn ismember(args: &[Value]) -> R {
                 return Ok(Value::Logical(LogicalArray::from_column_major(dims, flags)));
             }
         }
+    }
+    if rows_flag(args) {
+        let (da_dims, da) = real_data(a)?;
+        let (db_dims, db) = real_data(b)?;
+        let ca = da_dims.cols();
+        let ra = da_dims.rows();
+        let rb = db_dims.rows();
+        let mut flags = vec![false; ra];
+        for r in 0..ra {
+            for r2 in 0..rb {
+                let mut same = true;
+                for c in 0..ca {
+                    if !same_number(da[r + c * ra], db[r2 + c * rb]) {
+                        same = false;
+                        break;
+                    }
+                }
+                if same {
+                    flags[r] = true;
+                    break;
+                }
+            }
+        }
+        return Ok(Value::Logical(LogicalArray::from_column_major(
+            Dims::matrix(ra, 1),
+            flags,
+        )));
     }
     let (dims, da) = real_data(a)?;
     let (db, _) = element_set(b)?;
@@ -1259,6 +1327,84 @@ pub fn union(args: &[Value]) -> R {
     out.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     out.dedup();
     Ok(row(out))
+}
+
+/// Multi-output `intersect` (rows mode): returns `[C, ia, ib]`.
+pub fn intersect_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
+    if !rows_flag(args) {
+        // fallback: delegate single? just empty
+        let c = intersect(args)?;
+        return Ok(vec![c]);
+    }
+    let (ad, da) = real_data(first(args)?)?;
+    let (bd, db) = real_data(second(args)?)?;
+    let ca = ad.cols();
+    let ra = ad.rows();
+    let rb = bd.rows();
+    // collect matching unique rows
+    let mut matches: Vec<(usize, usize)> = Vec::new(); // (rowA, rowB)
+    let mut seen_rows: Vec<Vec<f64>> = Vec::new();
+    for r in 0..ra {
+        let rowa: Vec<f64> = (0..ca).map(|c| da[r + c * ra]).collect();
+        // find in B
+        let mut found_b = None;
+        for r2 in 0..rb {
+            let mut same = true;
+            for c in 0..ca {
+                if !same_number(da[r + c * ra], db[r2 + c * rb]) {
+                    same = false;
+                    break;
+                }
+            }
+            if same {
+                found_b = Some(r2);
+                break;
+            }
+        }
+        if let Some(r2) = found_b {
+            if !seen_rows.iter().any(|v| v == &rowa) {
+                seen_rows.push(rowa);
+                matches.push((r, r2));
+            }
+        }
+    }
+    // sort by row values
+    let mut order: Vec<usize> = (0..matches.len()).collect();
+    order.sort_by(|&i, &j| {
+        let ra_i = matches[i].0;
+        let ra_j = matches[j].0;
+        for c in 0..ca {
+            let x = da[ra_i + c * ra];
+            let y = da[ra_j + c * ra];
+            let o = match (x.is_nan(), y.is_nan()) {
+                (true, true) => std::cmp::Ordering::Equal,
+                (true, false) => std::cmp::Ordering::Greater,
+                (false, true) => std::cmp::Ordering::Less,
+                _ => x.partial_cmp(&y).unwrap_or(std::cmp::Ordering::Equal),
+            };
+            if o != std::cmp::Ordering::Equal {
+                return o;
+            }
+        }
+        std::cmp::Ordering::Equal
+    });
+    let k = order.len();
+    let mut out = vec![0.0; k * ca];
+    let mut ia = vec![0.0; k];
+    let mut ib = vec![0.0; k];
+    for (idx, &oi) in order.iter().enumerate() {
+        let (r, r2) = matches[oi];
+        for c in 0..ca {
+            out[idx + c * k] = da[r + c * ra];
+        }
+        ia[idx] = (r + 1) as f64;
+        ib[idx] = (r2 + 1) as f64;
+    }
+    Ok(vec![
+        Value::Double(NumericArray::from_column_major(Dims::matrix(k, ca), out)),
+        Value::Double(NumericArray::from_column_major(Dims::matrix(k, 1), ia)),
+        Value::Double(NumericArray::from_column_major(Dims::matrix(k, 1), ib)),
+    ])
 }
 
 /// Builtin `intersect`.

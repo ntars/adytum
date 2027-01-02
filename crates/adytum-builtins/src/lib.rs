@@ -1042,7 +1042,18 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         }
         "setdiff" => single(extra::setdiff(args)?),
         "union" => single(extra::union(args)?),
-        "intersect" => single(extra::intersect(args)?),
+        "intersect" => {
+            if nout >= 2 && extra::rows_flag(args) {
+                let vals = extra::intersect_outputs(args)?;
+                let mut out = vals;
+                out.truncate(nout);
+                return Ok(crate::BuiltinResult {
+                    values: out,
+                    text: String::new(),
+                });
+            }
+            single(extra::intersect(args)?)
+        }
         "factorial" => single(extra::factorial(args)?),
         "erf" => single(extra::erf_fn(args)?),
         "erfc" => single(extra::erfc_fn(args)?),

@@ -80,5 +80,15 @@ check E30 "[0 5]" "$out"
 out=$(ev "f=figure('Visible','off'); h=histogram([1 1 2]); fprintf('%s\n',mat2str(get(h,'Values'))); close(f);")
 check E32 "[2 1]" "$out"
 
+# S09 intersect(...,'rows') ia/ib outputs
+out=$(ev "[c,ia,ib]=intersect([1 2;3 4],[3 4;5 6],'rows'); fprintf('%s %s %s\n',mat2str(c),mat2str(ia),mat2str(ib));")
+check S09 "[3 4] 2 1" "$out"
+# S10 ismember(...,'rows')
+out=$(ev "[tf,loc]=ismember([1 2;3 4],[3 4;1 2],'rows'); fprintf('%s %s\n',mat2str(tf),mat2str(loc));")
+check S10 "[true;true] [2;1]" "$out"
+# S13 cell2table(...,'RowNames',...)
+out=$(ev "T=cell2table({1,'a';2,'b'},'VariableNames',{'N','S'},'RowNames',{'r1','r2'}); fprintf('%d %s\n',numel(T.Properties.RowNames),strjoin(T.Properties.RowNames,','));")
+check S13 "2 r1,r2" "$out"
+
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]
