@@ -15,6 +15,9 @@ if ischar(method) && strcmpi(method, 'extrap')
 end
 x = x(:);
 y = y(:);
+if numel(x) > 1 && any(diff(x) == 0)
+    error('Adytum:InvalidArgument', 'interp1: Sample points must be unique');
+end
 if numel(x) ~= numel(y)
     error('Adytum:InvalidArgument', 'interp1: X and Y must have the same length');
 end

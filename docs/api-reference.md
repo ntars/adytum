@@ -1704,7 +1704,7 @@ Builtin function `zlabel` implemented in `adytum-builtins`.
 
 Builtin function `zlim` implemented in `adytum-builtins`.
 
-## Standard library functions (863)
+## Standard library functions (864)
 
 ### MException
 
@@ -6086,9 +6086,9 @@ SQUAREFORM  Convert pdist vector to symmetric matrix (and back).
 
 ### ss
 
-`function sys = ss(A, B, C, D)`
+`function sys = ss(A, B, C, D, Ts)`
 
-SS  State-space descriptor struct (A/B/C/D).
+SS  State-space descriptor struct (A/B/C/D, optional sample time Ts).
 
 ### ss2tf
 
@@ -6659,6 +6659,12 @@ WILKINSON  Wilkinson symmetric tridiagonal test matrix.
 `function w = window(name, n)`
 
 WINDOW  Window function by name or handle.
+
+### withtol
+
+`function t = withtol(value, tol)`
+
+WITHTOL  Attach a nonnegative tolerance to a numeric value.
 
 ### wrapTo180
 

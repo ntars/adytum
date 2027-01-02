@@ -357,17 +357,16 @@ fn try_run_script_statements_jit(
     let mut vm = Vm::new(unit);
     vm.source_text = source.to_string();
     let mut locals: std::collections::HashMap<String, Value> = std::collections::HashMap::new();
-    if !cli_args.is_empty() {
-        let vals: Vec<Value> = cli_args
-            .iter()
-            .map(|a| Value::Char(CharArray::row(a)))
-            .collect();
-        let n = vals.len();
-        locals.insert(
-            "varargin".into(),
-            Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), vals)),
-        );
-    }
+    let vals: Vec<Value> = cli_args
+        .iter()
+        .map(|a| Value::Char(CharArray::row(a)))
+        .collect();
+    let n = vals.len();
+    locals.insert("nargin".into(), Value::scalar(n as f64));
+    locals.insert(
+        "varargin".into(),
+        Value::Cell(CellArray::from_column_major(Dims::matrix(1, n), vals)),
+    );
     let mut total_output = String::new();
     for (i, func) in slices.iter().enumerate() {
         let _ = i;
@@ -890,16 +889,17 @@ impl<'a> Vm<'a> {
                 frame
                     .locals
                     .insert("mfilename".into(), Value::Char(CharArray::row(&mf)));
-                if !self.run_args.is_empty() {
-                    let n = self.run_args.len();
-                    frame.locals.insert(
-                        "varargin".into(),
-                        Value::Cell(CellArray::from_column_major(
-                            Dims::matrix(1, n),
-                            self.run_args.clone(),
-                        )),
-                    );
-                }
+                let n = self.run_args.len();
+                frame
+                    .locals
+                    .insert("nargin".into(), Value::scalar(n as f64));
+                frame.locals.insert(
+                    "varargin".into(),
+                    Value::Cell(CellArray::from_column_major(
+                        Dims::matrix(1, n),
+                        self.run_args.clone(),
+                    )),
+                );
                 let _ = self.run_frame(&main, &mut frame)?;
                 frame.output
             }

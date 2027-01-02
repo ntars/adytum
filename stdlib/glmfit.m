@@ -8,7 +8,8 @@ function [b, dev, stats] = glmfit(X, y, distr, varargin)
 %   p, resid, fitted, dev).
 %
 %   Name-value options: 'Link' selects 'identity', 'log' or 'logit';
-%   'BinomialSize' gives the number of trials per row for binomial data.
+%   'BinomialSize' gives the number of trials per row for binomial data;
+%   'Constant' accepts 'on' or 'off' (off omits the constant coefficient).
 %   Binomial Y may be a proportion vector in [0,1], a count vector with
 %   BinomialSize, or an N-by-2 matrix [successes trials].
 if nargin < 2
@@ -29,6 +30,7 @@ if nargin < 3 || isempty(distr)
 end
 link_opt = '';
 binom_size = [];
+constant_opt = '';
 if isstruct(distr)
     if isfield(distr, 'Distribution')
         dname = char(distr.Distribution);
@@ -64,10 +66,45 @@ while i <= numel(varargin)
             error('Adytum:InvalidArgument', 'glmfit: BinomialSize must be positive');
         end
         binom_size = double(val(:));
+    elseif strcmp(key, 'constant')
+        if ischar(val) || isstring(val)
+            cv = lower(char(val));
+            if ~strcmp(cv, 'on') && ~strcmp(cv, 'off')
+                error('Adytum:InvalidArgument', 'glmfit: Constant must be ''on'' or ''off''');
+            end
+            constant_opt = cv;
+        elseif islogical(val) && isscalar(val)
+            constant_opt = 'off';
+            if val
+                constant_opt = 'on';
+            end
+        else
+            error('Adytum:InvalidArgument', 'glmfit: Constant must be ''on'' or ''off''');
+        end
     else
         error('Adytum:InvalidArgument', 'glmfit: unknown option ''%s''', char(key));
     end
     i = i + 2;
+end
+if strcmp(constant_opt, 'on')
+    has_const = false;
+    for j = 1:p
+        if all(X(:, j) == X(1, j))
+            has_const = true;
+            break;
+        end
+    end
+    if ~has_const
+        X = [ones(n, 1), X];
+        p = size(X, 2);
+    end
+end
+% 'Constant','off' reports slopes with the constant term projected out:
+% fit an intercept internally, then drop the intercept coefficient.
+drop_intercept = strcmp(constant_opt, 'off');
+if drop_intercept
+    X = [ones(n, 1), X];
+    p = size(X, 2);
 end
 dkey = lower(dname);
 if strcmp(dkey, 'gaussian')
@@ -107,6 +144,9 @@ if strcmp(dkey, 'normal')
     stats = struct('beta', b, 'dfe', dfe, 's', s, 'sfit', s, ...
         'covb', covb, 'se', se, 't', tstat, 'p', pval, ...
         'resid', resid, 'fitted', mu, 'dev', dev);
+    if drop_intercept
+        [b, dev, stats] = strip_constant(b, dev, stats);
+    end
     return;
 elseif strcmp(dkey, 'binomial')
     if isempty(link_opt), link_opt = 'logit'; end
@@ -188,6 +228,9 @@ elseif strcmp(dkey, 'binomial')
     stats = struct('beta', b, 'dfe', dfe, 's', 1, 'sfit', 1, ...
         'covb', covb, 'se', se, 't', tstat, 'p', pval, ...
         'resid', resid, 'fitted', mu, 'dev', dev);
+    if drop_intercept
+        [b, dev, stats] = strip_constant(b, dev, stats);
+    end
     return;
 elseif strcmp(dkey, 'poisson')
     if isempty(link_opt), link_opt = 'log'; end
@@ -245,9 +288,25 @@ elseif strcmp(dkey, 'poisson')
     stats = struct('beta', b, 'dfe', dfe, 's', 1, 'sfit', 1, ...
         'covb', covb, 'se', se, 't', tstat, 'p', pval, ...
         'resid', resid, 'fitted', mu, 'dev', dev);
+    if drop_intercept
+        [b, dev, stats] = strip_constant(b, dev, stats);
+    end
     return;
 else
     error('Adytum:InvalidArgument', 'glmfit: unsupported distribution ''%s''', dname);
+end
+end
+
+function [b, dev, stats] = strip_constant(b, dev, stats)
+b = b(2:end);
+stats.beta = b;
+if isfield(stats, 'covb')
+    stats.covb = stats.covb(2:end, 2:end);
+end
+if isfield(stats, 'se')
+    stats.se = stats.se(2:end);
+    stats.t = stats.t(2:end);
+    stats.p = stats.p(2:end);
 end
 end
 

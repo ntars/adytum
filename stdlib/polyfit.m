@@ -15,7 +15,15 @@ V = zeros(m, n + 1);
 for k = 0:n
     V(:, n - k + 1) = xf .^ k;
 end
-p = (V \ y)';
+r = rank(V);
+if r < n + 1
+    warning('Adytum:RankDeficient', ...
+        'polyfit: Rank deficient, rank = %d, tol = %.6g.', r, ...
+        max(size(V)) * eps(norm(V)));
+    p = (pinv(V) * y)';
+else
+    p = (V \ y)';
+end
 if nargout >= 2
     res = y - V * p';
     normr = norm(res);

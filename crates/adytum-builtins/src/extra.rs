@@ -7,7 +7,7 @@
 
 use adytum_core::{
     AdytumError, CellArray, CharArray, Complex, ComplexArray, Dims, IntArray, LogicalArray,
-    NumericArray, StructArray, Value, rt_error,
+    NumericArray, StringArray, StructArray, Value, rt_error,
 };
 
 type R = Result<Value, AdytumError>;
@@ -277,6 +277,102 @@ fn sort_cmp(a: f64, b: f64, descend: bool) -> std::cmp::Ordering {
             let o = a.partial_cmp(&b).unwrap_or(Ordering::Equal);
             if descend { o.reverse() } else { o }
         }
+    }
+}
+
+/// Sorts arbitrary cloneable elements along a dimension (column-major layout).
+fn sort_items<T: Clone>(
+    items: &[T],
+    dims: &Dims,
+    args: &[Value],
+    cmp: impl Fn(&T, &T) -> std::cmp::Ordering,
+    wrap: impl FnOnce(Dims, Vec<T>) -> Value,
+) -> R {
+    let (dim_opt, descend) = sort_options(args);
+    let dim = dim_opt.unwrap_or_else(|| {
+        dims.as_slice()
+            .iter()
+            .position(|&d| d != 1)
+            .map(|i| i + 1)
+            .unwrap_or(1)
+    });
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let len = shape[d];
+    if len <= 1 {
+        return Ok(wrap(Dims::new(shape), items.to_vec()));
+    }
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out = items.to_vec();
+    for o in 0..outer {
+        for s in 0..stride {
+            let base = o * stride * len + s;
+            let mut slice: Vec<T> = (0..len).map(|k| items[base + k * stride].clone()).collect();
+            slice.sort_by(|a, b| if descend { cmp(b, a) } else { cmp(a, b) });
+            for k in 0..len {
+                out[base + k * stride] = slice[k].clone();
+            }
+        }
+    }
+    Ok(wrap(Dims::new(shape), out))
+}
+
+/// Sort index output for arbitrary keys along a dimension (1-based).
+fn sort_items_indices<T>(
+    items: &[T],
+    dims: &Dims,
+    args: &[Value],
+    cmp: impl Fn(&T, &T) -> std::cmp::Ordering,
+) -> R {
+    let (dim_opt, descend) = sort_options(args);
+    let dim = dim_opt.unwrap_or_else(|| {
+        dims.as_slice()
+            .iter()
+            .position(|&d| d != 1)
+            .map(|i| i + 1)
+            .unwrap_or(1)
+    });
+    let mut shape: Vec<usize> = dims.as_slice().to_vec();
+    let nd = shape.len().max(dim).max(2);
+    shape.resize(nd, 1);
+    let d = dim - 1;
+    let len = shape[d];
+    let stride: usize = shape[..d].iter().product::<usize>();
+    let outer: usize = shape[d + 1..].iter().product::<usize>();
+    let mut out = vec![0.0; items.len()];
+    for o in 0..outer {
+        for s in 0..stride {
+            let base = o * stride * len + s;
+            let mut pairs: Vec<(usize, usize)> = (0..len).map(|k| (k, base + k * stride)).collect();
+            pairs.sort_by(|&(ia, ka), &(ib, kb)| {
+                let o = cmp(&items[ka], &items[kb]);
+                if descend { o.reverse() } else { o }.then_with(|| ia.cmp(&ib))
+            });
+            for k in 0..len {
+                out[base + k * stride] = (pairs[k].0 + 1) as f64;
+            }
+        }
+    }
+    Ok(Value::Double(NumericArray::from_column_major(
+        Dims::new(shape),
+        out,
+    )))
+}
+
+/// Total ordering key for cell elements (text first by content, then others).
+fn cell_order_key(v: &Value) -> String {
+    match v {
+        Value::Char(c) => format!("0:{}", c.as_string()),
+        Value::String(s) => format!("0:{}", s.data().first().cloned().unwrap_or_default()),
+        Value::Logical(a) => format!("1:{:?}", a.data()),
+        Value::Double(a) => format!("2:{:?}", a.data()),
+        Value::Single(a) => format!("2:{:?}", a.data()),
+        Value::Int(a) => format!("2:{:?}", a.data()),
+        Value::Complex(a) => format!("3:{:?}", a.data()),
+        other => format!("4:{other:?}"),
     }
 }
 
@@ -570,50 +666,30 @@ pub fn sort(args: &[Value]) -> R {
     if let Some(Value::Cell(c)) = args.first() {
         return sort_cellstr(c, args);
     }
+    if let Some(Value::String(sa)) = args.first() {
+        let dims = sa.dims().clone();
+        let texts = sa.data().to_vec();
+        return sort_items(
+            &texts,
+            &dims,
+            args,
+            |a, b| a.cmp(b),
+            |d, data| Value::String(StringArray::from_column_major(d, data)),
+        );
+    }
     if let Some(Value::Complex(a)) = args.first() {
         return sort_complex_values(a, args);
     }
     if let Some(Value::Char(a)) = args.first() {
         let dims = a.dims().clone();
-        let data: Vec<f64> = a.data().iter().map(|&u| u as f64).collect();
-        let (dim_opt, descend) = sort_options(args);
-        let dim = dim_opt.unwrap_or_else(|| {
-            dims.as_slice()
-                .iter()
-                .position(|&d| d != 1)
-                .map(|i| i + 1)
-                .unwrap_or(1)
-        });
-        let mut shape: Vec<usize> = dims.as_slice().to_vec();
-        let nd = shape.len().max(dim).max(2);
-        shape.resize(nd, 1);
-        let d = dim - 1;
-        let len = shape[d];
-        if len <= 1 {
-            return Ok(Value::Char(CharArray::from_column_major(
-                dims,
-                a.data().to_vec(),
-            )));
-        }
-        let stride: usize = shape[..d].iter().product::<usize>();
-        let outer: usize = shape[d + 1..].iter().product::<usize>();
-        let mut out = vec![0u16; data.len()];
-        for o in 0..outer {
-            for s in 0..stride {
-                let mut slice: Vec<f64> = Vec::with_capacity(len);
-                for k in 0..len {
-                    slice.push(data[o * stride * len + k * stride + s]);
-                }
-                slice.sort_by(|a, b| sort_cmp(*a, *b, descend));
-                for k in 0..len {
-                    out[o * stride * len + k * stride + s] = slice[k] as u16;
-                }
-            }
-        }
-        return Ok(Value::Char(CharArray::from_column_major(
-            Dims::new(shape),
-            out,
-        )));
+        let chars = a.data().to_vec();
+        return sort_items(
+            &chars,
+            &dims,
+            args,
+            |x, y| sort_cmp(*x as f64, *y as f64, false),
+            |d, data| Value::Char(CharArray::from_column_major(d, data)),
+        );
     }
     let (dims, data) = real_data(first(args)?)?;
     let (dim_opt, descend) = sort_options(args);
@@ -658,59 +734,34 @@ pub fn sort(args: &[Value]) -> R {
 
 fn sort_cellstr(c: &CellArray, args: &[Value]) -> R {
     let dims = c.dims().clone();
-    let rows = dims.rows();
-    let cols = dims.cols();
-    let (dim_opt, descend) = sort_options(args);
-    let mut texts: Vec<String> = Vec::with_capacity(c.numel());
-    for item in c.data() {
-        let t = match item {
-            Value::Char(ch) => ch.as_string(),
-            Value::String(sa) => sa.data().first().cloned().unwrap_or_default(),
-            _ => {
-                return Err(rt_error(
-                    "Adytum:InvalidArgument",
-                    "sort: cell array must contain character vectors",
-                ));
-            }
-        };
-        texts.push(t);
-    }
-    let cmp = |a: &str, b: &str| -> std::cmp::Ordering {
-        let o = a.cmp(b);
-        if descend { o.reverse() } else { o }
+    let keys: Vec<String> = c.data().iter().map(cell_order_key).collect();
+    let idx_val = sort_items_indices(&keys, &dims, args, |a, b| a.cmp(b))?;
+    let Value::Double(idx) = idx_val else {
+        unreachable!()
     };
-    if rows == 1 || cols == 1 {
-        let mut idx: Vec<usize> = (0..texts.len()).collect();
-        idx.sort_by(|&i, &j| cmp(&texts[i], &texts[j]));
-        let items: Vec<Value> = idx.iter().map(|&i| c.data()[i].clone()).collect();
-        return Ok(Value::Cell(CellArray::from_column_major(dims, items)));
-    }
-    let dim = dim_opt.unwrap_or(1);
-    let mut out = c.data().to_vec();
-    if dim <= 1 {
-        for col in 0..cols {
-            let mut idx: Vec<usize> = (0..rows).collect();
-            idx.sort_by(|&i, &j| cmp(&texts[i + col * rows], &texts[j + col * rows]));
-            for r in 0..rows {
-                out[r + col * rows] = c.data()[idx[r] + col * rows].clone();
-            }
-        }
-    } else {
-        for row in 0..rows {
-            let mut idx: Vec<usize> = (0..cols).collect();
-            idx.sort_by(|&i, &j| cmp(&texts[row + i * rows], &texts[row + j * rows]));
-            for col in 0..cols {
-                out[row + col * rows] = c.data()[row + idx[col] * rows].clone();
-            }
-        }
-    }
-    Ok(Value::Cell(CellArray::from_column_major(dims, out)))
+    let out = idx
+        .data()
+        .iter()
+        .map(|&i| c.data()[(i as usize).saturating_sub(1)].clone())
+        .collect();
+    Ok(Value::Cell(CellArray::from_column_major(
+        idx.dims().clone(),
+        out,
+    )))
 }
 
 /// Index output of `sort` (`[sorted, idx] = sort(X, ...)`, 1-based).
 pub fn sort_indices(args: &[Value]) -> R {
     if let Some(Value::Complex(a)) = args.first() {
         return sort_complex_indices(a, args);
+    }
+    if let Some(Value::String(sa)) = args.first() {
+        let texts = sa.data().to_vec();
+        return sort_items_indices(&texts, sa.dims(), args, |a, b| a.cmp(b));
+    }
+    if let Some(Value::Cell(c)) = args.first() {
+        let keys: Vec<String> = c.data().iter().map(cell_order_key).collect();
+        return sort_items_indices(&keys, c.dims(), args, |a, b| a.cmp(b));
     }
     let (dims, data) = real_data(first(args)?)?;
     let (dim_opt, descend) = sort_options(args);
@@ -953,10 +1004,105 @@ fn unique_rows_core(
     (out, ia, ic, Dims::matrix(k, cols))
 }
 
+/// Keys and original elements for string arrays and cell arrays in `unique`.
+fn textish_input(args: &[Value]) -> Option<(Vec<String>, Vec<Value>, bool, Dims)> {
+    match args.first()? {
+        Value::String(sa) => Some((
+            sa.data().to_vec(),
+            sa.data()
+                .iter()
+                .map(|s| Value::String(StringArray::scalar(s.clone())))
+                .collect(),
+            false,
+            sa.dims().clone(),
+        )),
+        Value::Cell(c) => Some((
+            c.data().iter().map(cell_order_key).collect(),
+            c.data().to_vec(),
+            true,
+            c.dims().clone(),
+        )),
+        _ => None,
+    }
+}
+
+fn unique_textish_indices(
+    keys: &[String],
+    stable: bool,
+    last: bool,
+) -> (Vec<usize>, Vec<f64>, Vec<f64>) {
+    let mut pairs: Vec<(String, usize)> = keys
+        .iter()
+        .cloned()
+        .enumerate()
+        .map(|(i, s)| (s, i))
+        .collect();
+    if !stable {
+        pairs.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    }
+    let mut uniq: Vec<(String, usize)> = Vec::new();
+    for pair in pairs {
+        if !uniq.iter().any(|u| u.0 == pair.0) {
+            uniq.push(pair);
+        }
+    }
+    let ia: Vec<f64> = uniq
+        .iter()
+        .map(|(key, idx)| {
+            let pos = if last {
+                keys.iter().rposition(|k| k == key).unwrap_or(*idx)
+            } else {
+                *idx
+            };
+            (pos + 1) as f64
+        })
+        .collect();
+    let mut ic = vec![0.0; keys.len()];
+    for (j, key) in keys.iter().enumerate() {
+        if let Some(k) = uniq.iter().position(|u| &u.0 == key) {
+            ic[j] = (k + 1) as f64;
+        }
+    }
+    let positions: Vec<usize> = uniq.into_iter().map(|(_, i)| i).collect();
+    (positions, ia, ic)
+}
+
+fn textish_value(positions: &[usize], items: &[Value], is_cell: bool, row_in: bool) -> Value {
+    let n = positions.len();
+    let dims = if row_in {
+        Dims::matrix(1, n)
+    } else {
+        Dims::matrix(n, 1)
+    };
+    let out: Vec<Value> = positions.iter().map(|&i| items[i].clone()).collect();
+    if is_cell {
+        Value::Cell(CellArray::from_column_major(dims, out))
+    } else {
+        Value::String(StringArray::from_column_major(
+            dims,
+            out.iter()
+                .map(|v| match v {
+                    Value::String(sa) => sa.data().first().cloned().unwrap_or_default(),
+                    _ => String::new(),
+                })
+                .collect(),
+        ))
+    }
+}
+
 /// Builtin `unique`: sorted unique elements (supports datetime arrays).
 pub fn unique(args: &[Value]) -> R {
     if let Some(Value::Complex(a)) = args.first() {
         return complex_unique_array(a);
+    }
+    if let Some((keys, items, is_cell, dims)) = textish_input(args) {
+        let (positions, _, _) = unique_textish_indices(&keys, unique_stable_flag(args), false);
+        return Ok(textish_value(
+            &positions,
+            &items,
+            is_cell,
+            is_row_vector(&dims),
+        ));
     }
     if let Some(Value::Struct(st)) = args.first() {
         if is_datetime_like(st) {
@@ -1010,6 +1156,23 @@ fn same_number(a: f64, b: f64) -> bool {
 pub fn unique_outputs(args: &[Value]) -> Result<Vec<Value>, AdytumError> {
     if let Some(Value::Complex(a)) = args.first() {
         return complex_unique_outputs(a);
+    }
+    if let Some((keys, items, is_cell, dims)) = textish_input(args) {
+        let row_in = is_row_vector(&dims);
+        let (positions, ia, ic) =
+            unique_textish_indices(&keys, unique_stable_flag(args), unique_last_flag(args));
+        let out_shape = |len: usize| {
+            if row_in {
+                Dims::matrix(1, len)
+            } else {
+                Dims::matrix(len, 1)
+            }
+        };
+        return Ok(vec![
+            textish_value(&positions, &items, is_cell, row_in),
+            Value::Double(NumericArray::from_column_major(out_shape(ia.len()), ia)),
+            Value::Double(NumericArray::from_column_major(out_shape(ic.len()), ic)),
+        ]);
     }
     if let Some(Value::Struct(st)) = args.first() {
         if is_datetime_like(st) {

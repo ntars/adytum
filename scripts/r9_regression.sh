@@ -152,5 +152,27 @@ check E12 "[2 2] [10 7 6 4] [3 3] 10" "$out"
 out=$(ev "[H,w]=freqz([1 1],[1 -0.5],4); fprintf('%s %s %g %g\n',mat2str(size(H)),mat2str(size(w)),w(1),w(4));")
 check E13 "[1 4] [1 4] 0 3.14159" "$out"
 
+# E14 sort/unique support string and cell arrays
+out=$(ev "fprintf('%s | %s | %s\n',strjoin(sort([\"b\" \"a\" \"c\"]),','),strjoin(unique({'b','a','b'}),','),strjoin(unique([\"b\" \"a\" \"b\"]),','));")
+check E14 "a,b,c | a,b | a,b" "$out"
+# E15 interp1 rejects duplicate sample points
+out=$(ev "ok=0; try; y=interp1([1 1 2],[1 2 3],1.5); catch e; ok=1; msg=e.message; end; fprintf('%d %s\n',ok,strtrim(msg));")
+check E15 "1 interp1: Sample points must be unique" "$out"
+# E16 polyfit warns on rank deficiency and returns minimum-norm coefficients
+out=$(ev "warning('off','Adytum:RankDeficient'); p=polyfit([1 1 1],[1 2 3],1); warning('on','Adytum:RankDeficient'); [w,id]=lastwarn; fprintf('%.12g %.12g %s\n',p(1),p(2),id);")
+check E16 "1 1 Adytum:RankDeficient" "$out"
+# E23 glmfit accepts the 'Constant' option
+out=$(ev "x=[1;2;3;4;5]; y=2*x+1; b=glmfit(x,y,'normal','Constant','off'); fprintf('%s\n',mat2str(b',6));")
+check E23 "2" "$out"
+# E24 ss accepts a fifth argument (sample time Ts)
+out=$(ev "sys=ss(0.5,1,1,0,1); [k,L,P]=kalman(sys,1,1); fprintf('%.12g %.12g\n',L,P);")
+check E24 "0.265564437075 1.13278221854" "$out"
+# E35 script top-level nargin/varargin from `run <file.m> -- args...`
+printf "fprintf('n=%%d args=%%s\\\\n', nargin, strjoin(varargin, ','));\n" > "$tmp/args.m"
+out=$("$bin_abs" run "$tmp/args.m" -- a b 2>&1)
+check E35 "n=2 args=a,b" "$out"
+out=$("$bin_abs" run "$tmp/args.m" 2>&1)
+check E35e "n=0 args=" "$out"
+
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]
