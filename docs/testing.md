@@ -205,6 +205,13 @@ functions **71.75%**, lines **70.49%** (line gate `--fail-under-lines 70`).
 - `make ci` 包含 `probes` 与 `usability_gate`；`.github/workflows/ci.yml` 有独立 `probes` 步骤（`bash scripts/independent_probes.sh --ci`，不得带 `if:`/`continue-on-error`），由 `scripts/verify_claims.sh` 断言防回潮。
 - 黄金来源与解析真值：`corpus/analytic_required.txt`、`corpus/analytic_policy.json` 由 `scripts/golden_gate.py` 校验并打印各套件 analytic 比例（RT-11a）。
 
+## 内存/超时守护与压力探针（§1.4）
+
+- `scripts/mem_guard.py` 保持旧调用 `python3 scripts/mem_guard.py <limit_mb> <command> [args...]`，并支持 `--limit-mb <mb>`、`--timeout <seconds>`、`--cleanup`（默认开启）、`--poll-interval <seconds>`。0.2 s 轮询整棵进程子树 RSS；超 1024 MB 杀进程组返回 125，超时杀进程组返回 124，退出时（含超限/超时/异常）清理本进程组残留 `adytum` 子进程，并打印实际耗时与峰值 RSS。
+- `scripts/test_mem_guard.py` 提供 4 个 Python 单元自测（参数兼容、正常退出、超时 124、超限 125 与残留清理），`python3 scripts/test_mem_guard.py` 运行，不影响 `golden_gate.py`。
+- `scripts/memory_pressure_probe.sh` 用 `mem_guard.py --limit-mb 1024 --timeout 30` 守护 4 个有界场景（大数组、200 次拼接、k=200 递归、非法超深递归），每条命令单独 30 s 上限、总计 ≤120 s；每类打印峰值 RSS 与耗时，超限/超时或残留进程即失败。
+- 门禁接入点：`scripts/usability_gate.sh` 末尾的 U8 检查调用 `memory_pressure_probe.sh`（`timeout 120` 外层兜底）；`independent_probes.sh` 的 18 探针主入口由 `mem_guard.py --limit-mb 1024 --timeout 120 --cleanup` 包裹，守护日志仅在失败时输出，成功时的 18 行矩阵与 known-fail 棘轮输出不变。所有回归脚本同样可用 `python3 scripts/mem_guard.py --limit-mb 1024 --timeout <N> --cleanup bash scripts/rN_regression.sh` 包裹。
+
 
 ## JIT 覆盖矩阵（RT-08b）
 

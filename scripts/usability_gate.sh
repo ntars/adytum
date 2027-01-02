@@ -291,6 +291,19 @@ else
     fail "U7 offline bundle build"
 fi
 
+# §1.4: bounded memory/timeout pressure probe (RSS ceiling 1024 MB, 30 s/command).
+if [ -f scripts/memory_pressure_probe.sh ]; then
+    if out=$(timeout 120 bash scripts/memory_pressure_probe.sh --bin "$bin" 2>&1); then
+        pass "U8 bounded memory pressure probe"
+        printf '%s\n' "$out" | sed 's/^/    /'
+    else
+        fail "U8 bounded memory pressure probe"
+        printf '%s\n' "$out" >&2
+    fi
+else
+    fail "U8 bounded memory pressure probe (missing scripts/memory_pressure_probe.sh)"
+fi
+
 rm -rf "$tmp"
 if [ "$status" -eq 0 ]; then
     echo "usability_gate: all checks passed"

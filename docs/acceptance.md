@@ -2321,3 +2321,17 @@ probe turns green and a regression test guards it.
 - C 波证据：Python/Pillow 生成 2×2、2 帧、100 ms/帧 GIF 与自写 2×2、2 帧、20 fps RGB24 AVI 两个最小测试文件，均读回 `NumberOfFrames=2, Width=2, Height=2`，GIF `FrameRate=10, Duration=0.2`，AVI `FrameRate=20, Duration=0.1`；`read(v,1)`/`read(v,2)` 与顺序 `read(v)` 的 RGB 像素值正确，`hasFrame(v)` 在顺序读完两帧后为 `0`，`getfile(v)` 与 `videoReader(...)` 别名、`Adytum:InvalidFileId` 非法容器均通过；Rust 单测 `video::tests::{gif_probe_and_frames, avi_probe_and_frames, unsupported_container_is_invalid_file_id}` 通过。仅支持 GIF 与未压缩 RGB24 AVI，其它编码/容器（MP4/MOV/压缩 AVI/GIF 子矩形帧）均显式拒绝，见 `docs/compat.md`。
 - 回归与文档：`scripts/r9_regression.sh` 新增 4 条断言（内嵌 Python 生成两份最小视频文件，验证 `implay` 与 `VideoReader` 的帧数、尺寸、帧像素与错误标识；总计 75 条断言全过）；`docs/compat.md` 登记支持矩阵与有意的无头/范围差异；`docs/builtins.md` 与 `docs/api-reference.md` 由生成器同步。
 - 门禁：`cargo test --workspace`、`cargo fmt --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo deny check`、`python3 scripts/golden_gate.py`、`bash scripts/verify_claims.sh`、`bash scripts/doc_claims_check.sh`、`bash scripts/cleanroom_check.sh`、`bash scripts/panic_scan.sh`、`bash scripts/usability_gate.sh`、`bash scripts/independent_probes.sh`、`bash scripts/r9_regression.sh` 全绿。
+
+### 2027-01-02 §1.4 内存/超时守护收口
+
+- 实现：`scripts/mem_guard.py` 在保持 `mem_guard.py <limit_mb> <command> [args...]` 兼容的基础上新增 `--limit-mb`、`--timeout <seconds>`（超时杀进程组返回 124）、`--cleanup`（默认开启，退出/超限/超时/异常后清理本进程组残留 `adytum` 子进程）与 `--poll-interval`；每次退出打印 `<reason> rc=<rc> elapsed X.XXs peak RSS Y MB`。修复 `ps` 输出含非 UTF-8 字节时整表解析失败导致 RSS 恒为 0 的问题，并把轮询改为轻量 `ps -axo pid=,ppid=,rss=`（清理时再取完整 `comm/args`）。
+- 自测与探针：`scripts/test_mem_guard.py` 提供 4 个 Python 单元自测（参数兼容、正常退出、超时 124、超限 125 与残留清理；`Ran 4 tests ... OK`）。`scripts/memory_pressure_probe.sh` 以 `mem_guard.py --limit-mb 1024 --timeout 30 --cleanup` 守护 4 个有界场景，每条命令单独 30 s 上限（外层 `timeout 30` 兜底），探针总计 ≤120 s；超限/超时/残留进程均判失败。
+- 门禁接入：`scripts/usability_gate.sh` 末尾新增 U8 检查调用 `memory_pressure_probe.sh`（外层 `timeout 120`）；`scripts/independent_probes.sh` 18 探针主入口由 `mem_guard.py --limit-mb 1024 --timeout 120 --cleanup` 包裹，守护日志仅在失败时输出，成功时 18 行矩阵与 known-fail 名单不变。`docs/testing.md` 同步登记接入点与回归脚本包裹用法。
+- 实测证据（release 二进制，3 次重复，macOS `ps` RSS 采样）：
+  - `big_array`（`A=rand(1200,1200); s=sum(A(:));`）：`rc=0`，`elapsed 0.18 s`，`peak RSS 296–399 MB`；输出如 `720299.7`。注意 1.44M 元素的 `A(:)` 路径存在临时内存放大（约 11 MB 数据 → 300–400 MB 峰值），仍在 1024 MB 上限内。
+  - `loop_concat`（200 次 `x=[x i];`，守护内 20 次有界重复以便采样）：`rc=0`，`elapsed 0.17–0.18 s`，`peak RSS 4–7 MB`，输出 `200`，无异常膨胀。
+  - `recursion_ok`（`rec(200)`，20 次有界重复）：`rc=0`，`elapsed 0.18 s`，`peak RSS 3–7 MB`，输出 `200`。
+  - `recursion_deep`（非法超深 `rec(10000000)`）：`rc=250`（Rust 栈溢出 SIGABRT，由 `sys.exit(-6)` 映射），`elapsed 0.09–0.10 s < 30 s`，`peak RSS 0–12 MB`；`no_leaks` 检查无残留 `adytum` 进程。
+  - 额外端到端验证：`mem_guard.py --limit-mb 1024 --timeout 1 --cleanup sleep 30` → `rc=124`，`elapsed 1.04 s`，`peak RSS 1 MB`；旧位置参数形式 `mem_guard.py 1024 ./target/release/adytum eval "disp(2+3)"` → `5`、`rc=0`。
+- 限制：RSS 由 `ps` 以 0.2 s（探针 0.02 s）轮询，亚 100 ms 的进程可能在两次采样间退出而报 `peak RSS 0 MB`；因此 `loop_concat`/`recursion_ok` 在守护内做 20 次有界重复以获得可测采样窗口。1024 MB 为硬上限，未放宽；守护只清理自身新建进程组内的 `adytum` 残留，不触碰外部进程。非法超深递归当前以 Rust 栈溢出 abort 终止（非零退出、无子进程泄漏），未改为可捕获的 MATLAB 层递归深度错误。未改动任何旧黄金或语料用例，`corpus/manifest.json` sha256 无需同步。
+

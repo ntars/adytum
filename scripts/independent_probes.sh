@@ -35,6 +35,22 @@ fi
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/adytum-probes.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
+
+# §1.4: guard the 18-probe main entry against runaway RSS / hung processes.
+# Guard stderr is captured and only echoed on failure so the PASS/FAIL matrix
+# and known-fail ratchet output are byte-for-byte unchanged on success.
+if [ "${ADYTUM_PROBE_GUARDED:-0}" != "1" ] && [ "$REPORT_ONLY" -eq 0 ] \
+    && [ -f "$ROOT/scripts/mem_guard.py" ]; then
+  env ADYTUM_PROBE_GUARDED=1 python3 "$ROOT/scripts/mem_guard.py" \
+    --limit-mb 1024 --timeout 120 --cleanup \
+    env ADYTUM_PROBE_GUARDED=1 bash "${BASH_SOURCE[0]}" "$@" 2>"$TMP/guard.log"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    cat "$TMP/guard.log" >&2
+  fi
+  exit "$rc"
+fi
+
 OUT=""
 RC=0
 
