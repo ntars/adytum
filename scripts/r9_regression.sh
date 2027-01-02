@@ -249,6 +249,11 @@ check D01 "Point with properties: x: 1 y: 2" "$out"
 # D04 graphics handle class names with underlying numeric handle preserved
 out=$(ev "f=figure; h=scatter(1:3,4:6); t=tiledlayout(1,2); fprintf('%s %s %s %d %d %d\\n',class(f),class(h),class(t),f,ishandle(f),ishandle(t)); close(f);")
 check D04 "matlab.ui.Figure matlab.graphics.chart.primitive.Scatter matlab.graphics.layout.TiledChartLayout 1 1 1" "$out"
+# Toolbox round 10: withtol / matfile
+out=$(ev "t=withtol(3.14,0.01); fprintf('%g %g %d\\n',t.Value,t.Tol,exist('withtol'));")
+check T10_WITHTOL "3.14 0.01 2" "$out"
+out=$(ev "m=matfile('$tmp/t10.mat'); matfile_write(m,'x',42); matfile_write(m,'y',7); n=matfile_read(m,'x'); k=matfile_read(m,'y'); fprintf('%s %d %d\\n',m.Properties.Source,n,k);")
+check T10_MATFILE "$tmp/t10.mat 42 7" "$out"
 
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

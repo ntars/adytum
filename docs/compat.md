@@ -181,6 +181,7 @@ and checked by `adytum oracle run --suite <name>`.
 | complex into `single` target | promoted to complex double | `single` array becomes `Value::Complex` on complex assignment; int targets raise `Adytum:InvalidArgument` | deliberate | RT-02e |
 | `svd` values/reconstruction | descending singular values | Same (one-sided Jacobi) | match | linalg/27, 28 |
 | `withtol` | Simulink tolerance comparator (external, not in MATLAB) | 容差比较属性封装：标量 struct `{Value,Tol}`，`tol` 缺省 0，负值/非数值抛 `Adytum:InvalidArgument`；仅存储 Value/Tol，不实现 Simulink 比较语义（`exist=2`） | deliberate | — |
+| `matfile` | `matlab.io.MatFile` dynamic-property object | 自研 struct 封装 `Properties.Source` 与 `matfile_read`/`matfile_write` 辅助函数（`-append` 追加保存）；不支持 `m.x` 动态属性读写（`exist=2`） | deliberate | — |
 
 ### Documented differences (outside golden corpus)
 
