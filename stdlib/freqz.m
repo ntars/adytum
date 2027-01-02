@@ -1,5 +1,7 @@
-function H = freqz(b, a, n)
+function [H, w] = freqz(b, a, n)
 % FREQZ  Frequency response of a digital filter on n points in [0, pi].
+%   [H, w] = freqz(b, a, n) returns the complex frequency response H and the
+%   corresponding normalized frequency vector w.
 if nargin < 2
   a = 1;
 end

@@ -3362,10 +3362,212 @@ fn preserve_int_value(source: &Value, value: Value) -> Value {
     value
 }
 
+/// Serial day numbers for each element of a `datetime` struct array; NaT -> NaN.
+fn datetime_elem_serials(st: &StructArray) -> Vec<f64> {
+    let nf = st.nfields();
+    let get = |i: usize, name: &str| -> f64 {
+        st.slot_of(name)
+            .and_then(|slot| st.data().get(i * nf + slot))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0)
+    };
+    let nat_slot = st.slot_of("NaT");
+    (0..st.numel())
+        .map(|i| {
+            if let Some(slot) = nat_slot {
+                let nat_val = st.data().get(i * nf + slot);
+                let is_nat = match nat_val {
+                    Some(Value::Cell(c)) => (if c.numel() == 1 {
+                        c.data().first()
+                    } else {
+                        c.data().get(i)
+                    })
+                    .map(|v| v.as_f64().unwrap_or(0.0) != 0.0)
+                    .unwrap_or(false),
+                    Some(Value::Logical(l)) => (if l.numel() == 1 {
+                        l.data().first()
+                    } else {
+                        l.data().get(i)
+                    })
+                    .copied()
+                    .unwrap_or(false),
+                    Some(Value::Double(a)) => (if a.numel() == 1 {
+                        a.data().first()
+                    } else {
+                        a.data().get(i)
+                    })
+                    .map(|&v| v != 0.0)
+                    .unwrap_or(false),
+                    _ => false,
+                };
+                if is_nat {
+                    return f64::NAN;
+                }
+            }
+            let (mut y, mut m) = (get(i, "Year"), get(i, "Month"));
+            if m <= 2.0 {
+                y -= 1.0;
+                m += 12.0;
+            }
+            let a = (y / 100.0).floor();
+            let b = 2.0 - a + (a / 4.0).floor();
+            let jd =
+                (365.25 * (y + 4716.0)).floor() + (30.6001 * (m + 1.0)).floor() + get(i, "Day") + b
+                    - 1524.5;
+            jd - 1721058.5
+                + (get(i, "Hour") + get(i, "Minute") / 60.0 + get(i, "Second") / 3600.0) / 24.0
+        })
+        .collect()
+}
+
+/// min/max of datetime arrays: reduce on serial day numbers (ignoring NaT by
+/// default) and recreate the winning datetime elements from the input struct
+/// array, so no serial-to-calendar round trip is needed.
+fn minmax_datetime(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
+    let Value::Struct(st) = first_arg(args)? else {
+        unreachable!()
+    };
+    let dims = st.dims().clone();
+    let serials = datetime_elem_serials(st);
+    let mut num_args = Vec::with_capacity(args.len());
+    num_args.push(Value::Double(NumericArray::from_column_major(
+        dims.clone(),
+        serials.clone(),
+    )));
+
+    // Two-argument elementwise form: min(dt1, dt2) / max(dt1, dt2).
+    if let Some(second) = args.get(1) {
+        let is_flag = matches!(second, Value::Char(_) | Value::String(_));
+        let is_empty = matches!(second, Value::Double(a) if a.numel() == 0);
+        if !is_flag && !is_empty {
+            if let Value::Struct(sb) = second {
+                if adytum_core::is_datetime_struct(sb) {
+                    num_args.push(Value::Double(NumericArray::from_column_major(
+                        sb.dims().clone(),
+                        datetime_elem_serials(sb),
+                    )));
+                } else {
+                    num_args.push(second.clone());
+                }
+            } else {
+                num_args.push(second.clone());
+            }
+            let (val, idx) = minmax(name, &num_args)?;
+            if let Value::Struct(sb) = second {
+                if adytum_core::is_datetime_struct(sb) && sb.fields() == st.fields() {
+                    let serials_b = datetime_elem_serials(sb);
+                    let is_min = name == "min";
+                    let n = serials.len().max(serials_b.len());
+                    let out_dims = if serials.len() >= serials_b.len() {
+                        dims
+                    } else {
+                        sb.dims().clone()
+                    };
+                    let nf = st.nfields();
+                    let mut data = Vec::with_capacity(n * nf);
+                    for i in 0..n {
+                        let x = serials[if serials.len() == 1 {
+                            0
+                        } else {
+                            i % serials.len()
+                        }];
+                        let y = serials_b[if serials_b.len() == 1 {
+                            0
+                        } else {
+                            i % serials_b.len()
+                        }];
+                        let pick_x = if x.is_nan() {
+                            false
+                        } else if y.is_nan() {
+                            true
+                        } else if is_min {
+                            x <= y
+                        } else {
+                            x >= y
+                        };
+                        let (src, si) = if pick_x {
+                            (st, if st.numel() == 1 { 0 } else { i % st.numel() })
+                        } else {
+                            (sb, if sb.numel() == 1 { 0 } else { i % sb.numel() })
+                        };
+                        for f in 0..nf {
+                            data.push(src.data()[si * nf + f].clone());
+                        }
+                    }
+                    return Ok((
+                        Value::Struct(StructArray::from_column_major(
+                            out_dims,
+                            st.fields().to_vec(),
+                            data,
+                        )),
+                        Value::Double(NumericArray::from_column_major(
+                            val.dims().clone(),
+                            vec![1.0; n],
+                        )),
+                    ));
+                }
+            }
+            return Ok((val, idx));
+        }
+    }
+
+    num_args.extend_from_slice(&args[1..]);
+    let (val, idx) = minmax(name, &num_args)?;
+    let (Value::Double(out), Value::Double(idxs)) = (&val, &idx) else {
+        return Ok((val, idx));
+    };
+    let out_dims = out.dims().clone();
+    let nf = st.nfields();
+    let mut data = Vec::with_capacity(out.numel() * nf);
+    let opts = parse_reduce_opts(args, 1)?;
+    let shape = dims.as_slice().to_vec();
+    let (stride, len) = if opts.all {
+        (1usize, dims.numel())
+    } else {
+        let dim = opts.dim.unwrap_or_else(|| first_non_singleton(&dims));
+        let nd = shape.len().max(dim).max(2);
+        let mut full = shape.clone();
+        full.resize(nd, 1);
+        let d = dim - 1;
+        (full[..d].iter().product::<usize>(), full[d])
+    };
+    for (oi, &pick) in idxs.data().iter().enumerate() {
+        let k = if pick.is_finite() {
+            (pick.round() as usize).saturating_sub(1)
+        } else {
+            0
+        };
+        let flat = if opts.all {
+            k
+        } else {
+            let s = oi % stride.max(1);
+            let o = oi / stride.max(1);
+            o * stride.max(1) * len + k * stride.max(1) + s
+        }
+        .min(st.numel().saturating_sub(1));
+        for f in 0..nf {
+            data.push(st.data()[flat * nf + f].clone());
+        }
+    }
+    Ok((
+        Value::Struct(StructArray::from_column_major(
+            out_dims,
+            st.fields().to_vec(),
+            data,
+        )),
+        idx,
+    ))
+}
+
 fn minmax(name: &str, args: &[Value]) -> Result<(Value, Value), AdytumError> {
     let value = first_arg(args)?;
     if matches!(value, Value::Complex(_)) {
         return minmax_complex(name, args);
+    }
+    if let Value::Struct(st) = value {
+        if adytum_core::is_datetime_struct(st) {
+            return minmax_datetime(name, args);
+        }
     }
     let (dims, data) = real_vec(value)?;
     let is_min = name == "min";

@@ -83,8 +83,15 @@ function W = unstack(S, data, var, varargin)
     end
     if numel(newNamesOpt) == nind && nind > 0
         outNamesNew = newNamesOpt;
-    else
+    elseif iscell(indNames)
         outNamesNew = indNames;
+    else
+        % MATLAB derives names for numeric/categorical indicator values as
+        % <indicator variable>_<value> (e.g. D_4, D_5, D_6).
+        outNamesNew = cell(1, nind);
+        for j = 1:nind
+            outNamesNew{j} = [var '_' sprintf('%.15g', indNames(j))];
+        end
     end
     isNumData = ~iscell(dataCol);
     if isNumData
