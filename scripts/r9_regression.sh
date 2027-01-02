@@ -264,5 +264,44 @@ check T11_H5_RT "9 8 8 1 5 hello" "$out"
 out=$(ev "f='$tmp/t11.h5'; ids={}; try, h5read(f,'/missing'); catch e, ids{1}=e.identifier; end; try, h5read('$tmp/no_such.h5','x'); catch e, ids{2}=e.identifier; end; fprintf('%s %s\\n',ids{1},ids{2});")
 check T11_H5_ERR "Adytum:UndefinedVariable Adytum:InvalidFileId" "$out"
 
+# Toolbox round 12: implay + VideoReader (bounded synthetic GIF / RGB24 AVI)
+python3 - "$tmp" <<'PY'
+import struct, sys, pathlib
+out = pathlib.Path(sys.argv[1])
+# 2x2 2-frame GIF89a (100 ms per frame: red, green).
+gif = bytes.fromhex(
+    '47494638396102000200810000ff0000000000000000000000'
+    '21ff0b4e45545343415045322e300301000000'
+    '21f904000a0000002c000000000200020000080600010804101000'
+    '21f904010a0001002c00000000020002008100ff00000000000000000000'
+    '0806000108041010003b'
+)
+(out / 't12.gif').write_bytes(gif)
+def chunk(fourcc, payload):
+    return fourcc + struct.pack('<I', len(payload)) + payload + (b'\x00' if len(payload) % 2 else b'')
+W, H = 2, 2
+stride = ((W * 3 + 3) // 4) * 4
+def frame(colour):
+    row = bytes(colour) * W
+    return (row + b'\x00' * (stride - len(row))) * H
+avih = struct.pack('<IIIIIIIIIIIIII', 50000, 0, 0, 0x10, 2, 0, 1, stride * H, W, H, 0, 0, 0, 0)
+avih += b'\x00' * (56 - len(avih))
+strh = struct.pack('<4s4sIHHIIIIIIIIhhhh', b'vids', b'DIB ', 0, 0, 0, 1, 20, 0, 2, stride * H, 0, 0, 0, 0, 0, 0, 0)
+strf = struct.pack('<IiiHHIIiiII', 40, W, H, 1, 24, 0, stride * H, 0, 0, 0, 0)
+hdrl = b'hdrl' + chunk(b'avih', avih) + chunk(b'LIST', b'strl' + chunk(b'strh', strh) + chunk(b'strf', strf))
+movi = b'movi' + chunk(b'00db', frame((255, 0, 0))) + chunk(b'00db', frame((0, 255, 0)))
+body = b'AVI ' + chunk(b'LIST', hdrl) + chunk(b'LIST', movi)
+(out / 't12.avi').write_bytes(b'RIFF' + struct.pack('<I', len(body)) + body)
+(out / 't12.mp4').write_bytes(b'not a video')
+PY
+out=$(ev "h=implay(ones(4,4,3,3),24); f=h.step(); n=h.play(); h.close(); fprintf('%d %g %d %d %d %d %d %d\\n',h.FrameCount,h.FrameRate,h.CurrentFrame,size(f,1),size(f,2),size(f,3),n,h.IsOpen);")
+check T12_IMPLAY "3 24 4 4 4 3 2 0" "$out"
+out=$(ev "ids={}; try, implay('bad'); catch e, ids{1}=e.identifier; end; try, implay(ones(4,4),-1); catch e, ids{2}=e.identifier; end; fprintf('%s %s\\n',ids{1},ids{2});")
+check T12_IMPLAY_ERR "Adytum:InvalidArgument Adytum:InvalidArgument" "$out"
+out=$(ev "g=VideoReader('$tmp/t12.gif'); a=videoReader('$tmp/t12.avi'); fg=read(g,1); fa=read(a,2); fs=read(g); fprintf('%d %d %d %g %g %d %d %g %g %d %d %d %d %d %d %d\\n',g.Width,g.Height,g.NumberOfFrames,g.FrameRate,g.Duration,hasFrame(g),a.NumberOfFrames,a.FrameRate,a.Duration,size(fg,3),double(fg(1,1,1)),double(fa(1,1,2)),double(fs(1,1,1)),strcmp(getfile(g),'$tmp/t12.gif'),strcmp(g.Name,'t12.gif'),hasFrame(g));")
+check T12_VIDEO "2 2 2 10 0.2 1 2 20 0.1 3 255 255 255 1 1 1" "$out"
+out=$(ev "try, VideoReader('$tmp/t12.mp4'); fprintf('NOERR\\n'); catch e, fprintf('%s\\n',e.identifier); end;")
+check T12_VIDEO_ERR "Adytum:InvalidFileId" "$out"
+
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

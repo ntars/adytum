@@ -76,7 +76,7 @@ per crate (checked by `python3 scripts/test_counts.py`):
 | Crate | `#[test]` count |
 |---|---|
 | `adytum-bench` | 10 |
-| `adytum-builtins` | 76 |
+| `adytum-builtins` | 79 |
 | `adytum-capi` | 3 |
 | `adytum-cli` | 49 |
 | `adytum-core` | 23 |

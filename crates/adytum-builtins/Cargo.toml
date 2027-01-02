@@ -16,7 +16,7 @@ regex = { version = "1", default-features = false, features = ["std", "unicode-p
 serde_json.workspace = true
 zip = { version = "9", default-features = false, features = ["deflate"] }
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
-image = { version = "0.25", default-features = false, features = ["jpeg", "tiff"] }
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "tiff"] }
 
 [lints]
 workspace = true

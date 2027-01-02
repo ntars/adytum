@@ -21,6 +21,7 @@ pub mod help;
 pub mod jpeg;
 pub mod json;
 pub mod strings;
+pub mod video;
 pub mod xlsx;
 
 /// One builtin call result: requested outputs plus any text for the console.
@@ -467,6 +468,8 @@ pub fn builtin_names() -> &'static [&'static str] {
         "ifft2",
         "fftn",
         "ifftn",
+        "video_reader_probe",
+        "video_reader_frame",
     ]
 }
 
@@ -591,6 +594,7 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         name if crate::strings::dispatch(name, args).is_some() => {
             crate::strings::dispatch(name, args).unwrap()
         }
+        "video_reader_probe" | "video_reader_frame" => single(crate::video::dispatch(name, args)?),
         "zeros" | "ones" => {
             let (shape_args, class) = parse_class_arg(args);
             let dims = dims_from_shape(shape_args, 0)?;

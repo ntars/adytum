@@ -625,6 +625,7 @@ impl Session {
 
 const VM_BUILTIN_NAMES: &[&str] = &[
     "MException",
+    "videoReader",
     "addlistener",
     "addpath",
     "addvars",
@@ -3745,6 +3746,10 @@ impl<'a> Vm<'a> {
     ) -> Result<Option<Vec<Value>>, AdytumError> {
         let single = |value: Value| Ok(Some(vec![value]));
         match name {
+            "videoReader" => {
+                self.ensure_class_loaded("VideoReader")?;
+                Ok(Some(self.call_named("VideoReader", args, nout)?))
+            }
             "feval" => {
                 let first = args
                     .first()
