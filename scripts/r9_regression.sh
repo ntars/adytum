@@ -194,5 +194,12 @@ out=$(ev "A=[1 2;3 4]; save('$tmp/vascii.txt','A','-ascii'); fprintf('%s\n',strt
 check D03 "1.0000000e+00 2.0000000e+00
 3.0000000e+00 4.0000000e+00" "$out"
 
+# E31 bar(Y,'stacked') matrix returns Bar handle
+out=$(ev "f=figure; h=bar([1 2;3 4],'stacked'); fprintf('%s %d\n',class(h),ishandle(h)); close(f);")
+check E31 "Bar 1" "$out"
+# E33 scatter(x,y,S) stores per-point SizeData
+out=$(ev "f=figure; h=scatter([1 2],[3 4],[10 20]); fprintf('%s\n',mat2str(get(h,'SizeData'))); close(f);")
+check E33 "[10 20]" "$out"
+
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

@@ -611,6 +611,8 @@ struct Points {
     color_rgb: [u8; 3],
     marker: Marker,
     marker_size: f64,
+    /// Per-point sizes from `scatter(x,y,S)`; empty means uniform `marker_size`.
+    size_data: Vec<f64>,
 }
 
 impl Points {
@@ -621,6 +623,19 @@ impl Points {
             color_rgb: palette_rgb(color),
             marker: Marker::Circle,
             marker_size: 6.0,
+            size_data: Vec::new(),
+        }
+    }
+
+    fn size_at(&self, idx: usize) -> f64 {
+        self.size_data.get(idx).copied().unwrap_or(self.marker_size)
+    }
+
+    fn sizes(&self) -> Vec<f64> {
+        if self.size_data.is_empty() {
+            vec![self.marker_size; self.xs.len()]
+        } else {
+            self.size_data.clone()
         }
     }
 }
@@ -630,6 +645,24 @@ struct Bars {
     xs: Vec<f64>,
     heights: Vec<f64>,
     color: usize,
+    /// Baseline for each bar (used by stacked bars); empty means 0.0.
+    bottoms: Vec<f64>,
+    /// Explicit bar width; None derives the width from x spacing.
+    width: Option<f64>,
+}
+
+impl Bars {
+    fn bar_width(&self) -> f64 {
+        self.width.unwrap_or_else(|| bar_width(&self.xs))
+    }
+
+    fn bottom_at(&self, idx: usize) -> f64 {
+        self.bottoms.get(idx).copied().unwrap_or(0.0)
+    }
+
+    fn top_at(&self, idx: usize) -> f64 {
+        self.bottom_at(idx) + self.heights.get(idx).copied().unwrap_or(0.0)
+    }
 }
 
 #[derive(Clone)]
@@ -1841,6 +1874,69 @@ pub fn set_fn(args: &[Value]) -> R {
                 }
             }
         }
+        "scatter" => {
+            let id = handle_id(&args[0]).unwrap_or(0.0) as usize;
+            let ax = fig.cur_mut();
+            let idx = if id == 0 {
+                ax.points.len().saturating_sub(1)
+            } else {
+                id - 1
+            };
+            let Some(pt) = ax.points.get_mut(idx) else {
+                return Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    "set: invalid scatter handle",
+                ));
+            };
+            for (key, val) in pairs {
+                match key.as_str() {
+                    "sizedata" => {
+                        let values = vector_f64(&val).ok_or_else(|| {
+                            rt_error("Adytum:InvalidArgument", "set: SizeData must be numeric")
+                        })?;
+                        if values.is_empty() {
+                            pt.size_data.clear();
+                        } else if values.len() == 1 {
+                            pt.size_data = vec![values[0]; pt.xs.len()];
+                            pt.marker_size = values[0];
+                        } else if values.len() == pt.xs.len() {
+                            pt.size_data = values.clone();
+                            pt.marker_size = values[0];
+                        } else {
+                            return Err(rt_error(
+                                "Adytum:InvalidArgument",
+                                "set: SizeData must be a scalar or match the number of points",
+                            ));
+                        }
+                    }
+                    "markersize" => {
+                        let ms = val.as_f64().filter(|m| *m > 0.0).ok_or_else(|| {
+                            rt_error("Adytum:InvalidArgument", "set: MarkerSize must be positive")
+                        })?;
+                        pt.marker_size = ms;
+                        pt.size_data.clear();
+                    }
+                    "marker" => {
+                        let name = text_of(&val);
+                        pt.marker = marker_from_name(&name).ok_or_else(|| {
+                            rt_error("Adytum:InvalidArgument", "set: unknown Marker value")
+                        })?;
+                    }
+                    "color" | "markerfacecolor" => {
+                        pt.color_rgb = parse_colorish(&val).ok_or_else(|| {
+                            rt_error("Adytum:InvalidArgument", "set: invalid scatter Color")
+                        })?;
+                    }
+                    "tag" | "displayname" => {}
+                    other => {
+                        return Err(rt_error(
+                            "Adytum:InvalidProperty",
+                            format!("set: unknown scatter property '{other}'"),
+                        ));
+                    }
+                }
+            }
+        }
         "line" => {
             let id = handle_id(&args[0]).unwrap_or(0.0) as usize;
             let ax = fig.cur_mut();
@@ -2147,6 +2243,75 @@ fn get_all_props(handle: &Value, ty: &str, fig: &Figure) -> R {
                 ],
             )))
         }
+        "scatter" => {
+            let id = handle_id(handle).unwrap_or(0.0) as usize;
+            let idx = if id == 0 {
+                ax.map(|a| a.points.len().saturating_sub(1)).unwrap_or(0)
+            } else {
+                id - 1
+            };
+            let p = ax
+                .and_then(|a| a.points.get(idx))
+                .ok_or_else(|| rt_error("Adytum:InvalidProperty", "get: invalid scatter handle"))?;
+            let marker = match p.marker {
+                Marker::None => "none",
+                Marker::Circle => "o",
+                Marker::Square => "s",
+                Marker::Diamond => "d",
+                Marker::Plus => "+",
+            };
+            Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+                adytum_core::Dims::scalar(),
+                vec![
+                    "Type".into(),
+                    "XData".into(),
+                    "YData".into(),
+                    "SizeData".into(),
+                    "MarkerSize".into(),
+                    "Marker".into(),
+                    "Color".into(),
+                ],
+                vec![
+                    Value::Char(adytum_core::CharArray::row("scatter")),
+                    row_vec_value(&p.xs),
+                    row_vec_value(&p.ys),
+                    row_vec_value(&p.sizes()),
+                    Value::scalar(p.marker_size),
+                    Value::Char(adytum_core::CharArray::row(marker)),
+                    rgb_value(p.color_rgb),
+                ],
+            )))
+        }
+        "bar" => {
+            let id = handle_id(handle).unwrap_or(0.0) as usize;
+            let idx = if id == 0 {
+                ax.map(|a| a.bars.len().saturating_sub(1)).unwrap_or(0)
+            } else {
+                id - 1
+            };
+            let b = ax
+                .and_then(|a| a.bars.get(idx))
+                .ok_or_else(|| rt_error("Adytum:InvalidProperty", "get: invalid bar handle"))?;
+            let tops: Vec<f64> = (0..b.xs.len()).map(|i| b.top_at(i)).collect();
+            let c = palette_rgb(b.color);
+            Ok(Value::Struct(adytum_core::StructArray::from_column_major(
+                adytum_core::Dims::scalar(),
+                vec![
+                    "Type".into(),
+                    "XData".into(),
+                    "YData".into(),
+                    "BarWidth".into(),
+                    "FaceColor".into(),
+                ],
+                vec![
+                    Value::Char(adytum_core::CharArray::row("bar")),
+                    row_vec_value(&b.xs),
+                    row_vec_value(&tops),
+                    Value::scalar(b.bar_width()),
+                    rgb_value(c),
+                ],
+            )))
+        }
         _ => Ok(Value::Struct(adytum_core::StructArray::from_column_major(
             adytum_core::Dims::scalar(),
             vec!["Type".into()],
@@ -2418,6 +2583,73 @@ pub fn get_fn(args: &[Value]) -> R {
                 other => Err(rt_error(
                     "Adytum:InvalidProperty",
                     format!("get: unknown line property '{other}'"),
+                )),
+            }
+        }
+        "scatter" => {
+            let id = handle_id(&args[0]).unwrap_or(0.0) as usize;
+            let ax = fig.cur_mut();
+            let idx = if id == 0 {
+                ax.points.len().saturating_sub(1)
+            } else {
+                id - 1
+            };
+            let Some(p) = ax.points.get(idx) else {
+                return Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    "get: invalid scatter handle",
+                ));
+            };
+            let marker = match p.marker {
+                Marker::None => "none",
+                Marker::Circle => "o",
+                Marker::Square => "s",
+                Marker::Diamond => "d",
+                Marker::Plus => "+",
+            };
+            match prop.as_str() {
+                "xdata" => Ok(row_vec_value(&p.xs)),
+                "ydata" => Ok(row_vec_value(&p.ys)),
+                "sizedata" => Ok(row_vec_value(&p.sizes())),
+                "markersize" => Ok(Value::scalar(p.marker_size)),
+                "marker" => Ok(Value::Char(adytum_core::CharArray::row(marker))),
+                "color" => Ok(rgb_value(p.color_rgb)),
+                "type" => Ok(Value::Char(adytum_core::CharArray::row("scatter"))),
+                "visible" => Ok(Value::Char(adytum_core::CharArray::row("on"))),
+                "parent" | "children" | "userdata" => Ok(Value::empty_double()),
+                other => Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    format!("get: unknown scatter property '{other}'"),
+                )),
+            }
+        }
+        "bar" => {
+            let id = handle_id(&args[0]).unwrap_or(0.0) as usize;
+            let ax = fig.cur_mut();
+            let idx = if id == 0 {
+                ax.bars.len().saturating_sub(1)
+            } else {
+                id - 1
+            };
+            let Some(b) = ax.bars.get(idx) else {
+                return Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    "get: invalid bar handle",
+                ));
+            };
+            let tops: Vec<f64> = (0..b.xs.len()).map(|i| b.top_at(i)).collect();
+            let c = palette_rgb(b.color);
+            match prop.as_str() {
+                "xdata" => Ok(row_vec_value(&b.xs)),
+                "ydata" => Ok(row_vec_value(&tops)),
+                "barwidth" => Ok(Value::scalar(b.bar_width())),
+                "facecolor" => Ok(rgb_value(c)),
+                "type" => Ok(Value::Char(adytum_core::CharArray::row("bar"))),
+                "visible" => Ok(Value::Char(adytum_core::CharArray::row("on"))),
+                "parent" | "children" | "userdata" => Ok(Value::empty_double()),
+                other => Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    format!("get: unknown bar property '{other}'"),
                 )),
             }
         }
@@ -3040,8 +3272,14 @@ pub fn noop_3d(_args: &[Value]) -> R {
 }
 
 /// Builtin `scatter`: adds a scatter point series.
+/// Supports `scatter(x,y)`, `scatter(x,y,S)` and `scatter(...,'filled', Name, Value)`.
 pub fn scatter(args: &[Value]) -> R {
-    let (xs, ys) = match args.len() {
+    let nv_start = args
+        .iter()
+        .position(|v| matches!(v, Value::Char(_) | Value::String(_)))
+        .unwrap_or(args.len());
+    let pos = &args[..nv_start];
+    let (xs, ys) = match pos.len() {
         0 => {
             return Err(rt_error(
                 "Adytum:InvalidCall",
@@ -3049,13 +3287,13 @@ pub fn scatter(args: &[Value]) -> R {
             ));
         }
         1 => {
-            let ys = real_vec(&args[0])?;
+            let ys = real_vec(&pos[0])?;
             let xs = (1..=ys.len()).map(|i| i as f64).collect();
             (xs, ys)
         }
         _ => {
-            let xs = real_vec(&args[0])?;
-            let ys = real_vec(&args[1])?;
+            let xs = real_vec(&pos[0])?;
+            let ys = real_vec(&pos[1])?;
             (xs, ys)
         }
     };
@@ -3065,42 +3303,233 @@ pub fn scatter(args: &[Value]) -> R {
             "scatter: x and y must have the same number of elements",
         ));
     }
+    let mut size_data: Vec<f64> = Vec::new();
+    if let Some(s) = pos.get(2) {
+        let values = vector_f64(s).ok_or_else(|| {
+            rt_error(
+                "Adytum:InvalidArgument",
+                "scatter: SizeData must be numeric",
+            )
+        })?;
+        if values.is_empty() {
+            // [] keeps the default marker size.
+        } else if values.len() == 1 {
+            size_data = vec![values[0]; xs.len()];
+        } else if values.len() == xs.len() {
+            size_data = values;
+        } else {
+            return Err(rt_error(
+                "Adytum:InvalidArgument",
+                "scatter: SizeData must be a scalar or match the number of points",
+            ));
+        }
+    }
+    let mut tail = Vec::new();
+    let mut i = nv_start;
+    while i < args.len() {
+        if matches!(&args[i], Value::Char(_) | Value::String(_))
+            && text_of(&args[i]).eq_ignore_ascii_case("filled")
+            && (i + 1 == args.len() || matches!(&args[i + 1], Value::Char(_) | Value::String(_)))
+        {
+            i += 1;
+            continue;
+        }
+        tail.push(args[i].clone());
+        i += 1;
+    }
+    let pairs = collect_nv("scatter", &tail, 0)?;
+    let mut marker_size = 6.0f64;
+    for (key, val) in pairs {
+        match key.as_str() {
+            "sizedata" => {
+                let values = vector_f64(&val).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidArgument",
+                        "scatter: SizeData must be numeric",
+                    )
+                })?;
+                if values.is_empty() {
+                    size_data.clear();
+                } else if values.len() == 1 {
+                    size_data = vec![values[0]; xs.len()];
+                } else if values.len() == xs.len() {
+                    size_data = values;
+                } else {
+                    return Err(rt_error(
+                        "Adytum:InvalidArgument",
+                        "scatter: SizeData must be a scalar or match the number of points",
+                    ));
+                }
+            }
+            "markersize" => {
+                marker_size = val.as_f64().filter(|m| *m > 0.0).ok_or_else(|| {
+                    rt_error(
+                        "Adytum:InvalidArgument",
+                        "scatter: MarkerSize must be positive",
+                    )
+                })?;
+            }
+            "marker" | "color" | "markerfacecolor" | "markeredgecolor" | "linewidth" | "tag"
+            | "displayname" => {}
+            other => {
+                return Err(rt_error(
+                    "Adytum:InvalidProperty",
+                    format!("scatter: unknown property '{other}'"),
+                ));
+            }
+        }
+    }
+    if !size_data.is_empty() {
+        marker_size = size_data[0];
+    }
     let mut st = state().lock().unwrap();
     ensure_figure(&mut st);
     let hold = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+    let mut id = 1.0;
     if let Some(fig) = current_figure_mut(&mut st) {
         let axes = fig.cur_mut();
         if !hold {
             axes.clear_series();
         }
         let color = (axes.lines.len() + axes.points.len() + axes.bars.len()) % PALETTE.len();
-        axes.points.push(Points::new(xs, ys, color));
+        let mut pt = Points::new(xs, ys, color);
+        pt.marker_size = marker_size;
+        pt.size_data = size_data;
+        axes.points.push(pt);
+        id = axes.points.len() as f64;
     }
-    let id = current_figure_mut(&mut st)
-        .map(|f| f.cur_mut().lines.len() as f64)
-        .unwrap_or(1.0);
-    Ok(graphics_handle_id("line", id))
+    Ok(graphics_handle_id("scatter", id))
 }
 
-/// Builtin `bar`: vertical bar chart (`bar(y)` or `bar(x, y)`).
+/// Builtin `bar`: vertical bar chart (`bar(y)`, `bar(x, y)` or `bar(Y, 'stacked')`).
 pub fn bar(args: &[Value]) -> R {
-    let (xs, ys) = match args.len() {
-        0 => {
+    if args.is_empty() {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            "bar: not enough input arguments",
+        ));
+    }
+    let style = match args.last() {
+        Some(v) if matches!(v, Value::Char(_) | Value::String(_)) => {
+            match text_of(v).to_ascii_lowercase().as_str() {
+                "stacked" => "stacked",
+                "grouped" => "grouped",
+                "hist" => "hist",
+                _ => "",
+            }
+        }
+        _ => "",
+    };
+    let pos = if style.is_empty() {
+        args
+    } else {
+        &args[..args.len() - 1]
+    };
+    if pos.is_empty() {
+        return Err(rt_error(
+            "Adytum:InvalidCall",
+            "bar: not enough input arguments",
+        ));
+    }
+    // Matrix Y: rows are x groups, columns are bar series.
+    let (xs, is_matrix) = if pos.len() == 1 {
+        let dims = pos[0].dims();
+        if dims.rows() > 1 && dims.cols() > 1 {
+            let (_, rows, _cols) = matrix_row_major(&pos[0], "bar")?;
+            let xs = (1..=rows).map(|i| i as f64).collect();
+            (xs, true)
+        } else {
+            let ys = real_vec(&pos[0])?;
+            let xs = (1..=ys.len()).map(|i| i as f64).collect();
+            (xs, false)
+        }
+    } else {
+        let xs = real_vec(&pos[0])?;
+        let dims = pos[1].dims();
+        if dims.rows() > 1 && dims.cols() > 1 {
+            let (_, rows, _cols) = matrix_row_major(&pos[1], "bar")?;
+            if !xs.is_empty() && xs.len() != rows {
+                return Err(rt_error(
+                    "Adytum:InvalidArgument",
+                    "bar: x and y must have the same number of elements",
+                ));
+            }
+            let xs = if xs.is_empty() {
+                (1..=rows).map(|i| i as f64).collect()
+            } else {
+                xs
+            };
+            (xs, true)
+        } else {
+            let _ys = real_vec(&pos[1])?;
+            (xs, false)
+        }
+    };
+    if is_matrix {
+        let (z, rows, cols) = matrix_row_major(&pos[pos.len() - 1], "bar")?;
+        if xs.len() != rows {
             return Err(rt_error(
-                "Adytum:InvalidCall",
-                "bar: not enough input arguments",
+                "Adytum:InvalidArgument",
+                "bar: x and y must have the same number of elements",
             ));
         }
-        1 => {
-            let ys = real_vec(&args[0])?;
-            let xs = (1..=ys.len()).map(|i| i as f64).collect();
-            (xs, ys)
+        let stacked = style == "stacked";
+        let step = if xs.len() >= 2 {
+            let lo = xs.iter().cloned().fold(f64::INFINITY, f64::min);
+            let hi = xs.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+            (hi - lo) / (xs.len() - 1) as f64
+        } else {
+            1.0
+        };
+        let width = if stacked {
+            0.8
+        } else {
+            0.8 / cols.max(1) as f64
+        } * step;
+        let mut st = state().lock().unwrap();
+        ensure_figure(&mut st);
+        let hold = current_figure_mut(&mut st).map(|f| f.hold).unwrap_or(false);
+        let mut last_id = 1.0;
+        if let Some(fig) = current_figure_mut(&mut st) {
+            let axes = fig.cur_mut();
+            if !hold {
+                axes.clear_series();
+            }
+            let base = axes.lines.len() + axes.points.len() + axes.bars.len();
+            for c in 0..cols {
+                let mut heights = Vec::with_capacity(rows);
+                let mut bottoms = Vec::with_capacity(rows);
+                for r in 0..rows {
+                    heights.push(z[r * cols + c]);
+                    let b = if stacked {
+                        (0..c).map(|k| z[r * cols + k]).sum()
+                    } else {
+                        0.0
+                    };
+                    bottoms.push(b);
+                }
+                let x_shift = if stacked {
+                    0.0
+                } else {
+                    (c as f64 - (cols - 1) as f64 / 2.0) * step / cols.max(1) as f64
+                };
+                let xs_c: Vec<f64> = xs.iter().map(|&x| x + x_shift).collect();
+                axes.bars.push(Bars {
+                    xs: xs_c,
+                    heights,
+                    color: (base + c) % PALETTE.len(),
+                    bottoms,
+                    width: Some(width),
+                });
+                last_id = axes.bars.len() as f64;
+            }
         }
-        _ => {
-            let xs = real_vec(&args[0])?;
-            let ys = real_vec(&args[1])?;
-            (xs, ys)
-        }
+        return Ok(graphics_handle_id("bar", last_id));
+    }
+    let ys = if pos.len() == 1 {
+        real_vec(&pos[0])?
+    } else {
+        real_vec(&pos[1])?
     };
     if xs.len() != ys.len() {
         return Err(rt_error(
@@ -3121,6 +3550,8 @@ pub fn bar(args: &[Value]) -> R {
             xs,
             heights: ys,
             color,
+            bottoms: Vec::new(),
+            width: None,
         });
     }
     Ok(graphics_handle("bar"))
@@ -3180,6 +3611,8 @@ pub fn hist(args: &[Value]) -> R {
             xs: centers,
             heights: counts,
             color,
+            bottoms: Vec::new(),
+            width: None,
         });
     }
     Ok(graphics_handle("bar"))
@@ -3418,6 +3851,8 @@ pub fn histogram(args: &[Value]) -> R {
             xs: centers.clone(),
             heights: counts.clone(),
             color,
+            bottoms: Vec::new(),
+            width: None,
         });
         id = axes.bars.len() as f64;
     }
@@ -4305,15 +4740,17 @@ fn bounds_impl(axes: &Axes, pad: bool) -> [f64; 4] {
         }
     }
     for b in &axes.bars {
-        let w = bar_width(&b.xs);
-        for (&x, &h) in b.xs.iter().zip(b.heights.iter()) {
+        let w = b.bar_width();
+        for (i, (&x, &h)) in b.xs.iter().zip(b.heights.iter()).enumerate() {
             if x.is_finite() {
                 xmin = xmin.min(x - w / 2.0);
                 xmax = xmax.max(x + w / 2.0);
             }
-            if h.is_finite() {
-                ymin = ymin.min(h.min(0.0));
-                ymax = ymax.max(h.max(0.0));
+            let base = b.bottom_at(i);
+            let top = base + h;
+            if base.is_finite() && top.is_finite() {
+                ymin = ymin.min(base.min(top).min(0.0));
+                ymax = ymax.max(base.max(top).max(0.0));
             }
         }
     }
@@ -4491,26 +4928,28 @@ fn render_svg(fig: &Figure) -> String {
         // Scatter points.
         for p in &axes.points {
             let color = rgb_hex(p.color_rgb);
-            for (&x, &y) in p.xs.iter().zip(p.ys.iter()) {
+            for (i, (&x, &y)) in p.xs.iter().zip(p.ys.iter()).enumerate() {
                 if !x.is_finite() || !y.is_finite() {
                     continue;
                 }
                 let (sx, sy) = map_point(x, y, &data, &box_px);
-                out.push_str(&svg_marker(p.marker, sx, sy, p.marker_size, &color));
+                out.push_str(&svg_marker(p.marker, sx, sy, p.size_at(i), &color));
             }
         }
         // Bars.
         for b in &axes.bars {
             let color = PALETTE[b.color % PALETTE.len()];
-            let w = bar_width(&b.xs);
-            for (&x, &h) in b.xs.iter().zip(b.heights.iter()) {
-                if !x.is_finite() || !h.is_finite() {
+            let w = b.bar_width();
+            for (i, (&x, &h)) in b.xs.iter().zip(b.heights.iter()).enumerate() {
+                let base = b.bottom_at(i);
+                let top = base + h;
+                if !x.is_finite() || !base.is_finite() || !top.is_finite() {
                     continue;
                 }
                 let (px0, _) = map_point(x - w / 2.0, 0.0, &data, &box_px);
                 let (px1, _) = map_point(x + w / 2.0, 0.0, &data, &box_px);
-                let (_, py0) = map_point(x, 0.0, &data, &box_px);
-                let (_, py1) = map_point(x, h, &data, &box_px);
+                let (_, py0) = map_point(x, base, &data, &box_px);
+                let (_, py1) = map_point(x, top, &data, &box_px);
                 out.push_str(&format!(
                     "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{color}\"/>\n",
                     px0.min(px1),
@@ -5458,25 +5897,27 @@ pub(crate) fn render_png_rgb(fig: &Figure) -> (usize, usize, Vec<u8>) {
             }
         }
         for p in &axes.points {
-            for (&x, &y) in p.xs.iter().zip(p.ys.iter()) {
+            for (i, (&x, &y)) in p.xs.iter().zip(p.ys.iter()).enumerate() {
                 if !x.is_finite() || !y.is_finite() {
                     continue;
                 }
                 let (sx, sy) = map_point(x, y, &data, &box_px);
-                draw_marker(&mut rgb, sx, sy, p.marker, p.marker_size, p.color_rgb);
+                draw_marker(&mut rgb, sx, sy, p.marker, p.size_at(i), p.color_rgb);
             }
         }
         for b in &axes.bars {
             let color = hex_color(PALETTE[b.color % PALETTE.len()]);
-            let w = bar_width(&b.xs);
-            for (&x, &h) in b.xs.iter().zip(b.heights.iter()) {
-                if !x.is_finite() || !h.is_finite() {
+            let w = b.bar_width();
+            for (i, (&x, &h)) in b.xs.iter().zip(b.heights.iter()).enumerate() {
+                let base = b.bottom_at(i);
+                let top = base + h;
+                if !x.is_finite() || !base.is_finite() || !top.is_finite() {
                     continue;
                 }
                 let (px0, _) = map_point(x - w / 2.0, 0.0, &data, &box_px);
                 let (px1, _) = map_point(x + w / 2.0, 0.0, &data, &box_px);
-                let (_, py0) = map_point(x, 0.0, &data, &box_px);
-                let (_, py1) = map_point(x, h, &data, &box_px);
+                let (_, py0) = map_point(x, base, &data, &box_px);
+                let (_, py1) = map_point(x, top, &data, &box_px);
                 fill_rect(&mut rgb, px0, py0, px1, py1, color);
             }
         }
@@ -5887,17 +6328,18 @@ fn pdf_content(fig: &Figure) -> String {
                 pc[2] as f64 / 255.0
             );
             c.push_str(&format!("{color} rg\n"));
-            for (&x, &y) in pt.xs.iter().zip(pt.ys.iter()) {
+            for (i, (&x, &y)) in pt.xs.iter().zip(pt.ys.iter()).enumerate() {
                 if !x.is_finite() || !y.is_finite() {
                     continue;
                 }
                 let (sx, sy) = map_point(x, y, &data, &box_px);
+                let r = 2.0 * (pt.size_at(i) / 6.0).max(0.01).sqrt();
                 c.push_str(&format!(
                     "{} {} {} {} re f\n",
-                    sx - 2,
-                    h - sy as f64 - 2.0,
-                    4,
-                    4
+                    sx as f64 - r,
+                    h - sy as f64 - r,
+                    2.0 * r,
+                    2.0 * r
                 ));
             }
         }
@@ -5905,15 +6347,17 @@ fn pdf_content(fig: &Figure) -> String {
         for b in &axes.bars {
             let color = pdf_rgb(PALETTE[b.color % PALETTE.len()]);
             c.push_str(&format!("{color} rg\n"));
-            let w = bar_width(&b.xs);
-            for (&x, &hval) in b.xs.iter().zip(b.heights.iter()) {
-                if !x.is_finite() || !hval.is_finite() {
+            let w = b.bar_width();
+            for (i, (&x, &hval)) in b.xs.iter().zip(b.heights.iter()).enumerate() {
+                let base = b.bottom_at(i);
+                let top_val = base + hval;
+                if !x.is_finite() || !base.is_finite() || !top_val.is_finite() {
                     continue;
                 }
                 let (px0, _) = map_point(x - w / 2.0, 0.0, &data, &box_px);
                 let (px1, _) = map_point(x + w / 2.0, 0.0, &data, &box_px);
-                let (_, py0) = map_point(x, 0.0, &data, &box_px);
-                let (_, py1) = map_point(x, hval, &data, &box_px);
+                let (_, py0) = map_point(x, base, &data, &box_px);
+                let (_, py1) = map_point(x, top_val, &data, &box_px);
                 let top = py0.min(py1) as f64;
                 let height = (py1 - py0).abs() as f64;
                 c.push_str(&format!(
@@ -6670,13 +7114,34 @@ pub fn delete_handle(v: &Value) -> Result<(), AdytumError> {
             .to_ascii_lowercase();
         let id = handle_id(v).unwrap_or(0.0);
         st.deleted_handles.push((ty.clone(), id));
-        if ty == "line" {
+        if ty == "line" || ty == "scatter" || ty == "bar" {
             if let Some(fig) = current_figure_mut(&mut st) {
                 let ax = fig.cur_mut();
-                if id >= 1.0 && (id as usize) <= ax.lines.len() {
-                    ax.lines.remove(id as usize - 1);
-                } else if !ax.lines.is_empty() {
-                    ax.lines.pop();
+                let idx_of = |len: usize| {
+                    if id >= 1.0 && (id as usize) <= len {
+                        Some(id as usize - 1)
+                    } else if len > 0 {
+                        Some(len - 1)
+                    } else {
+                        None
+                    }
+                };
+                match ty.as_str() {
+                    "line" => {
+                        if let Some(i) = idx_of(ax.lines.len()) {
+                            ax.lines.remove(i);
+                        }
+                    }
+                    "scatter" => {
+                        if let Some(i) = idx_of(ax.points.len()) {
+                            ax.points.remove(i);
+                        }
+                    }
+                    _ => {
+                        if let Some(i) = idx_of(ax.bars.len()) {
+                            ax.bars.remove(i);
+                        }
+                    }
                 }
             }
         }
