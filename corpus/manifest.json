@@ -4409,7 +4409,7 @@
       "suite": "table",
       "topic": "rowfun",
       "expect": "ok",
-      "sha256": "4235e207c78bc3f26ae934b3070a970c5f9d66359ab4704e4648f54b869141c0",
+      "sha256": "bcba23f8b27f4152fb375f51dcf379afc1ec46a01cc4dd53b401d2663dd4c577",
       "license": "MIT",
       "origin": "self-authored"
     },
@@ -6974,7 +6974,7 @@
       "suite": "toolbox2",
       "topic": "matlab_gap_final",
       "expect": "ok",
-      "sha256": "39d820d19abf85144aa823f818d89e43d649dd666e24a8924720ba292cd77d29",
+      "sha256": "870f9fb4fbd4e420126100336545d821c8c50da0dc7acd446f1592b4b5578bbe",
       "license": "MIT",
       "origin": "self-authored"
     },

@@ -41,11 +41,7 @@ for r = 1:n
 end
 if is_tbl
     if isempty(out_names)
-        nm = 'Fun';
-        for k = 1:numel(names)
-            nm = [nm '_' names{k}];
-        end
-        out_names = {nm};
+        out_names = {'Var1'};
     end
     out = table(out, 'VariableNames', out_names);
 end

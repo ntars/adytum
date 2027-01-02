@@ -8,5 +8,5 @@ T3 = table([3; 4], 'VariableNames', {'K'});
 J = outerjoin3(T1, T2, T3);
 ok3 = height(J) == 4 && width(J) == 1;
 R = rowfun2(@(x) x + 1, table([1; 2], 'VariableNames', {'X'}));
-ok4 = sum(R.Fun_X == [2; 3]) == 2;
+ok4 = sum(R.Var1 == [2; 3]) == 2;
 result = double([ok1 ok2 ok3 ok4]);

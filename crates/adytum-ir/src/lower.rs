@@ -661,12 +661,14 @@ fn lower_stmt(
                 }
             }
             lower_expr(expr, code, scope, functions, temps);
-            // Procedures with no MATLAB output argument must not create `ans`.
-            // `disp(...)` prints its own text and returns nothing; emitting
-            // `Display` would print a spurious `ans = []`.
+            // Side-effect-only procedures with no MATLAB output argument must
+            // not create `ans` (e.g. `fprintf('\n')` prints only a newline,
+            // despite returning the byte count; `disp` prints its own text).
             let void_call = !stmt.suppressed
                 && matches!(&expr.kind, ExprKind::Index { target, .. }
-                    if matches!(&target.kind, ExprKind::Ident(name) if name == "disp" && !scope.assigned.contains(name)));
+                    if matches!(&target.kind, ExprKind::Ident(name)
+                        if adytum_core::NO_ANS_BUILTINS.contains(&name.as_str())
+                            && !scope.assigned.contains(name)));
             if stmt.suppressed || void_call {
                 code.push(Insn::Pop);
             } else {

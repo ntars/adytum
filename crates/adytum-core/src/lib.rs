@@ -45,6 +45,23 @@ pub fn lang_zh() -> bool {
     false
 }
 
+/// Builtins whose statement-level call must not create or display `ans`.
+/// MATLAB treats these as side-effect statements even when the underlying
+/// builtin returns a value (e.g. `fprintf` returns the byte count, but
+/// `fprintf('\n')` prints only a newline).
+pub const NO_ANS_BUILTINS: &[&str] = &[
+    "disp",
+    "display",
+    "fprintf",
+    "fwrite",
+    "save",
+    "clear",
+    "clearvars",
+    "clc",
+    "format",
+    "beep",
+];
+
 /// True when `st` has the datetime fields (Year/Month/Day/Hour/Minute/Second).
 pub fn is_datetime_struct(st: &StructArray) -> bool {
     !is_duration_struct(st)

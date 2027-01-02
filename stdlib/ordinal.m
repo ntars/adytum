@@ -19,6 +19,11 @@ classdef ordinal
         vals = {x};
       elseif iscell(x)
         vals = x;
+      elseif isstring(x)
+        vals = cell(size(x));
+        for k = 1:numel(x)
+          vals{k} = char(x(k));
+        end
       else
         error('Adytum:InvalidArgument', 'ordinal: expected char or cellstr');
       end
@@ -37,8 +42,26 @@ classdef ordinal
           error('Adytum:InvalidArgument', 'ordinal: value not in category levels');
         end
       end
-      obj.Categories = cats;
-      obj.Values = vals;
+      % An ordinal array has one object element per input value, preserving
+      % the input's shape (e.g. 1x3 cellstr -> 1x3 ordinal array).
+      sd = size(vals);
+      nr = sd(1);
+      nc = sd(2);
+      base = obj;
+      for i = 1:numel(vals)
+        elem = base;
+        elem.Categories = cats;
+        elem.Values = {vals{i}};
+        if i == 1
+          obj = elem;
+        elseif numel(sd) <= 2 && nr >= 1 && nc >= 1
+          r = mod(i - 1, nr) + 1;
+          c = floor((i - 1) / nr) + 1;
+          obj(r, c) = elem;
+        else
+          obj(i) = elem;
+        end
+      end
     end
     function r = lt(a, b)
       r = local_cmp(a, b) < 0;

@@ -553,8 +553,9 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
   `var_1..var_k`.
 - `standardizeMissing` / `isundefined`: numeric missing = `NaN`, text missing
   = empty char or `<missing>`; tables apply column-wise.
-- `ordinal(x, levels)`: ordered categorical struct (Categories/Values);
-  `< <= > >=` compare category ranks; `issorted` not defined on ordinal.
+- `ordinal(x, levels)`: ordered categorical classdef object array (Categories/Values),
+  one element per input value preserving input shape; `< <= > >=` compare
+  category ranks; `issorted` not defined on ordinal.
 
 ## System / IO helpers (RT-10c, 2026-12-30)
 
@@ -596,8 +597,8 @@ part (`A(1,2) = 1+2i`, `X(1,1,1) = 1+2i`). `fftn`/`ifftn` handle up to 3-D.
 - `fscanf` fills the output matrix column-major (`[1 2;3 4]` input -> `[1 3;2 4]`),
   matching MATLAB; `fwrite` writes the requested integer/float class;
   `fscanf`/`sscanf` support all conversions and explicit `size`.
-- `rowfun`/`varfun` output tables with MATLAB default names
-  (`Fun_<vars>`, `sum_<var>`) and `OutputVariableNames`; `varfun` passes the
+- `rowfun`/`varfun` output tables: `rowfun` defaults to `Var1`, `varfun` to
+  `sum_<var>`, both accept `OutputVariableNames`; `varfun` passes the
   column value (not a 1x1 table) and supports `GroupingVariables`.
 - `categorical`: 2-D shapes are preserved, numeric input creates categories
   from unique values, row-cell input is columnized, missing values compare

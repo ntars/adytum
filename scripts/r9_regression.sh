@@ -201,5 +201,29 @@ check E31 "Bar 1" "$out"
 out=$(ev "f=figure; h=scatter([1 2],[3 4],[10 20]); fprintf('%s\n',mat2str(get(h,'SizeData'))); close(f);")
 check E33 "[10 20]" "$out"
 
+# S12 ordinal(cell) preserves shape as an ordinal object array
+out=$(ev "c=ordinal({'lo','mid','hi'}); fprintf('%s %s %d %d\n',class(c),mat2str(size(c)),c(1)<c(2),c(1)<c(3));")
+check S12 "ordinal [1 3] 1 0" "$out"
+# D02 fprintf without semicolon prints only its output, never `ans = ...`
+out=$(ev "fprintf('\\n')" | od -An -tx1 | tr -d ' \n')
+check D02 "0a" "$out"
+# D05 rowfun default output variable name is Var1
+out=$(ev "T=table([1;2;3],[4;5;6],'VariableNames',{'A','B'}); r=rowfun(@(a,b)a+b,T); fprintf('%s\n',strjoin(r.Properties.VariableNames,','));")
+check D05 "Var1" "$out"
+# D06 `adytum run` rejects a second file instead of silently ignoring it
+printf 'disp(1);\n' > "$tmp/d06a.m"
+printf 'disp(2);\n' > "$tmp/d06b.m"
+out=$("$bin_abs" run "$tmp/d06a.m" "$tmp/d06b.m" 2>&1); rc=$?
+case "$out:$rc" in
+  *"too many arguments"*:2) check D06 "ok" "ok" ;;
+  *) check D06 "ok" "$out (rc=$rc)" ;;
+esac
+# D07 unknown leading option is reported by name
+out=$("$bin_abs" --nosuchopt_xyz eval 'disp(1)' 2>&1); rc=$?
+case "$out:$rc" in
+  *"unknown option '--nosuchopt_xyz'"*:2) check D07 "ok" "ok" ;;
+  *) check D07 "ok" "$out (rc=$rc)" ;;
+esac
+
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

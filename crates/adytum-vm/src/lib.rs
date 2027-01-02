@@ -768,6 +768,9 @@ struct Vm<'a> {
     pending_arg_names: Vec<String>,
     /// Suppress automatic `ans =` display (evalin/str2num style).
     suppress_display: bool,
+    /// Set when the most recent call was a side-effect-only builtin whose
+    /// result must not become `ans` (e.g. `fprintf`).
+    no_ans_call: bool,
     classes: HashMap<String, adytum_ir::ClassInfo>,
     #[cfg(not(target_arch = "wasm32"))]
     jit_counts: HashMap<String, usize>,
@@ -842,6 +845,7 @@ impl<'a> Vm<'a> {
             warning_states: HashMap::new(),
             pending_arg_names: Vec::new(),
             suppress_display: false,
+            no_ans_call: false,
             classes,
             #[cfg(not(target_arch = "wasm32"))]
             jit_counts: HashMap::new(),
@@ -2886,6 +2890,9 @@ impl<'a> Vm<'a> {
             }
             Insn::Pop => {
                 pop(stack)?;
+                // Statement boundary: a nested no-output call inside a
+                // procedure must not suppress the next statement's `ans`.
+                self.no_ans_call = false;
             }
             Insn::PopN(count) => {
                 for _ in 0..*count {
@@ -3255,6 +3262,7 @@ impl<'a> Vm<'a> {
             }
             Insn::Call { name, nargs, nout } => {
                 let args = pop_slots(stack, frame, *nargs)?;
+                self.no_ans_call = false;
                 // A dotted name whose root is a workspace variable (e.g. a
                 // struct loaded with `load`) is field access / indexing, not
                 // a package function call: `s.b`, `s.b(2)`.
@@ -3286,6 +3294,7 @@ impl<'a> Vm<'a> {
                     if let Some(mut values) =
                         self.call_vm_builtin(name, args_for_vm, frame, *nout)?
                     {
+                        self.no_ans_call = adytum_core::NO_ANS_BUILTINS.contains(&name.as_str());
                         if *nout == 0 {
                             values.clear();
                         } else {
@@ -3544,6 +3553,9 @@ impl<'a> Vm<'a> {
             }
             Insn::Display => {
                 let value = pop(stack)?;
+                if std::mem::take(&mut self.no_ans_call) {
+                    return Ok(false);
+                }
                 let mut overloaded = false;
                 if let Value::ClassObject(obj) = &value {
                     if let Some(method) = self.resolve_method(&obj.class, "display") {

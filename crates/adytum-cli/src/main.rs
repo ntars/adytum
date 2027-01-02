@@ -179,6 +179,10 @@ fn run(args: &[String]) -> u8 {
                 );
                 return 1;
             }
+            if other.starts_with('-') {
+                eprintln!("adytum: unknown option '{other}'\n\n{USAGE}");
+                return 2;
+            }
             eprintln!("adytum: unknown command '{other}'\n\n{USAGE}");
             2
         }
@@ -748,6 +752,16 @@ fn run_command(args: &[String]) -> u8 {
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("script");
+    // Only one script file is accepted; any further positional arguments
+    // before `--` are an error instead of being silently ignored.
+    let script_end = args.iter().position(|a| a == "--").unwrap_or(args.len());
+    if script_end > 1 {
+        eprintln!(
+            "adytum run: too many arguments (unexpected '{}'; only one file is accepted)\n\nUsage: adytum run <file.m> [-- args...]",
+            args[1]
+        );
+        return 2;
+    }
     let mut cli_args: Vec<String> = Vec::new();
     if let Some(pos) = args.iter().position(|a| a == "--") {
         cli_args = args[pos + 1..].to_vec();
