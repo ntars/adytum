@@ -311,5 +311,20 @@ check T14_TIMER_ORDER "s t t e 2 0" "$out"
 out=$(ev "t=timer('TimerFcn',@() error('X:e','bad')); try, start(t); catch err, fprintf('%s %d %d\\n',err.identifier,t.TasksExecuted,t.Running); end")
 check T14_TIMER_ERR "Adytum:CallbackError 0 0" "$out"
 
+# S23 webread/websave/urlread/urlwrite and xmlread/xmlwrite (§1.4)
+printf 'hello r9 web\n' > "$tmp/wr.txt"
+printf '{"k":7,"name":"orion"}' > "$tmp/wr.json"
+printf '<root a="1"><item>hi</item><empty/></root>' > "$tmp/wr.xml"
+out=$(ev "s=webread('file://$tmp/wr.txt'); j=webread('file://$tmp/wr.json'); [r,st]=urlread('file://$tmp/wr.txt'); fprintf('%s|%s|%d|%s|%d\n',strtrim(s),j.name,j.k,strtrim(r),st);")
+check S23_WEBREAD "hello r9 web|orion|7|hello r9 web|1" "$out"
+out=$(ev "p=websave('$tmp/wr_saved.txt','file://$tmp/wr.txt'); [q,st]=urlwrite('file://$tmp/wr.txt','$tmp/wr_saved2.txt'); fprintf('%d %d %d %d %d\n',strcmp(p,'$tmp/wr_saved.txt'),strcmp(fileread(p),fileread('$tmp/wr.txt')),strcmp(fileread('$tmp/wr_saved2.txt'),fileread('$tmp/wr.txt')),strcmp(q,'$tmp/wr_saved2.txt'),st);")
+check S23_WEBSAVE "1 1 1 1 1" "$out"
+out=$(ev "d=xmlread('$tmp/wr.xml'); x=xmlwrite(d); d2=xmlread(x); fprintf('%s %s %s %d %d %s %d\n',d.Name,d.Attributes.a,d.Children(1).Name,numel(d.Children),numel(d.Children(2).Children),d2.Children(1).Text,strcmp(xmlwrite(d2),x));")
+check S23_XMLROUND "root 1 item 2 0 hi 1" "$out"
+out=$(ev "ids={}; try, webread('ftp://example.invalid/x'); catch e, ids{1}=e.identifier; end; try, webread('file://$tmp/no_such_webread_file'); catch e, ids{2}=e.identifier; end; try, urlread('ftp://example.invalid/x'); catch e, ids{3}=e.identifier; end; fprintf('%s %s %s\n',ids{1},ids{2},ids{3});")
+check S23_WEBERR "Adytum:InvalidArgument Adytum:Runtime Adytum:InvalidArgument" "$out"
+out=$(ev "ids={}; try, xmlread('<root><a></root>'); catch e, ids{1}=e.identifier; end; try, xmlread('$tmp/no_such_xml_file.xml'); catch e, ids{2}=e.identifier; end; try, xmlwrite('<bad'); catch e, ids{3}=e.identifier; end; fprintf('%s %s %s\n',ids{1},ids{2},ids{3});")
+check S23_XMLERR "Adytum:InvalidArgument Adytum:InvalidFileId Adytum:InvalidArgument" "$out"
+
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

@@ -9,13 +9,18 @@
 <p class='table'>| Scilab | CeCILL-2.1 | interpreter + Xcos; different language target | whether it moves toward `.m` compatibility (currently no) |</p>
 <p class='table'>| RunMat | BSL 1.1 from 0.7.0 (Apache-2.0 after 3 years) | Cranelift JIT, GPU, large function count | compatibility depth, license change, Octave test-suite coverage |</p>
 <p class='table'>| Beita Tianyuan (北太天元) | closed source commercial | plugins open-sourced; personal edition; university adoption | whether the core is ever opened, MIT plugin possibilities |</p>
-<p class='table'>| OceanLab (海镜) | closed source commercial | MATLAB-style, sound-field/signal niche | whether it widens to a general runtime |</p>
+<p class='table'>| OceanLab (海镜) | closed source commercial | MATLAB-style compatibility claim, sound-field/signal niche | whether it widens to a general runtime |</p>
 <p class='table'>| MathWorks MATLAB | commercial | campus license restrictions history (2020-06) | licensing policy changes |</p>
+<p>&gt; **Review note (2026-12-30)**: the numbers below are automated gate counts</p>
+<p>&gt; (goldens, JIT consistency programs, existence checks). An independent</p>
+<p>&gt; black-box review the same day found behavior defects not covered by those</p>
+<p>&gt; gates (see `docs/acceptance.md` and `docs/usability.md`); treat this section</p>
+<p>&gt; as gate status, not as proof of usability.</p>
 <h2>Our standing (2026-12-21)</h2>
 <p>- MIT + permissive-only dependency allowlist (`deny.toml`, cranelift</p>
 <p>  Apache-2.0 WITH LLVM-exception, hdf5-pure MIT/Apache, zip MIT included) —</p>
 <p>  the closed-source embeddable gap versus GPL/BSL alternatives is still open.</p>
-<p>- Track T self-developed golden suites: 11 suites / 690 cases, 100% match</p>
+<p>- Track T self-developed golden suites: 12 suites / 968 cases, 100% match</p>
 <p>  against self-authored goldens (no external oracle).</p>
 <p>- Cranelift JIT covers straight-line scalar bodies plus branches, while</p>
 <p>  loops and `for` loops over scalar ranges (120 generated VM/JIT consistency</p>

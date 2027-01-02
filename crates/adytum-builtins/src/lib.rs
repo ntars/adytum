@@ -22,7 +22,9 @@ pub mod jpeg;
 pub mod json;
 pub mod strings;
 pub mod video;
+pub mod web;
 pub mod xlsx;
+pub mod xml;
 
 /// One builtin call result: requested outputs plus any text for the console.
 #[derive(Debug, Clone, PartialEq)]
@@ -190,6 +192,12 @@ pub fn builtin_names() -> &'static [&'static str] {
         "strsplit",
         "jsonencode",
         "jsondecode",
+        "webread",
+        "websave",
+        "urlread",
+        "urlwrite",
+        "xmlread",
+        "xmlwrite",
         "xlsxwrite",
         "xlsxread",
         "sheetnames",
@@ -1088,6 +1096,18 @@ pub fn call(name: &str, args: &[Value], nout: usize) -> Result<BuiltinResult, Ad
         "strsplit" => extra::strsplit(args),
         "jsonencode" => single(json::jsonencode(args)?),
         "jsondecode" => single(json::jsondecode(args)?),
+        "webread" => single(web::webread(args)?),
+        "websave" => single(web::websave(args)?),
+        "urlread" => Ok(BuiltinResult {
+            values: web::urlread(args)?,
+            text: String::new(),
+        }),
+        "urlwrite" => Ok(BuiltinResult {
+            values: web::urlwrite(args)?,
+            text: String::new(),
+        }),
+        "xmlread" => single(xml::xmlread(args)?),
+        "xmlwrite" => single(xml::xmlwrite(args)?),
         "xlsxwrite" => single(xlsx::xlsx_write_builtin(args)?),
         "xlsxread" => single(xlsx::xlsx_read_builtin(args)?),
         "sheetnames" => single(xlsx::sheetnames_builtin(args)?),

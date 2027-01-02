@@ -4,7 +4,7 @@
 <p>结构体/单元格与数据整理。</p>
 <h2>1. 数据模型</h2>
 <p>- 数值矩阵（`double` 列主序）是基础；表格（`table`）带列名。</p>
-<p>- `table`：`T = table(&#x27;A&#x27;, [1;2], &#x27;B&#x27;, [3;4])`；`height(T)`/`width(T)`；`T.A`。</p>
+<p>- `table`：`T = table([1;2], [3;4], &#x27;VariableNames&#x27;, {&#x27;A&#x27;, &#x27;B&#x27;})`；`height(T)`/`width(T)`；`T.A`。</p>
 <p>- `cell`：异构容器；`c{k}` 取内容，`c(k)` 取子 cell。</p>
 <p>- `struct`：字段名；`s.a`、`s.(name)`、`struct array`。</p>
 <p>- 空值与 NaN：数值用 `NaN`；缺失可用 `rmmissing`/`fillmissing`。</p>
@@ -67,7 +67,7 @@ disp(o.a);
 <p>- 对象 ↔ struct；数组 ↔ 数值数组/cell；字符串 ↔ char。</p>
 <p>- 不支持自定义类对象的编码。</p>
 <h2>7. 表格（table）</h2>
-<p>- 构造：`table(&#x27;A&#x27;, v1, &#x27;B&#x27;, v2)` 或 `table(v1, v2, &#x27;VariableNames&#x27;, {&#x27;A&#x27;,&#x27;B&#x27;})`。</p>
+<p>- 构造：`table(v1, v2, &#x27;VariableNames&#x27;, {&#x27;A&#x27;, &#x27;B&#x27;})` 或 `table(v1, v2, &#x27;VariableNames&#x27;, {&#x27;A&#x27;,&#x27;B&#x27;})`。</p>
 <p>- 信息：`height`、`width`、`size`。</p>
 <p>- 列访问：`T.A`；拆列：`table2array` / `array2table`。</p>
 <p>- 转换：`table2struct` / `struct2table` / `table2cell` / `cell2table`。</p>
@@ -75,7 +75,7 @@ disp(o.a);
 <p>- 连接：`innerjoin(TA, TB)`、`outerjoin(TA, TB)`。</p>
 <p>- 排序：`sortrows(T, &#x27;A&#x27;)`；`rmmissing(T)`。</p>
 <pre><code>
-T = table(&#x27;A&#x27;, [1; 2; 3], &#x27;B&#x27;, [10; 20; 30]);
+T = table([1; 2; 3], [10; 20; 30], &#x27;VariableNames&#x27;, {&#x27;A&#x27;, &#x27;B&#x27;});
 S = table2struct(T);
 C = table2cell(T);
 T2 = struct2table(S);
@@ -125,9 +125,9 @@ J = synchronize(T, timetable([2 3 4], [7; 8; 9]));
 <h2>14. 小练习（可运行）</h2>
 <p>1. `f = [tempname() &#x27;.csv&#x27;]; writematrix([1 2; 3 4], f); disp(readmatrix(f));`</p>
 <p>2. `f = [tempname() &#x27;.xlsx&#x27;]; xlsxwrite(f, [1 2; 3 4]); disp(sheetnames(f));`</p>
-<p>3. `T = table(&#x27;A&#x27;, [1;2], &#x27;B&#x27;, [3;4]); disp(height(T) + width(T));`</p>
-<p>4. `S = table2struct(table(&#x27;A&#x27;, [1;2])); disp(S(2).A);`</p>
-<p>5. `C = table2cell(table(&#x27;A&#x27;, [1;2])); disp(C{2, 1});`</p>
+<p>3. `T = table([1;2], [3;4], &#x27;VariableNames&#x27;, {&#x27;A&#x27;, &#x27;B&#x27;}); disp(height(T) + width(T));`</p>
+<p>4. `S = table2struct(table([1;2], &#x27;VariableNames&#x27;, {&#x27;A&#x27;})); disp(S(2).A);`</p>
+<p>5. `C = table2cell(table([1;2], &#x27;VariableNames&#x27;, {&#x27;A&#x27;})); disp(C{2, 1});`</p>
 <p>6. `j = jsonencode([1 2 3]); disp(jsondecode(j));`</p>
 <p>7. `d = dlmread(f, &#x27;,&#x27;); disp(d(2, 2));`</p>
 <p>8. `T = timetable([2 1], [20; 10]); T = ttsort(T); disp(T.Time);`</p>
@@ -196,7 +196,7 @@ disp(numel(A));
 <p>- `tempname()` 生成临时文件名，`tempdir()` 取临时目录。</p>
 <h2>附录 F：表格 API 示例集</h2>
 <pre><code>
-T = table(&#x27;A&#x27;, [1; 2; 3], &#x27;B&#x27;, [4; 5; 6]);
+T = table([1; 2; 3], [4; 5; 6], &#x27;VariableNames&#x27;, {&#x27;A&#x27;, &#x27;B&#x27;});
 h = height(T); w = width(T);
 colA = T.A;
 

@@ -83,6 +83,7 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 | `Adytum:OracleMissingSuite` | 运行时错误 | 读取错误消息中的 detail |
 | `Adytum:RankDeficient` | 矩阵秩亏 | 检查线性方程组 |
 | `Adytum:ReshapeError` | reshape 元素数不匹配 | 检查维度乘积 |
+| `Adytum:Runtime` | 通用运行时错误（网络/文件下载、XML/文本读写等） | 读取消息中的 detail；检查 URL/路径、协议、大小与超时限制 |
 | `Adytum:SingularMatrix` | 矩阵奇异 | 检查可逆性/条件数 |
 | `Adytum:StepLimit` | 执行步数超限 | 检查循环终止条件 |
 | `Adytum:TableDimensionMismatch` | 表列长度不一致 | 检查各列行数 |
@@ -124,7 +125,7 @@ Generated from `crates/adytum-syntax/src/diagnostic.rs` and the `Adytum:*` ident
 
 CLI helpers: `adytum --trace-errors run file.m` appends `at <function>` call-stack lines to runtime errors; `adytum lint` / `adytum fmt --check` / `adytum parse` inspect files.
 
-Total codes: 13 syntax + 67 runtime = 80
+Total codes: 13 syntax + 68 runtime = 81
 
 ## Runtime error codes (E-codes)
 

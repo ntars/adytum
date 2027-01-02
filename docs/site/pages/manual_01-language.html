@@ -92,7 +92,7 @@ end
 <p>- 结构数组：`s(1).x = 1; s(2).x = 2`；支持索引赋值与字段广播。</p>
 <p>- dynamic field：`s.(name)` 读取、`s.(name) = v` 赋值。</p>
 <p>- cell：`{...}` 构造、`c{1}`、`c(1)` 索引、`cellfun`、`cell2mat`、`num2cell`。</p>
-<p>- table：`table(&#x27;A&#x27;, [1;2], &#x27;B&#x27;, ...)`；`height/width`、`T.A`、`T(1, :)`、</p>
+<p>- table：`table([1;2], ..., &#x27;VariableNames&#x27;, {&#x27;A&#x27;, &#x27;B&#x27;})`；`height/width`、`T.A`、`T(1, :)`、</p>
 <p>  `table2array/array2table`、`table2struct/struct2table`、`table2cell/cell2table`、</p>
 <p>  `groupsummary`、`innerjoin`/`outerjoin`、`rowfun`。</p>
 <p>- 字符串数组与 char 数组不同：`class(&quot;abc&quot;) == &quot;string&quot;`，`class(&#x27;abc&#x27;) == &quot;char&quot;`。</p>

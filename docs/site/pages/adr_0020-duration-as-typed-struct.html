@@ -1,0 +1,25 @@
+<!doctype html><meta charset='utf-8'><title>ADR 0020 — `duration` as a typed struct (not a new `Value` variant)</title>
+<h1>ADR 0020 — `duration` as a typed struct (not a new `Value` variant)</h1>
+<p>- Status: accepted (2026-12-30, RT-04a)</p>
+<p>- Context: MATLAB `duration` / `calendarDuration` must behave as first-class</p>
+<p>  types (`class`, arithmetic, computed properties, display) without adding a</p>
+<p>  new `Value` variant and touching every builtin.</p>
+<p>- Decision: follow the existing `datetime` pattern — a struct with a type</p>
+<p>  predicate evaluated in the VM / builtins dispatch:</p>
+<p>  - `duration` = scalar struct `{Seconds: double}`; `is_duration_struct`</p>
+<p>    requires exactly one `Seconds` field holding a numeric scalar.</p>
+<p>  - `calendarDuration` = scalar struct with `Months` and `Days`</p>
+<p>    (`is_calendar_duration_struct`).</p>
+<p>  - `datetime` keeps its `Year/Month/Day/Hour/Minute/Second` fields and its</p>
+<p>    predicate explicitly excludes the two duration shapes.</p>
+<p>- Consequences:</p>
+<p>  - `class(days(10)) == &quot;duration&quot;`, `isa(x,&quot;duration&quot;)` — via predicates in</p>
+<p>    `adytum-core`, `class`, `isa`, display.</p>
+<p>  - Computed properties (`Minutes`, `Hours`, `Days`, `Milliseconds`) are</p>
+<p>    evaluated in the VM field read of a duration struct.</p>
+<p>  - Arithmetic (`dur±dur`, `dur*scalar`, `scalar*dur`, `dur/scalar`,</p>
+<p>    `dur/dur -&gt; double`, unary minus, comparisons) is dispatched in the VM</p>
+<p>    binary/unary operators before numeric coercion.</p>
+<p>  - Display is custom (`&lt;60s -&gt; &quot;N sec&quot;`, `&lt;3600 -&gt; &quot;N min&quot;`,</p>
+<p>    `&lt;86400 -&gt; &quot;N hr&quot;`, else `&quot;N days&quot;`, `NaN -&gt; &quot;NaN&quot;`); recorded in</p>
+<p>    `docs/compat.md`.</p>

@@ -76,7 +76,7 @@ end
 <p>- 结构数组：`s(1).x`、字段赋值广播。</p>
 <p>- dynamic field：`s.(name)`。</p>
 <p>- cell：`{...}`、`c{1}`、`c(1)`、`cellfun`、`cell2mat`、`num2cell`。</p>
-<p>- table：`table(&#x27;A&#x27;, [1;2])`、`height/width`、`table2array`、`table2struct`、</p>
+<p>- table：`table([1;2], &#x27;VariableNames&#x27;, {&#x27;A&#x27;})`、`height/width`、`table2array`、`table2struct`、</p>
 <p>  `table2cell`、`groupsummary`、`innerjoin`/`outerjoin`、`rowfun`。</p>
 <p>- `class(&quot;abc&quot;) == &quot;string&quot;`；`class(&#x27;abc&#x27;) == &quot;char&quot;`。</p>
 <h2>9. 面向对象（classdef）</h2>
@@ -212,7 +212,7 @@ end
 <p class='table'>| 异常 | `try ... catch e ... end` |</p>
 <p class='table'>| 结构体 | `s.a = 1`、`s.(name)` |</p>
 <p class='table'>| cell | `c = {1, &#x27;a&#x27;}`、`c{1}` |</p>
-<p class='table'>| 表 | `T = table(&#x27;A&#x27;, [1;2])`、`T.A` |</p>
+<p class='table'>| 表 | `T = table([1;2], &#x27;VariableNames&#x27;, {&#x27;A&#x27;})`、`T.A` |</p>
 <p class='table'>| 类 | `classdef C ... end` |</p>
 <p class='table'>| 函数句柄调用 | `f(x)` 或 `feval(f, x)` |</p>
 <h2>附录 J：函数句柄与回调</h2>

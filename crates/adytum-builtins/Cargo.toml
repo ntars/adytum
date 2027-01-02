@@ -17,6 +17,8 @@ serde_json.workspace = true
 zip = { version = "9", default-features = false, features = ["deflate"] }
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "tiff"] }
+ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"] }
+quick-xml = "0.41"
 
 [lints]
 workspace = true

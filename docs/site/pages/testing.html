@@ -18,9 +18,9 @@
 <p class='table'>| `adytum-capi` | C ABI roundtrip and error path unit tests + `examples/capi/smoke.c` |</p>
 <p class='table'>| `adytum-bench` | smoke/perf suite self-tests, manifest validation, oracle report schema |</p>
 <p class='table'>| `adytum-cli` | CLI contract tests (version/help/exit codes/eval/run/repl/parse/oracle/mlx) |</p>
-<p>Track T suites (self-developed corpus): `core` (89), `builtins` (191),</p>
-<p>`linalg` (41), `program` (6), `sparse` (27), `lang` (37), `toolbox` (97),</p>
-<p>`io` (50), `table` (11), `formats` (15), `plot` (20), `gpu` (6), `toolbox2` (100) — all cases and goldens are authored/recorded in this</p>
+<p>Track T suites (self-developed corpus): `core` (89), `builtins` (201),</p>
+<p>`linalg` (48), `program` (6), `sparse` (27), `lang` (39), `toolbox` (97),</p>
+<p>`io` (51), `table` (21), `formats` (15), `plot` (28), `gpu` (6), `toolbox2` (340) — all cases and goldens are authored/recorded in this</p>
 <p>repository (`adytum oracle record --suite &lt;suite&gt;`, oracle = adytum).</p>
 <h2>Oracle report fields (A-40)</h2>
 <p>`adytum oracle run --suite &lt;name&gt; --json` emits one-line `adytum.oracle/v1`:</p>
@@ -40,6 +40,11 @@
 <p>are repo-relative (`corpus/cases/...`), and that goldens match git HEAD.</p>
 <p>Regenerating goldens (`scripts/generate_golden.py`) must be a separate</p>
 <p>commit; pass `--allow-diff` only for local inspection.</p>
+<h2>Blind-test regression scripts</h2>
+<p>`bash scripts/r4_regression.sh` (85), `bash scripts/r5_regression.sh` (97),</p>
+<p>`bash scripts/r6_regression.sh` (87) and `bash scripts/r7_regression.sh` (68)</p>
+<p>are rerunnable semantic regression scripts over the release CLI (R7 covers</p>
+<p>S01–S35, E01–E25 and D01–D05).</p>
 <h2>Claim and provenance gates</h2>
 <p>- `bash scripts/cleanroom_check.sh` (CI job `cleanroom`, `make cleanroom`):</p>
 <p>  no copyleft or vendor copyright headers in first-party source, no external</p>
@@ -56,24 +61,24 @@
 <p class='table'>| Crate | `#[test]` count |</p>
 <p class='table'>|---|---|</p>
 <p class='table'>| `adytum-bench` | 10 |</p>
-<p class='table'>| `adytum-builtins` | 28 |</p>
+<p class='table'>| `adytum-builtins` | 85 |</p>
 <p class='table'>| `adytum-capi` | 3 |</p>
-<p class='table'>| `adytum-cli` | 44 |</p>
-<p class='table'>| `adytum-core` | 21 |</p>
+<p class='table'>| `adytum-cli` | 49 |</p>
+<p class='table'>| `adytum-core` | 23 |</p>
 <p class='table'>| `adytum-ffi` | 1 |</p>
 <p class='table'>| `adytum-formats` | 9 |</p>
 <p class='table'>| `adytum-ir` | 10 |</p>
-<p class='table'>| `adytum-jit` | 25 |</p>
-<p class='table'>| `adytum-linalg` | 11 |</p>
+<p class='table'>| `adytum-jit` | 26 |</p>
+<p class='table'>| `adytum-linalg` | 30 |</p>
 <p class='table'>| `adytum-lsp` | 2 |</p>
 <p class='table'>| `adytum-mat` | 8 |</p>
-<p class='table'>| `adytum-mat73` | 7 |</p>
+<p class='table'>| `adytum-mat73` | 8 |</p>
 <p class='table'>| `adytum-mlx` | 3 |</p>
 <p class='table'>| `adytum-syntax` | 36 |</p>
-<p class='table'>| `adytum-vm` | 66 |</p>
+<p class='table'>| `adytum-vm` | 123 |</p>
 <p class='table'>| `adytum-wasm` | 2 |</p>
-<p>Total `#[test]`: **286** across 17 crates.</p>
-<p>The Track T golden suite adds 690 corpus cases across 12 suites (above).</p>
+<p>Total `#[test]`: **428** across 17 crates.</p>
+<p>The Track T golden suite adds 968 corpus cases across 12 suites (above).</p>
 <h3>Syntax suite (no goldens)</h3>
 <p>`adytum oracle run --suite syntax` checks `corpus/syntax` (25 files, must</p>
 <p>parse with zero diagnostics) and `corpus/syntax-errors` (7 files, must produce</p>
@@ -152,3 +157,32 @@
 <p>- `.github/workflows/fuzz-nightly.yml` runs each target 30 min (cargo-fuzz</p>
 <p>  matrix job).</p>
 <p>- Corpus artifacts are gitignored (`fuzz/corpus`, `fuzz/artifacts`).</p>
+<h2>独立探针与门禁的关系（RT-11b/11c）</h2>
+<p>- `scripts/independent_probes.sh`（18 组探针，清单 `scripts/probe_manifest.txt` P01–P18）直接驱动 release 二进制做外部行为检查，不读取自评报告；`--report` 只打印矩阵，`--ci` 启用 known-fail 棘轮（`scripts/probes_known_fail.txt`）。</p>
+<p>- `scripts/usability_gate.sh` 包含标准 MATLAB 语法检查（`check_std`），失败项由 `scripts/gate_known_fail.txt`（`gate:&lt;id&gt;` 前缀）登记；列了但通过 → 判失败（过期条目）。</p>
+<p>- `make ci` 包含 `probes` 与 `usability_gate`；`.github/workflows/ci.yml` 有独立 `probes` 步骤（`bash scripts/independent_probes.sh --ci`，不得带 `if:`/`continue-on-error`），由 `scripts/verify_claims.sh` 断言防回潮。</p>
+<p>- 黄金来源与解析真值：`corpus/analytic_required.txt`、`corpus/analytic_policy.json` 由 `scripts/golden_gate.py` 校验并打印各套件 analytic 比例（RT-11a）。</p>
+<h2>内存/超时守护与压力探针（§1.4）</h2>
+<p>- `scripts/mem_guard.py` 保持旧调用 `python3 scripts/mem_guard.py &lt;limit_mb&gt; &lt;command&gt; [args...]`，并支持 `--limit-mb &lt;mb&gt;`、`--timeout &lt;seconds&gt;`、`--cleanup`（默认开启）、`--poll-interval &lt;seconds&gt;`。0.2 s 轮询整棵进程子树 RSS；超 1024 MB 杀进程组返回 125，超时杀进程组返回 124，退出时（含超限/超时/异常）清理本进程组残留 `adytum` 子进程，并打印实际耗时与峰值 RSS。</p>
+<p>- `scripts/test_mem_guard.py` 提供 4 个 Python 单元自测（参数兼容、正常退出、超时 124、超限 125 与残留清理），`python3 scripts/test_mem_guard.py` 运行，不影响 `golden_gate.py`。</p>
+<p>- `scripts/memory_pressure_probe.sh` 用 `mem_guard.py --limit-mb 1024 --timeout 30` 守护 4 个有界场景（大数组、200 次拼接、k=200 递归、非法超深递归），每条命令单独 30 s 上限、总计 ≤120 s；每类打印峰值 RSS 与耗时，超限/超时或残留进程即失败。</p>
+<p>- 门禁接入点：`scripts/usability_gate.sh` 末尾的 U8 检查调用 `memory_pressure_probe.sh`（`timeout 120` 外层兜底）；`independent_probes.sh` 的 18 探针主入口由 `mem_guard.py --limit-mb 1024 --timeout 120 --cleanup` 包裹，守护日志仅在失败时输出，成功时的 18 行矩阵与 known-fail 棘轮输出不变。所有回归脚本同样可用 `python3 scripts/mem_guard.py --limit-mb 1024 --timeout &lt;N&gt; --cleanup bash scripts/rN_regression.sh` 包裹。</p>
+<h2>JIT 覆盖矩阵（RT-08b）</h2>
+<p>函数级 JIT 在函数被调用第 3 次后尝试编译；`ADYTUM_JIT=0` 强制 VM 解释路径；不支持的指令返回 `NotEligible` 并由 VM 执行（不产生半执行副作用）。</p>
+<p class='table'>| 类别 | 标量 JIT（`compile`） | 数组 JIT（`compile_arrays`） |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| 参数 | f64 标量，最多 4 个 | 标量 + Double 数组参数（≤2 维，索引/`end` 识别为数组变量） |</p>
+<p class='table'>| 输出 | 单输出与多输出（`[a,b]=f(...)` 每输出独立编译，最多 8 输出） | 数组输出或标量输出（标量槽） |</p>
+<p class='table'>| 算术 | `+ - * /`、比较、`&amp;&amp; ||`、一元 `- + ~` | 同上（标量运算）+ 数组单索引读写 |</p>
+<p class='table'>| 循环 | 标量范围 `for`（`a:b`/`a:step:b`）、`while`、分支 | 标量范围 `for`、分支 |</p>
+<p class='table'>| 内建 | 标量数学/取整/`sum/prod/mean/min/max/numel/length` 等（`scalar_builtin_eligible`） | `numel`/`length` 与标量内建；数组逐元素表达式（如 `sum(a.*b)`）当前 deopt 回 VM |</p>
+<p class='table'>| 回退 | 未支持指令/非标量实参→`NotEligible`，VM 解释 | 非 double/越界/非 2 维数组→deopt 回 VM |</p>
+<p class='table'>| 一致性 | `scripts/jit_consistency.sh` 比较 perf/oracle 判定与 jit 语料 stdout 字节 | 同左 |</p>
+<h2>完成定义 v2（RT-11d）</h2>
+<p>一个函数/特性算「完成」必须**同时**满足下列五条（缺一不算完成）：</p>
+<p>1. **标准 MATLAB 语法行为用例过**——用标准写法（不是 Adytum 方言）运行并对结果断言；</p>
+<p>2. **黄金 `source.analytic`**——有闭式/构造真值的用例必须标 `analytic`，在 `corpus/analytic_required.txt` 中不得为 `self-recorded`；`self-recorded` 必须有 ≥8 字符理由且不在 required 列表；套件 analytic 比例不得低于 `corpus/analytic_policy.json` 棘轮；</p>
+<p>3. **红探针可反向打红**——把实现改错（或删掉关键分支）时对应测试/探针必须失败，恢复后转绿；</p>
+<p>4. **用户路径性能**（如涉及）——以 `adytum run`/`eval` 的真实路径计时为准，不以 `eval_capture` 等整脚本快捷路径代替；</p>
+<p>5. **文档 / `compat.md` 状态同步**——`docs/compat.md` 差异与限制、`docs/acceptance.md` 证据、`CHANGELOG.md` 同步。</p>
+<p>**`exist&gt;0` 不再算完成**：函数只要「存在」（`exist` 返回非 0）不能作为完成判据——必须通过上述 1–5 条。旧 MB2 卡以 `exist=0` 抽样 / 自录黄金判完成的自评一律作废（见 `docs/acceptance.md` 的「2026-12-30 独立复核」小节）。</p>

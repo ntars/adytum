@@ -8,15 +8,24 @@
 <pre><code>
 bash scripts/usability_gate.sh   # exits 0 when every check passes
 </code></pre>
+<p>&gt; **2026-12-30 independent review (supersedes the &quot;ok&quot; marks below)**: an</p>
+<p>&gt; 18-probe black-box review found behavior defects that this gate does not</p>
+<p>&gt; cover (wrong `eig`/`roots`/`sqrtm` values, complex reductions, `fft` shape,</p>
+<p>&gt; `table` dialect, `containers.Map` shadowing, missing functions, no text in</p>
+<p>&gt; PNG export, `?` for CJK in PDF, `imagesc` not a heatmap, `bench` measuring</p>
+<p>&gt; an internal capture path instead of `adytum run`). Verdict: **not yet usable</p>
+<p>&gt; as a drop-in runtime, not production-ready**. The tables below record what</p>
+<p>&gt; the scripted gate checked on the dates shown; they are not a claim of</p>
+<p>&gt; MATLAB behavior alignment. See `docs/acceptance.md` for the review record.</p>
 <h2>1. User acceptance checks (U1-U6)</h2>
 <p class='table'>| Area | Command | Verified on 2026-12-25 |</p>
 <p class='table'>|---|---|---|</p>
 <p class='table'>| U1 direct use from the shell | `adytum --version`, `adytum eval &quot;disp(2+3)&quot;`, `adytum script.m`, shebang `#!/usr/bin/env adytum` | ok (see `scripts/usability_gate.sh`) |</p>
 <p class='table'>| U2 core language and math | classdef objects, matrix solve `x = A \ b`, struct-array indexed assignment | ok |</p>
-<p class='table'>| U3 data and strings | `regexp(&#x27;a1b22&#x27;,&#x27;[0-9]+&#x27;,&#x27;match&#x27;)`, `class(&quot;abc&quot;) == &quot;string&quot;`, `table(&#x27;A&#x27;, [1;2])`, `readmatrix(&#x27;a.xlsx&#x27;)` | ok |</p>
+<p class='table'>| U3 data and strings | `regexp(&#x27;a1b22&#x27;,&#x27;[0-9]+&#x27;,&#x27;match&#x27;)`, `class(&quot;abc&quot;) == &quot;string&quot;`, `table([1;2], &#x27;VariableNames&#x27;, {&#x27;A&#x27;})`, `readmatrix(&#x27;a.xlsx&#x27;)` | ok |</p>
 <p class='table'>| U4 help, errors and plots | `help plot`, `adytum help disp`, `run` no spurious `ans = []`, `oracle run --suite plot` → 20/20 frozen SVG goldens | ok |</p>
-<p class='table'>| U5 performance harness | `adytum bench --suite smoke --json` → 13/13; `--suite perf --json` → 13/13 (see §3) | ok |</p>
-<p class='table'>| U6 regression gate | `adytum oracle run --suite &lt;name&gt;` → 12 suites, 690/690 goldens | ok |</p>
+<p class='table'>| U5 performance harness | `adytum bench --suite smoke --json` → 13/13; `--suite perf --json` → 13/13 (see §3; capture-path numbers, not user-path) | ok (capture path only) |</p>
+<p class='table'>| U6 regression gate | `adytum oracle run --suite &lt;name&gt;` → 12 suites, 963/963 goldens | ok |</p>
 <h2>2. Beyond-the-reference capabilities</h2>
 <p class='table'>| # | Capability | Evidence | Status |</p>
 <p class='table'>|---|---|---|---|</p>
@@ -25,35 +34,19 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 <p class='table'>| 3 | No license fee, no activation | MIT; the runtime does not phone home or read a license file | yes |</p>
 <p class='table'>| 4 | Browser REPL via WASM | `scripts/build_wasm.sh` (release, 1.74 MB raw / 605 KB gzip); `scripts/wasm_smoke.sh` (headless Chromium) | yes |</p>
 <p class='table'>| 5 | Embeddable C ABI | `include/adytum.h`, `libadytum` (cdylib/staticlib): eval/get/set/delete/list/clear/run_file, ABI version 2 | yes |</p>
-<p class='table'>| 6 | Deterministic self-developed golden corpus | `scripts/golden_gate.py` → 690 goldens, 0 problems; `adytum oracle run` 690/690 | yes |</p>
+<p class='table'>| 6 | Deterministic self-developed golden corpus | `scripts/golden_gate.py` → 963 goldens, 0 problems; `adytum oracle run` 963/963 | yes |</p>
 <p class='table'>| 7 | Direct script invocation | `adytum file.m`, shebang line accepted by the lexer; `adytum run file.m` prints no spurious `ans =` | yes |</p>
 <p class='table'>| 8 | Machine-readable reports | `bench --json`, `oracle run --json`, `parse --json` (`adytum.*/v1` schemas) | yes |</p>
 <p class='table'>| 9 | Open, auditable provenance | public repository; `docs/provenance.md` + `scripts/cleanroom_check.sh` | yes |</p>
 <p class='table'>| 10 | Cross-platform builds | workflow builds for Linux X64/ARM64, macOS ARM64/X64, Windows X64; release tarballs + `SHA256SUMS` (no tags/Releases) | yes |</p>
 <h2>3. Performance snapshot (Apple Silicon, 18 CPUs, release build)</h2>
-<p>`adytum bench --suite perf --json` (2026-12-25, duration ≈ 0.38 s):</p>
-<p class='table'>| Case | Time |</p>
-<p class='table'>|---|---|</p>
-<p class='table'>| `perf.scalar_loop_1e7` | ~7 ms |</p>
-<p class='table'>| `perf.vec_index_inc` | ~95 ms |</p>
-<p class='table'>| `perf.fibonacci_recursive` | ~149 ms |</p>
-<p class='table'>| `perf.matmul_1000x1000` | ~28 ms |</p>
-<p class='table'>| `perf.sum_vector_1e6` | ~0.9 ms |</p>
-<p class='table'>| `perf.string_concat` | ~0.5 ms |</p>
-<p class='table'>| `perf.cell_struct` | ~114 ms |</p>
-<p class='table'>| `perf.linalg_solve` | ~0.2 ms |</p>
-<p class='table'>| `perf.string_ops` | ~1.8 ms |</p>
-<p class='table'>| `perf.for_loop_1e7` | ~4.8 ms |</p>
-<p>Note (2026-12-29): after the array-tier and self-recursion JIT work,</p>
-<p>`perf.fibonacci_recursive` is ~0.6 ms (was ~149 ms), `perf.vec_index_inc`</p>
-<p>~75 ms and `perf.cell_struct` ~22 ms.</p>
-<p class='table'>| `perf.fft_1024` | ~65 ms |</p>
-<p class='table'>| `perf.csv_read_10mb` | ~19 ms |</p>
-<p class='table'>| `perf.str_concat_1e5` | ~1.1 ms |</p>
-<p>These are wall-clock numbers from one machine; treat them as a regression</p>
-<p>baseline rather than a benchmark claim.</p>
-<h2>4. Known gaps</h2>
-<p>See `docs/compat.md` for the tested compatibility surface and</p>
+<p>&gt; **Caveat (2026-12-30)**: earlier revisions of this page listed numbers from</p>
+<p>&gt; `bench`&#x27;s internal capture path (`eval_capture`), which is not the user</p>
+<p>&gt; path. Those tables have been removed. The reproducible user-path baseline</p>
+<p>&gt; lives below in §5, generated by `scripts/gen_perf_table.py` from</p>
+<p>&gt; `bench/usability_baseline.json` (markers `PERF_TABLE_BEGIN`/`END`).</p>
+<h2>4. Known defects and unsupported (已知缺陷与不支持)</h2>
+<p>See `docs/compat.md` (18-row difference ledger and `compat#unsupported` N list) and `docs/api-gap.md` for the tested compatibility surface and</p>
 <p>`docs/architecture.md` for crate boundaries. CSV/XLSX/JSON I/O is covered by</p>
 <p>`readmatrix`/`writematrix`, `readtable`/`writetable`, `jsonencode/decode` and</p>
 <p>`xlsxwrite/xlsxread` (io suite 49 goldens). Known gaps (documented in</p>
@@ -75,22 +68,34 @@ bash scripts/usability_gate.sh   # exits 0 when every check passes
 <p>`bash scripts/usability_gate.sh` U5 runs `adytum bench --suite perf --json`,</p>
 <p>prints each measured time against its limit (`baseline * 2.0`), and fails if</p>
 <p>any category exceeds the limit or is missing:</p>
-<p class='table'>| Category | Case | Baseline (ms) | Limit 2.0× (ms) |</p>
-<p class='table'>|---|---|---|---|</p>
-<p class='table'>| loop 1e7 | `perf.scalar_loop_1e7` | 7.483 | 15.0 |</p>
-<p class='table'>| matmul 1000² | `perf.matmul_1000x1000` | 25.690 | 51.1 |</p>
-<p class='table'>| FFT 1024 | `perf.fft_1024` | 64.826 | 129.7 |</p>
-<p class='table'>| CSV 10 MB | `perf.csv_read_10mb` | 19.070 | 38.1 |</p>
-<p class='table'>| string 1e5 | `perf.str_concat_1e5` | 1.138 | 2.3 |</p>
+<p>&lt;!-- PERF_TABLE_BEGIN --&gt;</p>
+<p>Bench run: macos-aarch64-18cpu · 2026-12-31 · commit eb93a5d · `adytum bench --suite perf --json`</p>
+<p class='table'>| Case | Path | Machine | Date | Commit | Duration (ms) |</p>
+<p class='table'>|---|---|---|---|---|---|</p>
+<p class='table'>| `perf.scalar_loop_1e7` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 7.441 |</p>
+<p class='table'>| `perf.vec_index_inc` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 70.116 |</p>
+<p class='table'>| `perf.fibonacci_recursive` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 0.502 |</p>
+<p class='table'>| `perf.matmul_1000x1000` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 23.546 |</p>
+<p class='table'>| `perf.sum_vector_1e6` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 1.124 |</p>
+<p class='table'>| `perf.string_concat` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 0.400 |</p>
+<p class='table'>| `perf.cell_struct` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 40.005 |</p>
+<p class='table'>| `perf.linalg_solve` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 0.198 |</p>
+<p class='table'>| `perf.string_ops` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 1.902 |</p>
+<p class='table'>| `perf.fft_1024` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 0.157 |</p>
+<p class='table'>| `perf.csv_read_10mb` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 17.759 |</p>
+<p class='table'>| `perf.str_concat_1e5` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 1.095 |</p>
+<p class='table'>| `perf.for_loop_1e7` | eval_capture | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 7.249 |</p>
+<p class='table'>| `perf.run_loop_1e7` | run | macos-aarch64-18cpu | 2026-12-31 | eb93a5d | 17.669 |</p>
+<p>&lt;!-- PERF_TABLE_END --&gt;</p>
 <p>`perf.csv_read_10mb` uses a self-generated 10.8 MB CSV fixture written by</p>
-<p>the benchmark to `/tmp/adytum_bench_10mb.csv` (columns `123,464,789`,</p>
+<p>the benchmark to `/tmp/adytum_bench_10mb.csv` (columns `123,464,902`,</p>
 <p>900 000 rows) and reads its bytes with `fread`.</p>
 <p>Maximum resident set size (`/usr/bin/time -l`, release build, 2026-12-27):</p>
 <p class='table'>| Workload | Max RSS |</p>
 <p class='table'>|---|---|</p>
-<p class='table'>| `scalar_loop_1e7` | 2.8 MB (2 932 736 bytes) |</p>
+<p class='table'>| `scalar_loop_1e7` | 2.8 MB (2 932 742 bytes) |</p>
 <p class='table'>| `matmul_1000x1000` | 72.1 MB (75 612 160 bytes) |</p>
-<p class='table'>| `csv_read_10mb` | 97.7 MB (102 465 690 bytes) |</p>
+<p class='table'>| `csv_read_10mb` | 97.7 MB (102 465 742 bytes) |</p>
 <h2>6. Scale suite snapshot (MB-02, 2026-12-28)</h2>
 <p>`adytum bench --suite scale --json` (release, Apple M5 Max):</p>
 <p class='table'>| Case | Time (ms) |</p>

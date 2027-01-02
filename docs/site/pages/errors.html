@@ -21,12 +21,18 @@
 <p class='table'>| Identifier | 含义 | 修法提示 |</p>
 <p class='table'>|---|---|---|</p>
 <p class='table'>| `Adytum:AccessViolation` | 访问权限违规 | 检查属性/方法的访问修饰符 |</p>
+<p class='table'>| `Adytum:ClassNotFound` | 继承的父类文件不在搜索路径（superclass/obj@Parent） | 把父类 `.m` 放到当前目录或 addpath 路径（错误列出搜索路径） |</p>
+<p class='table'>| `Adytum:ClassCycle` | 类继承成环（A&lt;B&lt;A 或自继承） | 检查 `classdef` 的 `&lt;` 父类链 |</p>
+<p class='table'>| `Adytum:AbstractClass` | 实例化抽象类或存在未实现的抽象方法 | 实现所有 `methods (Abstract)` 方法或使用具体子类 |</p>
+<p class='table'>| `Adytum:SealedClass` | 继承 `classdef (Sealed)` 类 | 移除继承或去掉父类 `Sealed` 属性 |</p>
 <p class='table'>| `Adytum:AssertionFailed` | 断言失败 | 检查 assert 条件 |</p>
 <p class='table'>| `Adytum:AssignmentSize` | 赋值大小不匹配 | 检查左右两侧元素数 |</p>
 <p class='table'>| `Adytum:BenchFailed` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p class='table'>| `Adytum:BenchSerialize` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p class='table'>| `Adytum:CellConstruction` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p class='table'>| `Adytum:CellIndex` | 运行时错误 | 读取错误消息中的 detail |</p>
+<p class='table'>| `Adytum:CallbackError` | 显式 onCleanup/timer 回调执行失败（消息保留原 identifier/message） | 检查回调函数与输入并捕获错误 |</p>
+<p class='table'>| `Adytum:CleanupError` | 自动清理（函数返回/clear）期间 delete 回调失败，转为 warning | 查看 warning 文本与回调实现 |</p>
 <p class='table'>| `Adytum:CholeskyNotPD` | 矩阵非正定 | chol 需要正定矩阵 |</p>
 <p class='table'>| `Adytum:ComplexOrdering` | 复数不可排序 | 对 abs 或 real 排序 |</p>
 <p class='table'>| `Adytum:CorpusManifest` | 运行时错误 | 读取错误消息中的 detail |</p>
@@ -41,7 +47,9 @@
 <p class='table'>| `Adytum:FormatError` | 文件格式错误 | 用 adytum formats inspect 检查文件 |</p>
 <p class='table'>| `Adytum:IndexMask` | 索引掩码无效 | 逻辑掩码长度需匹配 |</p>
 <p class='table'>| `Adytum:IndexOutOfBounds` | 索引越界 | 检查下标范围与 end |</p>
+<p class='table'>| `Adytum:InternalError` | 内部 panic 被拦截 | 上报复现输入；退出码 1 |</p>
 <p class='table'>| `Adytum:Internal` | 内部错误 | 提交 issue 并提供复现 |</p>
+<p class='table'>| `Adytum:InvalidOperation` | timer 状态非法（已删除或已在运行） | 先检查 Running/删除状态再 start |</p>
 <p class='table'>| `Adytum:InvalidArgument` | 参数无效 | 检查参数类型/取值 |</p>
 <p class='table'>| `Adytum:InvalidAssignment` | 赋值无效 | 检查左值 |</p>
 <p class='table'>| `Adytum:InvalidCall` | 调用形式无效 | 检查参数个数与用法 |</p>
@@ -55,6 +63,7 @@
 <p class='table'>| `Adytum:InvalidWorkspace` | 工作区无效 | 检查变量名 |</p>
 <p class='table'>| `Adytum:Io` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p class='table'>| `Adytum:Jit` | JIT 编译错误 | 用 --jit off 回退 VM 对比 |</p>
+<p class='table'>| `Adytum:NumericalFailure` | 数值算法未收敛/残差超限（eig QR、sqrtm 等） | 检查输入/放宽预算（排查 NaN/Inf），见 RT-01 |</p>
 <p class='table'>| `Adytum:Mat` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p class='table'>| `Adytum:MatFormat` | MAT 格式错误 | 确认是 v5/v6/v7 或 v7.3 |</p>
 <p class='table'>| `Adytum:MatIo` | 运行时错误 | 读取错误消息中的 detail |</p>
@@ -70,9 +79,23 @@
 <p class='table'>| `Adytum:OracleMissingSuite` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p class='table'>| `Adytum:RankDeficient` | 矩阵秩亏 | 检查线性方程组 |</p>
 <p class='table'>| `Adytum:ReshapeError` | reshape 元素数不匹配 | 检查维度乘积 |</p>
+<p class='table'>| `Adytum:Runtime` | 通用运行时错误（网络/文件下载、XML/文本读写等） | 读取消息中的 detail；检查 URL/路径、协议、大小与超时限制 |</p>
 <p class='table'>| `Adytum:SingularMatrix` | 矩阵奇异 | 检查可逆性/条件数 |</p>
 <p class='table'>| `Adytum:StepLimit` | 执行步数超限 | 检查循环终止条件 |</p>
 <p class='table'>| `Adytum:TableDimensionMismatch` | 表列长度不一致 | 检查各列行数 |</p>
+<p class='table'>| `Adytum:TableParseError` | CSV/表格解析错误 | 检查文件字段数与引号 |</p>
+<p class='table'>| `Adytum:TableDuplicateName` | table 变量重名 | 变量名须唯一（`from_columns` 校验） |</p>
+<p class='table'>| `Adytum:InvalidTableVariableName` | table 变量名非法（空/首字符/字符集/超 63 字符/保留字） | 改用合法标识符 |</p>
+<p class='table'>| `Adytum:InvalidRowNames` | RowNames 长度与行数不符或重复/空串 | 提供 nrows 个唯一非空名字 |</p>
+<p class='table'>| `Adytum:InvalidTableArgument` | table 构造参数不合法（名字与列数不符、无变量仅有选项等） | 检查 table(...) 参数 |</p>
+<p class='table'>| `Adytum:fzero` | fzero 找不到变号区间（区间端点同号或标量猜测扩展 40 次失败），具体 id 为 `Adytum:fzero:NoBracket` | 给 [a b] 区间或换初值 |</p>
+<p class='table'>| `Adytum:fsolve` | fsolve 未收敛（warning，id `Adytum:fsolve:NotConverged`），exitflag=0 | 检查初值/迭代上限 |</p>
+<p class='table'>| `Adytum:fminsearch` | fminsearch 未收敛（warning，id `Adytum:fminsearch:NotConverged`），exitflag=0 | 检查初值/迭代上限 |</p>
+<p class='table'>| `Adytum:NoCJKFont` | 找不到系统 CJK 字体或缺少字形（warning，仅打印一次），图中画占位框 `□` | 安装系统 CJK 字体或设置 `ADYTUM_FONT_PATH` |</p>
+<p class='table'>| `Adytum:InvalidProperty` | 绘图属性/格式串未知（如 `plot(x,y,&#x27;Bogus&#x27;)`） | 使用 LineWidth/Color/LineStyle/Marker/MarkerSize 或格式串 |</p>
+<p class='table'>| `Adytum:linprog` | linprog 解违反约束（具体 id `Adytum:linprog:ConstraintViolation`：不等式/等式/边界超出 1e-8） | 检查约束或报告数值问题 |</p>
+<p class='table'>| `Adytum:anova1` | anova1 无残差自由度（dfW&lt;=0，具体 id `Adytum:anova1:NoResidual`） | 每组至少 2 个观测或增加组数 |</p>
+<p class='table'>| `Adytum:anova2` | anova2 无残差自由度（dfe&lt;=0，具体 id `Adytum:anova2:NoResidual`） | 至少 2 行 2 列 |</p>
 <p class='table'>| `Adytum:TooManyInputs` | 输入参数过多 | 检查函数签名 |</p>
 <p class='table'>| `Adytum:TooManyOutputs` | 输出参数过多 | 检查调用形式 |</p>
 <p class='table'>| `Adytum:UnassignedOutput` | 输出未赋值 | 检查函数输出变量 |</p>
@@ -83,6 +106,8 @@
 <p class='table'>| `Adytum:UnknownSuite` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p class='table'>| `Adytum:UnknownTableVariable` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p class='table'>| `Adytum:UnrecognizedEvent` | 运行时错误 | 读取错误消息中的 detail |</p>
+<p class='table'>| `Adytum:SystemError` | 系统命令执行失败 | 检查命令与 shell 可用性 |</p>
+<p class='table'>| `Adytum:UniformOutput` | cellfun/arrayfun 默认 UniformOutput=true 时输出不是标量或无法拼接 | 改用 &#x27;UniformOutput&#x27;, false 返回 cell，或让函数返回标量 |</p>
 <p class='table'>| `Adytum:Unsupported` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p class='table'>| `Adytum:X` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p class='table'>| `Adytum:Xlsx` | 运行时错误 | 读取错误消息中的 detail |</p>
@@ -94,7 +119,7 @@
 <p class='table'>| `Adytum:MapUnsupported` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p class='table'>| `Adytum:Mat73` | 运行时错误 | 读取错误消息中的 detail |</p>
 <p>CLI helpers: `adytum --trace-errors run file.m` appends `at &lt;function&gt;` call-stack lines to runtime errors; `adytum lint` / `adytum fmt --check` / `adytum parse` inspect files.</p>
-<p>Total codes: 13 syntax + 67 runtime = 80</p>
+<p>Total codes: 13 syntax + 68 runtime = 81</p>
 <h2>Runtime error codes (E-codes)</h2>
 <p class='table'>| Code | Identifier | 含义 | 修法提示 |</p>
 <p class='table'>|---|---|---|---|</p>
@@ -128,3 +153,5 @@
 <p class='table'>| `E128` | `Adytum:InvalidFileId` | 无效文件句柄 | fopen 是否成功、是否已 fclose |</p>
 <p class='table'>| `E129` | `Adytum:InvalidIndex` | 索引无效 | 检查索引表达式 |</p>
 <p class='table'>| `E130` | `Adytum:InvalidJSON` | JSON 解析失败 | 检查 JSON 文本 |</p>
+<p class='table'>| `E131` | `Adytum:AbstractClass` | 抽象类不可实例化 | 实现所有抽象方法 |</p>
+<p class='table'>| `E132` | `Adytum:SealedClass` | 继承 sealed 类 | 移除继承关系 |</p>

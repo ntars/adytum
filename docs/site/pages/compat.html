@@ -5,6 +5,33 @@
 <p>**diff** were tested and Adytum deliberately differs (reason required).</p>
 <p>Status tags: `match` — agrees with the self-developed golden corpus; `diff` — deliberate difference;</p>
 <p>`unsupported` — intentionally out of scope; `open` — not yet tested.</p>
+<h2>Support level (1.x)</h2>
+<p class='table'>| Level | Count | Note |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| Fully aligned | 1383 | implemented names with Track T golden coverage |</p>
+<p class='table'>| Partial | 0 | no open P-class gaps (see api-gap.md) |</p>
+<p class='table'>| Not supported (N) | 25 | out of scope; declared below (compat#unsupported) |</p>
+<h2>18-row difference ledger (RT-12a)</h2>
+<p class='table'>| # | Difference / defect | Reproduction (command or value) | Impact | Status | Related card |</p>
+<p class='table'>|---|---|---|---|---|---|</p>
+<p class='table'>| 1 | eig general matrix | `eig(rand(5))` residual | W1 | 已修(RT-01b) | RT-01b |</p>
+<p class='table'>| 2 | roots polynomial | `roots([1 0 -1])` -&gt; [1;-1] | W1 | 已修(RT-01c) | RT-01c |</p>
+<p class='table'>| 3 | sqrtm general | `sqrtm(A)*sqrtm(A)` residual | W1 | 已修(RT-01d) | RT-01d |</p>
+<p class='table'>| 4 | complex reduction | `sum/prod` complex | W1 | 已修(RT-02a) | RT-02a |</p>
+<p class='table'>| 5 | fft shape/roundtrip | `fft/fft2/fftn` shapes | W1 | 已修(RT-02b) | RT-02b |</p>
+<p class='table'>| 6 | run path performance gap | `adytum run loop1e7` | W1 | 已修(RT-08a) | RT-08a |</p>
+<p class='table'>| 7 | handle default properties / inheritance / multi-output methods | classdef | W2 | 已修(RT-05b) | RT-05 |</p>
+<p class='table'>| 8 | date dtype / arithmetic | `datetime+days` | W2 | 已修(RT-04b) | RT-04 |</p>
+<p class='table'>| 9 | table construction / Properties / disp / struct2table | `table(...)` | W2 | 已修(RT-03a) | RT-03 |</p>
+<p class='table'>| 10 | Map / regexp names / eval / omitnan / sort cellstr / pad / strcat / cell transpose | `containers.Map` | W2 | 已修(RT-10a) | RT-10a |</p>
+<p class='table'>| 11 | optimization / root-finding / stats signatures | `fzero/fsolve/fminsearch/linprog/anova1` | W2 | 已修(RT-06) | RT-06 |</p>
+<p class='table'>| 12 | plot text / CJK / imagesc / style | `title(&#x27;正弦&#x27;)`, `imagesc`, `r--` | W2 | 已修(RT-07) | RT-07 |</p>
+<p class='table'>| 13 | error stdout lost / disp integers / help | `disp(int32)` | W1 | 已修(RT-09) | RT-09 |</p>
+<p class='table'>| 14 | missing functions | `exist(&#x27;optimset&#x27;)` | W3 | 已修(RT-10a) | RT-10a |</p>
+<p class='table'>| 15 | golden blind spots | `corpus/analytic_required.txt` | W0 | 已修(RT-11) | RT-11 |</p>
+<p class='table'>| 16 | gate dialect | `usability_gate.sh` table(&#x27;A&#x27;,...) | W0 | 已修(RT-11c) | RT-11c |</p>
+<p class='table'>| 17 | headless / parfor | `figure; plot` headless | W0 | 已修(RT-11b) | RT-11b |</p>
+<p class='table'>| 18 | non-target toolboxes (GUI/Simulink/web/xml/symbolic) | `exist(&#x27;uifigure&#x27;)` | W3 | 不支持(非目标) | RT-10d |</p>
 <h2>Naming and identifiers</h2>
 <p class='table'>| Topic | MATLAB | Adytum | Status | Date |</p>
 <p class='table'>|---|---|---|---|---|</p>
@@ -46,6 +73,35 @@
 <p class='table'>| `.fig` / `.p` | `.fig` is inspected as a MAT v5 container (`hgS_070000` figure object, children summary) and line children can be rendered via `adytum formats render`; `.p` is identified (opaque format, metadata only) | file-level inspection |</p>
 <p class='table'>| GUI / IDE | Out of scope | unsupported |</p>
 <p class='table'>| `#` comment dialect | Avoids accepting code MATLAB rejects | diff |</p>
+<p class='table'>| `bessely` non-integer order | Fractional-order Bessel Y is not targeted in 1.x; raises `Adytum:Unsupported` (integer orders use series/asymptotic + recurrence); `x &lt;= 0` raises `Adytum:InvalidArgument` | deliberate | RT-10b |</p>
+<h2>Callback/cleanup foundation: `onCleanup` + `timer` (2027-01-02)</h2>
+<p class='table'>| Function | MATLAB signature / behavior | Adytum implementation | Supported types / limits | Intentional differences | Status | Date |</p>
+<p class='table'>|---|---|---|---|---|---|---|</p>
+<p class='table'>| `onCleanup` | `c = onCleanup(fn)`; handle object whose callback runs once when `c` is deleted, cleared, or the owning function returns | `stdlib/onCleanup.m` defines `classdef onCleanup &lt; handle`; `delete(c)`, `clear c`, `clear all`/`clear variables` and function-return scope cleanup invoke the callback once; repeat `delete` is a no-op; `fn` may be a function handle, callable object, or nonempty char/string expression | exactly one callback argument; invalid type/arity or empty expression → `Adytum:InvalidArgument`; explicit `delete` callback failure → `Adytum:CallbackError` (wrapping original identifier/message); automatic cleanup failures are reported as warnings (`last_warning` + `warning:` output) without aborting or panicking; no background thread/service | **Headless**: cleanup is tied to VM `clear` and function-return scope cleanup; automatic cleanup only applies to handle objects whose class defines a `delete` method. Workspace overwrite of a variable does not trigger cleanup; untracked temporaries/discarded return values are not guaranteed to be cleaned. | deliberate | 2027-01-02 |</p>
+<p class='table'>| `timer` | `t = timer(&#x27;Name&#x27;,value,...)`; properties `Name`, `Period`, `StartFcn`, `StopFcn`, `TimerFcn`, `ExecutionMode`, `TasksToExecute`, `TasksExecuted`, `Running`; methods `start(t)`, `stop(t)`, `wait(t)`, `delete(t)`, `disp(t)` | `stdlib/timer.m` defines `classdef timer &lt; handle`; `start` synchronously runs `StartFcn`, then `TimerFcn` once per task, then `StopFcn`, after which `TasksExecuted` equals the completed count and `Running` is false; `wait` starts when not running and never executed; `stop` clears `Running` so the loop terminates before the next task; `delete` is idempotent and does not run callbacks; `Period` is recorded only (no sleep) | `Name` nonempty text; `Period` positive finite real scalar (default 1); `ExecutionMode` one of `singleShot`/`fixedRate`/`fixedDelay`/`alignToNow` (default `singleShot`); `TasksToExecute` integer scalar 1..1000 (default 1); callbacks empty or function handle/callable object/nonempty char/string; invalid name/value pairs or params → `Adytum:InvalidArgument`; callback failure → `Adytum:CallbackError`, `Running` reset and `StopFcn` attempted; `start` while running/deleted → `Adytum:InvalidOperation` | **Headless, synchronous and bounded**: no threads, wall-clock scheduling, or real waits; `start`/`wait` block only while executing callbacks synchronously; `Period` and `ExecutionMode` affect no timing; `TasksToExecute` capped at 1000; `delete` never invokes `StopFcn`. | deliberate | 2027-01-02 |</p>
+<h2>Web and XML IO: `webread`/`websave`/`urlread`/`urlwrite` + `xmlread`/`xmlwrite` (2027-01-02)</h2>
+<p class='table'>| Function | MATLAB signature / behavior | Adytum implementation | Supported types / limits | Intentional differences | Status | Date |</p>
+<p class='table'>|---|---|---|---|---|---|---|</p>
+<p class='table'>| `webread` | `data = webread(url)`; `data = webread(url,Name,Value,...)`; fetch text/JSON from `http://`, `https://`, `file://` | `crates/adytum-builtins/src/web.rs`: pure-Rust `ureq` 3 (rustls, gzip) HTTP client and local file loader; auto `jsondecode` when Content-Type or extension is JSON; decodes BOM/UTF-8/UTF-16/latin1/Windows-1252 text | GET only; at most 8 MiB body; connect/read/global timeout capped at 10 s; options `Timeout`, `UserAgent`, `HeaderFields`, `ContentType`/`MediaType`; invalid scheme/argument → `Adytum:InvalidArgument`; network/HTTP/IO failure → `Adytum:Runtime`; non-2xx responses raise an error | **Self-developed stack**: no Java/OS HTTP engine; HTTPS uses bundled rustls roots; body cap, redirect cap (5) and 10 s timeout are intentional bounded-resource limits; only GET is supported (no POST/form upload); JSON decoding follows Adytum `jsondecode` struct/array layout | deliberate | 2027-01-02 |</p>
+<p class='table'>| `websave` | `filename = websave(filename,url,...)`; download URL body to `filename` and return the saved path | `crates/adytum-builtins/src/web.rs`: reuses the same bounded HTTP/file fetch and writes raw bytes; creates/overwrites `filename` | Same protocols, 8 MiB body cap and 10 s timeout; returns char path; write or fetch failure → `Adytum:Runtime`; invalid arguments → `Adytum:InvalidArgument` | **Self-developed stack** and same GET-only/bounded-resource limits as `webread`; does not return HTTP headers or a status code; saved bytes are raw (no text transcoding) | deliberate | 2027-01-02 |</p>
+<p class='table'>| `urlread` | `[str,status] = urlread(url)`; legacy text fetch returning body and `1` on success, `0` on failure | `crates/adytum-builtins/src/web.rs`: validates scheme first (`Adytum:InvalidArgument` for unsupported schemes), fetches through the same bounded client and returns `{body, logical(status)}` | Same protocols, 8 MiB cap and 10 s timeout; textual decoding and JSON auto-decode as in `webread`; non-argument fetch failures return `&#x27;&#x27;` and `0` rather than throwing | **Legacy compatibility alias**: status is a logical scalar; unlike MATLAB&#x27;s historical `urlread`, this implementation has no `&#x27;Timeout&#x27;`/`&#x27;UserAgent&#x27;` legacy option parsing beyond the shared name-value handling and treats transport errors as `status=0` (scheme errors still throw) | deliberate | 2027-01-02 |</p>
+<p class='table'>| `urlwrite` | `[filename,status] = urlwrite(url,filename)`; legacy download returning saved path and `1` on success, `0` on failure | `crates/adytum-builtins/src/web.rs`: validates scheme, reuses bounded fetch/write and returns `{path, logical(status)}` | Same protocols, 8 MiB cap and 10 s timeout; non-argument fetch/write failures return `&#x27;&#x27;` and `0`; invalid scheme or arguments throw | **Legacy compatibility alias**: GET-only and bounded; no HTTP method options; transport failures surface as `status=0` instead of an exception | deliberate | 2027-01-02 |</p>
+<p class='table'>| `xmlread` | `doc = xmlread(filename)` or `doc = xmlread(str)`; parse XML into a document object | `crates/adytum-builtins/src/xml.rs`: pure-Rust `quick-xml` 0.36 parser into an Adytum struct DOM with fields `Name`, `Attributes`, `Children`, `Text`; ignores XML declarations, comments, processing instructions and DOCTYPE | Reads a file (16 MiB cap) or an inline XML string; attributes are a scalar struct in source order (empty scalar struct when absent); children are a 1xN struct array (empty 0x0 struct array); entity references and CDATA are decoded into text; malformed XML → `Adytum:InvalidArgument` (inline) or `Adytum:InvalidFileId` (file); missing file → `Adytum:InvalidFileId`; size limit exceeded → `Adytum:InvalidFileId` | **Self-developed struct DOM**, not MATLAB&#x27;s Java `org.w3c.dom` document/`DocumentBuilder` object; no namespace prefix resolution beyond literal names, no DTD validation, no XPath/DOM mutation methods; 16 MiB file cap and node/text limits are intentional | deliberate | 2027-01-02 |</p>
+<p class='table'>| `xmlwrite` | `xmlwrite(filename,doc)` writes XML and returns `filename`; `s = xmlwrite(doc)` returns an XML string | `crates/adytum-builtins/src/xml.rs`: serializes the struct DOM (`Name`/`Attributes`/`Children`/`Text`, struct-array or cell children) with XML text/attribute escaping | UTF-8 output without an XML declaration; validates element/attribute names; supports nested elements, self-closing empty elements, mock text and escaped attribute values; accepts only Adytum struct DOM nodes; malformed document → `Adytum:InvalidArgument`; file write failure → `Adytum:Runtime` | **Self-developed struct DOM writer**: only the Adytum DOM layout is accepted (no Java DOM or arbitrary structs); output has no XML declaration/indentation and preserves parsed attribute case/order; round-trip is structurally consistent after whitespace normalization | deliberate | 2027-01-02 |</p>
+<h2>Unsupported (non-target, 1.x)</h2>
+<p>Declared non-target by RT-10a (`scripts/api_gap.py`, N class). Each entry lists</p>
+<p>the reason and the supported alternative; the runtime keeps returning</p>
+<p>`Adytum:Undefined` (or `exist() == 0`) for these names.</p>
+<p class='table'>| Name | Reason | Alternative |</p>
+<p class='table'>|---|---|---|</p>
+<p class='table'>| `uifigure`, `appdesigner`, `uibutton`, `uidropdown`, `uitable` | interactive GUI toolkit is out of scope | scripts + `saveas` figures |</p>
+<p class='table'>| `batch`, `distributed`, `gcp`, `parfeval` | no distributed/parallel runtime (parfor is sequential; true-parallel `parfor` is N per RT-08c2) | ordinary loops / `parfor` (sequential) |</p>
+<p class='table'>| `datastore`, `tall`, `mapreduce` | no out-of-core data engine | `readtable` / `readcell` on files that fit in memory |</p>
+<p class='table'>| `sym`, `syms`, `vpa`, `latex`, `matlabFunction` | symbolic math toolbox is out of scope | numeric methods (`fzero`, `integral`, `ode45` absent) |</p>
+<p class='table'>| `ga`, `particleswarm`, `sim`, `open_system`, `set_param`, `get_param`, `compile`, `delay`, `transfer`, `matlabFunction` | Simulink / optimization toolbox models | `fminsearch`, `fmincon`, pure scripts |</p>
+<p class='table'>| `videoinput` | video acquisition not targeted in 1.x | `imread`/`imfilter` / user code |</p>
+<p class='table'>| `qz`, `gsvd` | generalized Schur/SVD decomposition not implemented in 1.x | `eig(A,B)`, `svd`, `svds` |</p>
+<p class='table'>| `griddata` (linear) | linear scattered interpolation needs Delaunay triangulation (not implemented in 1.x); `griddata(...,&#x27;nearest&#x27;)` works | `griddata(...,&#x27;nearest&#x27;)`, `interp2` on a regular grid |</p>
 <h2>How to add a row</h2>
 <p>1. Write a minimal self-authored `.m` case under `corpus/cases/&lt;suite&gt;/`.</p>
 <p>2. Record the expected result with `adytum oracle record --suite &lt;suite&gt;` and</p>
@@ -97,7 +153,20 @@
 <p class='table'>| `rank(magic(4))` | `3` | Same (SVD tolerance `eps·max(m,n)·σmax`) | match | linalg/08 |</p>
 <p class='table'>| `eig` Hermitian | real eigenvalues, orthonormal vectors | Same (Jacobi) | match | linalg/22, 24 |</p>
 <p class='table'>| `eig` general 2x2 rotation | `±i` | Same (Hessenberg + shifted QR) | match | linalg/25 |</p>
+<p class='table'>| `eig` general n×n (non-symmetric) | eigenvalues to machine precision; `[V,D]` residual-checked | 已修（RT-01a/01b）：balanced complex shifted QR + LU inverse iteration（SVD/Rayleigh 回退），`Adytum:NumericalFailure` 超残差 | match | linalg/25, 27, 32, 33 |</p>
+<p class='table'>| `roots(p)` / `poly(A)` | roots 误差 &lt;1e-10（重根 &lt;1e-6）；charpoly 首项 1 | 已修（RT-01c）：companion（带 balance 的 eig）+ Newton 抛光 + 共轭配对；`poly(A)` 走 Hessenberg `charpoly` 递推 | match | linalg/28, 29, 30 |</p>
+<p class='table'>| `sqrtm(A)` general | ‖S²−A‖_F ≤ 1e-8·‖A‖_F，主分支（负实特征值给复主根） | 已修（RT-01d）：Higham 缩放复 Denman–Beavers + 残差校验 + 特征分解回退；奇异/亏损 → `Adytum:NumericalFailure` | match | linalg/31 |</p>
+<p class='table'>| `eig(A,B)` generalized / `nargout&gt;=3` | unsupported | clear error `Adytum:Unsupported` (no silent single-arg fallback) | deliberate | RT-01b |</p>
+<p class='table'>| `sqrtm` general | principal square root; singular/defective input (e.g. `[0 1;0 0]`) | throws `Adytum:NumericalFailure` (no silent wrong value) | deliberate | RT-01d |</p>
+<p class='table'>| `containers.Map` | `keys`/`values`/`isKey`/`remove`/`removeKey`/`Count`/`length`/`isempty`/subsref/subsasgn | `KeyType`/`ValueType` 属性不支持（未实现）；`isprop` 对 struct 返回 false（仅类对象查属性） | deliberate | RT-04d |</p>
+<p class='table'>| `shading`/`lighting`/`view` | 接受调用不报错 | 存为 no-op（3D 表面着色/光照/相机设置不实现，见 RT-07f） | deliberate | RT-07f |</p>
+<p class='table'>| `cylinder(r,n)` | 返回 `[X,Y,Z]` | 标量 r 为 2 行（z=0/1）×（n+1）列；向量 r 每元素一行 | deliberate | RT-07f |</p>
+<p class='table'>| `colormap(&#x27;parula&#x27;)` | 映射到自研 `adytum` 色表 | 颜色与 MATLAB parula 非逐位对齐；支持 `adytum`/`gray`/`hot`/`jet`/`parula` | deliberate | RT-07d |</p>
+<p class='table'>| `duration`（typed struct `{Seconds}`） | `class`/`isa`/算术/`Minutes·Hours·Days` 计算属性 | 显示为自定规则：`&lt;60s → &quot;N sec&quot;`、`&lt;3600 → &quot;N min&quot;`、`&lt;86400 → &quot;N hr&quot;`、否则 `&quot;N days&quot;`（`NaN → &quot;NaN&quot;`）；`calendarDuration` 仅判定与 `Months/Days` 字段（日历算术见 RT-04c） | deliberate | RT-04a |</p>
+<p class='table'>| complex into `single` target | promoted to complex double | `single` array becomes `Value::Complex` on complex assignment; int targets raise `Adytum:InvalidArgument` | deliberate | RT-02e |</p>
 <p class='table'>| `svd` values/reconstruction | descending singular values | Same (one-sided Jacobi) | match | linalg/27, 28 |</p>
+<p class='table'>| `withtol` | Simulink tolerance comparator (external, not in MATLAB) | 容差比较属性封装：标量 struct `{Value,Tol}`，`tol` 缺省 0，负值/非数值抛 `Adytum:InvalidArgument`；仅存储 Value/Tol，不实现 Simulink 比较语义（`exist=2`） | deliberate | — |</p>
+<p class='table'>| `matfile` | `matlab.io.MatFile` dynamic-property object | 自研 struct 封装 `Properties.Source` 与 `matfile_read`/`matfile_write` 辅助函数（`-append` 追加保存）；不支持 `m.x` 动态属性读写（`exist=2`） | deliberate | — |</p>
 <h3>Documented differences (outside golden corpus)</h3>
 <p class='table'>| Topic | MATLAB | Adytum | Reason |</p>
 <p class='table'>|---|---|---|---|</p>
@@ -348,7 +417,7 @@
 <p>`help &lt;name&gt;` prints a self-authored Chinese one-line summary for common</p>
 <p>builtins, and `adytum --help` prints Chinese usage. Default output stays</p>
 <p>English. All Chinese texts are written for this project.</p>
-<h2>Parallel execution (MB-02 decision, 2026-12-28)</h2>
+<h2>Single-threaded execution (parfor sequential; MB-02 decision, 2026-12-28)</h2>
 <p>Adytum 1.x is single-threaded: `parfor` parses and executes sequentially</p>
 <p>(identical results to `for`), `maxNumCompThreads()` returns 1, and there is</p>
 <p>no parallel thread pool or GPU compute backend. This is a documented decision</p>
@@ -386,7 +455,8 @@
 <p>  lookup, plus `keys`, `values`, `isKey`, `lookup`, `remove`, `numEntries`.</p>
 <p>  Keys may be char/string or numeric (text-like keys compare by text).</p>
 <p>- `timetable` minimal: struct with `Time` and `Data`; helpers `ttsort`,</p>
-<p>  `retime` (nearest-neighbour resampling) and `synchronize` (common times).</p>
+<p>  `retime` (nearest-neighbour resampling) and `synchronize` (union of times,</p>
+<p>  NaN/&#x27;&#x27; fill; named columns kept, duplicate names suffixed `_2`).</p>
 <p>- `readcell` (`xlsxread` → `num2cell`) and `sheetnames` (reads</p>
 <p>  `xl/workbook.xml`, falling back to worksheet part names).</p>
 <p>- `inputParser` (handle class): `addRequired` / `addOptional` /</p>
@@ -395,3 +465,201 @@
 <p>  (`CalendarDuration`, `Months`, `Days`); `datetime ± cal…` shifts the date —</p>
 <p>  month arithmetic clamps the day to the end of the month, then days are</p>
 <p>  added.</p>
+<h2>Table data helpers (RT-10b, 2026-12-30)</h2>
+<p>- `stack(T, vars, ...)`: defaults are indicator variable `Indicator` and data</p>
+<p>  variable `Data` (`&#x27;IndicatorVariableName&#x27;` / `&#x27;NewDataVariableName&#x27;` rename</p>
+<p>  them); stacked variables must be all numeric or all text.</p>
+<p>- `unstack(S, var, data, ...)`: key rows are the remaining columns (sorted</p>
+<p>  ascending), indicator names sorted ascending; `&#x27;NewVariableNames&#x27;` maps</p>
+<p>  them to explicit names. `pivot` is a synonym wrapper for `unstack`.</p>
+<p>- `mergevars(T, vars, &#x27;NewVariableName&#x27;, name)`: default name is the first</p>
+<p>  merged variable; merged cells hold a numeric row vector (all-numeric) or a</p>
+<p>  cell row. `splitvars(T, var, &#x27;NewVariableNames&#x27;, ...)` defaults to</p>
+<p>  `var_1..var_k`.</p>
+<p>- `standardizeMissing` / `isundefined`: numeric missing = `NaN`, text missing</p>
+<p>  = empty char or `&lt;missing&gt;`; tables apply column-wise.</p>
+<p>- `ordinal(x, levels)`: ordered categorical classdef object array (Categories/Values),</p>
+<p>  one element per input value preserving input shape; `&lt; &lt;= &gt; &gt;=` compare</p>
+<p>  category ranks; `issorted` not defined on ordinal.</p>
+<h2>System / IO helpers (RT-10c, 2026-12-30)</h2>
+<p>- `system(cmd)` / `unix(cmd)`: runs `sh -c cmd` via the OS shell and returns</p>
+<p>  `[status, stdout]` (numeric exit status; stderr ignored). **Security note**:</p>
+<p>  as in MATLAB, a `.m` script can execute arbitrary shell commands; do not run</p>
+<p>  untrusted scripts. No network access is performed by Adytum itself.</p>
+<p>- `textscan(src, fmt, ...)`: supports `%f/%d/%n/%g` (numeric columns) and</p>
+<p>  `%s/%q/%c` (cellstr columns), `&#x27;Delimiter&#x27;` (default space, or comma when</p>
+<p>  the format contains a literal comma), `&#x27;HeaderLines&#x27;`, and</p>
+<p>  `&#x27;MultipleDelimsAsOne&#x27;`. Unsupported specifiers raise</p>
+<p>  `Adytum:InvalidArgument`. Fids read from the current position to EOF.</p>
+<p>- `xlswrite(filename, A, sheet)`: writes a single-sheet numeric `.xlsx`</p>
+<p>  through the same engine as `xlsxwrite`; the optional sheet name is ignored.</p>
+<h2>Sound / frame / struct IO (RT-10c-2, 2026-12-30)</h2>
+<p>- `audioread(file)` / `[y, Fs] = audioread(file)`: WAV RIFF only (PCM 8/16/24-bit</p>
+<p>  and IEEE float32; PCM 32-bit and non-WAV raise `Adytum:Unsupported`).</p>
+<p>  Samples are normalized to [-1, 1]; channels are columns (interleaved WAV).</p>
+<p>- `audiowrite(file, y, Fs, &#x27;BitsPerSample&#x27;, 16|24)`: writes PCM WAV (default 16).</p>
+<p>- `readstruct(file, &#x27;FileType&#x27;, &#x27;json&#x27;)` / `writestruct(S, file, ...)`: JSON only</p>
+<p>  (`jsondecode`/`jsonencode` mapping); XML is declared non-target (add to RT-10d</p>
+<p>  N list) and raises `Adytum:Unsupported`.</p>
+<p>- `getframe(gcf)`: struct with `cdata` (uint8 h x w x 3 RGB from the PNG</p>
+<p>  renderer, top-down rows) and empty `colormap` (truecolor).</p>
+<h2>R6 blind-test alignment (2026-12-31)</h2>
+<p>- Concatenation class precedence follows MATLAB: if any operand is `char`</p>
+<p>  the result is `char` (`[1 &#x27;a&#x27;]` -&gt; `[1 97]` of class char); numeric+logical</p>
+<p>  promotes to double. (The R6 probe expected double for `[1 &#x27;a&#x27;]`; MATLAB</p>
+<p>  semantics win and the difference is recorded in `docs/acceptance.md`.)</p>
+<p>- `synchronize(A,B)` joins on the **union** of times (sorted) filling missing</p>
+<p>  numeric values with `NaN` and text with `&#x27;&#x27;`; columns from A and B are kept</p>
+<p>  by name with a `_2` suffix on collision. (The R6 probe expected the</p>
+<p>  intersection; MATLAB semantics win, recorded in `docs/acceptance.md`.)</p>
+<p>- `fscanf` fills the output matrix column-major (`[1 2;3 4]` input -&gt; `[1 3;2 4]`),</p>
+<p>  matching MATLAB; `fwrite` writes the requested integer/float class;</p>
+<p>  `fscanf`/`sscanf` support all conversions and explicit `size`.</p>
+<p>- `rowfun`/`varfun` output tables: `rowfun` defaults to `Var1`, `varfun` to</p>
+<p>  `sum_&lt;var&gt;`, both accept `OutputVariableNames`; `varfun` passes the</p>
+<p>  column value (not a 1x1 table) and supports `GroupingVariables`.</p>
+<p>- `categorical`: 2-D shapes are preserved, numeric input creates categories</p>
+<p>  from unique values, row-cell input is columnized, missing values compare</p>
+<p>  unequal and `ismissing`/`missing` handle categorical, string, table and</p>
+<p>  datetime; `string(missing)` is `&lt;missing&gt;`, `strlength(missing)==0`.</p>
+<p>- `timetable` requires equal variable lengths, defaults the data variable to</p>
+<p>  `Var1`, and `ttsort` reorders every field; `table2cell`/`table2struct`</p>
+<p>  unwrap cell columns; `sortrows` supports string columns and timetables.</p>
+<p>- Regex: lookahead/lookbehind, backreferences and multi-output</p>
+<p>  `regexp`/`regexpi`/`regexprep` (`start`/`end`/`tokenExtents`/`names`/`split`).</p>
+<p>- Graphics: `delete`/`clf`/`hold on` update `Children`; `title` returns a</p>
+<p>  text handle; `subplot`/`nexttile`/`tiledlayout` return handles; `ishandle`</p>
+<p>  is false for deleted handles; `imwrite` validates `Quality` 0-100 and scales</p>
+<p>  JPEG quantization tables; `imrotate` preserves the input class.</p>
+<p>- Math: `gcd`/`lcm` broadcast arrays; `gammaln(Inf)=Inf`, `gamma` at negative</p>
+<p>  integers is `Inf`; `gammaincinv(p,a)` argument order; `gammainc(...,&#x27;upper&#x27;)`;</p>
+<p>  `kurtosis` returns the biased fourth standardized moment by default (not</p>
+<p>  excess; `flag=0` unbiased); `skewness` returns the biased third moment by</p>
+<p>  default (`flag=0` unbiased); `quantile` handles `dim`</p>
+<p>  and NaN omission; `trimmean` rounds the trim count; `smoothdata` supports</p>
+<p>  method/window; `spline` returns a pp struct with two outputs; `xcorr` accepts</p>
+<p>  one input; `legendre` returns `(n+1)`-vector for scalar `x` and supports</p>
+<p>  `&#x27;sch&#x27;`/`&#x27;norm&#x27;`; `schur(...,&#x27;complex&#x27;)`; `lu(...,&#x27;vector&#x27;)` returns column</p>
+<p>  permutation indices; `dec2bin`/`dec2hex` widths and vectors; `mat2str`</p>
+<p>  precision and `&#x27;class&#x27;`; `num2str` preserves matrix shape; `strrep`/`strfind`</p>
+<p>  support cell/string arrays; `upper`/`lower` keep char matrix shape.</p>
+<p>- Tables: `readtable` handles `.xlsx`; `smoothdata`/`fillmissing`/`rmmissing`</p>
+<p>  accept tables; `addcats`/`mergecats` support `Before`/`After` and 2-arg</p>
+<p>  merge; `groupcounts` returns table counts; `Map` supports `KeyType`/`ValueType`;</p>
+<p>  `datetime` parses ISO `T`/`Z` and converts `TimeZone`; `weekday` supports</p>
+<p>  `&#x27;short&#x27;` and two outputs; `hour`/`minute`/`second` accept durations.</p>
+<p>- Display/IO: `format` honors `%x/%X/%o`, `*` width/precision, skips empty</p>
+<p>  numeric args and flattens string arrays; `eval` suppresses inner display and</p>
+<p>  restores `ans`; `mfilename` reports the current function file; errors from</p>
+<p>  local functions report the main file `file:line:col`; `error(struct)`</p>
+<p>  unpacks identifier/message; `jsondecode` maps boolean arrays to logical</p>
+<p>  columns; `dlmwrite` accepts name-value `&#x27;delimiter&#x27;`; `input()` parses</p>
+<p>  numeric input; `cat` validates dimensions; `strfind`/`strrep` handle string</p>
+<p>  arrays.</p>
+<p>- Existing self-recorded goldens and corpus expectations updated for MATLAB</p>
+<p>  semantics are recorded with old-value diagnosis and new-truth derivations in</p>
+<p>  `docs/acceptance.md` (R6 section): `toolbox/40_kurtosis_uniform`,</p>
+<p>  `toolbox/41_kurtosis_spike`, `builtins/189_timetable`,</p>
+<p>  `table/timetable_retime`, `table/02_varfun`, `table/11_rowfun`,</p>
+<p>  `toolbox2/05_expm_filter_legendre`, `toolbox2/matlab_gap_final`,</p>
+<p>  `toolbox2/matlab_probability_batch`, `toolbox2/matlab_r5_e_datatypes`;</p>
+<p>  existing golden source notes are preserved.</p>
+<h2>R7 blind-test alignment (2027-01-01)</h2>
+<p>- `kurtosis` returns the biased fourth standardized moment by default</p>
+<p>  (`flag=1`, not excess; `flag=0` unbiased), and `skewness` returns the</p>
+<p>  biased third standardized moment by default (`flag=0` unbiased). (The R6</p>
+<p>  probe expected excess kurtosis; MATLAB public semantics win and the</p>
+<p>  old-value/new-truth derivation is recorded in `docs/acceptance.md`.)</p>
+<p>- `gamma(Inf)=Inf`; `ismissing(datetime(&#x27;NaT&#x27;))=1`; `double(string(missing))=NaN`;</p>
+<p>  `rem(x,0)=NaN` while `mod(x,0)=x`; `asin`/`acos` outside `[-1,1]` return</p>
+<p>  complex values; `nthroot` rejects negative inputs with even `n`;</p>
+<p>  `sign(±Inf)=±1`; `xor` uses exclusive-or; empty `std`/`var`/`median`</p>
+<p>  return `NaN`; `det` returns real `NaN` on NaN inputs and IEEE `±Inf` on</p>
+<p>  Inf inputs; `datestr` supports `FFF` milliseconds.</p>
+<p>- String/container classes: `double(string(missing))=NaN`; `count` accepts</p>
+<p>  string patterns and scalar strings; `categorical` constructor maps</p>
+<p>  `missing` to undefined; `mat2str` supports logical/char/complex and prints</p>
+<p>  `Inf`; `sprintf`/`fprintf` honor flags/width/precision and `%s` numeric</p>
+<p>  code conversion; `repmat`/`circshift`/`fliplr`/`flipud`/`sort`/`unique`/`cat`</p>
+<p>  preserve char/logical/integer classes; `repmat` accepts cell/string;</p>
+<p>  `abs`/`sum`/`min`/`max` preserve integer classes; `cell2mat` preserves char;</p>
+<p>  `struct2cell` returns an N×1 column cell; `ones`/`zeros`/`eye` accept class</p>
+<p>  names; `struct([])` is an empty struct; `isfield` accepts cell queries;</p>
+<p>  string array literals accept `missing`; `unique(...,&#x27;rows&#x27;)` and third</p>
+<p>  output orientation follow MATLAB; `intersect`/`union`/`setdiff` accept</p>
+<p>  cellstr; `isequal` compares numeric/logical/char values without requiring</p>
+<p>  the same class (MATLAB public semantics).</p>
+<p>- Tables/IO/graphics/scope: table brace `T{:,j}` keeps cell columns; MAT</p>
+<p>  v5/v7 save/load round-trips tables via a marker struct; timetable</p>
+<p>  `size`/`numel` agree with `height`/`width`; `fscanf` with an `Inf`</p>
+<p>  dimension reads the full stream; xlsx write/read supports mixed cell</p>
+<p>  sheets (headers + strings); `fopen` returns -1 on failure; `fread`</p>
+<p>  supports `&#x27;*char&#x27;`; `xlabel`/`ylabel` and `get(gca,&#x27;XLabel&#x27;/&#x27;YLabel&#x27;)`</p>
+<p>  return Text handles; Line `XData`/`YData` and `get(h)` are supported;</p>
+<p>  `findobj` finds graphics objects; `histogram` returns a Histogram handle</p>
+<p>  with `Counts`; axes `XGrid`/`Box` are readable/writable; `tiledlayout`</p>
+<p>  keeps existing axes/line handles valid; `assignin(&#x27;base&#x27;)`/`evalin(&#x27;caller&#x27;)`</p>
+<p>  target the script/caller workspace; nested closure handles accept arguments;</p>
+<p>  classdef `get.X`/`set.X` accessors work for ordinary and Dependent</p>
+<p>  properties; `delete(listener)` unregisters listeners; `isa(obj,&#x27;handle&#x27;)`</p>
+<p>  and `superclass` recognize handle classes.</p>
+<p>- CLI/display: `disp(char matrix)` prints row by row; `--jit` rejects invalid</p>
+<p>  values with exit code 2; `bench --suite perf` reports consistent</p>
+<p>  `cases_total`/`cases_passed`/`pass_rate`; `run script.m -- args` injects</p>
+<p>  `varargin`.</p>
+<p>- Sparse `norm`: MATLAB does not support `norm(X,2)` for sparse X and points</p>
+<p>  to the Frobenius norm; Adytum defines `norm(sparse)`/`norm(sparse,&#x27;fro&#x27;)`</p>
+<p>  as the Frobenius norm (matching the R7 E01 probe expectation; recorded as a</p>
+<p>  documented sparse usability extension).</p>
+<h2>Control plotting/tuning batch (2027-01-01)</h2>
+<p>- `pzmap` draws poles (`x`) and zeros (`o`) on the complex plane in the</p>
+<p>  headless figure and returns column-vector poles/zeros when outputs are</p>
+<p>  requested; `tf`, `ss`, `zpk` and `pid` descriptors are accepted.</p>
+<p>- `rlocus` evaluates closed-loop roots of `den + k*num` for explicit gains</p>
+<p>  (default 200 log-spaced gains from 0) and plots the branches with open-loop</p>
+<p>  poles/zeros when called without outputs.</p>
+<p>- `bodeplot` plots magnitude in dB and unwrapped phase in degrees versus</p>
+<p>  `log10(w)` on two headless subplots and returns a struct with `Type`,</p>
+<p>  `Frequency`, `Magnitude`, `Phase` and `Figure`.</p>
+<p>- `pidtune` is a self-authored loop-shaping tuner: P/PI/PID/PIDF controllers</p>
+<p>  are designed to make `|G(jwc)C(jwc)| = 1` and `angle(G(jwc)C(jwc)) =</p>
+<p>  -180 + PhaseMargin` at the selected crossover frequency. The PI phase is</p>
+<p>  solved analytically; PID splits integral/derivative contributions with a</p>
+<p>  0.25 rule; PIDF uses `Tf = 0.1/wc`. Auto crossover picks the plant gain</p>
+<p>  crossover and moves to the nearest feasible frequency for the requested</p>
+<p>  controller type.</p>
+<h2>Statistics/signal/control batch (2027-01-01)</h2>
+<p>- `random` accepts the same distribution names/aliases and parameter order</p>
+<p>  as `makedist` (or a `makedist` descriptor), optional trailing size</p>
+<p>  arguments/vector, and samples via the inverse CDF of the distribution.</p>
+<p>- `glmfit` supports normal (identity), binomial (logit, with proportion,</p>
+<p>  count+`BinomialSize`, or N×2 `[successes trials]` responses) and Poisson</p>
+<p>  (log) models by IRLS, returning coefficient, residual deviance and a stats</p>
+<p>  struct with beta/dfe/s/sfit/covb/se/t/p/resid/fitted/dev.</p>
+<p>- `kalman` supports continuous and discrete (`sys.Ts &gt; 0`) state-space</p>
+<p>  plants, scalar or matrix `Q`/`R`, and optional cross-covariance `N`; `kest`</p>
+<p>  is an `ss` descriptor with inputs `[u; y]` and outputs `[yhat; xhat]`.</p>
+<p>- `besself` constructs analog Bessel filters from the reverse Bessel</p>
+<p>  polynomial (DC gain 1, `Wo` frequency scaling) with low-pass, high-pass,</p>
+<p>  band-pass and band-stop transformations; numerator coefficients are padded</p>
+<p>  to the denominator length.</p>
+<h2>Plotting helpers batch (2027-01-01)</h2>
+<p>- `bubblechart`, `swarmchart`, `stackedplot` and `xregion` are headless</p>
+<p>  stdlib helpers built on the existing graphics model.  Each returns a struct</p>
+<p>  handle carrying its data fields (`XData`/`YData`/`SizeData`/`CData`,</p>
+<p>  `Offsets`/`OriginalX`/`Width`, `Labels`/`NumAxes`/`Axes`, or</p>
+<p>  `Value`/`YLimits`/`FaceColor`/`FaceAlpha`).  `swarmchart` uses a</p>
+<p>  deterministic tie-spreading rule (only points sharing both x and y are</p>
+<p>  offset symmetrically), and `xregion` preserves existing plotted content</p>
+<p>  across the patch insertion.</p>
+<h2>Toolbox round 11: `ellip`, `h5read`/`h5write` (2027-01-02)</h2>
+<p class='table'>| Function | MATLAB signature / behavior | Adytum implementation | Supported types / limits | Intentional differences | Status | Date |</p>
+<p class='table'>|---|---|---|---|---|---|---|</p>
+<p class='table'>| `ellip` | `[b,a] = ellip(n,Rp,Rs,Wp)` / `(...,ftype)` / `(...,&#x27;s&#x27;)` | `stdlib/ellip.m`; Cauer prototype via AGM Jacobi elliptic functions + bilinear `bilinpoly`; analog low/high/band transforms | real scalar `n` integer 1–20, `Rp&gt;0`, `Rs&gt;Rp`, normalized `Wp` in `(0,1)` scalar or 2-element pair (or positive rad/s with `&#x27;s&#x27;`); `ftype` `&#x27;low&#x27;`/`&#x27;high&#x27;`/`&#x27;bandpass&#x27;`/`&#x27;bandstop&#x27;`; returns real row vectors `b,a` with `a(1)=1`; invalid args → `Adytum:InvalidArgument` | `stdlib/ellipj.m` has a known AGM recurrence bug; `ellip.m` uses its own verified local `ellip_J` rather than changing `ellipj.m` (which would alter existing goldens). Digital frequency is normalized to Nyquist=1 as in `butter`, not Hz unless `&#x27;s&#x27;` | deliberate | 2027-01-02 |</p>
+<p class='table'>| `h5read` | `data = h5read(filename, dataset)` | VM internal builtin (`exist=5`) over pure-Rust `hdf5_pure` (`read_h5_dataset` in `adytum-mat73`); no system libhdf5 | `/x` or `x` (and nested `/g/x`); double/float → `double`, fixed-point/bitfield → `int64`, HDF5 enum or `MATLAB_class=&quot;logical&quot;` → `logical`, fixed/vlen string → `char`; column-major `Value`; missing dataset → `Adytum:UndefinedVariable`, missing/unopenable file → `Adytum:InvalidFileId` | Complex/compound/opaque/reference datasets and object references are unsupported (`Adytum:InvalidFileId`); 1-D HDF5 shape `[n]` maps to `n×1` in Adytum; `8e6` element cap | deliberate | 2027-01-02 |</p>
+<p class='table'>| `h5write` | `h5write(filename, dataset, data)` | VM internal builtin (`exist=5`) over `hdf5_pure` (`write_h5_dataset` in `adytum-mat73`); deletes/recreates only the named dataset so other datasets are preserved; repeated calls append datasets | `double`, `single` (stored as double), `int` (stored as int64), `logical` (u8 + `MATLAB_class=&quot;logical&quot;`), `char`/`string` (vlen UTF-8 strings + `MATLAB_class=&quot;char&quot;` for char); 2-D shape `[rows,cols]`; `8e6` element cap | Writes plain HDF5 datasets, not full MATLAB v7.3 compound/attribute layout; structs, cells, sparse and complex values are rejected with `Adytum:InvalidFileId`; cannot open files whose `hdf5_pure` representation is read-only (`Adytum:InvalidFileId`) | deliberate | 2027-01-02 |</p>
+<h2>Toolbox round 12: `implay` + `VideoReader` (2027-01-02)</h2>
+<p class='table'>| Function | MATLAB signature / behavior | Adytum implementation | Supported types / limits | Intentional differences | Status | Date |</p>
+<p class='table'>|---|---|---|---|---|---|---|</p>
+<p class='table'>| `implay` | `h = implay(frames)` / `implay(frames, fps)`; image viewer with playback controls | `stdlib/implay.m` + `stdlib/implay_pack_frames.m` self-authored `classdef implay &lt; handle` object with `Frames`, `CurrentFrame`, `FrameCount`, `FrameRate`, `IsOpen`; `step(h)` returns next frame (`[]` when exhausted/closed), `play(h)` consumes remaining frames and returns count, `close(h)` marks closed | numeric/logical `HxW` (1 frame), `HxWxT` grayscale, `HxWx3xT` RGB, or cell array of 2-D/3-D numeric/logical frames; `fps` positive finite scalar (default 30); ≤4096 frames, ≤4096 per side, ≤64M total pixels; illegal input → `Adytum:InvalidArgument` | **Headless**: no window, UI, timer or animation is created; playback is explicit via `step`/`play` and `CurrentFrame` advances on `step` only. `step` returns `[]` past the last frame instead of looping. `close` sets `IsOpen=false` but does not free the frame cache. | deliberate | 2027-01-02 |</p>
+<p class='table'>| `VideoReader` / `videoReader` | `v = VideoReader(filename)`; properties `Width`, `Height`, `FrameRate`, `NumberOfFrames`, `Duration`, `Name`; `read(v,index)` / `read(v)`, `hasFrame(v)`, `getfile(v)` | `stdlib/VideoReader.m` (`classdef VideoReader &lt; handle`), `stdlib/read.m`, `stdlib/hasFrame.m`, `stdlib/getfile.m`; VM builtin alias `videoReader` forwards to `VideoReader`; Rust backend `crates/adytum-builtins/src/video.rs` with `image` crate `gif` feature (MIT/Apache-2.0) and self-written bounded RIFF parser | animated GIF (full-canvas frames, average delay → `FrameRate`) and uncompressed RGB24 AVI (`BI_RGB`, 24 bpp, `&#x27;00db&#x27;`/`&#x27;00dc&#x27;` chunks, bottom-up DIB flip); returns `uint8` `HxWx3` frames; ≤256 MiB file, ≤4096×4096 per side, ≤4M pixels/frame, ≤4096 frames, ≤64M total pixels, ≤65536 RIFF chunks; unsupported/missing/corrupt containers → `Adytum:InvalidFileId` | Only GIF and uncompressed RGB24 AVI are decoded; compressed AVI (MJPEG/DIVX/H.264), MP4/MOV/WebM, audio streams and GIF sub-rectangle frames are rejected with `Adytum:InvalidFileId`. `videoReader` is a VM builtin alias (case-insensitive filesystems cannot host separate `VideoReader.m`/`videoReader.m`). Sequential `read(v)` advances the cursor, `read(v,index)` does not; `hasFrame(v)` checks the sequential cursor. `Name` is the file basename (no directory). No hardware decoder or window is used. | deliberate | 2027-01-02 |</p>

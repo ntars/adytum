@@ -90,6 +90,16 @@
     "source": "adr/0017-parfor-single-thread-decision.md"
   },
   {
+    "title": "ADR 0020 \u2014 `duration` as a typed struct (not a new `Value` variant)",
+    "path": "pages/adr_0020-duration-as-typed-struct.html",
+    "source": "adr/0020-duration-as-typed-struct.md"
+  },
+  {
+    "title": "API gap ledger (RT-10a)",
+    "path": "pages/api-gap.html",
+    "source": "api-gap.md"
+  },
+  {
     "title": "API reference (generated)",
     "path": "pages/api-reference.html",
     "source": "api-reference.md"

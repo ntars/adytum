@@ -8606,6 +8606,15 @@
       "sha256": "82272b930677a7a1bef310053c99ef3cb3a9d2587aa5277e2e52a674eaac79b4",
       "license": "MIT",
       "origin": "self-authored"
+    },
+    {
+      "path": "cases/io/51_webread_xml_roundtrip.m",
+      "suite": "io",
+      "topic": "webread_xml_roundtrip",
+      "expect": "ok",
+      "sha256": "b0eaa8857842289aaeac1fff1020305ad88ec8d46421e689c4155c36581b226a",
+      "license": "MIT",
+      "origin": "self-authored"
     }
   ]
 }
