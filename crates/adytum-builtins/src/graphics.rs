@@ -5669,6 +5669,27 @@ fn render_png(fig: &Figure) -> Vec<u8> {
     png_encode(w, h, &rgb)
 }
 
+fn render_jpeg(fig: &Figure) -> Vec<u8> {
+    use image::codecs::jpeg::JpegEncoder;
+    let (w, h, rgb) = render_png_rgb(fig);
+    let mut out = Vec::new();
+    let mut encoder = JpegEncoder::new_with_quality(&mut out, 90);
+    encoder
+        .encode(&rgb, w as u32, h as u32, image::ColorType::Rgb8.into())
+        .expect("jpeg encoding a generated RGB buffer cannot fail");
+    out
+}
+
+fn render_tiff(fig: &Figure) -> Vec<u8> {
+    use image::{ImageEncoder, codecs::tiff::TiffEncoder};
+    let (w, h, rgb) = render_png_rgb(fig);
+    let mut out = std::io::Cursor::new(Vec::new());
+    TiffEncoder::new(&mut out)
+        .write_image(&rgb, w as u32, h as u32, image::ColorType::Rgb8.into())
+        .expect("tiff encoding a generated RGB buffer cannot fail");
+    out.into_inner()
+}
+
 /// Escapes a pure-ASCII string for a PDF literal string. Non-ASCII strings are
 /// rendered as vector outlines instead (see `font::text_pdf_paths`), so this
 /// function must never see them.
@@ -6326,6 +6347,8 @@ enum Format {
     Svg,
     Pdf,
     Eps,
+    Jpeg,
+    Tiff,
 }
 
 fn format_of(path: &str) -> Result<Format, AdytumError> {
@@ -6338,10 +6361,14 @@ fn format_of(path: &str) -> Result<Format, AdytumError> {
         Ok(Format::Pdf)
     } else if lower.ends_with(".eps") {
         Ok(Format::Eps)
+    } else if lower.ends_with(".jpg") || lower.ends_with(".jpeg") {
+        Ok(Format::Jpeg)
+    } else if lower.ends_with(".tif") || lower.ends_with(".tiff") {
+        Ok(Format::Tiff)
     } else {
         Err(rt_error(
             "Adytum:Unsupported",
-            "saveas: expected a .png, .svg, .pdf or .eps filename",
+            "saveas: expected a .png, .svg, .pdf, .eps, .jpg or .tif filename",
         ))
     }
 }
@@ -6404,6 +6431,26 @@ pub fn saveas(args: &[Value]) -> R {
             "saveas: expected a filename ending in .png or .svg",
         )
     })?;
+    let device_ext = match device.as_deref() {
+        Some("png") => Some(".png"),
+        Some("svg") => Some(".svg"),
+        Some("pdf") => Some(".pdf"),
+        Some("eps") | Some("epsc") | Some("eps2") => Some(".eps"),
+        Some("jpeg") | Some("jpg") => Some(".jpg"),
+        Some("tiff") | Some("tif") => Some(".tif"),
+        _ => None,
+    };
+    // MATLAB `print('base','-dpng')` appends the device extension when the
+    // filename has none; `saveas('base','-dpng')` follows the same rule.
+    let path = if let Some(ext) = device_ext {
+        if std::path::Path::new(&path).extension().is_none() {
+            format!("{path}{ext}")
+        } else {
+            path
+        }
+    } else {
+        path
+    };
     // `.fig` files are MAT Level-5 containers holding a `hgS_070000`
     // figure-snapshot struct (Adytum's own documented layout).
     if path.to_ascii_lowercase().ends_with(".fig") && device.is_none() {
@@ -6433,6 +6480,8 @@ pub fn saveas(args: &[Value]) -> R {
         Some("png") => Format::Png,
         Some("svg") => Format::Svg,
         Some("pdf") => Format::Pdf,
+        Some("jpeg") | Some("jpg") => Format::Jpeg,
+        Some("tiff") | Some("tif") => Format::Tiff,
         _ => format_of(&path)?,
     };
     let snapshot = {
@@ -6448,6 +6497,8 @@ pub fn saveas(args: &[Value]) -> R {
         Format::Svg => render_svg(&snapshot).into_bytes(),
         Format::Pdf => render_pdf(&snapshot),
         Format::Eps => render_eps(&snapshot),
+        Format::Jpeg => render_jpeg(&snapshot),
+        Format::Tiff => render_tiff(&snapshot),
     };
     std::fs::write(&path, &bytes).map_err(|e| {
         rt_error(

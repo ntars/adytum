@@ -98,5 +98,21 @@ check S14 "r1,r2 2" "$out"
 out=$(ev "fid=fopen('$tmp/vpres.csv','w'); fprintf(fid,'My Col,2nd\n1,2\n'); fclose(fid); T=readtable('$tmp/vpres.csv','PreserveVariableNames',true); fprintf('%s\n',strjoin(T.Properties.VariableNames,','));")
 check S15 "My Col,2nd" "$out"
 
+# S16 datetime component overflow normalization (incl. E09)
+out=$(ev "d=datetime(2020,1,1,0,70,0); fprintf('%d %d | ',hour(d),minute(d)); d=datetime(2020,13,1); fprintf('%d-%d-%d | ',year(d),month(d),day(d)); d=datetime(2020,1,32); fprintf('%d-%d-%d | ',year(d),month(d),day(d)); d=datetime(2020,3,-1); fprintf('%d-%d-%d\n',year(d),month(d),day(d));")
+check S16 "1 10 | 2021-1-1 | 2020-2-1 | 2020-2-29" "$out"
+# S17 class(duration([]))
+out=$(ev "d=duration([]); fprintf('%s %s\n',class(d),mat2str(size(d)));")
+check S17 "duration [0 0]" "$out"
+# S18 fscanf size N does not zero-pad at EOF
+out=$(ev "fid=fopen('$tmp/vnum.txt','w'); fprintf(fid,'1 2 3 4 5 6\n'); fclose(fid); fid=fopen('$tmp/vnum.txt','r'); A=fscanf(fid,'%d',10); fclose(fid); fprintf('%s\n',mat2str(A'));")
+check S18 "[1 2 3 4 5 6]" "$out"
+# S20 datevec(0) / datestr(0) year-0 representation
+out=$(ev "fprintf('%s | %s\n',mat2str(datevec(0)),datestr(0));")
+check S20 "[0 1 0 0 0 0] | 00-Jan-0000 00:00:00" "$out"
+# S21 print device extension (+ E34 -djpeg/-dtiff)
+out=$(ev "f=figure('Visible','off'); plot(1:2); print('$tmp/vpr','-dpng'); print('$tmp/vprj','-djpeg'); print('$tmp/vprt','-dtiff'); fprintf('%d %d %d %d\n',exist('$tmp/vpr.png','file')>0,exist('$tmp/vpr','file')>0,exist('$tmp/vprj.jpg','file')>0,exist('$tmp/vprt.tif','file')>0); close(f);")
+check S21 "1 0 1 1" "$out"
+
 echo "r9_regression: $pass passed, $fails failed"
 [ "$fails" -eq 0 ]

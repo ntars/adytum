@@ -55,15 +55,18 @@ pub fn is_datetime_struct(st: &StructArray) -> bool {
 }
 
 /// True for a duration struct (scalar or array): exactly one numeric `Seconds` field.
+/// Empty 0x0 duration arrays carry the same single `Seconds` field with no data.
 pub fn is_duration_struct(st: &StructArray) -> bool {
-    st.numel() >= 1
-        && st.nfields() == 1
-        && st.slot_of("Seconds").is_some()
-        && st
-            .data()
-            .first()
-            .map(|v| v.as_f64().is_some())
-            .unwrap_or(false)
+    if st.nfields() != 1 || st.slot_of("Seconds").is_none() {
+        return false;
+    }
+    if st.numel() == 0 {
+        return true;
+    }
+    st.data()
+        .first()
+        .map(|v| v.as_f64().is_some())
+        .unwrap_or(false)
 }
 
 /// True for a calendarDuration struct (scalar or array) with `Months` and `Days`.

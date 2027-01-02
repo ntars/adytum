@@ -4781,29 +4781,30 @@ impl<'a> Vm<'a> {
                 } else if all_numeric {
                     let nums: Vec<f64> = vals.iter().filter_map(|v| v.as_f64()).collect();
                     let n = nums.len();
+                    // Only adopt a shaped dims when it matches the number of values
+                    // actually read; EOF must not zero-pad to the requested size.
                     let mut dims = Dims::matrix(n, 1);
                     if let Some((rows, cols)) = size_shape {
-                        match (rows, cols) {
+                        let shaped = match (rows, cols) {
                             (r, Some(c)) if r != usize::MAX && c != usize::MAX => {
-                                dims = Dims::matrix(r, c);
+                                Dims::matrix(r, c)
                             }
-                            (r, Some(1)) if r != usize::MAX => {
-                                dims = Dims::matrix(r, 1);
-                            }
+                            (r, Some(1)) if r != usize::MAX => Dims::matrix(r, 1),
                             (r, _) if r != usize::MAX => {
                                 let c = if n == 0 { 0 } else { n.div_ceil(r) };
-                                dims = Dims::matrix(r, c);
+                                Dims::matrix(r, c)
                             }
                             (_, Some(c)) if c != usize::MAX => {
                                 let r = if n == 0 { 0 } else { n.div_ceil(c) };
-                                dims = Dims::matrix(r, c);
+                                Dims::matrix(r, c)
                             }
-                            _ => {}
+                            _ => Dims::matrix(n, 1),
+                        };
+                        if shaped.numel() == n {
+                            dims = shaped;
                         }
                     }
-                    let total = dims.numel();
-                    let mut data = nums;
-                    data.resize(total, 0.0);
+                    let data = nums;
                     Value::Double(NumericArray::from_column_major(dims, data))
                 } else {
                     let joined: String = vals

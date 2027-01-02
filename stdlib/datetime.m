@@ -141,8 +141,7 @@ if isnumeric(s)
         hh = expand_comp(hh, shape);
         mi = expand_comp(mi, shape);
         ss = expand_comp(ss, shape);
-        if any(isnan(y(:))) || any(isnan(mo(:))) || any(isnan(da(:))) || ...
-                any(mo(:) < 1) || any(mo(:) > 12) || any(da(:) < 1) || any(da(:) > 31)
+        if any(isnan(y(:))) || any(isnan(mo(:))) || any(isnan(da(:)))
             error('Adytum:InvalidDate', 'datetime: invalid date');
         end
         d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false(size(y)));
@@ -160,7 +159,7 @@ if isnumeric(s)
         if numel(comps) >= 4, hh = comps(4); end
         if numel(comps) >= 5, mi = comps(5); end
         if numel(comps) >= 6, ss = comps(6); end
-        if isnan(y) || isnan(mo) || isnan(da) || mo < 1 || mo > 12 || da < 1 || da > 31
+        if isnan(y) || isnan(mo) || isnan(da)
             error('Adytum:InvalidDate', 'datetime: invalid date');
         end
         d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false);
@@ -259,6 +258,7 @@ d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, false);
 end
 
 function d = make_datetime_array(y, mo, da, hh, mi, ss, tz, fmt, nat)
+[y, mo, da, hh, mi, ss] = normalize_components(y, mo, da, hh, mi, ss, nat);
 sz = size(y);
 n = numel(y);
 tzc = cell(sz);
@@ -267,11 +267,49 @@ natc = cell(sz);
 for k = 1:n
     tzc{k} = tz;
     fmtc{k} = fmt;
-    natc{k} = nat;
+    if isscalar(nat)
+        natc{k} = nat;
+    else
+        natc{k} = nat(k);
+    end
 end
 d = struct('Year', num2cell(y), 'Month', num2cell(mo), 'Day', num2cell(da), ...
     'Hour', num2cell(hh), 'Minute', num2cell(mi), 'Second', num2cell(ss), ...
     'TimeZone', tzc, 'Format', fmtc, 'NaT', natc);
+end
+
+function [y, mo, da, hh, mi, ss] = normalize_components(y, mo, da, hh, mi, ss, nat)
+% Normalize out-of-range numeric date/time components with calendar carryover.
+sz = size(y);
+n = numel(y);
+yv = y(:); mov = mo(:); dav = da(:); hhv = hh(:); miv = mi(:); ssv = ss(:);
+for k = 1:n
+    if isscalar(nat)
+        natk = nat;
+    else
+        natk = nat(k);
+    end
+    if natk || isnan(yv(k)) || isnan(mov(k)) || isnan(dav(k)) || ...
+            isnan(hhv(k)) || isnan(miv(k)) || isnan(ssv(k))
+        continue;
+    end
+    total = hhv(k) * 3600 + miv(k) * 60 + ssv(k);
+    daycarry = floor(total / 86400);
+    rem = total - daycarry * 86400;
+    hhv(k) = floor(rem / 3600);
+    miv(k) = floor((rem - hhv(k) * 3600) / 60);
+    ssv(k) = rem - hhv(k) * 3600 - miv(k) * 60;
+    dak = dav(k) + daycarry;
+    if dak < 0
+        dak = 0;
+    end
+    serial = datenum(yv(k), mov(k), dak);
+    [yk, mok, dak2, hhk, mik, ssk] = serial_components(serial);
+    yv(k) = yk; mov(k) = mok; dav(k) = dak2;
+    hhv(k) = hhv(k) + hhk; miv(k) = miv(k) + mik; ssv(k) = ssv(k) + ssk;
+end
+y = reshape(yv, sz); mo = reshape(mov, sz); da = reshape(dav, sz);
+hh = reshape(hhv, sz); mi = reshape(miv, sz); ss = reshape(ssv, sz);
 end
 
 function c = expand_comp(v, shape)
@@ -423,6 +461,12 @@ secs = round((n - dn) * 86400);
 hh = floor(secs / 3600);
 mi = floor((secs - hh * 3600) / 60);
 ss = secs - hh * 3600 - mi * 60;
+if dn == 0
+    % Serial day 0 is the year-0 boundary datenum(0,1,0), i.e. 00-Jan-0000,
+    % rather than the equivalent previous-year form 31-Dec--001.
+    y = 0; mo = 1; da = 0;
+    return;
+end
 L = dn + 1721059;
 alpha = floor((L - 1867216.25) / 36524.25);
 A = L + 1 + alpha - floor(alpha / 4);
